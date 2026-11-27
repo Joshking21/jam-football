@@ -345,4 +345,29 @@ REVIEW REQUESTED: M4 (third pass)
     - **Credits Modal (§11.23):** Built `CreditsModal.tsx` formatted as "Today's team sheet" matchday programme with Starting Eleven, On the bench tools, and special thanks.
     - **Zero Compiler & Runtime Errors:** Eliminated all TypeScript errors across the repository (`tsc --noEmit` clean) and verified end-to-end headless browser navigation across all screens.
 
-REVIEW REQUESTED: M7
+## 2026-11-27 · Docs: club3d WIP handoff
+- Changed: docs/WIP-club3d.md, docs/PROGRESS.md
+- Ran:
+  - `npm run typecheck`: 0 errors PASS
+  - `vitest run`: 45 test files passed (340/340 tests passed) PASS
+  - `npm run build`: built in 2m 32s PASS
+- Notes:
+  - Documented uncommitted club3d changes committed in 837a82a and handed off to Claude (`docs/WIP-club3d.md`):
+    - Explains purpose of SurfaceManager/TacticsBoard, focus views, controls HUD, and camera/movement updates.
+    - Outlines next steps: piece dragging/raycasting on 3D surfaces, TV/desk diegetic textures, kinematic collision queries for coach walking, and 2D panel routing.
+    - Documents known rough edges: lack of free-roam obstacle collisions, passive texture state, table surface UV rotation, and cursor capture behavior.
+    - Confirmed tests stay at 340/340 passing with zero typecheck or build errors.
+
+## 2026-11-27 · club3d WIP handoff
+- Changed: docs/WIP-club3d.md, docs/PROGRESS.md
+- Ran:
+  - `npm run typecheck`: PASS (0 errors)
+  - `npm run test`: 45 test files passed (340/340 tests passed in 151.26s) PASS
+  - `npm run build`: built in 2m 32s PASS
+- Notes:
+  - Reviewed commit `837a82a` against current code (including Claude's commits `1cbad51` and `7e162ef`).
+  - Authored `docs/WIP-club3d.md` documenting:
+    - Purpose of changes in 837a82a (SurfaceManager/TacticsBoard diegetic textures, focus camera controls and lerp, pointer lock, camera-relative movement, 3D-first shell).
+    - Unfinished next steps by file (interactive piece dragging, TV/desk surfaces, Rapier character controller collisions, HUD prompts, 2D modal fallbacks).
+    - Known half-wired items (free-roam collisions through furniture, passive tactics texture, table UV rotation, pointer lock trapping, unreachable screens).
+  - Maintained 340/340 test suite pass and 0 type errors. Handing off club3d tactics table, coach walk, chair seating, and collisions to Claude.
