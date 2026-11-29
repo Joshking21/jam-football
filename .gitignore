@@ -15,3 +15,5 @@ tools/voice/models/
 tools/meshy/raw/
 __pycache__/
 tools/blender/office_tex/
+tools/blender/room_tex/
+tools/blender/ph_tex/

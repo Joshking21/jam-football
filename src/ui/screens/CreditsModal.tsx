@@ -264,6 +264,29 @@ export const CreditsModal: React.FC = () => {
               fontSize: '18px',
             }}
           >
+            19
+          </b>
+          <span
+            style={{
+              fontFamily: 'Barlow Condensed, sans-serif',
+              fontWeight: 800,
+              fontSize: '16px',
+              textTransform: 'uppercase',
+            }}
+          >
+            Poly Haven
+          </span>
+          <span style={{ fontSize: '13px', color: '#5E574E' }}>
+            Scanned textures for the club rooms (CC0, polyhaven.com)
+          </span>
+
+          <b
+            style={{
+              color: '#8E8578',
+              fontFamily: 'Barlow Condensed, sans-serif',
+              fontSize: '18px',
+            }}
+          >
             20
           </b>
           <span

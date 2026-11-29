@@ -23,6 +23,10 @@ export const TopBar: React.FC = () => {
   const advanceGame = useStore((state) => state.advanceGame);
 
   const userClub = gameState ? gameState.clubs[gameState.userClubId] : null;
+  const openTab = (target: AppScreen) => {
+    if (target === useStore.getState().screen) window.dispatchEvent(new Event('club3d:reopen'));
+    else setScreen(target);
+  };
   const currentWorld = getScreenWorld(currentScreen);
 
   // Status chip: "MD 7/18 · 3rd · 14 pts"
@@ -74,7 +78,7 @@ export const TopBar: React.FC = () => {
         const tab = allTabs[num - 1];
         if (tab) {
           e.preventDefault();
-          setScreen(tab.screen);
+          openTab(tab.screen);
         }
       }
     };
@@ -182,7 +186,7 @@ export const TopBar: React.FC = () => {
             return (
               <button
                 key={tab.key}
-                onClick={() => setScreen(tab.screen)}
+                onClick={() => openTab(tab.screen)}
                 style={{
                   height: '36px',
                   padding: '0 12px',
@@ -235,7 +239,7 @@ export const TopBar: React.FC = () => {
             return (
               <button
                 key={tab.key}
-                onClick={() => setScreen(tab.screen)}
+                onClick={() => openTab(tab.screen)}
                 style={{
                   height: '36px',
                   padding: '0 12px',

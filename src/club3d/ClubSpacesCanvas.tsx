@@ -1,14 +1,28 @@
 // SPEC §11.25 React Canvas integration — GTA-style immersive 3D world
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store';
 import { ClubScene } from './ClubScene';
 import type { Hotspot } from './types';
+import type { ScreenRect } from './tableMode';
+import { SurfacePanel, hasSurfacePanel } from './SurfacePanel';
+import { isSurfaceScreen } from './liveSurfaces';
+
+// The live Tactics screen, laid on the office's touchscreen table while the coach looks down at it (§11.25.3)
+const TacticsScreen = lazy(() =>
+  import('../ui/screens/TacticsScreen').then((m) => ({ default: m.TacticsScreen })),
+);
 
 export const ClubSpacesCanvas: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<ClubScene | null>(null);
   const [prompt, setPrompt] = useState<string | null>(null);
   const [focusedHotspot, setFocusedHotspot] = useState<Hotspot | null>(null);
+  const [tableSettled, setTableSettled] = useState(false);
+  const onBoardRect = useCallback((r: ScreenRect | null) => sceneRef.current?.setTableRect(r), []);
+  const exitTable = useCallback(() => sceneRef.current?.exitFocus(), []);
+  const atTable = focusedHotspot?.surfaceId === 'screen_table';
+  // The surface the focused screen lies on: its aspect, and whether the room has the mesh yet.
+  const [surface, setSurface] = useState<{ aspect: number; laid: boolean } | null>(null);
 
   const screen = useStore((state) => state.screen);
   const setScreen = useStore((state) => state.setScreen);
@@ -21,16 +35,24 @@ export const ClubSpacesCanvas: React.FC = () => {
     const scene = new ClubScene(containerRef.current);
     sceneRef.current = scene;
     scene.setFreeRoam(true);
+    // Dev captures inspect the scene (tools/dev/capture.mjs).
+    if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV)
+      (window as unknown as { __club3d?: ClubScene }).__club3d = scene;
 
     scene.setOnHotspotClick((_hotspotId, targetScreen) => {
-      if (targetScreen) {
-        setScreen(targetScreen as any);
-      }
+      if (!targetScreen) return;
+      // Using the surface of the screen that is already current re-opens it (after Esc).
+      if (targetScreen === useStore.getState().screen) scene.openScreen(targetScreen, false);
+      else setScreen(targetScreen as any);
     });
+
+    scene.setOnSurfaceInfo(setSurface);
 
     scene.setOnInteractionPromptChange((p) => {
       setPrompt(p);
     });
+
+    scene.setOnTableSettled(setTableSettled);
 
     scene.setOnFocusChange((focused, hotspot) => {
       setFocusedHotspot(focused ? hotspot : null);
@@ -45,7 +67,7 @@ export const ClubSpacesCanvas: React.FC = () => {
     if (gs) {
       const userClub = gs.clubs[gs.userClubId];
       if (userClub) {
-        scene.surfaceManager.updateTactics(userClub.tactics, Object.values(gs.players));
+        scene.surfaceManager.updateTactics(userClub, gs.players);
       }
     }
 
@@ -63,17 +85,25 @@ export const ClubSpacesCanvas: React.FC = () => {
     const userClub = gameState.clubs[gameState.userClubId];
     if (!userClub) return;
 
-    const players = Object.values(gameState.players);
-    scene.surfaceManager.updateTactics(userClub.tactics, players);
+    scene.surfaceManager.updateTactics(userClub, gameState.players);
     scene.applyGameState(gameState);
   }, [gameState]);
+
+  useEffect(() => {
+    const reopen = () => {
+      const s = useStore.getState().screen;
+      if (isSurfaceScreen(s)) sceneRef.current?.openScreen(s, true);
+    };
+    window.addEventListener('club3d:reopen', reopen);
+    return () => window.removeEventListener('club3d:reopen', reopen);
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName)) {
         return;
       }
-      if (e.key === 'Escape' && focusedHotspot) {
+      if (e.key === 'Escape' && focusedHotspot && !e.defaultPrevented) {
         sceneRef.current?.exitFocus();
       }
     };
@@ -109,7 +139,8 @@ export const ClubSpacesCanvas: React.FC = () => {
         }
       }
       const walksEnabled = settings?.reduceMotion ? false : true;
-      sceneRef.current.goToScreen(screen, walksEnabled);
+      if (isSurfaceScreen(screen)) sceneRef.current.openScreen(screen, walksEnabled);
+      else sceneRef.current.goToScreen(screen, walksEnabled);
     }
   }, [screen, settings]);
 
@@ -124,6 +155,25 @@ export const ClubSpacesCanvas: React.FC = () => {
           pointerEvents: 'auto',
         }}
       />
+
+      {surface && !atTable && hasSurfacePanel(screen) && (
+        <SurfacePanel
+          screen={screen}
+          aspect={surface.aspect}
+          laid={surface.laid}
+          settled={tableSettled}
+          onRect={onBoardRect}
+          onExit={exitTable}
+        />
+      )}
+
+      {atTable && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 50 }}>
+          <Suspense fallback={null}>
+            <TacticsScreen table={{ settled: tableSettled, onBoardRect, onExit: exitTable }} />
+          </Suspense>
+        </div>
+      )}
 
       {/* Interaction HUD */}
       <div
@@ -163,8 +213,8 @@ export const ClubSpacesCanvas: React.FC = () => {
           </div>
         )}
 
-        {/* Focus mode label */}
-        {focusedHotspot && (
+        {/* Focus mode label (the table has its own way back, under the board) */}
+        {focusedHotspot && !atTable && !surface && (
           <div
             style={{
               position: 'absolute',

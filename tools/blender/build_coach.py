@@ -152,12 +152,69 @@ for f, breath in ((1, 0.0), (45, 1.2), (90, 0.0)):
         b.keyframe_insert('rotation_quaternion', frame=f)
 actions['Idle'] = idle
 
-# 7. One NLA track per clip, so the exporter writes all three.
+# 6b. Sit (docs/WIP-club-build.md §4): thighs forward, shins down, a slight lean back, forearms forward onto the
+# armrests or the desk, slow breathing. The room code lowers him onto the seat (people.ts drops Sit* by 0.45 m).
+# The rig faces -Y in Blender, so legs swing forward with a negative turn about world X.
+SIT_SIGN = float(os.environ.get('SIT_SIGN', '-1'))
+sit = bpy.data.actions.new('Sit')
+sit.use_fake_user = True
+arm.animation_data.action = sit
+for f, breath in ((1, 0.0), (60, 1.0), (120, 0.0)):
+    for b in pb:
+        b.rotation_quaternion = (1, 0, 0, 0)
+    for side in ('Left', 'Right'):
+        world_rot(f'{side}UpLeg', (1, 0, 0), SIT_SIGN * 88)
+        world_rot(f'{side}Leg', (1, 0, 0), -SIT_SIGN * 85)
+        world_rot(f'{side}Foot', (1, 0, 0), SIT_SIGN * 5)
+    world_rot('LeftArm', (0, 1, 0), 10)
+    world_rot('RightArm', (0, 1, 0), -10)
+    world_rot('LeftForeArm', (1, 0, 0), SIT_SIGN * 55)
+    world_rot('RightForeArm', (1, 0, 0), SIT_SIGN * 55)
+    world_rot('Spine', (1, 0, 0), -SIT_SIGN * 4)
+    world_rot('Spine1', (1, 0, 0), -SIT_SIGN * (2 + breath))
+    for b in pb:
+        b.keyframe_insert('rotation_quaternion', frame=f)
+actions['Sit'] = sit
+
+
+def sit_pose(t, lean=0.0, arms=1.0):
+    """The pose t of the way from standing (0) to seated (1), with an extra forward lean (degrees) and the arms'
+    share of the seated pose (they reach for the armrests a little ahead of the legs)."""
+    for b in pb:
+        b.rotation_quaternion = (1, 0, 0, 0)
+    for side in ('Left', 'Right'):
+        world_rot(f'{side}UpLeg', (1, 0, 0), SIT_SIGN * 88 * t)
+        world_rot(f'{side}Leg', (1, 0, 0), -SIT_SIGN * 85 * t)
+        world_rot(f'{side}Foot', (1, 0, 0), SIT_SIGN * 5 * t)
+    a = min(1.0, arms)
+    world_rot('LeftArm', (0, 1, 0), 8 + 2 * a)
+    world_rot('RightArm', (0, 1, 0), -8 - 2 * a)
+    world_rot('LeftForeArm', (1, 0, 0), -10 + (SIT_SIGN * 55 + 10) * a)
+    world_rot('RightForeArm', (1, 0, 0), -10 + (SIT_SIGN * 55 + 10) * a)
+    world_rot('Spine', (1, 0, 0), -SIT_SIGN * 4 * t + SIT_SIGN * lean)
+    world_rot('Spine1', (1, 0, 0), -SIT_SIGN * 2 * t + SIT_SIGN * lean * 0.6)
+    world_rot('Neck', (1, 0, 0), -SIT_SIGN * lean * 0.4)
+
+
+# 6c. SitDown and StandUp (24 frames, 0.8 s at 30 fps): lean forward over the knees, hands to the armrests, lower
+# (the room code lowers the hips in step), settle back. StandUp is the same in reverse, leaning to rise.
+for name, keys in (('SitDown', ((1, 0.0, 0, 0.0), (9, 0.35, 18, 0.7), (17, 0.8, 14, 1.0), (24, 1.0, 0, 1.0))),
+                   ('StandUp', ((1, 1.0, 0, 1.0), (8, 0.8, 16, 1.0), (16, 0.35, 18, 0.6), (24, 0.0, 0, 0.0)))):
+    act = bpy.data.actions.new(name)
+    act.use_fake_user = True
+    arm.animation_data.action = act
+    for f, t, lean, arms in keys:
+        sit_pose(t, lean, arms)
+        for b in pb:
+            b.keyframe_insert('rotation_quaternion', frame=f)
+    actions[name] = act
+
+# 7. One NLA track per clip, so the exporter writes them all.
 arm.animation_data.action = None
 for b in pb:
     b.rotation_quaternion = (1, 0, 0, 0)
     b.location = (0, 0, 0)
-for name in ('Idle', 'Walk', 'Run'):
+for name in ('Idle', 'Walk', 'Run', 'Sit', 'SitDown', 'StandUp'):
     tr = arm.animation_data.nla_tracks.new()
     tr.name = name
     tr.strips.new(name, int(actions[name].frame_range[0]), actions[name])

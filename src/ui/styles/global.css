@@ -143,12 +143,26 @@ a {
   }
 }
 
-/* App shell — the 3D scene IS the game, no HTML panels */
+/* App shell: the 3D club world, with screens laid on its surfaces and the top bar over it */
 .app-shell {
   position: fixed;
   inset: 0;
   overflow: hidden;
   background: transparent;
+}
+
+.app-shell-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 70;
+}
+
+/* A screen inside a surface panel fills the panel, not the window */
+.surface-panel > * {
+  flex: 1;
+  min-height: 0;
 }
 
 .app-content-area {

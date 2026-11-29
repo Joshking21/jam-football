@@ -219,6 +219,10 @@ export class PeopleManager {
     if (p.actions && p.mixer) {
       const targetAction = p.actions.get(clipName) || p.actions.get('Idle');
       if (targetAction) {
+        // Transitions (SitDown, StandUp) play once and hold their last pose; the rest loop.
+        const once = clipName === 'SitDown' || clipName === 'StandUp';
+        targetAction.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+        targetAction.clampWhenFinished = once;
         // Crossfade over 0.25s (§14.11.1)
         targetAction.reset().fadeIn(0.25).play();
         for (const [name, act] of p.actions.entries()) {
@@ -229,7 +233,7 @@ export class PeopleManager {
       }
     }
 
-    if (clipName.startsWith('Sit')) {
+    if (clipName === 'Sit') {
       p.isSitting = true;
       p.group.position.y = p.position[1] - 0.45;
     } else {

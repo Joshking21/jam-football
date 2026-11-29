@@ -35,7 +35,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 coll = scene.collection
 
-W, D, H = 8.0, 6.5, 3.0
+W, D, H = 10.0, 8.0, 3.0  # bigger (28 Nov): walking lanes round the desk and table
 X0, X1, Y0, Y1 = -W / 2, W / 2, -D / 2, D / 2
 
 # ------------------------------------------------------------------------------------------------ materials
@@ -88,6 +88,24 @@ def mat(name, rgb=(0.5, 0.5, 0.5), rough=0.6, metal=0.0, tex=None, emit=None, em
             m.blend_method = 'BLEND'
     _mats[name] = m
     return m
+
+
+# Poly Haven scans where the room kit has one (room_kit.PH_SWAP); everything else as before.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import room_kit as _K  # noqa: E402
+_K.TEX_DIRS[:] = [TEX]
+_own_mat = mat
+
+
+def mat(name, *args, **kw):  # noqa: F811
+    tex, normal = kw.get('tex'), kw.get('normal')
+    key = 'carpet' if (tex and normal == 'n_wool' and tex.startswith('plaster')) else tex
+    if key in _K.PH_SWAP:
+        if name in _mats:
+            return _mats[name]
+        _mats[name] = _K.mat(name, *args, **kw)
+        return _mats[name]
+    return _own_mat(name, *args, **kw)
 
 
 M = {
@@ -285,8 +303,8 @@ box('wall_south_brick', (0, Y0 - 0.05, H / 2), (W, 0.1, H), M['brick'])
 WX = X0 - 0.05
 box('wall_west_low', (WX, 0, 0.425), (0.3, D, 0.85), M['plaster'])
 box('wall_west_high', (WX, 0, 2.825), (0.3, D, 0.35), M['plaster'])
-box('wall_west_n', (WX, 2.675, 1.75), (0.3, 1.15, 1.8), M['plaster'])
-box('wall_west_s', (WX, -2.675, 1.75), (0.3, 1.15, 1.8), M['plaster'])
+box('wall_west_n', (WX, (2.1 + D / 2) / 2, 1.75), (0.3, D / 2 - 2.1, 1.8), M['plaster'])
+box('wall_west_s', (WX, -(2.1 + D / 2) / 2, 1.75), (0.3, D / 2 - 2.1, 1.8), M['plaster'])
 for i, y in enumerate((-2.1, -0.7, 0.7, 2.1)):
     box(f'window_mullion_{i}', (X0 + 0.02, y, 1.75), (0.1, 0.08, 1.8), M['steel'], bevel=0.005)
 box('window_transom', (X0 + 0.02, 0, 2.2), (0.1, 4.2, 0.07), M['steel'])
@@ -297,7 +315,7 @@ box('window_sill', (X0 + 0.16, 0, 0.86), (0.3, 4.4, 0.04), M['oak_light'], bevel
 plane('window_view', (X0 - 2.0, 0, 1.6), 9.0, 4.4, M['window_view'], rot=(90, 0, 90))
 # East: the door at y = -0.5 (on the coach's right), 1.0 m wide, 2.15 high; a dark painted wall like final.jpg.
 EX = X1 + 0.05
-DOOR_Y, DOOR_W, DOOR_H = -0.5, 1.0, 2.15
+DOOR_Y, DOOR_W, DOOR_H = 0.0, 1.0, 2.15
 box('wall_east_s', (EX, (Y0 + DOOR_Y - DOOR_W / 2) / 2, H / 2), (0.1, (DOOR_Y - DOOR_W / 2) - Y0, H), M['paint_dark'])
 box('wall_east_n', (EX, (Y1 + DOOR_Y + DOOR_W / 2) / 2, H / 2), (0.1, Y1 - (DOOR_Y + DOOR_W / 2), H), M['paint_dark'])
 box('wall_east_head', (EX, DOOR_Y, (H + DOOR_H) / 2), (0.1, DOOR_W, H - DOOR_H), M['paint_dark'])
@@ -312,6 +330,7 @@ for i, (zz, hh) in enumerate(((1.55, 0.7), (0.6, 0.85))):
 handle = cyl('door_handle', (-0.07, DOOR_W - 0.12, 1.02), 0.012, 0.12, M['brass'], axis='X')
 for ch in [o for o in bpy.data.objects if o.name.startswith('door_panel_')] + [handle]:
     ch.parent = door
+    ch.matrix_parent_inverse = door.matrix_world.inverted()  # keep the panel where it is (not offset by the door)
 door.location = (X1 - 0.04, DOOR_Y - DOOR_W / 2, 0)
 door.rotation_euler = (0, 0, math.radians(-18))
 
@@ -324,7 +343,7 @@ for name, c, s in (('cornice_n', (0, Y1 - 0.03, H - 0.04), (W, 0.06, 0.08)), ('c
     box(name, c, s, M['trim'])
 
 # Recessed downlights (final.jpg) and two brass wall sconces on the brick wall.
-for i, (x, y) in enumerate(((-2.2, -1.6), (2.2, -1.6), (-2.2, 1.4), (2.2, 1.4), (0, 0.2))):
+for i, (x, y) in enumerate(((-2.8, -2.0), (2.8, -2.0), (-2.8, 1.8), (2.8, 1.8), (0, 0.0))):
     cyl(f'light_downlight_{i}', (x, y, H - 0.005), 0.07, 0.01, M['downlight'], uv=False)
 for i, x in enumerate((-1.6, 1.6)):
     box(f'light_sconce_plate_{i}', (x, Y0 + 0.015, 1.95), (0.08, 0.03, 0.14), M['brass'])
@@ -336,7 +355,7 @@ fins = [box(f'radiator_fin_{i}', (X0 + 0.12, -1.2 + i * 0.075, 0.48), (0.08, 0.0
 parent(fins, 'radiator')
 
 # Rug under the desk zone.
-box('rug', (0, -1.15, 0.006), (3.8, 2.8, 0.012), M['rug'], uv=False)
+box('rug', (0, -1.45, 0.006), (4.2, 3.2, 0.012), M['rug'], uv=False)
 rug = bpy.data.objects['rug']
 for poly in rug.data.polygons:  # 0..1 on top
     pass
@@ -357,14 +376,17 @@ for i in range(4):
     sb.append(cyl(f'tv_sideboard_knob_{i}', (-0.75 + i * 0.65, Y1 - 0.54, 0.4), 0.012, 0.03, M['brass'], axis='Y'))
 
 # ------------------------------------------------------------------------------------------------ tactics table
-TY = 1.3
-box('tactics_table_body', (0, TY, 0.42), (2.3, 1.4, 0.8), M['steel'], bevel=0.02)
-box('tactics_table_bezel', (0, TY, 0.835), (2.34, 1.44, 0.03), M['black'], bevel=0.006)
-plane('screen_table', (0, TY, 0.852), 2.2, 1.3, M['screen_table'], rot=(0, 0, 180))
-box('tactics_table_kick', (0, TY, 0.03), (2.1, 1.2, 0.06), M['black'])
+TY = 1.4
+# The screen has the tactics board's exact shape (1050:790, src/ui/screens/TacticsScreen.tsx), so the live board
+# can be laid on it edge to edge when the camera looks down on it (src/club3d/tableMode.ts).
+SW, SH = 2.1, 2.1 * 790 / 1050
+box('tactics_table_body', (0, TY, 0.42), (SW + 0.1, SH + 0.1, 0.8), M['steel'], bevel=0.02)
+box('tactics_table_bezel', (0, TY, 0.835), (SW + 0.14, SH + 0.14, 0.03), M['black'], bevel=0.006)
+plane('screen_table', (0, TY, 0.852), SW, SH, M['screen_table'], rot=(0, 0, 180))
+box('tactics_table_kick', (0, TY, 0.03), (SW - 0.1, SH - 0.1, 0.06), M['black'])
 
 # ------------------------------------------------------------------------------------------------ the desk (Meshy stand-in)
-DY = -1.3
+DY = -1.6
 desk = [box('meshy_desk_top', (0, DY, 0.755), (2.1, 1.0, 0.05), M['desk_oak'], bevel=0.012)]
 for s in (-1, 1):
     desk.append(box(f'meshy_desk_ped_{s}', (s * 0.76, DY, 0.37), (0.56, 0.92, 0.72), M['oak'], bevel=0.01))
@@ -409,8 +431,8 @@ def armchair(name, x, y, face_deg, m):
     return e
 
 
-wingback('meshy_chair_coach', 0, -2.1, 0, M['leather'])
-armchair('meshy_chair_guest', 0.15, -0.35, 180, M['leather2'])
+wingback('meshy_chair_coach', 0, -2.4, 0, M['leather'])
+armchair('meshy_chair_guest', 0.15, -0.65, 180, M['leather2'])
 armchair('meshy_chair_visitor', X1 - 0.6, 1.5, 270, M['leather2'])
 
 # ------------------------------------------------------------------------------------------------ on the desk
@@ -528,11 +550,11 @@ box('live_radio', (3.0, Y0 + 0.17, 2.0), (0.32, 0.15, 0.2), M['oak_light'], beve
 cyl('live_radio_dial', (2.93, Y0 + 0.25, 2.0), 0.04, 0.01, M['brass'], axis='Y')
 
 # Coat stand with the coach's coat and a club scarf (south-east corner).
-cyl('coat_stand_pole', (3.45, -2.7, 0.92), 0.02, 1.84, M['oak'])
-cyl('coat_stand_base', (3.45, -2.7, 0.02), 0.22, 0.04, M['oak'], r2=0.16)
+cyl('coat_stand_pole', (3.45, Y0 + 0.55, 0.92), 0.02, 1.84, M['oak'])
+cyl('coat_stand_base', (3.45, Y0 + 0.55, 0.02), 0.22, 0.04, M['oak'], r2=0.16)
 for k in range(4):  # hooks
     a = k * math.pi / 2
-    cyl(f'coat_stand_hook_{k}', (3.45 + 0.08 * math.cos(a), -2.7 + 0.08 * math.sin(a), 1.8), 0.008, 0.16, M['oak'])
+    cyl(f'coat_stand_hook_{k}', (3.45 + 0.08 * math.cos(a), Y0 + 0.55 + 0.08 * math.sin(a), 1.8), 0.008, 0.16, M['oak'])
 # The coat hangs from a hook: narrow shoulders, widening to the hem, slightly flattened.
 coat = lathe('coat_stand_coat', [(0.0, 0.0), (0.24, 0.0), (0.22, 0.4), (0.19, 0.7), (0.17, 0.86), (0.08, 0.92), (0.0, 0.93)],
              (3.45, -2.6, 0.84), M['coat'], 20)
@@ -544,9 +566,9 @@ coat.select_set(False)
 # Scarf over the coat's shoulders: two hanging tails with club bars.
 for side in (-1, 1):
     for i in range(7):
-        box(f'coat_stand_scarf_{side}_{i}', (3.45 + side * 0.07, -2.46, 1.7 - i * 0.075), (0.09, 0.025, 0.075),
+        box(f'coat_stand_scarf_{side}_{i}', (3.45 + side * 0.07, Y0 + 0.79, 1.7 - i * 0.075), (0.09, 0.025, 0.075),
             M['club1'] if (i // 2) % 2 == 0 else M['club2'], bevel=0.004)
-box('coat_stand_scarf_neck', (3.45, -2.5, 1.76), (0.24, 0.07, 0.05), M['club1'], bevel=0.01)
+box('coat_stand_scarf_neck', (3.45, Y0 + 0.75, 1.76), (0.24, 0.07, 0.05), M['club1'], bevel=0.01)
 
 # ------------------------------------------------------------------------------------------------ by the door: results cork board
 box('cork_board_frame', (X1 - 0.03, 2.1, 1.6), (0.04, 1.6, 1.05), M['oak'], bevel=0.006)
@@ -631,8 +653,9 @@ for o in bpy.data.objects:
         o.data.name = o.name
 OUT.parent.mkdir(parents=True, exist_ok=True)
 for img in bpy.data.images:
-    if img.size[0] > 1024:
-        img.scale(1024, max(1, int(img.size[1] * 1024 / img.size[0])))
+    cap = _K.scan_cap(img)
+    if img.size[0] > cap:
+        img.scale(cap, max(1, int(img.size[1] * cap / img.size[0])))
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=str(OUT), export_format='GLB', export_apply=True, export_yup=True,
                           export_image_format='JPEG', export_jpeg_quality=86, export_lights=False)

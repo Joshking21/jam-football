@@ -142,6 +142,144 @@ REFS = {
             "shadows. Natural photographic look, muted grade. No people, no text, no logos, no readable words."
         ),
     },
+    # Dressing room (docs/design/dressing-room/room/): the agreed blockout's default talk shot, painted.
+    "dressing-paint": {
+        "dir": "C9-dressing-paint",
+        "size": [1344, 768],
+        "seeds": [91],
+        "init_image": "docs/design/dressing-room/room/blockout_talk.png",
+        "strength": 0.74,
+        "model": "fal-ai/flux/dev/image-to-image",
+        "prompt": (
+            "Photograph of the home dressing room inside the old main stand of a small lower-league football club "
+            "in a British harbour town, matchday evening, minutes before kick-off. One big room: open wooden lockers "
+            "run in a U around the back wall and both side walls, each with a navy home shirt with a gold number "
+            "hanging on a hook and a small cream name plate above, a long worn wooden bench in front, football boots "
+            "and towels under the bench. Players in navy training tops sit on the benches facing the middle, "
+            "listening. In the middle of the floor a large round navy disc with thin gold rings, and the manager in "
+            "a dark suit standing on it, seen from behind. A big round ring light glows on the dark ceiling above "
+            "him. Painted blockwork walls above the lockers, dark grey tiled floor, a tray of orange slices on the "
+            "bench. Clean bright overhead light, slight warmth, tense quiet mood. Natural photographic look, muted "
+            "grade, realistic materials. No text, no logos, no readable words, no crests."
+        ),
+    },
+    # Corridor (docs/design/corridor/README.md, agreed list, 28 Nov): text only, no blockout.
+    "corridor-mood": {
+        "dir": "C10-corridor",
+        "size": [1344, 768],
+        "seeds": [101],
+        "prompt": (
+            "Photograph of the wide main corridor inside the old brick main stand of a small lower-league football "
+            "club in a British harbour town, late afternoon. Eye level, standing just inside the entrance, looking "
+            "down the length of the corridor. A broad corridor about four and a half metres wide: deep navy painted "
+            "lower walls with a thin gold rail at waist height, cream painted brick above, a polished grey terrazzo "
+            "floor with a long navy runner carpet with gold edges, round flush ceiling lights. On the left wall: a "
+            "small wooden reception desk with a receptionist, a heavy wooden office door with a dark name plate and a "
+            "small brass lamp above it, a dark wooden honours board with gold painted lines, a second wooden door with "
+            "its brass lamp glowing warm, a coffee machine nook and a wooden bench. On the right wall: a glass "
+            "trophy cabinet with one small cup, a framed match poster, a row of framed old team photographs, three "
+            "waiting chairs, navy double doors, then a wide open tunnel archway in bare concrete with bright white "
+            "floodlight glow at its far end and a glimpse of green grass, and a small plain door beyond it. At the "
+            "far end of the corridor a glass door with daylight outside. A potted plant, an old football kit on a "
+            "stand. Lived-in, modest, warm. Natural photographic look, muted grade, realistic materials. "
+            "No text, no logos, no readable words, no crests."
+        ),
+    },
+    # Boardroom (docs/design/boardroom/room/README.md, agreed list, 28 Nov): text only.
+    "boardroom-mood": {
+        "dir": "C11-boardroom",
+        "size": [1344, 768],
+        "seeds": [111],
+        "prompt": (
+            "Photograph of the boardroom inside the old main stand of a small lower-league football club in a "
+            "British harbour town, early evening. Eye level from the doorway end, looking down a long dark polished "
+            "oak table with ten buttoned oxblood leather chairs. At the far end one big window fills the wall, "
+            "looking out over the floodlit pitch and the far stand at dusk; a grey-haired woman owner in a dark suit "
+            "sits at the head of the table with her back to the window, lit from behind, two men in suits at her "
+            "sides. Walls panelled in dark wood, a row of framed painted portraits of old club chairmen along both "
+            "side walls. On the left a sideboard with a crystal decanter and glasses and a glass case with an old "
+            "leather football. On the right a detailed scale model of the stadium on a plinth. Neat papers and a "
+            "leather folder on the table at the near end. Warm lamp light against cool blue floodlight from the "
+            "window, quiet and formal, a little old-fashioned. Natural photographic look, muted grade, realistic "
+            "materials. No text, no logos, no readable words, no crests."
+        ),
+    },
+    # Training ground (agreed list 28 Nov; site plan docs/design/site/, Training screen docs/design/training/).
+    "training-mood": {
+        "dir": "C12-training",
+        "size": [1344, 768],
+        "seeds": [121],
+        "prompt": (
+            "Photograph of a football club's training ground beside its stadium in a British harbour town, "
+            "Wednesday afternoon, warm low autumn sun and long shadows across the grass. Eye level from the touchline. "
+            "In the foreground on the right, a large whiteboard on a wheeled stand with a thin aluminium frame, "
+            "covered in neat rows of small white magnets with coloured top bands, red, blue, green and yellow. "
+            "Two full-size grass training pitches side by side with portable goals and nets and small floodlight "
+            "poles at the corners. On the near pitch a squad of players in plain navy training tops and black shorts "
+            "doing a passing drill between orange cones, with a few training mannequins and coloured poles. On the "
+            "touchline a staff coach in a navy jacket holds a clipboard, and a physio kneels beside a player "
+            "stretching on the grass. Ball bags, a crate of water bottles and a pile of bibs on the grass. At the far "
+            "corner a small single-storey brick pavilion. Behind everything the large old red-brick main stand of the "
+            "stadium and its tall floodlight pylons, harbour cranes and gulls in the distance. Natural photographic "
+            "look, muted grade, realistic. No text, no logos, no readable words, no crests, no sponsors."
+        ),
+    },
+    # Press room (agreed list 28 Nov; 2D design docs/design/press/).
+    "press-mood": {
+        "dir": "C13-press",
+        "size": [1344, 768],
+        "seeds": [131],
+        "prompt": (
+            "Photograph of the press conference room inside the old main stand of a historic football club, "
+            "after an evening match. View from the raised camera platform at the back of the room, over the top of a "
+            "television camera on a tripod, looking down the room to the top table. The top table on a low stage "
+            "with a deep navy cloth skirt edged in gold, a cluster of microphones with plain coloured flags, a small "
+            "nameplate and glasses of water; a bald manager in a navy suit sits in the middle answering, a press "
+            "officer in a navy jacket beside him. Behind them a backdrop wall printed with a repeating pattern of "
+            "simple gold shield shapes on navy, no text. Two softbox lights on stands aimed at the table. Rows of "
+            "chairs with a middle aisle, full of reporters with notepads, phones and laptops, one reporter standing "
+            "up to ask a question, photographers crouching at the front with cameras, one flash firing. Navy acoustic "
+            "panels on the side walls, a table with a coffee urn and cups at the side. Bright TV light on the "
+            "table, the room a little darker. Natural photographic look, muted grade, realistic. No text, no logos, "
+            "no readable words, no sponsors."
+        ),
+    },
+    # Tunnel (agreed list 28 Nov): from inside, looking toward the pitch light, matchday night.
+    "tunnel-mood": {
+        "dir": "C14-tunnel",
+        "size": [1344, 768],
+        "seeds": [141],
+        "prompt": (
+            "Photograph inside the players' tunnel of the old main stand of a historic football club, matchday "
+            "night, moments before the teams walk out. Eye level, looking down a long narrow concrete tunnel that "
+            "slopes gently down toward the pitch. The walls are bare concrete, painted deep navy up to shoulder "
+            "height with a thin gold line, steel handrails on both sides, caged bulkhead lights in the low ceiling, "
+            "black rubber matting on the floor scuffed with stud marks. Halfway down on the wall an old worn brass "
+            "plate polished shiny by hands. At the far end the tunnel opens out under a concertina tunnel extension "
+            "into blinding white floodlight, a glimpse of bright green grass and the crowded lit stands beyond, a "
+            "haze of light. Two lines of players in navy and in white kits waiting in the tunnel, seen from behind, "
+            "slightly blurred. Dramatic contrast between the dim tunnel and the glare at the end. Natural "
+            "photographic look, muted grade, realistic. No text, no logos, no readable words, no sponsors."
+        ),
+    },
+    # Exterior (agreed list 28 Nov; title design docs/design/title/): the title shot, matchday night.
+    "exterior-mood": {
+        "dir": "C15-exterior",
+        "size": [1344, 768],
+        "seeds": [151],
+        "prompt": (
+            "Photograph of the front of the old red-brick main stand of a historic football stadium in a British "
+            "harbour town, matchday night. Wide view from the car park. A long brick facade with rows of tall lit "
+            "windows, a triangular gable in the middle with a plain navy and gold shield emblem, the main entrance "
+            "below it with glass front doors under a canopy, warm light inside. Along the front a row of old "
+            "turnstile gates under a navy and gold painted band, a small ticket office window and a club shop. A "
+            "bronze statue of a footballer on a stone plinth near the entrance. Fans in navy scarves walking toward "
+            "the turnstiles, cars parked in the foreground on wet tarmac reflecting the lights. Tall floodlight "
+            "pylons blazing above the stand roof, light mist in the beams, harbour cranes and town rooftops "
+            "silhouetted against a deep blue night sky, gulls. Atmospheric, cinematic, natural photographic look, "
+            "muted grade, realistic. No text, no logos, no readable words, no sponsors."
+        ),
+    },
     # The office window (docs/design/office): what the coach sees outside, by time of day.
     "window-night": {
         "dir": "C8-window",

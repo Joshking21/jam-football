@@ -1,0 +1,217 @@
+// A club room built in Blender (tools/blender/build_<room>.py -> public/assets/models/<room>/<room>.glb), placed on
+// the floor plan, lit by the time of day (§11.25.6), with the naming contract of the office: screen_* live surfaces,
+// window_view, light_* fittings (the game puts real lights at them), live_* pieces the season changes,
+// ClubPrimary / ClubSecondary materials tinted to the club. The office keeps its own richer loader (officeModel.ts).
+import * as THREE from 'three';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
+import { assetUrl } from '../assets/registry';
+import type { GameState } from '../core/types';
+import type { TimeOfDayBeat } from './types';
+
+/** What every room model gives the scene (rooms.ts puts it on group.userData.model). */
+export interface RoomModelLike {
+  readonly ready: Promise<boolean>;
+  applyState?(gs: GameState): void;
+  update?(dt: number, beat: TimeOfDayBeat): void;
+}
+
+export type DayNight = 'day' | 'night';
+export const BEAT_LIGHT: Record<TimeOfDayBeat, DayNight> = {
+  monday_morning: 'day',
+  wednesday_afternoon: 'day',
+  friday_evening: 'night',
+  matchday: 'night',
+};
+
+/** One kind of fitting: the light_* meshes matching `match` get a real light (merged into one when `merge`). */
+export interface LightRule {
+  match: RegExp;
+  kind: 'point' | 'spot';
+  color: string;
+  distance: number;
+  intensity: Record<DayNight, number>;
+  /** One light at the centre of all matches (a chandelier), instead of one per fitting. */
+  merge?: boolean;
+  /** Emissive strength of the fitting's glow, by day and night. */
+  glow?: Record<DayNight, number>;
+}
+
+export interface RoomModelOptions {
+  url: string;
+  /** World position of the model's origin, and its turn about Y. */
+  position: [number, number, number];
+  rotationY: number;
+  lights: LightRule[];
+  /** A window onto the pitch: a rect light through it, and its picture swapped by time of day. */
+  window?: {
+    images: Record<DayNight, string>;
+    light: { width: number; height: number; color: Record<DayNight, string>; intensity: Record<DayNight, number> };
+  };
+  /** Soft fill so corners never go black. */
+  ambient: Record<DayNight, { color: string; intensity: number }>;
+}
+
+let rectAreaReady = false;
+
+export class GlbRoomModel implements RoomModelLike {
+  public readonly ready: Promise<boolean>;
+  protected model: THREE.Object3D | null = null;
+  protected byName = new Map<string, THREE.Object3D>();
+  private lights = new THREE.Group();
+  private ruleLights: { rule: LightRule; light: THREE.Light; glow: THREE.MeshStandardMaterial[] }[] = [];
+  private windowMat: THREE.MeshBasicMaterial | null = null;
+  private windowTex: Partial<Record<DayNight, THREE.Texture>> = {};
+  private windowLight: THREE.RectAreaLight | null = null;
+  private ambient: THREE.HemisphereLight | null = null;
+  private beat: TimeOfDayBeat | null = null;
+
+  constructor(
+    protected group: THREE.Group,
+    private opts: RoomModelOptions,
+  ) {
+    this.ready = this.load();
+  }
+
+  private async load(): Promise<boolean> {
+    const gltf = await loadModelAsset(this.opts.url);
+    if (!gltf) return false; // the procedural box room stays
+    if (!rectAreaReady) {
+      RectAreaLightUniformsLib.init();
+      rectAreaReady = true;
+    }
+    for (const child of [...this.group.children]) this.group.remove(child);
+    const model = cloneModelScene(gltf);
+    model.rotation.y = this.opts.rotationY;
+    model.position.set(...this.opts.position);
+    this.group.add(model, this.lights);
+    this.model = model;
+    model.updateMatrixWorld(true);
+
+    const club = clubColors();
+    model.traverse((o) => {
+      this.byName.set(o.name, o);
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const n = mesh.name;
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      const glassy = /Glass|Crystal|Water|Whisky|window_view|screen_|light_/.test(n + (mat?.name ?? ''));
+      mesh.castShadow = !glassy;
+      mesh.receiveShadow = !n.startsWith('light_');
+      if (mat?.name === 'ClubPrimary') mat.color.set(club.primary);
+      if (mat?.name === 'ClubSecondary') mat.color.set(club.secondary);
+    });
+
+    this.buildLights();
+    this.buildWindow();
+    this.onLoaded();
+    if (this.beat) this.applyBeat(this.beat, true);
+    return true;
+  }
+
+  /** Rooms add their own live pieces here. */
+  protected onLoaded() {}
+
+  private buildLights() {
+    const centre = (objs: THREE.Object3D[]) => {
+      const c = new THREE.Vector3();
+      objs.forEach((o) => c.add(o.getWorldPosition(new THREE.Vector3())));
+      return c.multiplyScalar(1 / objs.length);
+    };
+    for (const rule of this.opts.lights) {
+      const hits = [...this.byName.values()].filter((o) => (o as THREE.Mesh).isMesh && rule.match.test(o.name));
+      if (!hits.length) continue;
+      const glow = [
+        ...new Set(hits.map((h) => (h as THREE.Mesh).material as THREE.MeshStandardMaterial)),
+      ].filter((m) => m && 'emissiveIntensity' in m);
+      const groups = rule.merge ? [hits] : hits.map((h) => [h]);
+      for (const g of groups) {
+        const p = centre(g);
+        let light: THREE.Light;
+        if (rule.kind === 'spot') {
+          const spot = new THREE.SpotLight(rule.color, 1, rule.distance, Math.PI / 4, 0.6, 1.5);
+          spot.position.copy(p);
+          spot.target.position.set(p.x, 0, p.z);
+          this.lights.add(spot.target);
+          light = spot;
+        } else {
+          light = new THREE.PointLight(rule.color, 1, rule.distance, 1.6);
+          // Below the fitting, clear of its own body (a chandelier's hub, a sconce's plate).
+          light.position.copy(p).y -= rule.merge ? 0.4 : 0.12;
+        }
+        this.lights.add(light);
+        this.ruleLights.push({ rule, light, glow });
+      }
+    }
+    const a = this.opts.ambient.night;
+    this.ambient = new THREE.HemisphereLight(a.color, '#1a120c', a.intensity);
+    this.lights.add(this.ambient);
+  }
+
+  private buildWindow() {
+    const w = this.opts.window;
+    const view = this.byName.get('window_view') as THREE.Mesh | undefined;
+    if (!w || !view) return;
+    this.windowMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    view.material = this.windowMat;
+    const loader = new THREE.TextureLoader();
+    for (const k of ['day', 'night'] as const) {
+      const url = assetUrl(w.images[k]);
+      if (!url) continue;
+      loader.load(url, (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        this.windowTex[k] = tex;
+        if (this.beat) this.applyBeat(this.beat, true);
+      });
+    }
+    // The light through the window: a rect light just inside it, facing into the room.
+    const p = view.getWorldPosition(new THREE.Vector3());
+    const room = new THREE.Box3().setFromObject(this.model!).getCenter(new THREE.Vector3());
+    const dir = room.clone().sub(p).setY(0).normalize();
+    this.windowLight = new THREE.RectAreaLight('#ffffff', 1, w.light.width, w.light.height);
+    const inside = p.clone().addScaledVector(dir, 2.6);
+    this.windowLight.position.set(inside.x, 1.7, inside.z);
+    this.windowLight.lookAt(room.x, 1.0, room.z);
+    this.lights.add(this.windowLight);
+  }
+
+  protected applyBeat(beat: TimeOfDayBeat, force = false) {
+    if (!force && beat === this.beat) return;
+    this.beat = beat;
+    if (!this.model) return;
+    const dn = BEAT_LIGHT[beat];
+    for (const { rule, light, glow } of this.ruleLights) {
+      light.intensity = rule.intensity[dn];
+      if (rule.glow) glow.forEach((m) => (m.emissiveIntensity = rule.glow![dn]));
+    }
+    if (this.ambient) {
+      const a = this.opts.ambient[dn];
+      this.ambient.color.set(a.color);
+      this.ambient.intensity = a.intensity;
+    }
+    const w = this.opts.window;
+    if (w && this.windowLight) {
+      this.windowLight.color.set(w.light.color[dn]);
+      this.windowLight.intensity = w.light.intensity[dn];
+    }
+    const tex = this.windowTex[dn];
+    if (this.windowMat && tex) {
+      this.windowMat.map = tex;
+      this.windowMat.needsUpdate = true;
+    }
+  }
+
+  public update(_dt: number, beat: TimeOfDayBeat) {
+    if (beat !== this.beat) this.applyBeat(beat);
+  }
+
+  public applyState(_gs: GameState) {}
+}
+
+export function clubColors(): { primary: string; secondary: string } {
+  if (typeof document === 'undefined') return { primary: '#0B1F3A', secondary: '#F2B705' };
+  const cs = getComputedStyle(document.documentElement);
+  const primary = cs.getPropertyValue('--club-primary').trim() || '#0B1F3A';
+  const secondary = cs.getPropertyValue('--club-secondary').trim() || '#F2B705';
+  return { primary, secondary };
+}

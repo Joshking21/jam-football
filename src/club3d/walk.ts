@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Point3D, RoomId } from './types';
 import { CLUB3D_CONFIG } from '../config/balance';
-import { findNavPath, getWalkDuration, ROOM_KEY_NODES } from './nav';
+import { findNavPath, findNavRooms, getWalkDuration, ROOM_KEY_NODES } from './nav';
 import { ROOM_DEFINITIONS } from './rooms';
 import { loadRapier } from '../physics/matchPhysics';
 import type RAPIERNS from '@dimforge/rapier3d-compat';
@@ -17,6 +17,10 @@ export interface WalkState {
   currentPos: Point3D;
   currentFacing: number; // yaw in radians
   onComplete?: () => void;
+  /** The room of each path point, and the room shown now (passing rooms appear as he walks through them). */
+  rooms: RoomId[];
+  shownRoom: RoomId;
+  onRoom?: (room: RoomId) => void;
 }
 
 export class CoachWalkController {
@@ -59,6 +63,7 @@ export class CoachWalkController {
     toRoom: RoomId,
     walksEnabled: boolean,
     onComplete: () => void,
+    onRoom?: (room: RoomId) => void,
   ): boolean {
     if (fromRoom === toRoom || !walksEnabled) {
       onComplete();
@@ -92,6 +97,9 @@ export class CoachWalkController {
       currentPos: [pStart[0], pStart[1], pStart[2]],
       currentFacing: 0,
       onComplete,
+      rooms: findNavRooms(startNode, endNode),
+      shownRoom: fromRoom,
+      onRoom,
     };
 
     return true;
@@ -133,6 +141,12 @@ export class CoachWalkController {
 
     this.state.currentPos = [currentX, currentY, currentZ];
     this.state.currentFacing = facing;
+    // Crossing a doorway: show the room he is walking into (the target room is set up on arrival).
+    const nextRoom = this.state.rooms[currentSegmentIndex + 1];
+    if (nextRoom && nextRoom !== this.state.shownRoom && nextRoom !== this.state.toRoom) {
+      this.state.shownRoom = nextRoom;
+      this.state.onRoom?.(nextRoom);
+    }
 
     if (this.coachMesh) {
       this.coachMesh.position.set(currentX, currentY, currentZ);

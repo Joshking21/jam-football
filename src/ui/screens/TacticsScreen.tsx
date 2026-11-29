@@ -214,7 +214,23 @@ function getAttrColor(val: number): string {
   return '#0B7A73';
 }
 
-export const TacticsScreen: React.FC = () => {
+/**
+ * Table mode (SPEC §11.25.3, src/club3d/tableMode.ts): the screen is shown on the office's touchscreen tactics
+ * table. The room shows through around the board, the board has no whiteboard frame (the table's bezel is the
+ * frame), and its rect is reported so the 3D camera can lay the table's screen exactly underneath it.
+ */
+/** The board's width on the table: as large as fits, but leaving the room visible around it. */
+const TABLE_BOARD_W = 'min(100%, calc(74vh * 1050 / 790))';
+
+export interface TacticsTableMode {
+  /** The camera has settled over the table: the live board fades in on top of the table's screen. */
+  settled: boolean;
+  onBoardRect: (rect: { x: number; y: number; w: number; h: number } | null) => void;
+  onExit: () => void;
+}
+
+export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table }) => {
+  const boardRef = useRef<HTMLDivElement>(null);
   const gameState = useStore((state) => state.gameState);
   const updateUserTactics = useStore((state) => state.updateUserTactics);
   const autoPickBestLineup = useStore((state) => state.autoPickBestLineup);
@@ -348,15 +364,44 @@ export const TacticsScreen: React.FC = () => {
           handleSlotClick(slot);
         }
       } else if (e.key === 'Escape') {
+        if (selectedSlot !== null || selectedBenchIndex !== null || selectedOppSlot !== null) {
+          e.preventDefault(); // first Esc deselects; the next one leaves the table
+        }
         setSelectedSlot(null);
         setSelectedBenchIndex(null);
         setSelectedOppSlot(null);
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedSlot, selectedBenchIndex]);
+    // Capture phase, so on the table the board sees Esc before the scene does
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [selectedSlot, selectedBenchIndex, selectedOppSlot]);
+
+  // Table mode: report where the board sits so the camera can put the table's screen right under it.
+  const onBoardRect = table?.onBoardRect;
+  useEffect(() => {
+    const el = boardRef.current;
+    if (!el || !onBoardRect) return;
+    // Polled per frame: the board moves without resizing (fonts loading, the set-piece tab row), and the
+    // table must stay exactly under it. getBoundingClientRect once a frame is cheap.
+    let last = '';
+    let raf = 0;
+    const report = () => {
+      const r = el.getBoundingClientRect();
+      const key = `${r.left},${r.top},${r.width},${r.height}`;
+      if (key !== last) {
+        last = key;
+        onBoardRect({ x: r.left, y: r.top, w: r.width, h: r.height });
+      }
+      raf = requestAnimationFrame(report);
+    };
+    report();
+    return () => {
+      cancelAnimationFrame(raf);
+      onBoardRect(null);
+    };
+  }, [onBoardRect]);
 
   const handleSlotClick = (slotIndex: number) => {
     if (selectedBenchIndex !== null) {
@@ -667,7 +712,7 @@ export const TacticsScreen: React.FC = () => {
         gap: '16px',
         height: '100%',
         padding: '14px 18px',
-        backgroundColor: 'var(--desk, #100E0C)',
+        backgroundColor: table ? 'transparent' : 'var(--desk, #100E0C)',
         overflow: 'hidden',
         boxSizing: 'border-box',
       }}
@@ -681,6 +726,8 @@ export const TacticsScreen: React.FC = () => {
           flexDirection: 'column',
           height: '100%',
           minWidth: 0,
+          // On the table the board is smaller and centred, so the bezel, table and floor frame it
+          ...(table && { justifyContent: 'center', alignItems: 'center' }),
         }}
       >
         {/* Frame Top Edge: Folder Tabs & Ball Switch (or Set Piece Tabs) */}
@@ -690,6 +737,7 @@ export const TacticsScreen: React.FC = () => {
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '0 8px 4px 8px',
+            ...(table && { width: TABLE_BOARD_W, boxSizing: 'border-box' as const }),
           }}
         >
           {activeDivider === 'setpieces' ? (
@@ -919,17 +967,43 @@ export const TacticsScreen: React.FC = () => {
 
         {/* The Whiteboard Frame (Sideways: 1050 / 790 aspect ratio) */}
         <div
+          ref={boardRef}
           style={{
             position: 'relative',
-            flex: 1,
             aspectRatio: '1050 / 790',
             backgroundColor: 'var(--board, #E9ECEA)',
-            borderRadius: '6px',
-            border: '10px solid #9AA1A8',
-            boxShadow: '0 1px 0 rgba(0,0,0,0.25), 0 10px 24px rgba(0,0,0,0.5)',
             overflow: 'hidden',
+            ...(table
+              ? {
+                  // On the table: the 3D bezel is the frame. Fade in once the camera has settled over it.
+                  flex: 'none',
+                  width: TABLE_BOARD_W,
+                  opacity: table.settled ? 1 : 0,
+                  pointerEvents: table.settled ? ('auto' as const) : ('none' as const),
+                  transition: 'opacity 220ms ease',
+                }
+              : {
+                  flex: 1,
+                  borderRadius: '6px',
+                  border: '10px solid #9AA1A8',
+                  boxShadow: '0 1px 0 rgba(0,0,0,0.25), 0 10px 24px rgba(0,0,0,0.5)',
+                }),
           }}
         >
+          {table && (
+            // Glass: a faint sheen from the window side, so the board reads as a lit screen, not paper.
+            <div
+              aria-hidden
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: 40,
+                pointerEvents: 'none',
+                background:
+                  'linear-gradient(115deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 38%), radial-gradient(120% 90% at 50% 50%, rgba(0,0,0,0) 70%, rgba(20,30,40,0.10) 100%)',
+              }}
+            />
+          )}
           {/* Zoomable pitch and magnets container (§13.20.7) */}
           <div
             style={{
@@ -2110,53 +2184,100 @@ export const TacticsScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Marker Tray Under the Frame */}
-        <div
-          style={{
-            height: '28px',
-            margin: '0 40px',
-            borderRadius: '0 0 6px 6px',
-            background: 'linear-gradient(#9AA1A8, #80878E)',
-            boxShadow: '0 6px 12px rgba(0,0,0,0.45)',
-            position: 'relative',
-            display: 'flex',
-            alignItems: 'center',
-            padding: '0 20px',
-            gap: '16px',
-          }}
-        >
-          {/* Blue Pen */}
+        {table ? (
           <div
             style={{
-              width: '56px',
-              height: '10px',
-              borderRadius: '2px',
-              backgroundColor: '#1F4FBF',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
+              width: TABLE_BOARD_W,
+              height: '28px',
+              display: 'flex',
+              alignItems: 'center',
+              opacity: table.settled ? 1 : 0,
+              transition: 'opacity 220ms ease',
             }}
-          />
-          {/* Red Pen */}
+          >
+            <button
+              onClick={table.onExit}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                height: '24px',
+                padding: '0 10px 0 4px',
+                border: '1px solid rgba(255,255,255,0.16)',
+                borderRadius: '4px',
+                background: 'rgba(12,14,18,0.82)',
+                color: '#E9ECEA',
+                fontFamily: 'var(--font-head)',
+                fontWeight: 600,
+                fontSize: '12px',
+                letterSpacing: '0.06em',
+                textTransform: 'uppercase',
+                cursor: 'pointer',
+              }}
+            >
+              <kbd
+                style={{
+                  fontFamily: 'inherit',
+                  fontSize: '10px',
+                  padding: '1px 5px',
+                  borderRadius: '3px',
+                  background: 'rgba(255,255,255,0.12)',
+                }}
+              >
+                Esc
+              </kbd>
+              Back to the office
+            </button>
+          </div>
+        ) : (
+          /* Marker Tray Under the Frame */
           <div
             style={{
-              width: '56px',
-              height: '10px',
-              borderRadius: '2px',
-              backgroundColor: '#C42B2B',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
+              height: '28px',
+              margin: '0 40px',
+              borderRadius: '0 0 6px 6px',
+              background: 'linear-gradient(#9AA1A8, #80878E)',
+              boxShadow: '0 6px 12px rgba(0,0,0,0.45)',
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center',
+              padding: '0 20px',
+              gap: '16px',
             }}
-          />
-          {/* Eraser */}
-          <div
-            style={{
-              width: '60px',
-              height: '14px',
-              borderRadius: '2px',
-              backgroundColor: '#3A3F45',
-              borderBottom: '4px solid #6B5B4A',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
-            }}
-          />
-        </div>
+          >
+            {/* Blue Pen */}
+            <div
+              style={{
+                width: '56px',
+                height: '10px',
+                borderRadius: '2px',
+                backgroundColor: '#1F4FBF',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
+              }}
+            />
+            {/* Red Pen */}
+            <div
+              style={{
+                width: '56px',
+                height: '10px',
+                borderRadius: '2px',
+                backgroundColor: '#C42B2B',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
+              }}
+            />
+            {/* Eraser */}
+            <div
+              style={{
+                width: '60px',
+                height: '14px',
+                borderRadius: '2px',
+                backgroundColor: '#3A3F45',
+                borderBottom: '4px solid #6B5B4A',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
+              }}
+            />
+          </div>
+        )}
       </div>
 
       {/* ============================================================== */}
@@ -2169,6 +2290,12 @@ export const TacticsScreen: React.FC = () => {
           height: '100%',
           overflowY: 'auto',
           position: 'relative',
+          ...(table && {
+            // The clipboard is brought to the table once the coach is looking down at it.
+            opacity: table.settled ? 1 : 0,
+            transform: table.settled ? 'none' : 'translateX(40px)',
+            transition: 'opacity 180ms ease, transform 180ms cubic-bezier(.2,.8,.2,1)',
+          }),
         }}
       >
         {selectedPlayer && selectedSlotDef ? (

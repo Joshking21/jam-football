@@ -10,9 +10,10 @@ import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
 import { assetUrl } from '../assets/registry';
 import type { GameState } from '../core/types';
 import type { TimeOfDayBeat } from './types';
+import { Steam } from './steam';
 
 export const OFFICE_CX = -12;
-export const OFFICE_CZ = 5.5;
+export const OFFICE_CZ = 6.5; // 10 x 8 m office (28 Nov): door wall on the corridor at z 1.5
 
 /** Blender office coordinates -> world. */
 export function officeToWorld(bx: number, by: number, bz: number): [number, number, number] {
@@ -150,11 +151,31 @@ export class OfficeModel {
     this.buildLights();
     this.buildClock();
     this.buildPaper();
+    this.buildDeskBlotter(model);
+    this.buildSteam();
     this.phoneLight = this.byName.get('live_phone_light') ?? null;
     this.cat = this.byName.get('meshy_cat') ?? null;
     if (this.pendingState) this.applyState(this.pendingState);
     if (this.beat) this.applyBeat(this.beat, true);
     return true;
+  }
+
+  /**
+   * The leather blotter in the middle of the desk: the live surface the Hub, Inbox, Club and Transfers screens lie
+   * on (liveSurfaces.ts). 1.25 x 0.78 m (16:10), on the desk top (Blender desk centre (0, -1.3), top 0.78 m), in the
+   * model's own (glTF, y-up) space: Blender (x, y, z) -> glTF (x, z, -y).
+   */
+  private buildDeskBlotter(model: THREE.Object3D) {
+    const geo = new THREE.PlaneGeometry(1.25, 0.78);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshStandardMaterial({ color: '#2b1d14', roughness: 0.55 });
+    const blotter = new THREE.Mesh(geo, mat);
+    blotter.name = 'screen_desk';
+    blotter.position.set(0, 0.786, 1.6);
+    blotter.receiveShadow = true;
+    model.add(blotter);
+    blotter.updateMatrixWorld(true);
+    this.byName.set(blotter.name, blotter);
   }
 
   // --- Lights ---------------------------------------------------------------------------------------
@@ -188,14 +209,14 @@ export class OfficeModel {
       this.lights.add(this.lamp);
     }
     // The window: light falling in across the room from world +z.
-    const [wx, wy, wz] = officeToWorld(-3.85, 0, 1.75);
+    const [wx, wy, wz] = officeToWorld(-4.85, 0, 1.75);
     this.windowLight = new THREE.RectAreaLight('#ffffff', 1, 4.2, 1.8);
     this.windowLight.position.set(wx, wy, wz);
     this.windowLight.lookAt(OFFICE_CX, 1.1, OFFICE_CZ);
     this.lights.add(this.windowLight);
     const table = pos('screen_table');
     if (table) {
-      this.tableLight = new THREE.RectAreaLight('#6fe0b8', 1, 2.2, 1.3);
+      this.tableLight = new THREE.RectAreaLight('#6fe0b8', 1, 2.1, 1.58);
       this.tableLight.position.copy(table).y += 0.05;
       this.tableLight.lookAt(table.x, 3, table.z);
       this.lights.add(this.tableLight);
@@ -430,8 +451,39 @@ export class OfficeModel {
 
   // --- Per frame -------------------------------------------------------------------------------------------
 
+  /** Steam off the coach's coffee (the first mug on the desk), while that mug is out. */
+  private steam: Steam | null = null;
+  private buildSteam() {
+    const mug = this.byName.get('live_mug_0');
+    if (!mug) return;
+    const top = new THREE.Box3().setFromObject(mug);
+    const p = new THREE.Vector3((top.min.x + top.max.x) / 2, top.max.y + 0.01, (top.min.z + top.max.z) / 2);
+    this.steam = new Steam(p);
+    this.group.add(this.steam.points);
+  }
+
+  /** The door swings wide while the coach is at it, back to ajar when he walks away. */
+  private doorOpen = false;
+  private doorBase: number | null = null;
+  public setDoorOpen(open: boolean) {
+    this.doorOpen = open;
+  }
+
   public update(dt: number, beat: TimeOfDayBeat) {
     if (beat !== this.beat) this.applyBeat(beat);
+    if (this.steam) {
+      const mug = this.byName.get('live_mug_0');
+      this.steam.points.visible = !!mug?.visible;
+      if (this.steam.points.visible) this.steam.update(dt);
+    }
+    const door = this.byName.get('door');
+    if (door) {
+      if (this.doorBase === null) this.doorBase = door.rotation.y;
+      const base = this.doorBase;
+      const wide = base === 0 ? -1.4 : base * (80 / 18); // ajar 18 degrees in the build -> 80 when open
+      const goal = this.doorOpen ? wide : base;
+      door.rotation.y += (goal - door.rotation.y) * Math.min(1, dt * (this.doorOpen ? 3.2 : 2.2));
+    }
     if (!this.model) return;
     this.t += dt;
     if (this.phoneLight && this.phoneBlink) this.phoneLight.visible = Math.sin(this.t * 6) > -0.2;

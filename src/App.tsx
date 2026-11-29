@@ -3,6 +3,7 @@ import React, { Suspense, useEffect } from 'react';
 import { useStore } from './state/store';
 import { TitleScreen } from './ui/screens/TitleScreen';
 import { Toast } from './ui/components/Toast';
+import { TopBar } from './ui/components/TopBar';
 import { TutorialCoachMark } from './ui/components/TutorialCoachMark';
 import { applySettingsToDom } from './state/settings';
 import { audioEngine } from './audio/engine';
@@ -159,7 +160,8 @@ export const App: React.FC = () => {
     );
   }
 
-  // 2. Immersive 3D management world — no HTML panels, just the 3D scene
+  // 2. The club world: the 3D rooms, with each management screen laid on its surface (club3d/liveSurfaces.ts)
+  // and the top bar on every screen (SPEC §11.25.3).
   return (
     <div className="app-shell">
       <ErrorBoundary fallback={null}>
@@ -167,6 +169,7 @@ export const App: React.FC = () => {
           <ClubSpacesCanvas />
         </Suspense>
       </ErrorBoundary>
+      <TopBar />
 
       <Suspense fallback={null}>
         {selectedPlayerId && (

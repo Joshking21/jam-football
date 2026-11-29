@@ -47,6 +47,11 @@ export interface Hotspot {
   touch?: TouchPoint;
   focusView?: FocusView;
   surfaceId?: string;
+  /**
+   * A chair the coach can sit in (E): his feet go to `position` (its y is the floor there), he faces `yaw` (radians, as the walk's facing:
+   * atan2(dx, dz)), and `seatY` is the seat's height above a normal chair's 0.5 m (a stage, a high stool).
+   */
+  sit?: { yaw: number; seatY?: number };
 }
 
 export interface CameraRail {

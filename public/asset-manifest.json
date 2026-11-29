@@ -13,6 +13,9 @@
     "images/office/window_night.jpg": {
       "bytes": 160375
     },
+    "models/boardroom/boardroom.glb": {
+      "bytes": 6227320
+    },
     "models/club/bench.glb": {
       "bytes": 1816
     },
@@ -32,16 +35,31 @@
       "bytes": 1840
     },
     "models/coach.glb": {
-      "bytes": 1417056
+      "bytes": 1485084
+    },
+    "models/corridor/corridor.glb": {
+      "bytes": 8674248
+    },
+    "models/dressing/dressing.glb": {
+      "bytes": 5828384
+    },
+    "models/grounds/grounds.glb": {
+      "bytes": 6932888
     },
     "models/manager.glb": {
       "bytes": 206816
     },
     "models/office/office.glb": {
-      "bytes": 2592840
+      "bytes": 6432116
     },
     "models/player.glb": {
       "bytes": 219048
+    },
+    "models/press/press.glb": {
+      "bytes": 4929408
+    },
+    "models/tunnel/tunnel.glb": {
+      "bytes": 4111792
     }
   }
 }

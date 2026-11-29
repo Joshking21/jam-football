@@ -1,34 +1,42 @@
 // SPEC §11.25.1 Rooms layout, coordinate geometry and room definitions
 import * as THREE from 'three';
 import { OfficeModel } from './officeModel';
+import { BoardroomModel } from './boardroomModel';
+import { CorridorModel } from './corridorModel';
+import { DressingModel } from './dressingModel';
+import { TunnelModel } from './tunnelModel';
+import { PressModel } from './pressModel';
+import { GroundsModel } from './groundsModel';
 import type { RoomId, RoomDefinition, Point3D } from './types';
 
 export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
   exterior: {
     id: 'exterior',
     name: 'Exterior',
+    // grounds.glb (docs/design/exterior), world coordinates: the main stand's facade at z -3.3 (x -20..18), the
+    // entrance under the gable at x -1, the car park in front (z -6..-38). The title shot looks up at the gable.
     bounds: {
-      min: [-45, 0, -15],
-      max: [-20, 20, 15],
+      min: [-22, 0, -38],
+      max: [30, 20, -3.4],
     },
-    doorPosition: [-20, 1.1, 0],
+    doorPosition: [-1, 1.1, -4.6],
     cameraRail: {
-      position: [-35, 3.5, 8.0],
-      target: [-22, 4.5, 0],
-      fov: 55,
+      position: [-3, 2.0, -30],
+      target: [-1, 7, -3.3],
+      fov: 42,
     },
     hotspots: [
       {
         id: 'front_doors',
         name: 'Main Entrance',
-        position: [-20.5, 1.1, 0],
-        radius: 1.5,
+        position: [-1, 1.1, -4.0],
+        radius: 1.6,
         room: 'exterior',
-        opens: { screen: 'hub' },
+        opens: { room: 'corridor' },
         touch: {
           hand: 'auto',
-          point: [-20.2, 1.1, 0],
-          normal: [-1, 0, 0],
+          point: [-1, 1.1, -3.5],
+          normal: [0, 0, -1],
           kind: 'handle',
         },
       },
@@ -38,22 +46,24 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
   corridor: {
     id: 'corridor',
     name: 'Corridor',
+    // corridor.glb (docs/design/corridor): 32 m x 4.5 m, built in world coordinates. Floor plan:
+    // docs/WIP-club-build.md §3. Pitch side wall at z 1.5, car-park side at z -3.0.
     bounds: {
-      min: [-20, 0, -1.5],
-      max: [40, 3.2, 1.5],
+      min: [-17, 0, -3.0],
+      max: [15, 3.2, 1.5],
     },
-    doorPosition: [0, 1.1, 0],
+    doorPosition: [-15.5, 1.1, -0.75],
     cameraRail: {
-      position: [-8, 1.6, 0],
-      target: [-3, 1.5, 0],
-      fov: 52,
+      position: [-16.2, 1.7, -0.6],
+      target: [-6, 1.4, -0.9],
+      fov: 55,
     },
     hotspots: [
       {
         id: 'door_office',
         name: 'Manager Office',
-        position: [-12, 1.1, 1.45],
-        radius: 1.0,
+        position: [-12.0, 1.1, 1.40],
+        radius: 1.1,
         room: 'corridor',
         opens: { room: 'office', screen: 'hub' },
         touch: {
@@ -66,27 +76,13 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
       {
         id: 'door_boardroom',
         name: 'Boardroom',
-        position: [0, 1.1, 1.45],
-        radius: 1.0,
+        position: [-6.6, 1.1, 1.40],
+        radius: 1.1,
         room: 'corridor',
-        opens: { room: 'boardroom', screen: 'boardMeeting' },
+        opens: { room: 'boardroom' },
         touch: {
           hand: 'R',
-          point: [-0.3, 1.05, 1.45],
-          normal: [0, 0, -1],
-          kind: 'handle',
-        },
-      },
-      {
-        id: 'door_press',
-        name: 'Press Room',
-        position: [15, 1.1, 1.45],
-        radius: 1.0,
-        room: 'corridor',
-        opens: { room: 'press', scene: 'press_conference' },
-        touch: {
-          hand: 'R',
-          point: [14.7, 1.05, 1.45],
+          point: [-6.8999999999999995, 1.05, 1.45],
           normal: [0, 0, -1],
           kind: 'handle',
         },
@@ -94,30 +90,66 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
       {
         id: 'door_dressing',
         name: 'Dressing Room',
-        position: [-5, 1.1, -1.45],
-        radius: 1.0,
+        position: [1.5, 1.1, 1.40],
+        radius: 1.1,
         room: 'corridor',
         opens: { room: 'dressing', screen: 'squad' },
         touch: {
-          hand: 'L',
-          point: [-4.7, 1.05, -1.45],
+          hand: 'R',
+          point: [1.2, 1.05, 1.45],
+          normal: [0, 0, -1],
+          kind: 'handle',
+        },
+      },
+      {
+        id: 'door_tunnel',
+        name: 'Tunnel to the Pitch',
+        position: [10.5, 1.1, 1.40],
+        radius: 1.1,
+        room: 'corridor',
+        opens: { room: 'tunnel' },
+        touch: {
+          hand: 'R',
+          point: [10.2, 1.05, 1.45],
+          normal: [0, 0, -1],
+          kind: 'handle',
+        },
+      },
+      {
+        id: 'door_press',
+        name: 'Press Room',
+        position: [-5.0, 1.1, -2.90],
+        radius: 1.1,
+        room: 'corridor',
+        opens: { room: 'press' },
+        touch: {
+          hand: 'R',
+          point: [-5.3, 1.05, -2.95],
           normal: [0, 0, 1],
           kind: 'handle',
         },
       },
       {
         id: 'door_training',
-        name: 'Training Ground Exit',
-        position: [39.5, 1.1, 0],
+        name: 'Out to the Training Ground',
+        position: [14.8, 1.1, -0.75],
         radius: 1.2,
         room: 'corridor',
         opens: { room: 'training', screen: 'training' },
         touch: {
           hand: 'R',
-          point: [39.5, 1.05, 0.4],
+          point: [14.85, 1.0, -0.75],
           normal: [-1, 0, 0],
           kind: 'handle',
         },
+      },
+      {
+        id: 'door_front',
+        name: 'Front Doors',
+        position: [-16.8, 1.1, -0.75],
+        radius: 1.2,
+        room: 'corridor',
+        opens: { room: 'exterior' },
       },
     ],
   },
@@ -125,71 +157,79 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
   office: {
     id: 'office',
     name: 'Manager Office',
-    // office.glb (docs/design/office): 6.5 m x 8 m, door on the corridor side (z 1.5). Seated at the desk the coach
-    // faces the TV (-x); the window (+z) is on his left, the door (-z) on his right. Coordinates from
+    // office.glb (docs/design/office): 10 m x 8 m (28 Nov), door on the corridor (z 1.5, x -12). Seated at the desk
+    // the coach faces the TV (-x); the window (+z) is on his left, the door (-z) on his right. Coordinates from
     // officeToWorld() in officeModel.ts.
     bounds: {
-      min: [-15.25, 0, 1.5],
-      max: [-8.75, 3.0, 9.5],
+      min: [-16, 0, 1.5],
+      max: [-8, 3.0, 11.5],
     },
     doorPosition: [-12, 1.1, 1.5],
     cameraRail: {
-      position: [-14.85, 2.15, 2.0],
-      target: [-11.0, 0.9, 6.4],
+      position: [-15.4, 2.15, 2.1],
+      target: [-10.4, 0.9, 6.5],
       fov: 58,
     },
     hotspots: [
       {
+        id: 'seat_desk',
+        name: 'Sit at the Desk',
+        position: [-9.6, 0, 6.5],
+        radius: 0.9,
+        room: 'office',
+        sit: { yaw: -Math.PI / 2, seatY: 0 },
+      },
+      {
         id: 'desk_hub',
         name: 'Manager Desk',
-        position: [-10.7, 0.78, 5.5],
+        position: [-10.4, 0.78, 6.5],
         radius: 1.3,
         room: 'office',
         opens: { screen: 'hub' },
         touch: {
           hand: 'auto',
-          point: [-10.25, 0.78, 5.5],
+          point: [-9.95, 0.78, 6.5],
           normal: [0, 1, 0],
           kind: 'rest',
         },
         surfaceId: 'desk_surface',
         focusView: {
-          position: [-15.0, 2.3, 5.5],
-          target: [-10.3, 0.9, 5.5],
+          position: [-15.5, 2.3, 6.5],
+          target: [-10.3, 0.9, 6.5],
           fov: 52,
         },
       },
       {
         id: 'whiteboard_tactics',
         name: 'Tactics Table',
-        position: [-13.3, 0.86, 5.5],
+        position: [-13.4, 0.86, 6.5],
         radius: 1.5,
         room: 'office',
         opens: { screen: 'tactics' },
         touch: {
           hand: 'R',
-          point: [-12.6, 0.86, 5.5],
+          point: [-12.7, 0.86, 6.5],
           normal: [0, 1, 0],
           kind: 'brush', // the hand follows the magnet across the table screen
         },
         surfaceId: 'screen_table',
         focusView: {
-          position: [-12.2, 3.0, 5.5],
-          target: [-13.3, 0.85, 5.5],
+          position: [-12.3, 3.0, 6.5],
+          target: [-13.4, 0.85, 6.5],
           fov: 50,
         },
       },
       {
         id: 'wall_tv',
         name: 'Wall Broadcast TV',
-        position: [-15.15, 1.75, 5.5],
+        position: [-15.9, 1.75, 6.5],
         radius: 1.3,
         room: 'office',
         opens: { screen: 'league' },
         surfaceId: 'screen_tv',
         focusView: {
-          position: [-13.2, 1.75, 5.5],
-          target: [-15.2, 1.75, 5.5],
+          position: [-13.7, 1.75, 6.5],
+          target: [-15.95, 1.75, 6.5],
           fov: 40,
         },
       },
@@ -213,40 +253,52 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
   boardroom: {
     id: 'boardroom',
     name: 'Boardroom',
+    // boardroom.glb (docs/design/boardroom/room): 6.4 m x 9 m, door wall on the corridor (z 1.5), window at the far
+    // end (z 10.5). Coordinates from boardToWorld() in boardroomModel.ts.
     bounds: {
-      min: [-5, 0, 1.5],
-      max: [5, 3.2, 11.5],
+      min: [-7.8, 0, 1.5],
+      max: [-1.4, 3.1, 10.5],
     },
-    doorPosition: [0, 1.1, 1.5],
+    doorPosition: [-6.6, 1.1, 1.5],
     cameraRail: {
-      position: [0, 1.55, 3.2],
-      target: [0, 1.25, 8.2],
-      fov: 45,
+      position: [-5.05, 1.65, 1.9],
+      target: [-4.6, 1.15, 10.5],
+      fov: 55,
     },
     hotspots: [
       {
+        id: 'seat_board',
+        name: 'Take Your Seat',
+        position: [-4.65, 0, 2.88],
+        radius: 0.9,
+        room: 'boardroom',
+        sit: { yaw: 0, seatY: 0.0 },
+      },
+      {
         id: 'board_table',
         name: 'Board Table',
-        position: [0, 0.75, 7.5],
-        radius: 1.8,
+        position: [-4.65, 0.76, 3.8],
+        radius: 1.4,
         room: 'boardroom',
-        opens: { screen: 'boardMeeting' },
+        
         touch: {
           hand: 'auto',
-          point: [0, 0.76, 5.5],
+          point: [-4.65, 0.78, 3.45],
           normal: [0, 1, 0],
           kind: 'rest',
         },
+        surfaceId: 'screen_board_papers',
       },
       {
         id: 'board_door',
         name: 'Corridor Door',
-        position: [0, 1.1, 1.55],
+        position: [-6.6, 1.1, 1.55],
         radius: 0.9,
         room: 'boardroom',
+        opens: { room: 'corridor' },
         touch: {
           hand: 'L',
-          point: [0.3, 1.05, 1.55],
+          point: [-6.3, 1.05, 1.55],
           normal: [0, 0, 1],
           kind: 'handle',
         },
@@ -257,55 +309,60 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
   dressing: {
     id: 'dressing',
     name: 'Dressing Room',
+    // dressing.glb (docs/design/dressing-room/room), world coordinates: x 0..8, z 1.5..11.5, the front wall on the
+    // corridor, the U of lockers round the back and sides. The default shot looks past the coach at the squad.
     bounds: {
-      min: [-15, 0, -12.5],
-      max: [5, 3.5, -1.5],
+      min: [0, 0, 1.5],
+      max: [8, 3.1, 11.5],
     },
-    doorPosition: [-5, 1.1, -1.5],
+    doorPosition: [1.5, 1.1, 1.5],
     cameraRail: {
-      position: [-5, 1.7, -3.2],
-      target: [-5, 1.15, -8.2],
-      fov: 54,
+      position: [4, 2.15, 1.95],
+      target: [4, 1.0, 11.5],
+      fov: 58,
     },
     hotspots: [
       {
+        id: 'squad_board',
+        name: 'Squad Board',
+        position: [5.3, 1.6, 1.7],
+        radius: 1.3,
+        room: 'dressing',
+        opens: { screen: 'squad' },
+        touch: {
+          hand: 'R',
+          point: [5.3, 1.4, 2.6],
+          normal: [0, 0, 1],
+          kind: 'brush',
+        },
+        surfaceId: 'screen_squad_board',
+      },
+      {
         id: 'dressing_board',
-        name: 'Briefing Tactics Stand',
-        position: [-2.0, 1.4, -6.0],
-        radius: 1.1,
+        name: 'Briefing Board',
+        position: [6.6, 1.45, 3.4],
+        radius: 1.2,
         room: 'dressing',
         opens: { screen: 'preMatch' },
         touch: {
           hand: 'R',
-          point: [-2.0, 1.4, -5.8],
-          normal: [0, 0, 1],
+          point: [6.0, 1.4, 4.2],
+          normal: [-0.6, 0, 0.8],
           kind: 'brush',
         },
-        surfaceId: 'flipchart_surface',
-        focusView: {
-          position: [-2.0, 1.4, -4.5],
-          target: [-2.0, 1.4, -6.0],
-          fov: 40,
-        },
-      },
-      {
-        id: 'tunnel_exit',
-        name: 'Tunnel to Pitch',
-        position: [-5, 1.1, -12.3],
-        radius: 1.2,
-        room: 'dressing',
-        opens: { screen: 'match' },
+        surfaceId: 'screen_brief_board',
       },
       {
         id: 'dressing_door',
         name: 'Corridor Door',
-        position: [-5, 1.1, -1.55],
-        radius: 0.9,
+        position: [1.5, 1.1, 1.6],
+        radius: 1.0,
         room: 'dressing',
+        opens: { room: 'corridor' },
         touch: {
           hand: 'R',
-          point: [-5.3, 1.05, -1.55],
-          normal: [0, 0, -1],
+          point: [1.2, 1.05, 1.6],
+          normal: [0, 0, 1],
           kind: 'handle',
         },
       },
@@ -315,24 +372,54 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
   tunnel: {
     id: 'tunnel',
     name: 'Tunnel',
+    // tunnel.glb (docs/design/tunnel), world coordinates: the tunnel x 9..12 from the corridor arch (z 1.5) to the
+    // mouth (z 26), then the pitch (near touchline z 29, x -42..63). Midweek the coach can walk out onto it.
     bounds: {
-      min: [-7, 0, -24.5],
-      max: [-3, 3.0, -12.5],
+      min: [-40, 0, 1.5],
+      max: [61, 30, 95],
     },
-    doorPosition: [-5, 1.1, -12.5],
+    doorPosition: [10.5, 1.1, 1.8],
     cameraRail: {
-      position: [-5, 1.5, -14.0],
-      target: [-5, 1.2, -24.0],
-      fov: 50,
+      position: [10.1, 1.6, 3.0],
+      target: [10.5, 0.6, 32],
+      fov: 52,
     },
     hotspots: [
       {
-        id: 'tunnel_pitch_light',
-        name: 'Pitch Light Entrance',
-        position: [-5, 1.1, -24.2],
-        radius: 1.5,
+        id: 'seat_dugout',
+        name: 'Sit in the Dugout',
+        position: [1.5, -0.6, 27.75],
+        radius: 0.9,
         room: 'tunnel',
-        opens: { screen: 'match' },
+        sit: { yaw: 0, seatY: 0.05 },
+      },
+      {
+        id: 'tunnel_corridor',
+        name: 'Back to the Corridor',
+        position: [10.5, 1.1, 1.8],
+        radius: 1.2,
+        room: 'tunnel',
+        opens: { room: 'corridor' },
+      },
+      {
+        id: 'tunnel_plate',
+        name: 'The Touch Plate',
+        position: [9.1, 1.75, 13.75],
+        radius: 1.0,
+        room: 'tunnel',
+        touch: {
+          hand: 'L',
+          point: [9.02, 1.75, 13.75],
+          normal: [1, 0, 0],
+          kind: 'rest',
+        },
+      },
+      {
+        id: 'centre_circle',
+        name: 'Centre Circle',
+        position: [10.5, -0.6, 63],
+        radius: 2.5,
+        room: 'tunnel',
       },
     ],
   },
@@ -340,38 +427,42 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
   training: {
     id: 'training',
     name: 'Training Ground',
+    // grounds.glb (docs/design/training/ground), world coordinates: the path from the corridor's side door (x 18)
+    // east then south past the car park to the gate (30, -42); pitches x 30..120, z -45..-105 and -111..-171; the
+    // week board on the near touchline by the gate.
     bounds: {
-      min: [40, 0, -20],
-      max: [100, 12, 40],
+      min: [18, 0, -178],
+      max: [132, 20, 1.5],
     },
-    doorPosition: [40, 1.1, 0],
+    doorPosition: [18.6, 1.1, -0.75],
     cameraRail: {
-      position: [52, 2.0, 10.0],
-      target: [68, 1.1, 10.0],
+      position: [37, 1.7, -46.5],
+      target: [70, 0.5, -80],
       fov: 52,
     },
     hotspots: [
       {
         id: 'training_clipboard',
-        name: 'Training Clipboard',
-        position: [50.5, 1.0, 8.5],
-        radius: 0.9,
+        name: 'The Week Board',
+        position: [34, 1.55, -43.6],
+        radius: 1.6,
         room: 'training',
         opens: { screen: 'training' },
         touch: {
-          hand: 'auto',
-          point: [50.5, 1.0, 8.5],
-          normal: [0, 1, 0],
-          kind: 'rest',
+          hand: 'R',
+          point: [34, 1.4, -42.6],
+          normal: [0, 0, 1],
+          kind: 'brush',
         },
+        surfaceId: 'screen_week_board',
       },
       {
-        id: 'training_drills',
-        name: 'Drill Pitch Area',
-        position: [68, 0.5, 10],
-        radius: 6.0,
+        id: 'training_side_door',
+        name: 'Back Inside',
+        position: [18.4, 1.1, -0.75],
+        radius: 1.2,
         room: 'training',
-        opens: { screen: 'training' },
+        opens: { room: 'corridor' },
       },
     ],
   },
@@ -379,27 +470,37 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
   press: {
     id: 'press',
     name: 'Press Room',
+    // press.glb (docs/design/press/room), world coordinates: x -10..0, z -11..-3, the door in the corridor wall at
+    // x -5; the top table on its stage at the far end (z -9.8), the TV cameras on the riser by the door.
     bounds: {
-      min: [10, 0, 1.5],
-      max: [20, 3.2, 9.5],
+      min: [-10, 0, -11],
+      max: [0, 3.2, -3],
     },
-    doorPosition: [15, 1.1, 1.5],
+    doorPosition: [-5, 1.1, -3.1],
     cameraRail: {
-      position: [15, 1.45, 3.5],
-      target: [15, 1.2, 7.8],
-      fov: 50,
+      position: [-3.0, 2.3, -3.5],
+      target: [-5, 1.1, -9.7],
+      fov: 55,
     },
     hotspots: [
       {
+        id: 'seat_top_table',
+        name: 'Sit at the Top Table',
+        position: [-5.55, 0, -10.35],
+        radius: 0.9,
+        room: 'press',
+        sit: { yaw: 0, seatY: 0.26 },
+      },
+      {
         id: 'press_table',
-        name: 'Press Table & Microphones',
-        position: [15, 0.75, 7.5],
+        name: 'Top Table',
+        position: [-5.55, 1.0, -9.8],
         radius: 1.4,
         room: 'press',
         opens: { scene: 'press_conference' },
         touch: {
           hand: 'auto',
-          point: [15, 0.76, 6.9],
+          point: [-5.55, 1.02, -9.85],
           normal: [0, 1, 0],
           kind: 'rest',
         },
@@ -407,13 +508,14 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
       {
         id: 'press_door',
         name: 'Corridor Door',
-        position: [15, 1.1, 1.55],
-        radius: 0.9,
+        position: [-5, 1.1, -3.2],
+        radius: 1.0,
         room: 'press',
+        opens: { room: 'corridor' },
         touch: {
           hand: 'L',
-          point: [15.3, 1.05, 1.55],
-          normal: [0, 0, 1],
+          point: [-4.7, 1.05, -3.2],
+          normal: [0, 0, -1],
           kind: 'handle',
         },
       },
@@ -560,9 +662,29 @@ export function buildRoomMesh(roomId: RoomId): THREE.Group {
   const leather = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.6 });
   const fabric = new THREE.MeshStandardMaterial({ color: 0x2a2a3a, roughness: 0.8 });
 
+  if (roomId === 'boardroom') {
+    group.userData.model = new BoardroomModel(group);
+  }
+  if (roomId === 'corridor') {
+    group.userData.model = new CorridorModel(group);
+  }
+  if (roomId === 'dressing') {
+    group.userData.model = new DressingModel(group);
+  }
+  if (roomId === 'tunnel') {
+    group.userData.model = new TunnelModel(group);
+  }
+  if (roomId === 'press') {
+    group.userData.model = new PressModel(group);
+  }
+  if (roomId === 'exterior' || roomId === 'training') {
+    group.userData.model = new GroundsModel(group);
+  }
+
   if (roomId === 'office') {
     // The real office (office.glb) replaces everything below once it loads; this box room is the fallback.
     group.userData.office = new OfficeModel(group);
+    group.userData.model = group.userData.office;
     // Desk
     const desk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.74, 1.2), woodDark);
     desk.position.set(-12, 0.37, 7.3);

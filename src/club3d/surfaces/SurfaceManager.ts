@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { TacticsBoard } from './TacticsBoard';
-import type { Tactics, Player } from '../../core/types';
+import type { Club, Player, PlayerId } from '../../core/types';
 
 export class SurfaceManager {
   private tacticsBoard: TacticsBoard | null = null;
@@ -26,19 +26,39 @@ export class SurfaceManager {
     for (const name of ['whiteboard_surface', 'flipchart_surface', 'screen_table']) {
       const mesh = this.findMesh(name);
       if (!mesh) continue;
+      if (name === 'screen_table' && !mesh.userData.uvTurned) {
+        // office.glb's table screen is UV'd from the TV side. Turn it 180° so the board reads the right way up
+        // for the coach at the desk side: bench nearest him, own goal on his left (§11.8 sideways board).
+        const uv = mesh.geometry.attributes.uv as THREE.BufferAttribute | undefined;
+        if (uv) {
+          for (let i = 0; i < uv.count; i++) uv.setXY(i, 1 - uv.getX(i), 1 - uv.getY(i));
+          uv.needsUpdate = true;
+        }
+        mesh.userData.uvTurned = true;
+      }
       const current = mesh.material as THREE.MeshBasicMaterial;
       if (current.map === map) continue; // already bound; texture.needsUpdate handles redraws
       current.dispose();
-      mesh.material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide });
+      // A lit screen: unlit and outside tone mapping, so it shows the board's exact colours (§11.25.3)
+      mesh.material = new THREE.MeshBasicMaterial({
+        map,
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      });
     }
   }
 
-  updateTactics(tactics: Tactics, players: Player[]) {
+  updateTactics(club: Club, players: Record<PlayerId, Player>) {
     if (!this.tacticsBoard) {
       this.tacticsBoard = new TacticsBoard();
     }
-    this.tacticsBoard.update(tactics, players);
+    this.tacticsBoard.update(club, players);
     this.applyTextures();
+  }
+
+  /** The live board's width in CSS px, so the table's texture draws its magnets at the same size. */
+  setTableBoardWidth(px: number) {
+    this.tacticsBoard?.setPixelScale(px / 1050);
   }
 
   getSurfaceMesh(surfaceId: string): THREE.Mesh | undefined {

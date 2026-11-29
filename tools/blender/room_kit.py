@@ -1,0 +1,413 @@
+"""Shared kit for building club rooms in Blender (from build_office.py): textured materials, bevelled shapes,
+lathe/outline solids, the static merge, GLB export and Eevee previews. Rooms after the office use this.
+
+  import room_kit as K
+  K.start(texture_dirs=[...])
+  m = K.mat('Oak', tex='dark_oak'); K.box('desk', (0, 0, 0.4), (1, 0.6, 0.8), m, bevel=0.01)
+  K.merge_static(); K.export(out_path)
+Naming contract (as the office): screen_*, live_*, meshy_*, door, light_*, window_view stay separate.
+"""
+import math
+import os
+import pathlib
+
+import bmesh
+import bpy
+from mathutils import Vector
+
+TEX_DIRS = []
+_mats = {}
+
+
+def start(texture_dirs):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    TEX_DIRS[:] = [pathlib.Path(d) for d in texture_dirs]
+    _mats.clear()
+    return bpy.context.scene
+
+
+def coll():
+    return bpy.context.scene.collection
+
+
+def image(name):
+    for d in TEX_DIRS:
+        p = d / f'{name}.png'
+        if p.exists():
+            return bpy.data.images.get(p.name) or bpy.data.images.load(str(p))
+    raise FileNotFoundError(name)
+
+
+# Poly Haven scans (tools/polyhaven/fetch.py, CC0) used in place of the generated textures: generated name ->
+# (scan slug, use the scan's colour, keep the requested tint, brightness gain). Carpets (a texture with n_wool) map
+# to 'carpet'. Textures not listed here (club-colour boards, acoustic fabric, grass, seats, wicker...) stay generated.
+PH_SWAP = {
+    'brick': ('red_brick_03', True, False, 1.0),
+    'concrete': ('concrete', True, True, 1.0),
+    'painted_block': ('concrete_block_wall', True, True, 1.55),
+    'floor_tiles': ('concrete_tiles', True, True, 0.8),
+    'terrazzo': ('terrazzo_tiles', True, False, 1.0),
+    'planks': ('wood_floor_worn', True, True, 1.0),
+    'plaster': ('painted_plaster_wall', True, True, 1.0),
+    'plaster_warm': ('painted_plaster_wall', True, True, 1.0),
+    'dark_oak': ('mocha_oak_veneer', True, True, 0.5),
+    'dark_oak_worn': ('oak_veneer_01', True, True, 0.75),
+    'tarmac': ('asphalt_02', True, True, 1.0),
+    'paving': ('rectangular_paving', True, True, 1.0),
+    'rubber_mat': ('rubber_tiles', True, False, 0.7),
+    'leather_oxblood': ('leather_red_02', False, False, 1.0),
+    'leather_brown': ('brown_leather', True, False, 1.0),
+    'carpet': ('dirty_carpet', True, True, 1.0),
+}
+PH_DIR = pathlib.Path(__file__).resolve().parent / 'ph_tex'
+_ph_sizes = None
+
+
+def _ph_size_m(slug):
+    global _ph_sizes
+    if _ph_sizes is None:
+        import json
+        f = PH_DIR / 'sizes.json'
+        _ph_sizes = json.loads(f.read_text()) if f.exists() else {}
+    d = _ph_sizes.get(slug) or [1000, 1000]
+    return d[0] / 1000.0
+
+
+def _ph_image(slug, kind):
+    p = PH_DIR / f'{slug}_{kind}.jpg'
+    if not p.exists():
+        return None
+    return bpy.data.images.get(p.name) or bpy.data.images.load(str(p))
+
+
+def mat(name, rgb=(0.5, 0.5, 0.5), rough=0.6, metal=0.0, tex=None, emit=None, emit_tex=None, strength=1.0,
+        alpha=1.0, normal=None, normal_strength=1.0, tint=None):
+    """tint multiplies a texture by a colour (reuse one wood texture in several shades)."""
+    if name in _mats:
+        return _mats[name]
+    key = 'carpet' if (tex and normal == 'n_wool' and tex.startswith('plaster')) else tex
+    if key in PH_SWAP and _ph_image(PH_SWAP[key][0], 'nor') is not None:
+        return _ph_mat(name, key, tex, rgb, rough, metal, normal_strength, tint)
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*rgb, 1)
+    b.inputs['Roughness'].default_value = rough
+    b.inputs['Metallic'].default_value = metal
+    if tex:
+        t = nt.nodes.new('ShaderNodeTexImage')
+        t.image = image(tex)
+        out = t.outputs['Color']
+        if tint:
+            mix = nt.nodes.new('ShaderNodeMix')
+            mix.data_type = 'RGBA'
+            mix.blend_type = 'MULTIPLY'
+            mix.inputs['Factor'].default_value = 1.0
+            nt.links.new(out, mix.inputs[6])
+            mix.inputs[7].default_value = (*tint, 1)
+            out = mix.outputs[2]
+        nt.links.new(out, b.inputs['Base Color'])
+    if emit or emit_tex:
+        b.inputs['Emission Strength'].default_value = strength
+        if emit_tex:
+            t = nt.nodes.new('ShaderNodeTexImage')
+            t.image = image(emit_tex)
+            nt.links.new(t.outputs['Color'], b.inputs['Emission Color'])
+            nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
+        else:
+            b.inputs['Emission Color'].default_value = (*emit, 1)
+    if normal:
+        t = nt.nodes.new('ShaderNodeTexImage')
+        t.image = image(normal)
+        t.image.colorspace_settings.name = 'Non-Color'
+        nm = nt.nodes.new('ShaderNodeNormalMap')
+        nm.inputs['Strength'].default_value = normal_strength
+        nt.links.new(t.outputs['Color'], nm.inputs['Color'])
+        nt.links.new(nm.outputs['Normal'], b.inputs['Normal'])
+    if alpha < 1:
+        b.inputs['Alpha'].default_value = alpha
+        try:
+            m.surface_render_method = 'BLENDED'
+        except AttributeError:
+            m.blend_method = 'BLEND'
+    _mats[name] = m
+    return m
+
+
+def _ph_mat(name, key, own_tex, rgb, rough, metal, normal_strength, tint):
+    """A material from a Poly Haven scan: colour (or our own colour texture), OpenGL normal and roughness maps, scaled
+    to the scan's real size (cube-projected UVs are 1 unit = 1 m)."""
+    slug, use_diff, keep_tint, gain = PH_SWAP[key]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes['Principled BSDF']
+    b.inputs['Metallic'].default_value = metal
+    uv = nt.nodes.new('ShaderNodeTexCoord')
+    mp = nt.nodes.new('ShaderNodeMapping')
+    s = 1.0 / _ph_size_m(slug)
+    mp.inputs['Scale'].default_value = (s, s, 1)
+    nt.links.new(uv.outputs['UV'], mp.inputs['Vector'])
+
+    def img(image, colour=True):
+        t = nt.nodes.new('ShaderNodeTexImage')
+        t.image = image
+        if not colour:
+            t.image.colorspace_settings.name = 'Non-Color'
+        nt.links.new(mp.outputs['Vector'], t.inputs['Vector'])
+        return t
+
+    diff = _ph_image(slug, 'diff') if use_diff else (image(own_tex) if own_tex else None)
+    col_out = None
+    if diff is not None:
+        col_out = img(diff).outputs['Color']
+        mult = tuple(c * gain for c in (tint if (tint and keep_tint) else (1, 1, 1)))
+        if mult != (1, 1, 1):
+            mix = nt.nodes.new('ShaderNodeMix')
+            mix.data_type = 'RGBA'
+            mix.blend_type = 'MULTIPLY'
+            mix.inputs['Factor'].default_value = 1.0
+            nt.links.new(col_out, mix.inputs[6])
+            mix.inputs[7].default_value = (*mult, 1)
+            col_out = mix.outputs[2]
+        nt.links.new(col_out, b.inputs['Base Color'])
+    else:
+        b.inputs['Base Color'].default_value = (*rgb, 1)
+    rimg = _ph_image(slug, 'rough')
+    if rimg is not None:
+        nt.links.new(img(rimg, False).outputs['Color'], b.inputs['Roughness'])
+    else:
+        b.inputs['Roughness'].default_value = rough
+    nm = nt.nodes.new('ShaderNodeNormalMap')
+    nm.inputs['Strength'].default_value = max(0.6, normal_strength)
+    nt.links.new(img(_ph_image(slug, 'nor'), False).outputs['Color'], nm.inputs['Color'])
+    nt.links.new(nm.outputs['Normal'], b.inputs['Normal'])
+    _mats[name] = m
+    return m
+
+
+def set_emission(m, strength):
+    m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = strength
+
+
+def _finish(o, m, uv=True, bevel=0.0):
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if m:
+        o.data.materials.append(m)
+    if uv:
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.cube_project(cube_size=1.0)
+        bpy.ops.object.mode_set(mode='OBJECT')
+    if bevel > 0:
+        mod = o.modifiers.new('Bevel', 'BEVEL')
+        mod.width = bevel
+        mod.segments = 2
+        mod.limit_method = 'ANGLE'
+    o.select_set(False)
+    return o
+
+
+def box(name, c, s, m, rz=0.0, uv=True, bevel=0.0, rx=0.0, ry=0.0):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=c)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = s
+    o.rotation_euler = (math.radians(rx), math.radians(ry), math.radians(rz))
+    return _finish(o, m, uv, bevel)
+
+
+def cyl(name, c, r, h, m, axis='Z', v=24, uv=True, bevel=0.0, r2=None):
+    if r2 is None:
+        bpy.ops.mesh.primitive_cylinder_add(vertices=v, radius=r, depth=h, location=c)
+    else:
+        bpy.ops.mesh.primitive_cone_add(vertices=v, radius1=r, radius2=r2, depth=h, location=c)
+    o = bpy.context.active_object
+    o.name = name
+    o.rotation_euler = {'Z': (0, 0, 0), 'X': (0, math.radians(90), 0), 'Y': (math.radians(90), 0, 0)}[axis]
+    bpy.ops.object.shade_smooth()
+    return _finish(o, m, uv, bevel)
+
+
+def ball(name, c, s, m, seg=24):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=max(8, seg // 2), radius=1, location=c)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = s
+    bpy.ops.object.shade_smooth()
+    return _finish(o, m, True)
+
+
+def plane(name, c, w, h, m, rot=(90, 0, 0)):
+    """A 0..1-UV quad: w x h metres, rotated by Euler degrees. (90, 0, θ) stands it up facing (sinθ, -cosθ)."""
+    bpy.ops.mesh.primitive_plane_add(size=1, location=c)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = (w, h, 1)
+    o.rotation_euler = tuple(math.radians(a) for a in rot)
+    return _finish(o, m, uv=False)
+
+
+def lathe(name, profile, c, m, steps=32):
+    """Solid of revolution around Z from a list of (radius, z) points."""
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    verts = [bm.verts.new((r, 0, z)) for r, z in profile]
+    for a, b in zip(verts, verts[1:]):
+        bm.edges.new((a, b))
+    bmesh.ops.spin(bm, geom=bm.verts[:] + bm.edges[:], angle=math.radians(360), steps=steps, axis=(0, 0, 1),
+                   cent=(0, 0, 0))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    coll().objects.link(o)
+    o.location = c
+    for p in me.polygons:
+        p.use_smooth = True
+    return _finish(o, m, True)
+
+
+def parent(children, name, loc=(0, 0, 0), face_deg=0.0):
+    """Group parts built around the origin; then place and turn the group (face_deg 0 = facing +y)."""
+    e = bpy.data.objects.new(name, None)
+    coll().objects.link(e)
+    for ch in children:
+        ch.parent = e
+    e.location = loc
+    e.rotation_euler = (0, 0, math.radians(-face_deg))
+    return e
+
+
+KEEP = ('live_', 'screen_', 'meshy_', 'door', 'light_', 'window_view')
+
+
+def _keep(o):
+    while o is not None:
+        if o.name.startswith(KEEP):
+            return True
+        o = o.parent
+    return False
+
+
+def merge_static():
+    """Join everything that never changes into one mesh per material (as the office)."""
+    static = [o for o in bpy.data.objects if o.type == 'MESH' and not _keep(o)]
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in static:
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        for md in list(o.modifiers):
+            bpy.ops.object.modifier_apply(modifier=md.name)
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        o.select_set(False)
+    by_mat = {}
+    for o in static:
+        by_mat.setdefault(o.data.materials[0].name if o.data.materials else 'none', []).append(o)
+    for key, objs in by_mat.items():
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in objs:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        if len(objs) > 1:
+            bpy.ops.object.join()
+        bpy.context.active_object.name = f'static_{key}'
+    for grp in [o for o in bpy.data.objects if o.type == 'EMPTY' and o.name.startswith('meshy_')]:
+        groups = {}
+        for c in [c for c in grp.children_recursive if c.type == 'MESH']:
+            bpy.ops.object.select_all(action='DESELECT')
+            bpy.context.view_layer.objects.active = c
+            c.select_set(True)
+            for md in list(c.modifiers):
+                bpy.ops.object.modifier_apply(modifier=md.name)
+            groups.setdefault(c.data.materials[0].name if c.data.materials else 'none', []).append(c)
+        for key, objs in groups.items():
+            bpy.ops.object.select_all(action='DESELECT')
+            for c in objs:
+                c.select_set(True)
+            bpy.context.view_layer.objects.active = objs[0]
+            if len(objs) > 1:
+                bpy.ops.object.join()
+            bpy.context.active_object.name = f'{grp.name}__{key}'
+    for e in [o for o in bpy.data.objects if o.type == 'EMPTY' and not o.children and not _keep(o)]:
+        bpy.data.objects.remove(e, do_unlink=True)
+
+
+def scan_cap(img):
+    """Texture budget: a scan's bump and roughness maps at 512 px (the eye can't tell at room scale), colour 1K."""
+    n = img.name.lower()
+    return 512 if (n.endswith('_nor.jpg') or n.endswith('_rough.jpg')) else 1024
+
+
+def export(out):
+    out = pathlib.Path(out)
+    for o in bpy.data.objects:
+        if o.type == 'MESH':
+            o.data.name = o.name
+    out.parent.mkdir(parents=True, exist_ok=True)
+    for img in bpy.data.images:
+        cap = scan_cap(img)
+        if img.size[0] > cap:
+            img.scale(cap, max(1, int(img.size[1] * cap / img.size[0])))
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.export_scene.gltf(filepath=str(out), export_format='GLB', export_apply=True, export_yup=True,
+                              export_image_format='JPEG', export_jpeg_quality=86, export_lights=False)
+    tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == 'MESH')
+    print('WROTE', out, os.path.getsize(out) // 1024, 'KB', 'meshes',
+          sum(1 for o in bpy.data.objects if o.type == 'MESH'), 'tris', tris)
+
+
+def preview_setup(world_rgb, strength=0.4):
+    scene = bpy.context.scene
+    scene.render.engine = 'BLENDER_EEVEE'
+    scene.render.resolution_x = 1344
+    scene.render.resolution_y = 768
+    scene.view_settings.view_transform = 'AgX'
+    try:
+        scene.eevee.use_shadows = True
+        scene.eevee.use_raytracing = True
+    except AttributeError:
+        pass
+    world = bpy.data.worlds.new('W')
+    scene.world = world
+    world.use_nodes = True
+    bg = world.node_tree.nodes['Background']
+    bg.inputs[0].default_value = (*world_rgb, 1)
+    bg.inputs[1].default_value = strength
+    cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam'))
+    coll().objects.link(cam)
+    scene.camera = cam
+    return cam
+
+
+def light(name, kind, loc, energy, color, size=None, rot=None, spot=None):
+    d = bpy.data.lights.new(name, kind)
+    d.energy = energy
+    d.color = color
+    if size and kind == 'AREA':
+        d.size = size
+    if spot and kind == 'SPOT':
+        d.spot_size = math.radians(spot)
+        d.spot_blend = 0.6
+    o = bpy.data.objects.new(name, d)
+    o.location = loc
+    if rot:
+        o.rotation_euler = rot
+    coll().objects.link(o)
+    return o
+
+
+def shoot(path, loc, look, lens):
+    scene = bpy.context.scene
+    cam = scene.camera
+    cam.location = Vector(loc)
+    cam.data.lens = lens
+    cam.rotation_euler = (Vector(look) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    scene.render.filepath = str(path)
+    bpy.ops.render.render(write_still=True)
