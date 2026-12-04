@@ -1,9 +1,9 @@
 {
- "totalVertices": 47376,
+ "totalVertices": 172752,
  "meshes": [
   {
    "name": "BufferGeometry",
-   "vertices": 14400
+   "vertices": 54780
   },
   {
    "name": "BoxGeometry",
@@ -75,7 +75,7 @@
   },
   {
    "name": "BufferGeometry",
-   "vertices": 14400
+   "vertices": 54780
   },
   {
    "name": "BoxGeometry",
@@ -99,7 +99,7 @@
   },
   {
    "name": "BufferGeometry",
-   "vertices": 8040
+   "vertices": 30348
   },
   {
    "name": "BoxGeometry",
@@ -159,7 +159,7 @@
   },
   {
    "name": "BufferGeometry",
-   "vertices": 8040
+   "vertices": 30348
   },
   {
    "name": "BoxGeometry",

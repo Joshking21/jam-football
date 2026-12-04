@@ -282,6 +282,69 @@ def parent(children, name, loc=(0, 0, 0), face_deg=0.0):
     return e
 
 
+PH_MODELS = pathlib.Path(__file__).resolve().parent / 'ph_models'
+_ph_masters = {}
+
+
+def _ph_master(slug):
+    """Import a Poly Haven model once (tools/polyhaven/fetch_models.py) as one mesh: standing on z = 0, centred, its
+    front facing +y (found from the backrest: the tallest part is the back)."""
+    if slug in _ph_masters:
+        return _ph_masters[slug]
+    from mathutils import Matrix, Vector
+    path = PH_MODELS / slug / f'{slug}_1k.gltf'
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    new = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in new if o.type == 'MESH']
+    for o in meshes:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+    for o in new:
+        if o.type != 'MESH':
+            bpy.data.objects.remove(o, do_unlink=True)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in meshes:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active
+    if o.data.users > 1:  # shared mesh (Poly Haven chair copies): give this one its own
+        o.data = o.data.copy()
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    vs = [v.co.copy() for v in o.data.vertices]
+    zmin = min(v.z for v in vs)
+    zmax = max(v.z for v in vs)
+    cx = (min(v.x for v in vs) + max(v.x for v in vs)) / 2
+    cy = (min(v.y for v in vs) + max(v.y for v in vs)) / 2
+    top = [v for v in vs if v.z > zmin + (zmax - zmin) * 0.75]
+    bx = sum(v.x for v in top) / len(top) - cx
+    by = sum(v.y for v in top) / len(top) - cy
+    # Turn (in quarter turns) so the back is at -y, i.e. the seat faces +y like the stand-ins.
+    ang = math.atan2(by, bx)
+    turn = round((-math.pi / 2 - ang) / (math.pi / 2)) * (math.pi / 2)
+    o.data.transform(Matrix.Rotation(turn, 4, 'Z') @ Matrix.Translation(Vector((-cx, -cy, -zmin))))
+    o.data.update()
+    # Keep only the mesh: placed copies share it, and no master object is left for the room scripts' loops over
+    # bpy.data.objects to trip on.
+    mesh = o.data
+    bpy.data.objects.remove(o, do_unlink=True)
+    _ph_masters[slug] = mesh
+    return mesh
+
+
+def ph_model(slug, name, loc, face_deg=0.0):
+    """Place a Poly Haven model (CC0) at loc (Blender coordinates, on the floor), facing `face_deg` (0 = +y, as
+    parent()); copies share one mesh, so the glb carries it once."""
+    o = bpy.data.objects.new(name, _ph_master(slug))
+    coll().objects.link(o)
+    o.location = loc
+    o.rotation_euler = (0, 0, math.radians(-face_deg))
+    return o
+
+
 KEEP = ('live_', 'screen_', 'meshy_', 'door', 'light_', 'window_view')
 
 
@@ -305,6 +368,8 @@ def merge_static():
         mw = o.matrix_world.copy()
         o.parent = None
         o.matrix_world = mw
+        if o.data.users > 1:  # shared mesh (Poly Haven chair copies): give this one its own
+            o.data = o.data.copy()
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
         o.select_set(False)
     by_mat = {}

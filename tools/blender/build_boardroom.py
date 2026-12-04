@@ -201,6 +201,11 @@ def board_chair(name, face_deg, loc, tall=False):
     return parent(parts, name, loc, face_deg)
 
 
+# Poly Haven's tufted leather dining chair (CC0) round the table; board_chair above stays as the fallback.
+def board_chair(name, face_deg, loc, tall=False):  # noqa: F811
+    return K.ph_model('dining_chair_02', name, loc, face_deg)
+
+
 for k, y in enumerate((-1.8, -0.6, 0.6, 1.8)):
     yy = TY + y
     board_chair(f'meshy_chair_w{k}', 90 + rnd.uniform(-6, 6), (-TW / 2 - 0.42, yy + rnd.uniform(-0.05, 0.05), 0))

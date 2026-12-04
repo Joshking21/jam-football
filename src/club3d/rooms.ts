@@ -174,10 +174,10 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
       {
         id: 'seat_desk',
         name: 'Sit at the Desk',
-        position: [-9.6, 0, 6.5],
+        position: [-9.25, 0, 6.5], // the lounge chair is deep: its seat sits 0.35 m behind its middle
         radius: 0.9,
         room: 'office',
-        sit: { yaw: -Math.PI / 2, seatY: 0 },
+        sit: { yaw: -Math.PI / 2, seatY: -0.08 }, // Poly Haven lounge chair, seat ~0.42 m
       },
       {
         id: 'desk_hub',
@@ -272,7 +272,7 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
         position: [-4.65, 0, 2.88],
         radius: 0.9,
         room: 'boardroom',
-        sit: { yaw: 0, seatY: 0.0 },
+        sit: { yaw: 0, seatY: -0.06 }, // Poly Haven dining chair, seat 0.44 m
       },
       {
         id: 'board_table',
@@ -489,7 +489,7 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
         position: [-5.55, 0, -10.35],
         radius: 0.9,
         room: 'press',
-        sit: { yaw: 0, seatY: 0.26 },
+        sit: { yaw: 0, seatY: 0.2 }, // 0.26 m stage + dining chair (0.44 m)
       },
       {
         id: 'press_table',

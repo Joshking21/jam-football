@@ -6,8 +6,9 @@ and runs +z, sloping 0.6 m down to pitch level, to the mouth at z 26. The touchl
 105 x 68 m, centred on x 10.5 (x -42..63, z 29..97). Stands on four sides (the near one is the main stand the
 corridor is in), floodlight pylons at the corners. Blender = (x, -z, y).
 
-Naming contract: light_cage_* (tunnel lights), light_flood_* (floodlight heads), live_plate (the touch plate; the game
-draws the founding year), live_stand_* (stand blocks; the game can scale them by capacity), pitch_*.
+The stands, pitch, goals and floodlights are the match stadium's, added by the game (tunnelModel.ts); the main stand
+leaves a notch for this model's brick face round the mouth (x TX +- 14.5, 5 m high).
+Naming contract: light_cage_* (tunnel lights), live_plate (the touch plate; the game draws the founding year).
 
   blender -b --factory-startup -P tools/blender/build_tunnel.py -- <out.glb> [preview_prefix]
 """
@@ -165,92 +166,13 @@ for s in (-1, 1):
         B('dugout_seatback', dx - 2.6 + k * 0.58, TOUCH - 1.3, MOUTH_Y + 0.85, 0.48, 0.1, 0.6, M['dugout_seat'], bevel=0.02)
 
 # ------------------------------------------------------------------------------------------------ the pitch
-B('surround', PCX, PCZ, PITCH_Y - 0.06, PL + 24, PW + 20, 0.1, M['surround'])
-for k in range(18):  # mowing stripes across the pitch
-    x = PCX - PL / 2 + (k + 0.5) * PL / 18
-    B(f'pitch_stripe_{k}', x, PCZ, PITCH_Y - 0.01, PL / 18, PW, 0.02, M['grass'] if k % 2 else M['grass_dark'])
-LW = 0.12
-lines = [
-    ('touch_near', PCX, TOUCH, PL, LW), ('touch_far', PCX, TOUCH + PW, PL, LW),
-]
-for nm, x, z, sx, sz in lines:
-    B(f'pitch_{nm}', x, z, PITCH_Y + 0.005, sx, sz, 0.01, M['line'])
-for s in (-1, 1):
-    B('pitch_goalline', PCX + s * PL / 2, PCZ, PITCH_Y + 0.005, LW, PW, 0.01, M['line'])
-    # Penalty and six-yard boxes.
-    for depth, width in ((16.5, 40.3), (5.5, 18.3)):
-        bx = PCX + s * (PL / 2 - depth)
-        B('pitch_box_front', bx, PCZ, PITCH_Y + 0.005, LW, width, 0.01, M['line'])
-        for e in (-1, 1):
-            B('pitch_box_side', PCX + s * (PL / 2 - depth / 2), PCZ + e * width / 2, PITCH_Y + 0.005, depth, LW, 0.01, M['line'])
-    cyl('pitch_spot', P(PCX + s * (PL / 2 - 11), PCZ, PITCH_Y + 0.006), 0.12, 0.01, M['line'], v=16)
-    # Goals with nets.
-    gx = PCX + s * (PL / 2 + 0.06)
-    for e in (-1, 1):
-        cyl('goal_post', P(gx, PCZ + e * 3.66, PITCH_Y + 1.22), 0.06, 2.44, M['white'], v=12)
-    cyl('goal_bar', P(gx, PCZ, PITCH_Y + 2.44), 0.06, 7.32, M['white'], axis='Y', v=12)
-    B('goal_net_back', gx + s * 1.6, PCZ, PITCH_Y + 1.0, 0.02, 7.3, 2.0, M['net'], uv=False)
-    B('goal_net_top', gx + s * 0.8, PCZ, PITCH_Y + 2.2, 1.6, 7.3, 0.02, M['net'], uv=False)
-B('pitch_halfway', PCX, PCZ, PITCH_Y + 0.005, LW, PW, 0.01, M['line'])
-bpy.ops.mesh.primitive_torus_add(major_radius=9.15, minor_radius=LW / 2, location=P(PCX, PCZ, PITCH_Y + 0.005),
-                                 major_segments=96, minor_segments=4)
-c = bpy.context.active_object
-c.name = 'pitch_centre_circle'
-c.scale = (1, 1, 0.08)
-c.data.materials.append(M['line'])
-cyl('pitch_centre_spot', P(PCX, PCZ, PITCH_Y + 0.006), 0.15, 0.01, M['line'], v=16)
-# Advertising boards round the pitch (plain, no text).
-for z in (TOUCH - 3.0, TOUCH + PW + 3.0):
-    for k in range(10):
-        if z < TOUCH and abs(PCX - 50 + k * 11 - TX) < 12:
-            continue  # leave the dugouts and the mouth clear
-        B('ad_board', PCX - 50 + k * 11, z, PITCH_Y + 0.45, 10.6, 0.15, 0.9, M['ad_board'])
-
+# The pitch, goals, far and end stands, floodlights and boards round the far sides are the match stadium's
+# (src/render3d: createPitch, createGoals, createStadium), laid round this model by tunnelModel.ts, so the walk out of
+# the tunnel and the match show the same ground. This model keeps what the match doesn't have: the tunnel, its mouth,
+# the dugouts and the brick face round the mouth.
 
 # ------------------------------------------------------------------------------------------------ the stands
-def stand(name, cx, cz, length, depth, rows_h, along_x, toward):
-    """A raked stand: a seated slope rising away from the pitch, a back wall and a roof. toward = +1/-1: the side of the
-    stand the pitch is on (in z for along_x stands, in x otherwise)."""
-    y0 = PITCH_Y + 1.0
-    y1 = y0 + rows_h
-    if along_x:
-        near, far = cz, cz - toward * depth
-        pts = [(cx - length / 2, near, y0), (cx + length / 2, near, y0), (cx + length / 2, far, y1), (cx - length / 2, far, y1)]
-        if toward < 0:
-            pts = pts[::-1]
-        quad(f'live_stand_{name}', pts, M['seats'], uv_scale=1 / 8)
-        B(f'{name}_front_wall', cx, near, PITCH_Y + 0.5, length, 0.3, 1.0, M['concrete'])
-        B(f'{name}_back', cx, far - toward * 0.2, (PITCH_Y + y1 + 3) / 2, length, 0.4, y1 + 3 - PITCH_Y, M['stand_back'])
-        B(f'{name}_roof', cx, (near + far) / 2 - toward * 1.0, y1 + 3.2, length + 2, depth + 4, 0.25, M['roof'])
-        for k in range(int(length // 18) + 1):
-            cyl(f'{name}_column', P(cx - length / 2 + k * 18, far + toward * 1.0, (y1 + 3.2 + y0) / 2), 0.18,
-                y1 + 3.2 - y0, M['pylon'], v=10)
-    else:
-        near, far = cx, cx - toward * depth
-        pts = [(near, cz - length / 2, y0), (near, cz + length / 2, y0), (far, cz + length / 2, y1), (far, cz - length / 2, y1)]
-        if toward > 0:
-            pts = pts[::-1]
-        quad(f'live_stand_{name}', pts, M['seats'], uv_scale=1 / 8)
-        B(f'{name}_front_wall', near, cz, PITCH_Y + 0.5, 0.3, length, 1.0, M['concrete'])
-        B(f'{name}_back', far - toward * 0.2, cz, (PITCH_Y + y1 + 3) / 2, 0.4, length, y1 + 3 - PITCH_Y, M['stand_back'])
-        B(f'{name}_roof', (near + far) / 2 - toward * 1.0, cz, y1 + 3.2, depth + 4, length + 2, 0.25, M['roof'])
-
-
-# Main stand (behind the tunnel mouth; its lower tier is split by the mouth), far stand, two ends.
-stand('main_w', PCX - 33, TOUCH - 4.5, 50, 16, 10, True, 1)
-stand('main_e', PCX + 33, TOUCH - 4.5, 50, 16, 10, True, 1)
-stand('far', PCX, TOUCH + PW + 4.5, 116, 22, 14, True, -1)
-stand('end_w', PCX - PL / 2 - 7, PCZ, 76, 16, 10, False, -1)
-stand('end_e', PCX + PL / 2 + 7, PCZ, 76, 16, 10, False, 1)
-# Floodlight pylons at the four corners, heads aimed at the centre spot.
-for i, (x, z) in enumerate(((PCX - 62, TOUCH - 14), (PCX + 62, TOUCH - 14), (PCX - 62, TOUCH + PW + 14),
-                            (PCX + 62, TOUCH + PW + 14))):
-    cyl('pylon', P(x, z, PITCH_Y + 22), 0.7, 44, M['pylon'], v=12)
-    a = math.degrees(math.atan2(PCZ - z, PCX - x))
-    B(f'flood_frame_{i}', x, z, PITCH_Y + 44.5, 7.5, 1.0, 3.6, M['pylon'], rz=a + 90)
-    B(f'light_flood_{i}', x + math.cos(math.radians(a)) * 0.55, z + math.sin(math.radians(a)) * 0.55, PITCH_Y + 44.5,
-      7.0, 0.1, 3.2, M['flood_glow'], rz=a + 90)
-
+# The stands, the main one included, are the game's (createStadium, with a notch for this brick face).
 # ------------------------------------------------------------------------------------------------ export
 K.merge_static()
 K.export(OUT)

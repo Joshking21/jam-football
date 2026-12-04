@@ -2,6 +2,7 @@
 import React, { useEffect } from 'react';
 import { useStore } from '@/state/store';
 import { KeyHint } from './KeyHint';
+import { useClubLoading } from '@/state/clubLoading';
 
 interface TutorialStepConfig {
   step: number;
@@ -81,7 +82,9 @@ export const TutorialCoachMark: React.FC = () => {
   const currentConfig =
     tutorial && !tutorial.done ? TUTORIAL_STEPS.find((s) => s.step === tutorial.step) : null;
 
-  const isVisible = currentConfig && currentConfig.expectedScreen === currentScreen;
+  // Not over the club's loading screen: Theo waits until you're in the room.
+  const clubLoading = useClubLoading();
+  const isVisible = currentConfig && currentConfig.expectedScreen === currentScreen && !clubLoading;
 
   // Global Enter and Escape listener
   useEffect(() => {

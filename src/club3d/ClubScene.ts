@@ -4,10 +4,11 @@ import type { OfficeModel } from './officeModel';
 import type { RoomModelLike } from './roomModel';
 import { RoomCollision } from './roomCollision';
 import { tickWind } from './wind';
+import { initTextureSupport } from '../render3d/modelLoader';
 import type { GameState } from '../core/types';
 import type { RoomId, FocusView, Hotspot } from './types';
 import { ROOM_DEFINITIONS, buildRoomMesh, getRoomForScreen } from './rooms';
-import { CoachWalkController } from './walk';
+import { CoachWalkController, WALK_PACE, RUN_PACE } from './walk';
 import { LookAroundController } from './lookAround';
 import { PeopleManager } from './people';
 import { TimeOfDayController } from './timeOfDay';
@@ -23,9 +24,33 @@ import {
   type CameraPose,
 } from './tableMode';
 import { SCREEN_SURFACES } from './liveSurfaces';
+import type { CorridorModel } from './corridorModel';
+import {
+  INDOOR,
+  DOORWAYS,
+  NO_CLIP,
+  doorwayOf,
+  doorShouldOpen,
+  roomAt,
+  neighbours,
+  visibleRooms,
+  corridorClip,
+  roomClip,
+} from './building';
+import { LightPool } from './lightPool';
+import { SKY, type TunnelModel } from './tunnelModel';
+import { GrassField, CLUB_GRASS } from './grassField';
+
+/** Indoors: a fog too far off to see. The scene always has a fog of the same kind, so shaders never change. */
+function noFog(): THREE.Fog {
+  return new THREE.Fog(0x000000, 1e5, 1e6);
+}
 
 /** The follow camera's field of view while walking. */
 const ROOM_FOLLOW_FOV = 58;
+/** Free-walk paces (m/s), matched to his clips (walk.ts): a brisk walk, and a jog with Shift. */
+const FREE_WALK = WALK_PACE;
+const FREE_RUN = RUN_PACE;
 
 export class ClubScene {
   private container: HTMLElement;
@@ -89,6 +114,20 @@ export class ClubScene {
   private exitFrom: CameraPose | null = null;
   private exitLerp = 1;
 
+  // One continuous building (building.ts): the rooms drawn, the room the camera is in, doors, wall clipping.
+  private viewRoom: RoomId = 'office';
+  private shownRooms: RoomId[] = [];
+  private shownKey = '';
+  private clipPlanes = new Map<RoomId, THREE.Plane[]>();
+  private presence = new Map<RoomId, { light: number; ambient: number }>();
+  private doorsOpen = new Set<RoomId>();
+  private doorsAttached = new Set<RoomId>();
+  /** The only lights drawn: the rooms' lights are fixtures it stands in for (lightPool.ts). */
+  private lightPool: LightPool;
+  /** Real grass blades round the coach on the pitches and the rough (grassField.ts). */
+  private grass: GrassField;
+  private grassGround: THREE.Texture | null = null;
+
   // Free Walking State (§24)
   private coachPerson: any = null;
   private currentPrompt: string | null = null;
@@ -101,6 +140,9 @@ export class ClubScene {
     shift: false,
   };
   // Free-roam follow camera (GTA-style): free 360° yaw, no spring-back
+  private skyBeat: string | null = null;
+  /** His free-walk velocity (m/s, world): eased toward what the keys ask. */
+  private coachVel = new THREE.Vector3();
   private camYaw = 0; // radians; 0 = camera behind coach looking toward -Z
   private camPitch = 0.15; // radians
   private camDist = 3.2; // metres, mouse wheel zooms
@@ -111,6 +153,10 @@ export class ClubScene {
     // 1. Three.js Scene & Camera
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x070b14);
+    this.scene.fog = noFog();
+    this.lightPool = new LightPool(this.scene);
+    this.grass = new GrassField(CLUB_GRASS);
+    this.scene.add(this.grass.mesh);
 
     const initialDef = ROOM_DEFINITIONS.office;
     this.camera = new THREE.PerspectiveCamera(
@@ -124,10 +170,13 @@ export class ClubScene {
 
     // 2. Renderer
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    initTextureSupport(this.renderer);
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Rooms seen through a doorway are cut at the shared wall (building.ts).
+    this.renderer.localClippingEnabled = true;
     container.appendChild(this.renderer.domElement);
 
     // 3. Lights & Time of Day
@@ -165,6 +214,9 @@ export class ClubScene {
       0,
     );
     this.scene.add(this.coachPerson.group);
+
+    // Everything else warms up behind the loading screen (ClubSpacesCanvas).
+    void this.warmUp();
 
     // 6. Bind Input Events
     this.bindEvents();
@@ -363,97 +415,332 @@ export class ClubScene {
     let g = this.loadedRooms.get(roomId);
     if (!g) {
       g = buildRoomMesh(roomId);
+      LightPool.adopt(g); // the box room's lights, until its model replaces them
       g.visible = false;
       this.loadedRooms.set(roomId, g);
       this.scene.add(g);
       const model = g.userData.model as RoomModelLike | undefined;
       g.userData.modelReady = !model;
       const grp = g;
-      if (model) void model.ready.then(() => (grp.userData.modelReady = true));
+      const id = roomId;
+      if (model)
+        void model.ready.then(() => {
+          grp.userData.modelReady = true;
+          LightPool.adopt(grp);
+          this.assignClip(id);
+        });
     }
     return g;
   }
 
   /**
-   * Load every room quietly in the background, one at a time, and compile its shaders, so walking into a room never
-   * shows black while it loads (docs/WIP-club-build.md §5.1). Collisions are built ahead too.
+   * Get the whole club ready before he walks in (docs/WIP-club-build.md §7), behind the loading screen: every room's
+   * model in (fetched from the title screen on, clubAssets.ts), its textures onto the graphics card, its collisions
+   * built, and the shaders for each room and each set of rooms seen together through doorways (their programs depend
+   * on how many lights are on). After this nothing loads, uploads or compiles mid-game.
    */
-  private preloading = false;
-  private async preloadRooms() {
-    if (this.preloading) return;
-    this.preloading = true;
-    const order: RoomId[] = ['corridor', 'dressing', 'boardroom', 'press', 'tunnel', 'training', 'exterior', 'office'];
-    for (const id of order) {
+  private warmth = 0;
+  private onWarm?: (fraction: number) => void;
+  public setOnWarmProgress(cb: (fraction: number) => void) {
+    this.onWarm = cb;
+    cb(this.warmth);
+  }
+  private setWarmth(f: number) {
+    this.warmth = f;
+    this.onWarm?.(f);
+  }
+
+  private async warmUp() {
+    const rooms: RoomId[] = ['office', 'corridor', 'boardroom', 'dressing', 'press', 'tunnel', 'exterior', 'training'];
+    const steps = rooms.length * 2 + 1;
+    let done = 0;
+    const tick = () => this.setWarmth(Math.min(0.999, ++done / steps));
+    const breathe = () => new Promise((r) => setTimeout(r, 0));
+
+    // 1. Every room's model.
+    await Promise.all(
+      rooms.map(async (id) => {
+        const model = this.roomGroup(id).userData.model as RoomModelLike | undefined;
+        if (model) await model.ready;
+        tick();
+      }),
+    );
+    // 2. Textures onto the graphics card, and collisions.
+    const uploaded = new Set<THREE.Texture>();
+    for (const id of rooms) {
       if (this.isDisposed) return;
       const g = this.roomGroup(id);
-      const model = g.userData.model as RoomModelLike | undefined;
-      if (model) await model.ready;
-      if (this.isDisposed) return;
-      // Compile its materials against the scene's lights (visible only for this synchronous call).
-      const was = g.visible;
-      g.visible = true;
-      try {
-        this.renderer.compile(g, this.camera, this.scene);
-      } catch {
-        /* compiling ahead is only an optimisation */
+      this.assignClip(id);
+      g.traverse((o) => {
+        const mats = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        if (!mats) return;
+        for (const m of Array.isArray(mats) ? mats : [mats]) {
+          for (const v of Object.values(m)) {
+            const t = v as THREE.Texture | null;
+            if (t && t.isTexture && !uploaded.has(t)) {
+              uploaded.add(t);
+              this.renderer.initTexture(t);
+            }
+          }
+        }
+      });
+      await this.ensureCollision(id, g, false);
+      tick();
+      await breathe();
+    }
+    // 3. Shaders. The lights never change in number (lightPool.ts), so one pass over every room covers every view.
+    // It has to be a real draw, not renderer.compile(): compile ignores the wall-cutting clip planes (so it builds
+    // the wrong shaders) and the shadow pass. So: every room, every piece the season may show later, every live
+    // screen bound, nothing culled, drawn once into a tiny target the player never sees.
+    if (!this.isDisposed) {
+      for (const id of rooms) this.surfaceManager.bindToRoom(this.roomGroup(id));
+      this.surfaceManager.bindToRoom(this.roomGroup(this.currentRoomId));
+      for (const id of rooms) this.assignClip(id);
+      const restore: (() => void)[] = [];
+      for (const [, g] of this.loadedRooms) {
+        const was = g.visible;
+        g.visible = !!g.userData.modelReady;
+        restore.push(() => (g.visible = was));
+        g.traverse((o) => {
+          // Never lights: their number is what must not change.
+          if (o !== g && !o.visible && !(o as THREE.Light).isLight) {
+            o.visible = true;
+            restore.push(() => (o.visible = false));
+          }
+          if (o.frustumCulled) {
+            o.frustumCulled = false;
+            restore.push(() => (o.frustumCulled = true));
+          }
+        });
       }
-      g.visible = was;
-      this.ensureCollision(id, g, false);
-      await new Promise((r) => setTimeout(r, 250)); // let the frame rate breathe between rooms
+      const grassWas = this.grass.mesh.visible;
+      this.grass.mesh.visible = true;
+      restore.push(() => (this.grass.mesh.visible = grassWas));
+      this.lightPool.update([...this.loadedRooms.values()], this.camera.position);
+      const target = new THREE.WebGLRenderTarget(64, 64);
+      try {
+        this.renderer.setRenderTarget(target);
+        this.renderer.render(this.scene, this.camera);
+      } catch (e) {
+        console.warn('[club3d] warm-up draw failed:', e);
+      } finally {
+        this.renderer.setRenderTarget(null);
+        target.dispose();
+        restore.forEach((r) => r());
+        this.shownKey = ''; // the next frame puts back exactly what should show
+      }
+      tick();
+    }
+    this.setWarmth(1);
+  }
+
+  // --- The building: clip planes, what shows, doors -----------------------------------------------------
+
+  private planesFor(roomId: RoomId): THREE.Plane[] {
+    let p = this.clipPlanes.get(roomId);
+    if (!p) {
+      const d = doorwayOf(roomId);
+      if (roomId === 'corridor')
+        p = [new THREE.Plane(new THREE.Vector3(0, 0, -1), NO_CLIP), new THREE.Plane(new THREE.Vector3(0, 0, 1), NO_CLIP)];
+      else if (d) p = [new THREE.Plane(new THREE.Vector3(0, 0, d.side === 'P' ? 1 : -1), NO_CLIP)];
+      else p = [];
+      this.clipPlanes.set(roomId, p);
+    }
+    return p;
+  }
+
+  /** Give a room's materials its clip planes (again after it clones a material; the count never changes). */
+  private assignClip(roomId: RoomId) {
+    const g = this.loadedRooms.get(roomId);
+    const planes = this.planesFor(roomId);
+    if (!g || !planes.length) return;
+    g.traverse((o) => {
+      const mats = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      if (!mats) return;
+      for (const m of Array.isArray(mats) ? mats : [mats]) {
+        if (!m.userData.noClip && m.clippingPlanes !== planes) m.clippingPlanes = planes;
+      }
+    });
+  }
+
+  /** Cut each room at the wall it shares with the corridor, as seen from `view`. */
+  private setClip(view: RoomId) {
+    const c = corridorClip(view);
+    const cp = this.clipPlanes.get('corridor');
+    if (cp) {
+      cp[0]!.constant = c.pitch; // keeps z < pitch
+      cp[1]!.constant = -c.carPark; // keeps z > carPark
+    }
+    for (const d of DOORWAYS) {
+      const p = this.clipPlanes.get(d.room)?.[0];
+      if (!p) continue;
+      const k = roomClip(d.room, view);
+      p.constant = d.side === 'P' ? -k : k;
     }
   }
 
-  private loadRoom(roomId: RoomId) {
-    const target = this.roomGroup(roomId);
-    // Only the current room is visible (§11.25.1). If its model is still loading, the room he came from stays on
-    // screen until it is ready, then hands over: never a black room.
-    const swap = () => {
-      for (const [id, grp] of this.loadedRooms.entries()) grp.visible = id === this.currentRoomId;
-    };
-    if (target.userData.modelReady) swap();
-    else {
-      target.visible = false;
-      const model = target.userData.model as RoomModelLike | undefined;
-      void model?.ready.then(() => this.currentRoomId === roomId && swap());
+  private corridorModel(): CorridorModel | null {
+    const g = this.loadedRooms.get('corridor');
+    return g?.userData.modelReady ? (g.userData.model as CorridorModel) : null;
+  }
+
+  /** How far a room's door stands open (the tunnel's arch: always). */
+  private openness = (room: RoomId): number => {
+    const d = doorwayOf(room);
+    if (!d) return 0;
+    if (d.arch) return 1;
+    return this.corridorModel()?.doorOpenness(room) ?? 0;
+  };
+
+  /** The door leaves are solid: the corridor's collisions get them all, each room its own. */
+  private attachDoors() {
+    const corridor = this.corridorModel();
+    if (!corridor) return;
+    for (const [room, col] of this.collisions) {
+      if (!col || this.doorsAttached.has(room)) continue;
+      const leaves = room === 'corridor' ? corridor.doorLeaves() : doorwayOf(room) ? corridor.doorLeaves(room) : [];
+      leaves.forEach((l) => col.addDoorLeaf(l));
+      this.doorsAttached.add(room);
     }
-    if (!this.preloading) setTimeout(() => void this.preloadRooms(), 1500);
-    // Indoors there is no sky haze (the grounds set it for the exterior and the training ground).
-    if (roomId !== 'exterior' && roomId !== 'training') this.scene.fog = null;
+  }
 
+  /**
+   * Once a frame: the room he is in follows him through doorways, doors open as he comes up to them and shut
+   * behind him, and the rooms either side of an open door are drawn, each cut at their shared wall.
+   */
+  private updateBuilding(dt: number) {
+    const coach = this.coachPerson;
+    if (!coach) return;
+    const p = coach.group.position;
+    if (INDOOR.has(this.currentRoomId)) {
+      const r = roomAt(ROOM_DEFINITIONS, p.x, p.z, this.currentRoomId);
+      if (r !== this.currentRoomId) this.enterRoom(r);
+    }
+    const indoor = INDOOR.has(this.currentRoomId);
+    const corridor = this.corridorModel();
+    for (const d of DOORWAYS) {
+      if (d.arch) continue;
+      const open = indoor && doorShouldOpen(d, p.x, p.z, this.doorsOpen.has(d.room));
+      if (open) this.doorsOpen.add(d.room);
+      else this.doorsOpen.delete(d.room);
+      corridor?.setDoorOpen(d.room, open);
+    }
+    this.attachDoors();
 
-    this.currentRoomId = roomId;
-    const def = ROOM_DEFINITIONS[roomId];
-    if (def) {
-      this.lookAroundController.setRoom(def);
-      if (this.coachPerson) {
-        this.coachPerson.group.position.set(def.doorPosition[0], 0, def.doorPosition[2]);
+    // The camera's room: where it stands, when that is beside his; else his.
+    let view = this.currentRoomId;
+    if (indoor) {
+      const c = this.camera.position;
+      const v = roomAt(ROOM_DEFINITIONS, c.x, c.z, INDOOR.has(this.viewRoom) ? this.viewRoom : this.currentRoomId);
+      if (neighbours(v, this.currentRoomId)) view = v;
+    }
+    this.viewRoom = view;
+
+    const want = visibleRooms(view, this.currentRoomId, this.openness).filter(
+      (r) => !!this.loadedRooms.get(r)?.userData.modelReady,
+    );
+    // Never a black room: while his room is still loading, keep showing what was there.
+    const shown = want.includes(this.currentRoomId) || !this.shownRooms.length ? want : this.shownRooms;
+    const key = [...shown].sort().join(',');
+    if (key !== this.shownKey) {
+      this.shownKey = key;
+      this.shownRooms = shown;
+      for (const [id, g] of this.loadedRooms) g.visible = shown.includes(id);
+      shown.forEach((r) => this.assignClip(r));
+    }
+    this.setClip(view);
+
+    // Lights: the camera's room in full; a room seen through a door has its lights fade in with the door and no
+    // ambient fill (that would brighten the room the camera is in).
+    const k = Math.min(1, dt * 5);
+    for (const r of shown) {
+      let light = 1;
+      let ambient = 1;
+      if (r !== view) {
+        ambient = 0;
+        if (r === 'tunnel' || view === 'tunnel') light = 1;
+        else light = r === 'corridor' ? this.openness(view) : this.openness(r);
+      }
+      let cur = this.presence.get(r);
+      if (!cur) {
+        cur = { light, ambient };
+        this.presence.set(r, cur);
+      }
+      cur.light += (light - cur.light) * k;
+      cur.ambient += (ambient - cur.ambient) * k;
+      if (Math.abs(cur.light - light) < 0.01) cur.light = light;
+      if (Math.abs(cur.ambient - ambient) < 0.01) cur.ambient = ambient;
+      (this.loadedRooms.get(r)?.userData.model as RoomModelLike | undefined)?.setPresence?.(cur.light, cur.ambient);
+    }
+  }
+
+  /** The collisions the follow camera must stay inside: his room's, and the rooms he can see into. */
+  private cameraWorlds(): RoomCollision[] {
+    const rooms = new Set<RoomId>([this.currentRoomId]);
+    if (INDOOR.has(this.currentRoomId) && this.coachPerson) {
+      const x = this.coachPerson.group.position.x;
+      for (const r of this.shownRooms) {
+        // The tunnel's model includes the stand over the rooms: only near its arch.
+        if (r === 'tunnel' && this.currentRoomId !== 'tunnel' && (x < 8 || x > 13)) continue;
+        if (this.currentRoomId === 'tunnel' && r !== 'corridor') continue;
+        rooms.add(r);
       }
     }
-    audioEngine.setRoom(roomId);
+    return [...rooms].map((r) => this.collisions.get(r)).filter((c): c is RoomCollision => !!c);
+  }
 
-    const roomGroup = this.loadedRooms.get(roomId);
-    if (roomGroup) this.ensureCollision(roomId, roomGroup);
-    const pending = this.pendingFocus;
-    this.pendingFocus = null;
-    if (pending) {
-      // Rooms with a model focus once the model (and its surfaces) is in.
-      const model = roomGroup?.userData.model as RoomModelLike | undefined;
-      if (model) void model.ready.then(() => this.currentRoomId === roomId && this.focusSurface(pending));
-      else this.focusSurface(pending);
+  /**
+   * He is now in this room (walked in, or put there): its collisions, camera, sound and live surfaces. `arrive`
+   * when it is where he was going: a screen waiting for this room opens.
+   */
+  private enterRoom(roomId: RoomId, arrive = false) {
+    const roomGroup = this.roomGroup(roomId);
+    // Indoors there is no sky haze (the grounds set it for the exterior and the training ground).
+    if (roomId !== 'exterior' && roomId !== 'training') this.scene.fog = noFog();
+    const changed = roomId !== this.currentRoomId;
+    this.currentRoomId = roomId;
+    const def = ROOM_DEFINITIONS[roomId];
+    if (def && (changed || arrive)) {
+      this.lookAroundController.setRoom(def);
+      audioEngine.setRoom(roomId);
     }
-    if (roomGroup) {
+    this.ensureCollision(roomId, roomGroup, false);
+    if (arrive) {
+      const pending = this.pendingFocus;
+      this.pendingFocus = null;
+      if (pending) {
+        // Rooms with a model focus once the model (and its surfaces) is in.
+        const model = roomGroup.userData.model as RoomModelLike | undefined;
+        if (model) void model.ready.then(() => this.currentRoomId === roomId && this.focusSurface(pending));
+        else this.focusSurface(pending);
+      }
+    }
+    if (changed || arrive) {
       this.surfaceManager.bindToRoom(roomGroup);
-      // The office model loads after the box room: re-bind its live surfaces once it's in.
-      const office = roomGroup.userData.model as RoomModelLike | undefined;
-      if (office) {
-        void office.ready.then((ok) => {
+      // The room's model may load after the box room: re-bind its live surfaces once it's in.
+      const model = roomGroup.userData.model as RoomModelLike | undefined;
+      if (model) {
+        void model.ready.then((ok) => {
           if (ok && this.currentRoomId === roomId) {
             this.surfaceManager.bindToRoom(roomGroup);
             this.refreshSurfaceInfo();
           }
-          if (ok && this.lastGameState) office.applyState?.(this.lastGameState);
+          if (ok && this.lastGameState) model.applyState?.(this.lastGameState);
         });
       }
+    }
+  }
+
+  /** Put him in a room without walking (outside, skipped walks, test URLs): just inside its door. */
+  private loadRoom(roomId: RoomId) {
+    this.walkController.cancel();
+    this.enterRoom(roomId, true);
+    const def = ROOM_DEFINITIONS[roomId];
+    if (def && this.coachPerson) {
+      this.seated = null;
+      this.sitTween = null;
+      this.coachPerson.group.position.set(def.doorPosition[0], 0, def.doorPosition[2]);
+      this.ensureCollision(roomId, this.roomGroup(roomId), true);
     }
   }
 
@@ -532,22 +819,25 @@ export class ClubScene {
     };
   }
 
-  private ensureCollision(roomId: RoomId, group: THREE.Group, place = true) {
-    const existing = this.collisions.get(roomId);
-    if (existing) {
-      if (place) this.placeCoachInside(roomId);
-      return;
+  private collisionJobs = new Map<RoomId, Promise<void>>();
+  /** A room's collisions, built once its model is in (resolves when built; `place` puts him inside its door). */
+  private ensureCollision(roomId: RoomId, group: THREE.Group, place = true): Promise<void> {
+    const job = this.collisionJobs.get(roomId);
+    if (job) {
+      if (place) void job.then(() => this.currentRoomId === roomId && this.placeCoachInside(roomId));
+      return job;
     }
-    if (this.collisions.has(roomId)) return; // building
     this.collisions.set(roomId, null);
     const model = group.userData.model as RoomModelLike | undefined;
     const ready = model ? model.ready : Promise.resolve(true);
-    void ready
+    const built = ready
       .then(() => RoomCollision.create(group))
       .then((c) => {
         this.collisions.set(roomId, c);
         if (c && place && this.currentRoomId === roomId) this.placeCoachInside(roomId);
       });
+    this.collisionJobs.set(roomId, built);
+    return built;
   }
 
   /** Step from the doorway toward the room's centre until the coach's capsule is clear of walls and furniture. */
@@ -575,38 +865,52 @@ export class ClubScene {
       (grp.userData.model as RoomModelLike | undefined)?.applyState?.(gs);
   }
 
-  /** A room the coach walks through on the way somewhere: just show it (no placing, no screens). */
-  private showPassingRoom(roomId: RoomId) {
-    const g = this.roomGroup(roomId);
-    if (!g.userData.modelReady) return; // still loading: keep showing where he is
-    for (const [id, grp] of this.loadedRooms.entries()) grp.visible = id === roomId;
-    if (roomId !== 'exterior' && roomId !== 'training') this.scene.fog = null;
-    // The follow camera keeps to this room's bounds while he walks through it; arrival sets the target room.
-    this.currentRoomId = roomId;
-    audioEngine.setRoom(roomId);
-  }
-
+  /**
+   * Send him to a room. Indoors he walks there from where he stands (a click or key skips); out of the building he
+   * walks to the door, then steps outside.
+   */
   public goToRoom(targetRoomId: RoomId, walksEnabled = true) {
-    if (this.currentRoomId === targetRoomId) return;
-
-    if (!walksEnabled) {
+    this.walkController.cancel();
+    if (this.currentRoomId === targetRoomId) {
+      this.enterRoom(targetRoomId, true);
+      return;
+    }
+    const coach = this.coachPerson;
+    if (!walksEnabled || !coach || !INDOOR.has(this.currentRoomId)) {
       this.loadRoom(targetRoomId);
       return;
     }
-
+    if (this.seated || this.sitTween) {
+      // Up out of the chair and away.
+      this.seated = null;
+      this.sitTween = null;
+      coach.group.position.y = 0;
+    }
+    const outside = !INDOOR.has(targetRoomId);
+    const exitNode = targetRoomId === 'exterior' ? 'node_corridor_west' : 'node_corridor_east';
+    const p = coach.group.position;
+    this.coachVel.set(0, 0, 0);
     const started = this.walkController.startWalk(
+      [p.x, p.y, p.z],
+      coach.group.rotation.y,
       this.currentRoomId,
       targetRoomId,
-      walksEnabled,
-      () => {
-        this.loadRoom(targetRoomId);
-      },
-      (passing) => this.showPassingRoom(passing),
+      () => (outside ? this.loadRoom(targetRoomId) : this.enterRoom(targetRoomId, true)),
+      outside ? exitNode : undefined,
     );
-
-    if (!started) {
-      this.loadRoom(targetRoomId);
+    if (!started) this.loadRoom(targetRoomId);
+    else if (this.currentPrompt) {
+      // No [E] prompts while he walks (the next one shows once he stops).
+      this.currentPrompt = null;
+      this.onInteractionPromptChange?.(null);
     }
+  }
+
+  /** Skip the rest of a walk: he is put at its end and arrives. */
+  private skipWalk() {
+    const coach = this.coachPerson;
+    this.walkController.skip((end) => coach?.group.position.set(end[0], end[1], end[2]));
+    if (coach && (coach.currentClip === 'Walk' || coach.currentClip === 'Run')) this.peopleManager.playClip('coach', 'Idle');
   }
 
   public goToScreen(screen: string, walksEnabled = true) {
@@ -660,13 +964,19 @@ export class ClubScene {
         return;
       }
 
+      const key = e.key.toLowerCase();
       if (this.walkController.isWalking()) {
-        // Any click or key skips walk (§11.25.2)
-        this.walkController.skip();
-        return;
+        if (ClubScene.moveKey(key)) {
+          // A movement key stops the walk where he is and hands him back.
+          this.walkController.cancel();
+          this.pendingFocus = null;
+        } else {
+          // Any other key skips the walk (§11.25.2)
+          this.skipWalk();
+          return;
+        }
       }
 
-      const key = e.key.toLowerCase();
       const move = ClubScene.moveKey(key);
       if (move) {
         this.keysDown[move] = true;
@@ -706,7 +1016,7 @@ export class ClubScene {
 
     el.addEventListener('click', (e) => {
       if (this.walkController.isWalking()) {
-        this.walkController.skip();
+        this.skipWalk();
         return;
       }
 
@@ -776,12 +1086,44 @@ export class ClubScene {
 
     // 1. Update Controllers
     this.timeOfDayController.update(dt);
-    this.walkController.update(dt);
     tickWind(dt);
-    // Chairs he has nudged slide and settle (roomCollision.ts).
-    this.collisions.get(this.currentRoomId)?.step(dt);
-    const shown = this.loadedRooms.get(this.currentRoomId);
-    (shown?.userData.model as RoomModelLike | undefined)?.update?.(dt, this.timeOfDayController.getBeat());
+    // Chairs he has nudged slide and settle, door leaves follow their swing (roomCollision.ts): in every room on
+    // screen, since the camera keeps out of their walls and doors too.
+    for (const r of new Set<RoomId>([this.currentRoomId, ...this.shownRooms])) this.collisions.get(r)?.step(dt);
+    // Every room on screen keeps up with the time of day; the corridor always (its doors swing).
+    const beat = this.timeOfDayController.getBeat();
+    // The sky by time of day: seen from the pitch, outside and through the front doors (indoor rooms are closed).
+    if (beat !== this.skyBeat) {
+      this.skyBeat = beat;
+      this.scene.background = new THREE.Color(SKY[beat]);
+    }
+    for (const r of new Set<RoomId>([...this.shownRooms, 'corridor', this.currentRoomId])) {
+      const g = this.loadedRooms.get(r);
+      if (g?.userData.modelReady) (g.userData.model as RoomModelLike | undefined)?.update?.(dt, beat);
+    }
+
+    // Grass blades round him when he is out on grass (the pitch from the tunnel, the grounds, training).
+    const onGrass = this.currentRoomId === 'tunnel' || this.currentRoomId === 'exterior' || this.currentRoomId === 'training';
+    this.grass.mesh.visible = onGrass && !!this.coachPerson;
+    if (this.grass.mesh.visible) {
+      this.grass.update(dt, this.coachPerson!.group.position);
+      const tunnel = this.loadedRooms.get('tunnel')?.userData.model as TunnelModel | undefined;
+      const ground = tunnel?.groundMap?.();
+      if (ground && ground.map !== this.grassGround) {
+        this.grassGround = ground.map;
+        this.grass.setGroundMap(ground.map, ground.rect);
+      }
+    }
+
+    // 1a. A walk to another room (a tab): he walks the route for real.
+    const step = this.walkController.update(dt);
+    if (step && this.coachPerson) {
+      this.coachPerson.group.position.set(...step.pos);
+      this.coachPerson.group.rotation.y = step.facing;
+      const clip = step.arrive ? 'Idle' : step.speed > 4.5 ? 'Run' : 'Walk';
+      if (this.coachPerson.currentClip !== clip) this.peopleManager.playClip('coach', clip);
+      step.arrive?.();
+    }
 
     // 1b. WASD Free Walking (§24) — disabled while focused on a surface
     if (this.coachPerson && !this.walkController.isWalking() && !this.isFocused) {
@@ -800,12 +1142,20 @@ export class ClubScene {
         isMoving = false;
       } else if (this.seated) isMoving = false;
 
-      if (isMoving) {
-        const moveVec = new THREE.Vector3(dx, 0, dz).normalize();
-        const speed = this.keysDown.shift ? 5.8 : 3.4; // m/s
-        const deltaPos = moveVec.clone().multiplyScalar(speed * dt);
+      // He gets going and pulls up over a few steps, and turns through the angle instead of snapping round
+      // (motion.ts reads the speed he really moves at and plays his legs to it).
+      const wantSpeed = isMoving ? (this.keysDown.shift ? FREE_RUN : FREE_WALK) : 0;
+      const want = isMoving ? new THREE.Vector3(dx, 0, dz).normalize().multiplyScalar(wantSpeed) : new THREE.Vector3();
+      const vel = this.coachVel;
+      const rate = isMoving ? (vel.length() < wantSpeed ? 3.2 : 4) : 6;
+      vel.lerp(want, 1 - Math.exp(-rate * dt));
+      if (!isMoving && vel.length() < 0.06) vel.set(0, 0, 0);
+      if (this.seated || this.sitTween) vel.set(0, 0, 0);
 
+      if (vel.lengthSq() > 0) {
+        const deltaPos = vel.clone().multiplyScalar(dt);
         const curPos = this.coachPerson.group.position;
+        const before = curPos.clone();
         const col = this.collisions.get(this.currentRoomId);
         if (col) {
           // Walls, desks, lockers and closed doors stop him; he slides along them (roomCollision.ts).
@@ -816,19 +1166,18 @@ export class ClubScene {
           curPos.x = THREE.MathUtils.clamp(curPos.x + deltaPos.x, b.min[0] + margin, b.max[0] - margin);
           curPos.z = THREE.MathUtils.clamp(curPos.z + deltaPos.z, b.min[2] + margin, b.max[2] - margin);
         }
-
-        const facing = Math.atan2(moveVec.x, moveVec.z);
-        this.coachPerson.group.rotation.y = facing;
-
-        const targetClip = this.keysDown.shift ? 'Run' : 'Walk';
-        if (this.coachPerson.currentClip !== targetClip) {
-          this.peopleManager.playClip('coach', targetClip);
-        }
-      } else {
-        if (this.coachPerson.currentClip === 'Walk' || this.coachPerson.currentClip === 'Run') {
-          this.peopleManager.playClip('coach', 'Idle');
-        }
+        // Blocked by a wall: his pace drops to what he really managed, so he doesn't walk on the spot into it.
+        const moved = Math.hypot(curPos.x - before.x, curPos.z - before.z) / Math.max(dt, 1e-4);
+        if (moved < vel.length() * 0.5) vel.multiplyScalar(Math.max(0.2, moved / Math.max(vel.length(), 1e-4)));
       }
+      if (isMoving) {
+        const facing = Math.atan2(want.x, want.z);
+        let d = facing - this.coachPerson.group.rotation.y;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        this.coachPerson.group.rotation.y += d * (1 - Math.exp(-11 * dt));
+      }
+      const clip = vel.length() > 0.05 ? (this.keysDown.shift ? 'Run' : 'Walk') : 'Idle';
+      if (!this.seated && !this.sitTween && this.coachPerson.currentClip !== clip) this.peopleManager.playClip('coach', clip);
 
       // Check proximity to Hotspots for [E] prompt
       const def = ROOM_DEFINITIONS[this.currentRoomId];
@@ -837,6 +1186,8 @@ export class ClubScene {
         let minDist = 2.0;
 
         for (const spot of def.hotspots) {
+          // Doors you walk through (they open by themselves) need no [E].
+          if (spot.opens?.room && INDOOR.has(spot.opens.room) && INDOOR.has(this.currentRoomId)) continue;
           const sPos = new THREE.Vector3(...spot.position);
           const dist = this.coachPerson.group.position.distanceTo(sPos);
           if (dist < minDist) {
@@ -846,20 +1197,9 @@ export class ClubScene {
         }
 
         this.nearestHotspot = closest;
+        // He turns his head to the thing he can use.
+        this.peopleManager.setLookAt('coach', closest ? new THREE.Vector3(...(closest.position as [number, number, number])) : null);
         if (this.seated) closest = null; // seated: the prompt stays "Stand up"
-        // In the corridor, the brass lamp over the door the coach is at lights up (§11.25.1).
-        if (this.currentRoomId === 'corridor') {
-          const model = this.loadedRooms.get('corridor')?.userData.model as
-            | { setHoverDoor?: (room: string | null) => void }
-            | undefined;
-          model?.setHoverDoor?.(closest?.id?.startsWith('door_') ? closest.id.slice(5) : null);
-        }
-        if (this.currentRoomId === 'office') {
-          const model = this.loadedRooms.get('office')?.userData.model as
-            | { setDoorOpen?: (open: boolean) => void }
-            | undefined;
-          model?.setDoorOpen?.(closest?.id === 'office_door');
-        }
         const prompt = this.seated ? '[W/A/S/D] · Stand up' : closest ? `[E] · ${closest.name}` : null;
         if (prompt !== this.currentPrompt) {
           this.currentPrompt = prompt;
@@ -869,6 +1209,8 @@ export class ClubScene {
         }
       }
     }
+
+    this.updateBuilding(dt);
 
     const headPositions = this.peopleManager.getAll().map((p) => {
       return [p.position[0], p.position[1] + 1.62, p.position[2]] as [number, number, number];
@@ -917,13 +1259,29 @@ export class ClubScene {
       const coachPos = this.coachPerson.group.position;
       const camTarget = coachPos.clone().add(camOffset);
 
-      const b = ROOM_DEFINITIONS[this.currentRoomId].bounds;
-      const margin = 0.35;
-      camTarget.x = THREE.MathUtils.clamp(camTarget.x, b.min[0] + margin, b.max[0] - margin);
-      camTarget.y = THREE.MathUtils.clamp(camTarget.y, b.min[1] + margin, b.max[1] - margin);
-      camTarget.z = THREE.MathUtils.clamp(camTarget.z, b.min[2] + margin, b.max[2] - margin);
+      // The camera stays on his side of walls and doors: pulled in along the line to his shoulders (a spring arm).
+      let follow = 0.15;
+      const worlds = this.cameraWorlds();
+      if (worlds.length) {
+        const pivot = coachPos.clone().add(new THREE.Vector3(0, 1.4, 0));
+        const dir = camTarget.clone().sub(pivot);
+        const len = dir.length();
+        dir.divideScalar(len || 1);
+        let reach = len;
+        for (const w of worlds) reach = Math.min(reach, w.castRay(pivot, dir, len));
+        if (reach < len) {
+          camTarget.copy(pivot).addScaledVector(dir, Math.max(0.25, reach - 0.22));
+          follow = 0.5; // in quickly, never through the wall
+        }
+      } else {
+        const b = ROOM_DEFINITIONS[this.currentRoomId].bounds;
+        const margin = 0.35;
+        camTarget.x = THREE.MathUtils.clamp(camTarget.x, b.min[0] + margin, b.max[0] - margin);
+        camTarget.y = THREE.MathUtils.clamp(camTarget.y, b.min[1] + margin, b.max[1] - margin);
+        camTarget.z = THREE.MathUtils.clamp(camTarget.z, b.min[2] + margin, b.max[2] - margin);
+      }
 
-      this.camera.position.lerp(camTarget, 0.15);
+      this.camera.position.lerp(camTarget, follow);
       this.camera.lookAt(coachPos.clone().add(new THREE.Vector3(0, 1.25, 0)));
       if (this.exitFrom && this.exitLerp < 1) {
         // Leaving a focus shot: blend out over 0.6 s instead of snapping to the follow camera
@@ -944,7 +1302,11 @@ export class ClubScene {
     }
     this.peopleManager.update(dt, null, null);
 
-    // 2. Render Scene
+    // 2. Render Scene: the pool of lights goes to what the camera sees.
+    this.lightPool.update(
+      this.shownRooms.map((r) => this.loadedRooms.get(r)).filter((g): g is THREE.Group => !!g),
+      this.camera.position,
+    );
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -957,6 +1319,7 @@ export class ClubScene {
     window.removeEventListener('blur', this.clearKeys);
     if (document.pointerLockElement === this.renderer.domElement) document.exitPointerLock();
     this.surfaceManager.dispose();
+    this.grass.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentElement) {
       this.renderer.domElement.parentElement.removeChild(this.renderer.domElement);

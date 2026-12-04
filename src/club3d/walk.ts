@@ -1,186 +1,162 @@
-// SPEC §11.25.2 Moving between rooms (walk.ts)
-import * as THREE from 'three';
+// SPEC §11.25.2 Moving between rooms (walk.ts): a tab sends the coach to the room its screen lives in, and he walks
+// there for real, from where he stands, along the floor's nav graph (nav.ts), through the corridor and its doors
+// (building.ts opens them as he comes up). A click or key skips to the end; a movement key stops him and hands
+// back control.
 import type { Point3D, RoomId } from './types';
-import { CLUB3D_CONFIG } from '../config/balance';
-import { findNavPath, findNavRooms, getWalkDuration, ROOM_KEY_NODES } from './nav';
-import { ROOM_DEFINITIONS } from './rooms';
-import { loadRapier } from '../physics/matchPhysics';
-import type RAPIERNS from '@dimforge/rapier3d-compat';
+import { NAV_GRAPH, findNavPath, getPathLength, ROOM_KEY_NODES } from './nav';
 
-export interface WalkState {
-  active: boolean;
-  fromRoom: RoomId;
+/**
+ * Paces (m/s), matched to the coach's clips (measured with tools/dev/clip_stride.mjs: Walk 1.45, Run 3.5) so his
+ * feet don't skate: short walks at a brisk walk, long ones a jog, never a sprint.
+ */
+export const WALK_PACE = 1.75;
+export const RUN_PACE = 4.0;
+/** He gets going and pulls up like a person (m/s²), not at full pace from the first frame. */
+export const WALK_ACCEL = 3.5;
+export const WALK_DECEL = 3.0;
+/** A walk aims to take about this long; longer routes go at the run pace and take more. */
+export const WALK_AIM_SECONDS = 2.5;
+
+export interface WalkStep {
+  pos: Point3D;
+  facing: number;
+  /** His pace this step (the clips follow it: PeopleManager blends Idle/Walk/Run by his real speed). */
+  speed: number;
+  /** Set on the last step: call it once he has been put there. */
+  arrive?: () => void;
+}
+
+interface WalkState {
   toRoom: RoomId;
   path: Point3D[];
-  totalDuration: number;
-  elapsed: number;
-  currentPos: Point3D;
-  currentFacing: number; // yaw in radians
-  onComplete?: () => void;
-  /** The room of each path point, and the room shown now (passing rooms appear as he walks through them). */
-  rooms: RoomId[];
-  shownRoom: RoomId;
-  onRoom?: (room: RoomId) => void;
+  /** Distance along the path at each point. */
+  at: number[];
+  length: number;
+  speed: number;
+  /** His pace right now: builds up from a standstill and eases off before the end. */
+  v: number;
+  travelled: number;
+  facing: number;
+  onComplete: () => void;
+}
+
+/** The nav node in `room` nearest to (x, z). */
+export function nearestNode(room: RoomId, x: number, z: number): string {
+  let best = ROOM_KEY_NODES[room];
+  let bestD = Infinity;
+  for (const n of Object.values(NAV_GRAPH)) {
+    if (n.room !== room) continue;
+    const d = Math.hypot(n.pos[0] - x, n.pos[2] - z);
+    if (d < bestD) {
+      bestD = d;
+      best = n.id;
+    }
+  }
+  return best;
+}
+
+/** The route from where the coach stands to the room's key spot (his position first). */
+export function walkRoute(from: Point3D, fromRoom: RoomId, toRoom: RoomId, toNode?: string): Point3D[] {
+  const start = nearestNode(fromRoom, from[0], from[2]);
+  const path = findNavPath(start, toNode ?? ROOM_KEY_NODES[toRoom]);
+  if (!path.length) return [];
+  const first = path[0]!;
+  // He starts where he is: drop the first node if he is already on it.
+  if (Math.hypot(first[0] - from[0], first[2] - from[2]) < 0.3) path.shift();
+  return [[from[0], from[1], from[2]], ...path];
+}
+
+export function walkPace(length: number): number {
+  return Math.min(RUN_PACE, Math.max(WALK_PACE, length / WALK_AIM_SECONDS));
+}
+
+/** The point `dist` metres along the walk's path. */
+function pointAlong(s: WalkState, dist: number): Point3D {
+  let i = 1;
+  while (i < s.path.length - 1 && s.at[i]! < dist) i++;
+  const a = s.path[i - 1]!;
+  const b = s.path[i]!;
+  const seg = s.at[i]! - s.at[i - 1]!;
+  const t = seg > 0 ? Math.min(1, (dist - s.at[i - 1]!) / seg) : 1;
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
 
 export class CoachWalkController {
   private state: WalkState | null = null;
-  private rapierWorld: RAPIERNS.World | null = null;
-  private characterController: RAPIERNS.KinematicCharacterController | null = null;
-  private coachCollider: RAPIERNS.Collider | null = null;
-  private coachBody: RAPIERNS.RigidBody | null = null;
-  private coachMesh: THREE.Group | null = null;
 
-  constructor() {
-    this.initPhysics();
-  }
-
-  private async initPhysics() {
-    const R = await loadRapier();
-    if (!R) return;
-
-    this.rapierWorld = new R.World({ x: 0, y: -9.81, z: 0 });
-    // Rapier KinematicCharacterController (§14.12.7)
-    // capsule r 0.28 and height 1.78 (half-height 0.61, radius 0.28), max step 0.3 m, max slope 40°, snap to ground 0.2, offset 0.02
-    this.characterController = this.rapierWorld.createCharacterController(0.02);
-    this.characterController.setMaxSlopeClimbAngle((40 * Math.PI) / 180);
-    this.characterController.setMinSlopeSlideAngle((30 * Math.PI) / 180);
-    this.characterController.enableAutostep(0.3, 0.2, true);
-    this.characterController.enableSnapToGround(0.2);
-
-    const bodyDesc = R.RigidBodyDesc.kinematicPositionBased().setTranslation(-12, 0.89, 5.8);
-    this.coachBody = this.rapierWorld.createRigidBody(bodyDesc);
-    const colliderDesc = R.ColliderDesc.capsule(0.61, 0.28);
-    this.coachCollider = this.rapierWorld.createCollider(colliderDesc, this.coachBody);
-  }
-
-  public setCoachMesh(mesh: THREE.Group) {
-    this.coachMesh = mesh;
-  }
-
+  /**
+   * Start walking to `toRoom` (to the nav node `toNode` instead, when given: a door out of the building); false (and
+   * nothing happens) when there is no route.
+   */
   public startWalk(
+    from: Point3D,
+    facing: number,
     fromRoom: RoomId,
     toRoom: RoomId,
-    walksEnabled: boolean,
     onComplete: () => void,
-    onRoom?: (room: RoomId) => void,
+    toNode?: string,
   ): boolean {
-    if (fromRoom === toRoom || !walksEnabled) {
-      onComplete();
-      return false;
+    if (fromRoom === toRoom) return false;
+    const path = walkRoute(from, fromRoom, toRoom, toNode);
+    const length = getPathLength(path);
+    if (path.length < 2 || length <= 0) return false;
+    const at = [0];
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1]!;
+      const b = path[i]!;
+      at.push(at[i - 1]! + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
     }
-
-    const startNode = ROOM_KEY_NODES[fromRoom];
-    const endNode = ROOM_KEY_NODES[toRoom];
-    const path = findNavPath(startNode, endNode);
-
-    if (path.length <= 1) {
-      onComplete();
-      return false;
-    }
-
-    const totalDuration = getWalkDuration(path);
-
-    const pStart = path[0];
-    if (!pStart) {
-      onComplete();
-      return false;
-    }
-
-    this.state = {
-      active: true,
-      fromRoom,
-      toRoom,
-      path,
-      totalDuration,
-      elapsed: 0,
-      currentPos: [pStart[0], pStart[1], pStart[2]],
-      currentFacing: 0,
-      onComplete,
-      rooms: findNavRooms(startNode, endNode),
-      shownRoom: fromRoom,
-      onRoom,
-    };
-
+    this.state = { toRoom, path, at, length, speed: walkPace(length), v: 0, travelled: 0, facing, onComplete };
     return true;
   }
 
-  public skip() {
-    if (!this.state || !this.state.active) return;
-    const dest = this.state.path[this.state.path.length - 1];
-    if (dest) {
-      this.state.currentPos = [dest[0], dest[1], dest[2]];
-    }
-    const cb = this.state.onComplete;
-    this.state = null;
-    if (cb) cb();
+  public get destination(): RoomId | null {
+    return this.state?.toRoom ?? null;
   }
 
-  public update(dt: number): { pos: Point3D; facing: number; active: boolean } | null {
-    if (!this.state || !this.state.active) return null;
+  /** Jump to the end of the walk: `place` puts him there, then the arrival happens. */
+  public skip(place: (end: Point3D) => void) {
+    const s = this.state;
+    if (!s) return;
+    this.state = null;
+    const end = s.path[s.path.length - 1];
+    if (end) place(end);
+    s.onComplete();
+  }
 
-    this.state.elapsed += dt;
-    const progress = Math.min(1.0, this.state.elapsed / this.state.totalDuration);
+  /** Stop where he is; no arrival. */
+  public cancel() {
+    this.state = null;
+  }
 
-    const path = this.state.path;
-    const segmentCount = path.length - 1;
-    const currentSegmentIndex = Math.min(Math.floor(progress * segmentCount), segmentCount - 1);
-    const segmentProgress = progress * segmentCount - currentSegmentIndex;
-
-    const p0 = path[currentSegmentIndex];
-    const p1 = path[currentSegmentIndex + 1];
-    if (!p0 || !p1) return null;
-
-    const currentX = p0[0] + (p1[0] - p0[0]) * segmentProgress;
-    const currentY = p0[1] + (p1[1] - p0[1]) * segmentProgress;
-    const currentZ = p0[2] + (p1[2] - p0[2]) * segmentProgress;
-
-    const dx = p1[0] - p0[0];
-    const dz = p1[2] - p0[2];
-    const facing = Math.atan2(dx, dz);
-
-    this.state.currentPos = [currentX, currentY, currentZ];
-    this.state.currentFacing = facing;
-    // Crossing a doorway: show the room he is walking into (the target room is set up on arrival).
-    const nextRoom = this.state.rooms[currentSegmentIndex + 1];
-    if (nextRoom && nextRoom !== this.state.shownRoom && nextRoom !== this.state.toRoom) {
-      this.state.shownRoom = nextRoom;
-      this.state.onRoom?.(nextRoom);
-    }
-
-    if (this.coachMesh) {
-      this.coachMesh.position.set(currentX, currentY, currentZ);
-      this.coachMesh.rotation.y = facing;
-    }
-
-    if (this.characterController && this.coachCollider && this.coachBody && this.rapierWorld) {
-      const stepDesired = {
-        x: (dx * dt) / this.state.totalDuration,
-        y: -9.81 * dt,
-        z: (dz * dt) / this.state.totalDuration,
-      };
-      this.characterController.computeColliderMovement(this.coachCollider, stepDesired);
-      const corrected = this.characterController.computedMovement();
-      const pos = this.coachBody.translation();
-      this.coachBody.setNextKinematicTranslation({
-        x: pos.x + corrected.x,
-        y: pos.y + corrected.y,
-        z: pos.z + corrected.z,
-      });
-      this.rapierWorld.step();
-    }
-
-    if (progress >= 1.0) {
-      const cb = this.state.onComplete;
+  /** Advance the walk; null when not walking. The last step carries the arrival (`arrive`). */
+  public update(dt: number): WalkStep | null {
+    const s = this.state;
+    if (!s) return null;
+    // Ease in, ease out: never faster than he can stop in the distance left (a slow last step, not a dead halt).
+    const left = s.length - s.travelled;
+    const cap = Math.sqrt(2 * WALK_DECEL * left) + 0.35;
+    const want = Math.min(s.speed, cap);
+    s.v = want > s.v ? Math.min(want, s.v + WALK_ACCEL * dt) : want;
+    s.travelled = Math.min(s.length, s.travelled + Math.max(0.35, s.v) * dt);
+    const pos = pointAlong(s, s.travelled);
+    // He looks where he is going a stride ahead, so he starts turning before a corner (not on it).
+    const ahead = pointAlong(s, Math.min(s.length, s.travelled + 1.2));
+    const dx = ahead[0] - pos[0];
+    const dz = ahead[2] - pos[2];
+    const heading = Math.hypot(dx, dz) > 0.05 ? Math.atan2(dx, dz) : s.facing;
+    let d = heading - s.facing;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    s.facing += d * Math.min(1, dt * 7);
+    const step: WalkStep = { pos, facing: s.facing, speed: s.v };
+    if (s.travelled >= s.length) {
       this.state = null;
-      if (cb) cb();
-      return { pos: [currentX, currentY, currentZ], facing, active: false };
+      step.arrive = s.onComplete;
     }
-
-    return { pos: [currentX, currentY, currentZ], facing, active: true };
+    return step;
   }
 
   public isWalking(): boolean {
-    return this.state !== null && this.state.active;
+    return this.state !== null;
   }
 }

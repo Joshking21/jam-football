@@ -6,6 +6,8 @@ import type { Hotspot } from './types';
 import type { ScreenRect } from './tableMode';
 import { SurfacePanel, hasSurfacePanel } from './SurfacePanel';
 import { isSurfaceScreen } from './liveSurfaces';
+import { prefetchClub, onClubDownload } from './clubAssets';
+import { setClubLoading } from '../state/clubLoading';
 
 // The live Tactics screen, laid on the office's touchscreen table while the coach looks down at it (§11.25.3)
 const TacticsScreen = lazy(() =>
@@ -28,6 +30,24 @@ export const ClubSpacesCanvas: React.FC = () => {
   const setScreen = useStore((state) => state.setScreen);
   const settings = useStore((state) => state.settings);
   const gameState = useStore((state) => state.gameState);
+  // Loading the club (clubAssets.ts, ClubScene.warmUp): downloads then the warm-up, one bar; then it fades away.
+  const [download, setDownload] = useState(0);
+  const [warmth, setWarmth] = useState(0);
+  const [loadingGone, setLoadingGone] = useState(false);
+  const ready = warmth >= 1;
+  useEffect(() => {
+    void prefetchClub();
+    return onClubDownload(setDownload);
+  }, []);
+  useEffect(() => {
+    setClubLoading(!loadingGone);
+    return () => setClubLoading(false);
+  }, [loadingGone]);
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => setLoadingGone(true), 500);
+    return () => clearTimeout(t);
+  }, [ready]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -47,6 +67,7 @@ export const ClubSpacesCanvas: React.FC = () => {
     });
 
     scene.setOnSurfaceInfo(setSurface);
+    scene.setOnWarmProgress(setWarmth);
 
     scene.setOnInteractionPromptChange((p) => {
       setPrompt(p);
@@ -172,6 +193,19 @@ export const ClubSpacesCanvas: React.FC = () => {
           <Suspense fallback={null}>
             <TacticsScreen table={{ settled: tableSettled, onBoardRect, onExit: exitTable }} />
           </Suspense>
+        </div>
+      )}
+
+      {!loadingGone && (
+        <div className={`club-loading${ready ? ' is-done' : ''}`} aria-busy={!ready} role="progressbar"
+          aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((0.6 * download + 0.4 * warmth) * 100)}>
+          <div className="club-loading__logo">TOUCHLINE</div>
+          <div className="club-loading__track">
+            <div className="club-loading__bar" style={{ transform: `scaleX(${0.6 * download + 0.4 * warmth})` }} />
+          </div>
+          <div className="club-loading__club">
+            {gameState ? gameState.clubs[gameState.userClubId]?.name : ''}
+          </div>
         </div>
       )}
 

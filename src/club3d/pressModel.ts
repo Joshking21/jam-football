@@ -11,6 +11,7 @@ export class PressModel extends GlbRoomModel {
   constructor(group: THREE.Group) {
     super(group, {
       url: 'models/press/press.glb',
+      hide: /^door_press$/,
       position: [0, 0, 0],
       rotationY: 0,
       lights: [

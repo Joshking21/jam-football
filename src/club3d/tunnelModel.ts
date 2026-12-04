@@ -4,11 +4,40 @@
 import * as THREE from 'three';
 import { GlbRoomModel } from './roomModel';
 import type { GameState } from '../core/types';
+import type { Club } from '../core/types';
 import type { TimeOfDayBeat } from './types';
+import { BEAT_LIGHT } from './roomModel';
+import { LightPool } from './lightPool';
+import { createStadium, type StadiumBundle } from '../render3d/stadium';
+import { createPitch, type PitchMeshBundle } from '../render3d/pitch';
+import { createGoals, type GoalsBundle } from '../render3d/goals';
+import { createCrowd, type CrowdBundle } from '../render3d/crowd';
+
+/** The match stadium is laid out round the centre spot; in the club world the centre spot is here (pitch level). */
+export const PITCH_CENTRE = new THREE.Vector3(10.5, -0.6, 63);
+
+/** The sky over the ground by time of day (the same as the grounds outside: groundsModel.ts). */
+export const SKY: Record<TimeOfDayBeat, string> = {
+  monday_morning: '#b9c6d6',
+  wednesday_afternoon: '#e7c9a3',
+  friday_evening: '#1b2438',
+  matchday: '#0d1424',
+};
 
 export class TunnelModel extends GlbRoomModel {
   private founded = 1884;
   private floods: THREE.SpotLight[] = [];
+  private club: Club | null = null;
+  private ground: {
+    group: THREE.Group;
+    stadium: StadiumBundle;
+    pitch: PitchMeshBundle;
+    goals: GoalsBundle;
+    crowd: CrowdBundle | null;
+    full: boolean;
+  } | null = null;
+  private opponent: Club | null = null;
+  private sun: THREE.DirectionalLight | null = null;
 
   constructor(group: THREE.Group) {
     super(group, {
@@ -35,29 +64,115 @@ export class TunnelModel extends GlbRoomModel {
   public override applyState(gs: GameState) {
     const club = gs.clubs[gs.userClubId];
     if (club?.founded) this.founded = club.founded;
+    // The next opponent (the matchday crowd's away end).
+    const next = gs.fixtures
+      .filter((f) => !f.result && (f.homeId === gs.userClubId || f.awayId === gs.userClubId))
+      .sort((a, b) => a.matchday - b.matchday)[0];
+    const oppId = next ? (next.homeId === gs.userClubId ? next.awayId : next.homeId) : null;
+    const opp = oppId ? gs.clubs[oppId] ?? null : null;
+    const changed = (club && club.id !== this.club?.id) || (this.ground?.full && opp?.id !== this.opponent?.id);
+    if (club) this.club = club;
+    this.opponent = opp;
     this.drawPlate();
+    if (changed && this.model) this.buildGround();
   }
 
   protected override onLoaded() {
-    // Floodlights: four spots from the pylon heads onto the centre spot (on at night).
-    const centre = new THREE.Vector3(10.5, -0.6, 63);
-    for (let i = 0; i < 4; i++) {
-      const head = this.byName.get(`light_flood_${i}`);
-      if (!head) continue;
-      const p = head.getWorldPosition(new THREE.Vector3());
+    // Daylight over the open ground (the tunnel itself is roofed: its cage lights carry it).
+    this.sun = new THREE.DirectionalLight('#ffe2c0', 2.5);
+    this.sun.userData.noPresence = true;
+    this.sun.position.set(PITCH_CENTRE.x - 60, 80, PITCH_CENTRE.z - 90);
+    this.sun.target.position.copy(PITCH_CENTRE);
+    this.group.add(this.sun, this.sun.target);
+    this.buildGround();
+    this.drawPlate();
+  }
+
+  /** The pitch's texture and the world rectangle it covers (x0, z0, x1, z1): the grass blades take its colours. */
+  public groundMap(): { map: THREE.Texture; rect: THREE.Vector4 } | null {
+    const m = this.ground?.pitch.mesh;
+    const map = (m?.material as THREE.MeshStandardMaterial | undefined)?.map;
+    if (!m || !map) return null;
+    const g = (m.geometry as THREE.PlaneGeometry).parameters;
+    const c = PITCH_CENTRE;
+    return { map, rect: new THREE.Vector4(c.x - g.width / 2, c.z - g.height / 2, c.x + g.width / 2, c.z + g.height / 2) };
+  }
+
+  /**
+   * The match ground round the main stand: the same stands, roofs, floodlight pylons, boards, pitch and goals the match
+   * is played in (src/render3d), so walking out of the tunnel shows the ground you play in. The tunnel comes out
+   * through the main stand's front; seats are empty except on matchday.
+   */
+  private buildGround() {
+    const club = this.club;
+    if (!club) return;
+    const full = this.beat === 'matchday';
+    const rebuild = !!this.ground;
+    if (this.ground) {
+      this.group.remove(this.ground.group);
+      this.ground.stadium.dispose();
+      this.ground.pitch.dispose();
+      this.ground.goals.dispose();
+      this.ground.crowd?.dispose();
+      this.floods.forEach((f) => this.group.remove(f, f.target));
+      this.floods = [];
+    }
+    const group = new THREE.Group();
+    group.name = 'MatchGround';
+    group.position.copy(PITCH_CENTRE);
+    // The near (main) stand runs over the tunnel: its low rows are cut away where the tunnel's brick face stands
+    // (tools/blender/build_tunnel.py: the face spans x 10.5 +- 14.5 at z 26.15, 5 m high from the pitch).
+    const stadium = createStadium(club, 'Low', undefined, {
+      occupancy: full ? 0.86 : 0,
+      notch: { stand: 'near', halfWidth: 14.5, height: 5.0, front: -3.3 },
+    });
+    const pitch = createPitch('dry', 'Low');
+    pitch.mesh.receiveShadow = true;
+    const goals = createGoals();
+    group.add(stadium.group, pitch.mesh, goals.group);
+    // Matchday: the crowd is in (the match's own supporters, the away end in the visitors' colours). Built every
+    // day and hidden when the ground is empty, so the warm-up builds its shader (no freeze when matchday comes).
+    const crowd: CrowdBundle = createCrowd(club, this.opponent ?? club, 'Low', {
+      notch: { stand: 'near', halfWidth: 14.5, height: 5.0 },
+    });
+    crowd.group.visible = full;
+    group.add(crowd.group);
+    this.group.add(group);
+    this.ground = { group, stadium, pitch, goals, crowd, full };
+    // Floodlights: a spot from each pylon head onto the centre spot (on at night).
+    for (const head of stadium.floodlightPositions) {
       const s = new THREE.SpotLight('#fff6e8', 0, 260, Math.PI / 6, 0.5, 2);
-      s.position.copy(p);
-      s.target.position.copy(centre);
+      s.userData.noPresence = true;
+      s.position.copy(head).add(PITCH_CENTRE);
+      s.target.position.copy(PITCH_CENTRE);
       this.group.add(s, s.target);
       this.floods.push(s);
     }
-    this.drawPlate();
+    // A rebuild after load: the new floodlights become pool fixtures like the rest (never drawn themselves, so the
+    // shader set doesn't change: lightPool.ts).
+    if (rebuild && this.group.userData.fixtures) LightPool.adopt(this.group);
+    if (this.beat) this.applyBeat(this.beat, true);
+  }
+
+  public override update(dt: number, beat: TimeOfDayBeat) {
+    super.update(dt, beat);
+    this.ground?.crowd?.update(dt);
   }
 
   protected override applyBeat(beat: TimeOfDayBeat, force = false) {
     super.applyBeat(beat, force);
     const night = beat === 'friday_evening' || beat === 'matchday';
     this.floods.forEach((s) => (s.intensity = night ? 26000 : 0));
+    // Matchday fills the seats; any other day they're empty.
+    if (this.ground && this.ground.full !== (beat === 'matchday')) {
+      this.buildGround();
+      return;
+    }
+    if (this.sun) {
+      const dn = BEAT_LIGHT[beat];
+      this.sun.intensity = dn === 'night' ? 0.25 : beat === 'wednesday_afternoon' ? 2.8 : 2.0;
+      this.sun.color.set(dn === 'night' ? '#8fa6d8' : beat === 'wednesday_afternoon' ? '#ffd7a8' : '#f2f4ff');
+    }
   }
 
   /** The touch plate carries the club's founding year, engraved. */

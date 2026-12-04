@@ -28,10 +28,16 @@
     "zustand": "5.0.2"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
     "@types/three": "0.171.0",
     "@vitejs/plugin-react": "4.3.4",
+    "jpeg-js": "^0.4.4",
+    "ktx2-encoder": "^0.6.0",
+    "pngjs": "^7.0.0",
     "prettier": "3.4.2",
     "tsx": "4.19.2",
     "typescript": "5.7.2",

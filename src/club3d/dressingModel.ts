@@ -15,6 +15,7 @@ export class DressingModel extends GlbRoomModel {
   constructor(group: THREE.Group) {
     super(group, {
       url: 'models/dressing/dressing.glb',
+      hide: /^door_dressing_\d/,
       position: [0, 0, 0],
       rotationY: 0,
       lights: [

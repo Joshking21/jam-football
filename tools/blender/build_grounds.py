@@ -61,6 +61,29 @@ def quad(name, pts, m, uv_scale=1.0):
     return o
 
 
+def prism(name, prof, width, m, bevel=0.0, length=None):
+    """A solid from a side profile [(along, up)] extruded `width` across (local X along, Y across, Z up), centred
+    on `length` (default: the profile's own length) so parts drawn in one frame line up."""
+    L = length if length is not None else max(u for u, _ in prof)
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    left = [bm.verts.new((u - L / 2, -width / 2, v)) for u, v in prof]
+    right = [bm.verts.new((u - L / 2, width / 2, v)) for u, v in prof]
+    bm.faces.new(left[::-1])
+    bm.faces.new(right)
+    n = len(prof)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((left[i], left[j], right[j], right[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    K.coll().objects.link(o)
+    bpy.ops.object.select_all(action='DESELECT')
+    return K._finish(o, m, True, bevel)
+
+
 M = {
     'brick': mat('Brick', tex='brick', rough=0.92, normal='n_brick', normal_strength=1.0),
     'stone': mat('StoneTrim', tex='concrete', tint=(1.15, 1.1, 1.0), rough=0.85, normal='n_concrete', normal_strength=0.6),
@@ -105,7 +128,29 @@ M = {
     'fence': mat('FenceGreen', (0.12, 0.2, 0.14), rough=0.5, metal=0.4),
     'tyre': mat('Tyre', (0.03, 0.03, 0.03), rough=0.9),
     'canopy': mat('CanopyGlass', (0.6, 0.7, 0.75), rough=0.05, alpha=0.35),
+    'car_glass': mat('CarGlass', (0.03, 0.04, 0.05), rough=0.05, metal=0.6),
+    'chrome': mat('Chrome', (0.75, 0.76, 0.78), rough=0.15, metal=1.0),
+    'headlamp': mat('Headlamp', (0.9, 0.9, 0.85), rough=0.1, emit=(1.0, 0.97, 0.9), strength=0.3),
+    'taillamp': mat('Taillamp', (0.5, 0.03, 0.02), rough=0.2, emit=(0.8, 0.02, 0.01), strength=0.2),
+    'bark': mat('Bark', tex='concrete', tint=(0.42, 0.33, 0.25), rough=0.95, normal='n_concrete', normal_strength=2.0),
 }
+
+
+def leaf_mat():
+    """Foliage cards: the leaf spray (tools/blender/make_leaves.py) with its alpha (the game clips it: groundsModel)."""
+    m = bpy.data.materials.new('FoliageLeaves')
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes['Principled BSDF']
+    t = nt.nodes.new('ShaderNodeTexImage')
+    t.image = K.image('leaves')
+    nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
+    nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
+    b.inputs['Roughness'].default_value = 0.8
+    return m
+
+
+M['leaves'] = leaf_mat()
 CAR_COLS = [mat(f'Car{i}', c, rough=0.25, metal=0.6) for i, c in enumerate(
     [(0.6, 0.6, 0.62), (0.05, 0.05, 0.06), (0.55, 0.06, 0.05), (0.08, 0.15, 0.4), (0.85, 0.85, 0.83), (0.2, 0.3, 0.22)])]
 
@@ -194,18 +239,53 @@ B('pavement_front', (SX0 + SX1) / 2, FZ - 1.4, 0.06, SX1 - SX0 + 6, 2.6, 0.12, M
 B('kerb_front', (SX0 + SX1) / 2, FZ - 2.75, 0.07, SX1 - SX0 + 6, 0.15, 0.14, M['kerb'])
 bay_w, bay_d = 2.5, 5.0
 cars = 0
+
+
+def car(n, cx, cz, col, nose_out, kind):
+    """A parked car: a hatchback, saloon or estate side profile with a bevelled body, a glasshouse proud of it,
+    wheels with hubs, lamps. Length along z; nose_out puts the bonnet toward the car park's aisle (-z)."""
+    if kind < 0.45:  # hatchback
+        prof = [(0, 0.34), (0, 0.66), (0.1, 0.76), (0.85, 0.86), (1.35, 0.9), (2.0, 1.42), (3.35, 1.44), (3.82, 1.2),
+                (3.95, 0.9), (3.95, 0.34)]
+        glass = [(1.4, 0.91), (2.02, 1.38), (3.32, 1.4), (3.76, 1.17), (3.8, 0.95)]
+    elif kind < 0.8:  # saloon
+        prof = [(0, 0.34), (0, 0.64), (0.1, 0.74), (1.05, 0.84), (1.6, 0.9), (2.25, 1.4), (3.4, 1.42), (3.95, 0.98),
+                (4.45, 0.92), (4.5, 0.62), (4.5, 0.34)]
+        glass = [(1.65, 0.91), (2.27, 1.36), (3.38, 1.38), (3.9, 0.97)]
+    else:  # estate
+        prof = [(0, 0.34), (0, 0.66), (0.1, 0.76), (1.0, 0.86), (1.55, 0.9), (2.2, 1.44), (4.3, 1.44), (4.45, 1.2),
+                (4.5, 0.9), (4.5, 0.34)]
+        glass = [(1.6, 0.91), (2.22, 1.4), (4.25, 1.4), (4.38, 1.18), (4.4, 0.95)]
+    L = max(u for u, _ in prof)
+    W = 1.78
+    # Local +X turned by rz: +90 points the bonnet (profile start) at world +z, -90 at -z.
+    rz = -90 if nose_out else 90
+    body = prism('car_body', prof, W, col, bevel=0.05)
+    # The glasshouse, a touch bigger than the body's cabin so it shows on every face; just proud of the sides.
+    gc = sum(u for u, _ in glass) / len(glass), sum(v for _, v in glass) / len(glass)
+    gl = prism('car_glass', [(gc[0] + (u - gc[0]) * 1.01, gc[1] + (v - gc[1]) * 1.04) for u, v in glass], W + 0.012,
+               M['car_glass'], length=L)
+    for o in (body, gl):
+        o.rotation_euler = (0, 0, math.radians(rz))
+        o.location = (cx, -cz, 0)
+    front = -1 if nose_out else 1  # the bonnet's end in world z
+    for dz in (-1, 1):
+        for dx in (-0.8, 0.8):
+            wz = cz + dz * (L / 2 - 0.85)
+            cyl('car_tyre', P(cx + dx, wz, 0.33), 0.33, 0.21, M['tyre'], axis='X', v=20)
+            cyl('car_hub', P(cx + dx / 0.8 * 0.912, wz, 0.33), 0.2, 0.02, M['chrome'], axis='X', v=16)
+    for dx in (-0.6, 0.6):
+        B('car_headlamp', cx + dx, cz + front * (L / 2 + 0.005), 0.68, 0.34, 0.03, 0.1, M['headlamp'])
+        B('car_taillamp', cx + dx, cz - front * (L / 2 + 0.005), 0.8, 0.3, 0.03, 0.12, M['taillamp'])
+    B('car_plate', cx, cz + front * (L / 2 + 0.01), 0.5, 0.5, 0.02, 0.11, M['board'])
+
 for row, z in enumerate((-9.0, -18.0, -24.0, -33.0)):
     for k in range(16):
         x = CP[0] + 2.5 + k * bay_w
         B('bay_line', x - bay_w / 2, z, 0.002, 0.1, bay_d, 0.004, M['paint_line'])
         if rnd.random() < (0.55 if row < 2 else 0.3):
-            col = rnd.choice(CAR_COLS)
-            cx, cz = x, z + rnd.uniform(-0.2, 0.2)
-            body = B(f'live_car_{cars}', cx, cz, 0.62, 1.8, 4.2, 0.7, col, bevel=0.12)
-            B(f'live_car_{cars}_cabin', cx, cz + 0.2, 1.15, 1.6, 2.2, 0.55, M['glass_dark'], bevel=0.1)
-            for dx in (-0.85, 0.85):
-                for dz in (-1.35, 1.35):
-                    cyl(f'live_car_{cars}_wheel', P(cx + dx, cz + dz, 0.32), 0.32, 0.22, M['tyre'], axis='X', v=16)
+            car(cars, x, z + rnd.uniform(-0.2, 0.2), rnd.choice(CAR_COLS), nose_out=(row % 2 == 0) != (rnd.random() < 0.2),
+                kind=rnd.random())
             cars += 1
 for i, (x, z) in enumerate(((-12, -13.5), (4, -13.5), (20, -13.5), (-12, -28.5), (4, -28.5), (20, -28.5))):
     cyl('lamp_post', P(x, z, 3.5), 0.08, 7.0, M['steel_dark'], v=10)
@@ -339,6 +419,52 @@ B('shed', 128, -46, 1.2, 4, 3, 2.4, M['shed'])
 B('shed_roof', 128, -46, 2.55, 4.4, 3.4, 0.15, M['roof'], rx=-5)
 B('mower', 125.5, -48.5, 0.45, 1.2, 1.8, 0.8, mat('MowerGreen', (0.15, 0.4, 0.12), rough=0.4), bevel=0.06)
 
+def tree(x, z, h):
+    """A broadleaf: a tapering trunk, a few limbs, and a crown of crossed leaf cards (alpha leaf sprays) filling an
+    ellipsoid, so the light comes through and the edge reads as leaves, not a ball."""
+    cyl('trunk', P(x, z, h * 0.28), 0.2, h * 0.56, M['bark'], v=10, r2=0.12)
+    crown_y = h * 0.62
+    rx, ry = h * 0.32, h * 0.27
+    for k in range(4):
+        a = k / 4 * 2 * math.pi + rnd.uniform(-0.4, 0.4)
+        limb = cyl('limb', P(x + math.cos(a) * rx * 0.3, z + math.sin(a) * rx * 0.3, h * 0.52), 0.07, rx * 0.8, M['bark'],
+                   v=6, r2=0.03)
+        limb.rotation_euler = (math.radians(50) * math.sin(a), math.radians(50) * math.cos(a), 0)
+    for k in range(int(26 + h * 2)):
+        # A point in the crown, denser toward the outside (where the leaves are).
+        u, v = rnd.uniform(0, 2 * math.pi), rnd.uniform(-1, 1)
+        r = rnd.uniform(0.55, 1.0)
+        px = x + math.cos(u) * math.sqrt(1 - v * v) * rx * r
+        pz = z + math.sin(u) * math.sqrt(1 - v * v) * rx * r
+        py = crown_y + v * ry * r
+        size = rnd.uniform(1.6, 2.4) * h / 9
+        LEAF_CARDS.append((P(px, pz, py), size, (rnd.uniform(0, math.pi), rnd.uniform(-0.7, 0.7), rnd.uniform(0, 2 * math.pi))))
+
+
+LEAF_CARDS = []
+
+
+def leaf_cards_mesh():
+    """Every tree's leaf cards as one mesh, built in one pass (one operator per card is far too slow)."""
+    from mathutils import Euler, Vector
+    me = bpy.data.meshes.new('foliage_cards')
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new()
+    corners = ((-0.5, -0.5, 0, 0), (0.5, -0.5, 1, 0), (0.5, 0.5, 1, 1), (-0.5, 0.5, 0, 1))
+    for c, size, rot in LEAF_CARDS:
+        e = Euler(rot)
+        vs = [bm.verts.new(Vector(c) + (Vector((cx * size, cy * size, 0)) @ e.to_matrix().transposed()))
+              for cx, cy, _, _ in corners]
+        f = bm.faces.new(vs)
+        for loop, (_, _, u, v) in zip(f.loops, corners):
+            loop[uv].uv = (u, v)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(M['leaves'])
+    o = bpy.data.objects.new('foliage_cards', me)
+    K.coll().objects.link(o)
+
+
 # Trees along the boundary, harbour cranes far off.
 for k in range(34):
     side = k % 3
@@ -348,17 +474,14 @@ for k in range(34):
         x, z = TG[1] + rnd.uniform(3, 9), rnd.uniform(-48, -178)
     else:
         x, z = TG[0] - rnd.uniform(3, 8), rnd.uniform(-60, -178)
-    h = rnd.uniform(6, 11)
-    cyl('trunk', P(x, z, h * 0.3), 0.18, h * 0.6, M['trunk'], v=8)
-    for j in range(3):
-        ball('foliage', P(x + rnd.uniform(-0.8, 0.8), z + rnd.uniform(-0.8, 0.8), h * (0.6 + j * 0.15)),
-             (h * 0.28, h * 0.28, h * 0.24), M['foliage'] if j % 2 else M['foliage2'], 10)
+    tree(x, z, rnd.uniform(6, 11))
 for k in range(4):
     x, z = 60 + k * 35, -260 - (k % 2) * 30
     B('crane_tower', x, z, 18, 2.5, 2.5, 36, M['crane'])
     B('crane_jib', x + 12, z, 36, 34, 1.5, 1.5, M['crane'])
     B('crane_counter', x - 6, z, 35, 8, 2.5, 3, M['crane'])
 
+leaf_cards_mesh()
 K.merge_static()
 K.export(OUT)
 

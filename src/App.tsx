@@ -43,6 +43,15 @@ export const App: React.FC = () => {
     audioEngine.updateSettings(settings);
   }, [settings]);
 
+  // The club's rooms start downloading as soon as the title is up, so most of it is here by the time a club is
+  // picked (club3d/clubAssets.ts); the club warms up the rest behind its loading screen.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void import('./club3d/clubAssets').then((m) => m.prefetchClub());
+    }, 800);
+    return () => clearTimeout(t);
+  }, []);
+
   // Global Audio & Music Lifecycle (SPEC §17.2)
   useEffect(() => {
     if (screen === 'title') {

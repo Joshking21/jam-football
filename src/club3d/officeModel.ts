@@ -11,6 +11,7 @@ import { assetUrl } from '../assets/registry';
 import type { GameState } from '../core/types';
 import type { TimeOfDayBeat } from './types';
 import { Steam } from './steam';
+import { scaleLights } from './roomModel';
 
 export const OFFICE_CX = -12;
 export const OFFICE_CZ = 6.5; // 10 x 8 m office (28 Nov): door wall on the corridor at z 1.5
@@ -129,6 +130,8 @@ export class OfficeModel {
       const mat = mesh.material as THREE.MeshStandardMaterial;
       if (mat?.name === 'ClubPrimary') mat.color.set(club.primary);
       if (mat?.name === 'ClubSecondary') mat.color.set(club.secondary);
+      // The room's own door copy (sunk in the floor in the build): the corridor's leaf is the door (building.ts).
+      if (/^door(_handle|_panel_\d+)?$/.test(n)) mesh.visible = false;
     });
 
     // Window: unlit picture of the stadium, swapped by time of day.
@@ -246,6 +249,7 @@ export class OfficeModel {
     this.setEmissive('WarmBulb', b.lamp > 1 ? 12 : 2);
     this.setEmissive('SconceGlow', b.sconce > 0.5 ? 5 : 0.2);
     this.setClock(...b.clock);
+    scaleLights(this.lights, this.presence.light, this.presence.ambient, true);
   }
 
   private setEmissive(materialName: string, strength: number) {
@@ -462,11 +466,12 @@ export class OfficeModel {
     this.group.add(this.steam.points);
   }
 
-  /** The door swings wide while the coach is at it, back to ajar when he walks away. */
-  private doorOpen = false;
-  private doorBase: number | null = null;
-  public setDoorOpen(open: boolean) {
-    this.doorOpen = open;
+  private presence = { light: 1, ambient: 1 };
+  /** Seen from the corridor through the door: its lights fade in with the door (building.ts). */
+  public setPresence(light: number, ambient: number) {
+    if (light === this.presence.light && ambient === this.presence.ambient) return;
+    this.presence = { light, ambient };
+    scaleLights(this.lights, light, ambient);
   }
 
   public update(dt: number, beat: TimeOfDayBeat) {
@@ -475,14 +480,6 @@ export class OfficeModel {
       const mug = this.byName.get('live_mug_0');
       this.steam.points.visible = !!mug?.visible;
       if (this.steam.points.visible) this.steam.update(dt);
-    }
-    const door = this.byName.get('door');
-    if (door) {
-      if (this.doorBase === null) this.doorBase = door.rotation.y;
-      const base = this.doorBase;
-      const wide = base === 0 ? -1.4 : base * (80 / 18); // ajar 18 degrees in the build -> 80 when open
-      const goal = this.doorOpen ? wide : base;
-      door.rotation.y += (goal - door.rotation.y) * Math.min(1, dt * (this.doorOpen ? 3.2 : 2.2));
     }
     if (!this.model) return;
     this.t += dt;

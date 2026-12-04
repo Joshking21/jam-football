@@ -2,10 +2,10 @@
   "version": 1,
   "files": {
     "bake/stadium_ao.bin": {
-      "bytes": 47376
+      "bytes": 172752
     },
     "bake/stadium_ao.json": {
-      "bytes": 4414
+      "bytes": 4417
     },
     "images/office/window_day.jpg": {
       "bytes": 195492
@@ -14,7 +14,7 @@
       "bytes": 160375
     },
     "models/boardroom/boardroom.glb": {
-      "bytes": 6227320
+      "bytes": 5045212
     },
     "models/club/bench.glb": {
       "bytes": 1816
@@ -38,28 +38,28 @@
       "bytes": 1485084
     },
     "models/corridor/corridor.glb": {
-      "bytes": 8674248
+      "bytes": 6147600
     },
     "models/dressing/dressing.glb": {
-      "bytes": 5828384
+      "bytes": 4818200
     },
     "models/grounds/grounds.glb": {
-      "bytes": 6932888
+      "bytes": 6985996
     },
     "models/manager.glb": {
       "bytes": 206816
     },
     "models/office/office.glb": {
-      "bytes": 6432116
+      "bytes": 6541100
     },
     "models/player.glb": {
       "bytes": 219048
     },
     "models/press/press.glb": {
-      "bytes": 4929408
+      "bytes": 4497820
     },
     "models/tunnel/tunnel.glb": {
-      "bytes": 4111792
+      "bytes": 2038772
     }
   }
 }

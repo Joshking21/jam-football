@@ -21,6 +21,7 @@ export class BoardroomModel extends GlbRoomModel {
   constructor(group: THREE.Group) {
     super(group, {
       url: 'models/boardroom/boardroom.glb',
+      hide: /^door(_handle|_panel_\d+)?$/,
       position: [BOARD_CX, 0, BOARD_CZ],
       rotationY: Math.PI,
       lights: [

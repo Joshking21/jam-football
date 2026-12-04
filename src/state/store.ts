@@ -193,6 +193,8 @@ export const useStore = create<AppState>((set, get) => {
         seed: 42,
       });
       applyClubTheme(initialGameState.userClubId);
+      // Dev captures: ?tutorial=off starts with Theo's tips already dismissed.
+      if (params.get('tutorial') === 'off') initialGameState.tutorial = { ...initialGameState.tutorial, done: true };
 
       if (params.get('state') === 'md8') {
         // Run real engine simulation through 8 matchdays (SPEC §19.8, REVIEW-M5 R1)

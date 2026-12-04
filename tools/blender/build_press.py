@@ -123,9 +123,8 @@ for s in (-1, 1):
     B('table_skirt_side', XC + s * 1.8, TZ, 0.62, 0.03, 0.8, 0.72, M['cloth'])
 # The coach (centre-left) and the press officer: chairs, nameplates, water, papers.
 for k, (x, nm) in enumerate(((XC - 0.55, 'coach'), (XC + 0.7, 'officer'))):
-    B(f'top_chair_seat_{nm}', x, TZ - 0.55, 0.75, 0.5, 0.48, 0.08, M['chair'], bevel=0.02)
-    B(f'top_chair_back_{nm}', x, TZ - 0.8, 1.1, 0.5, 0.07, 0.62, M['chair'], bevel=0.02)
-    cyl(f'top_chair_post_{nm}', P(x, TZ - 0.55, 0.5), 0.025, 0.4, M['chrome'])
+    # The boardroom's tufted leather chairs (Poly Haven, CC0) on the stage (its top at 0.26), facing the room.
+    K.ph_model('dining_chair_02', f'top_chair_{nm}', P(x, TZ - 0.6, 0.26), 180)
     B(f'live_nameplate_{nm}', x, TZ + 0.3, 1.07, 0.38, 0.03, 0.1, M['plate'], rx=-12)
     lathe('water_glass', [(0, 0), (0.033, 0), (0.035, 0.11), (0.033, 0.11), (0.03, 0.005), (0, 0.005)],
           P(x + 0.25, TZ + 0.1, 1.02), M['crystal'], steps=14)
@@ -155,6 +154,11 @@ for k in range(3):
 
 # ------------------------------------------------------------------------------------------------ the floor: rows of chairs, the aisle
 def stacking_chair(i, x, z):
+    """A school stacking chair (Poly Haven, CC0) facing the top table; copies share one mesh."""
+    return K.ph_model('SchoolChair_01', f'live_chair_{i}', P(x, z, 0), 0)
+
+
+def stacking_chair_box(i, x, z):
     parts = [B(f'live_chair_{i}_seat', x, z, 0.45, 0.46, 0.44, 0.06, M['chair'], bevel=0.015),
              B(f'live_chair_{i}_back', x, z + 0.22, 0.75, 0.46, 0.05, 0.4, M['chair'], bevel=0.015)]
     for dx in (-0.2, 0.2):

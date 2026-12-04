@@ -141,3 +141,140 @@ Open questions for the user: Meshy go? Is ~a week on this worth it with ~18 days
 - Note: tests/physics/matchPhysics.test.ts has a time budget; it fails only when the laptop is loaded (passes alone).
 - [ ] Pages lifting in a draught (newspaper, noticeboard sheets): need subdivided paper meshes in the builds.
 - [ ] Baked ambient occlusion per room; detail pass on boxy pieces; fine grass (§14.12.6); people (Meshy).
+
+## 6. One continuous building: real doors, real walks (29 Nov)
+The user: "there's no door... I want to walk from one room to another, not press E and appear outside".
+Found: the office's own door sat half under the floor (build_office.py sets `door.location` after centring it, so
+its middle is at floor level); and the tab "walk" never moved the coach (walk.ts computed a path nobody applied:
+the rooms swapped for 2.5 s, then he was placed in the new room).
+- [x] `src/club3d/building.ts`: doorways, `roomAt` (smallest room holding the point; the tunnel's box covers the
+  stand above the rooms), `visibleRooms` (camera's room + coach's room; from the corridor every room whose door is
+  open + the tunnel; from a room with its door open, the corridor), clip values, PRECOMPILE_SETS. Tests:
+  `tests/club3d/building.test.ts` (14).
+- [x] Doors: the corridor's leaves are the only doors (rooms hide their own copies: `hide` in RoomModelOptions,
+  office in officeModel.ts); panels + handle mirrored onto the room side; open on approach (2.4 m, shut past 2.9),
+  lamp lit while open; kinematic leaf colliders in the corridor's and the room's collisions (`addDoorLeaf`).
+- [x] Shared walls: each room's copy of the corridor wall sits just outside its own floor (corridor 1.5..1.6,
+  rooms 1.4..1.5, press -3.0..-2.9). Clip planes (constant count per room: corridor 2, others 1; door materials
+  `userData.noClip`) cut the room not being looked from at the wall; the corridor's fake tunnel stub is always cut
+  (the real tunnel shows through the arch). `renderer.localClippingEnabled`.
+- [x] Lights: a neighbour's lights fade in with its door, its ambient fill is 0 (`setPresence`, `scaleLights`).
+- [x] Collisions stay per room (the tunnel model's stand overlaps the rooms); the coach switches at the doorway.
+  The follow camera is a spring arm (Rapier ray in his room + rooms he sees into), no more bounds clamp.
+- [x] Tabs walk for real (walk.ts rewritten): from where he stands, along the nav graph, doors opening as he goes;
+  pace 3.4 m/s, up to 6 m/s for long routes (Run clip) - so long walks take > 2.5 s (SPEC §11.25.2 said <= 2.5);
+  click/key skips, a movement key stops him and hands back control. Out of the building (exterior, training) he
+  walks to the end door, then the old fade: the grounds model doesn't line up with the corridor (front door at
+  x -17 inside, entrance at x -1 outside; the press room sits under the car park).
+- Verified by capture: corridor -> office door open with the office seen through it; from inside the office the
+  corridor seen through the door; tab walk office -> boardroom passes through the door with the rooms switching.
+- [ ] Still to check by eye at real frame rates: the door swing feel, camera at doorways, light pop when the view
+  room flips, performance with 3 rooms drawn (corridor + tunnel + a room). Not yet seen: boardroom, dressing,
+  press and tunnel doorways close up.
+
+## 7. The whole club loads before you walk in (29 Nov)
+The user: load and warm every room up front, so nothing loads mid-game.
+- [x] Textures to KTX2: `tools/compress/ktx2_models.mjs` (ktx2-encoder WASM + gltf-transform, dev deps; colour /
+  roughness / AO -> ETC1S, normal maps -> UASTC + Zstd). Originals kept in `tools/.cache/models_src/` (gitignored;
+  delete an entry before re-running after a Blender rebuild). Rooms 43 -> 35 MB to download; on the graphics card
+  about a fifth of before (~1 GB uncompressed if all were loaded). boardroom `portrait_3` (256x409) stays JPEG.
+  Game side: `KTX2Loader` in `src/render3d/modelLoader.ts` (`initTextureSupport(renderer)`), transcoder in
+  `public/libs/basis/` (copied from three; works offline). Vite now ignores `tools/` (its watcher crashed on the cache).
+- [x] `src/club3d/clubAssets.ts`: `prefetchClub()` starts on the title screen (App.tsx, 0.8 s after load), two
+  models at a time, byte progress; `loadModelAsset` now shares in-flight loads.
+- [x] `ClubScene.warmUp()` (replaces the slow background preload): every room's model, textures uploaded
+  (`initTexture`), collisions built, shaders compiled (`compileAsync`) for each room alone and each set in
+  PRECOMPILE_SETS. Loading screen in ClubSpacesCanvas (splash look, one bar: 60% download + 40% warm-up, the club's
+  name under it, fades out); Theo's tutorial waits for it (`src/state/clubLoading.ts`).
+- Verified by capture: loading screen shows, clears after warm-up, rooms render right with KTX2 textures. Headless
+  (software GPU, no parallel shader compile) took 86 s; a real GPU should be seconds: check by eye.
+- [ ] Possible next: meshopt geometry compression (~13 MB of geometry; the decoder is already wired) for a smaller
+  download; check the loading time on an ordinary laptop.
+
+## 8. Why it took ~10 min to load and froze in play: shaders (29 Nov)
+The user: loading takes ~10 minutes, and the game still hangs. Measured: the warm-up built **372 shader programs**.
+Every room brought its own lights, and three.js builds a shader per material per number of lights of each kind;
+doorways showing 2-3 rooms multiplied the mixes, and any mix not built ahead froze the game while it built (on
+Windows ~0.3-1 s each). Geometry is not the problem (~230k triangles for the whole club).
+- [x] `src/club3d/lightPool.ts`: a fixed pool (8 point, 5 spot, 2 rect-area, 1 hemisphere, 1 outdoor sun). Rooms'
+  lights are now fixtures (still set by the room: time of day, presence; `visible = false`); each frame the pool
+  takes the place of the fixtures that matter most from the camera (strength over distance, nothing past reach).
+- [x] The scene always has a fog of one kind (indoors far away: `noFog()`), so leaving the building doesn't change
+  shaders; grounds `clearSky` does the same.
+- [x] Warm-up step 3 draws everything once into a 64x64 target (every room, every hidden season piece, every live
+  screen bound, frustum culling off) instead of `renderer.compile`: compile ignores local clip planes (it uses
+  whatever clipping state the last draw left) and the shadow pass, so it built wrong shaders.
+- Result (capture): **58 programs, all built in the warm-up; walking the corridor past open doors, the office and
+  outside built none.** Warm-up 72 s in headless software rendering (no GPU, no parallel compile); a real GPU
+  should be a few seconds. PRECOMPILE_SETS removed (not needed).
+- [ ] By eye on the user's machine: loading time, any freeze left, lighting compared with before (the pool only has
+  8 point lights: in the corridor + a room some far fixtures drop out, by design).
+
+## 9. "Do everything": the coach alive, the real stadium, the grounds (4 Dec)
+The user: the coach walks like a robot, no breathing; are the stadium, outside and training ground done? Do all of it.
+- [x] **Coach motion** (`src/club3d/motion.ts`, tests `tests/club3d/motion.test.ts`). Cause of the robot walk: he moved at
+  3.4 m/s (run 5.8) but the clips are made for 1.45 / 3.5 m/s (measured: `tools/dev/clip_stride.mjs`), so his feet
+  skated; instant start/stop; snapped turns; ~1 degree breathing. Now: Idle/Walk/Run blended by the speed he really
+  moves (from his position each frame, teleports ignored), legs at the clips' own stride, walk and run kept in step;
+  paces 1.75 walk / 4.0 jog (`walk.ts`); tab walks ease in and out and turn ahead of corners; free walk accelerates,
+  decelerates, turns through the angle, slows against walls. Life layer: visible breathing (faster and deeper after
+  a jog, settles over ~30 s), weight shift, glances, head turns to the nearest usable thing, lean into turns and
+  starts. Checked by capture (pose sound standing and mid-stride); the feel needs the user's eye.
+- [x] **The stadium seen from the tunnel is the match stadium** (`tunnelModel.ts`): `createStadium` (new options:
+  occupancy, notch round the tunnel, near boards split), `createPitch`, `createGoals`, floodlights from its pylons,
+  a sun; seats empty midweek, painted full on matchday (rebuilt on the beat; lights re-adopted into the pool).
+  `build_tunnel.py` now keeps only the tunnel, mouth, brick face and dugouts (tunnel.glb 4.3 -> 2.0 MB).
+  The sky is the beat's colour everywhere (was black from the pitch).
+- [x] **Stands look like stands** (`stadium.ts`, also in matches): seat backs on every step (most of what you see from
+  pitch level), stair aisles with yellow nosings (the crowd keeps off them: `standLayout.isAisle`), empty seats in
+  true club colour with per-seat fading, the club's word in second-colour block-letter seats on the far stand
+  (CALLOWAY, IRONVALE...), the ground's name on the far roof fascia.
+- Fixed: `tools/compress/ktx2_models.mjs` missed a lower-case drive letter (ran but compressed nothing from Git Bash).
+- [x] **Fine grass** (`src/club3d/grassField.ts`): one draw of ~160k blades in 3-blade clumps round the coach (radius
+  8 m, fading into the ground texture), laid out by the vertex shader on a grid snapped to the world (no swimming),
+  kept to the grass areas (`CLUB_GRASS`: stadium pitch, two training pitches, the rough), wind gusts, normals up.
+  On the stadium pitch each blade takes the pitch texture's colour under it (stripes, white lines); the training
+  pitches' lines are drawn analytically. Only drawn when he is in the tunnel/exterior/training rooms; built in the
+  warm-up.
+- [x] **Statue** (`groundsModel.loadExtras`, new `GlbRoomModel.loadExtras` hook, awaited before the room is ready):
+  the match player rig, Run clip frozen mid-stride, right fist to the sky, baked to plain geometry, 2.3 m, bronze
+  with verdigris on the tops; the blocky stand-in (`static_Bronze`) hidden.
+- [ ] **Cars and trees** (`build_grounds.py`): side-profile cars (hatchback / saloon / estate, bevelled, glasshouse,
+  hubs, lamps, plates) merged static; broadleaf trees with limbs and crossed leaf cards (`make_leaves.py` ->
+  `room_tex/leaves.png`, alpha-cut in the game: `groundsModel.onLoaded`). The first rebuild made each leaf card with
+  its own operator (~1,700): 20+ min, stopped; now all cards are one bmesh (`leaf_cards_mesh`). Rebuild running;
+  then compress (`ktx2_models.mjs`), manifest, capture exterior + training.
+- Dev: `?tutorial=off` (store.ts) for captures.
+
+### 4 Dec, later: the user's calls
+The user: pick the chairs yourself; commit; sound last; "what about the people in the stadium?"; log everything.
+- [x] **Chairs picked** (from Downloads/polyhaven_chairs.png): 3 mid_century_lounge_chair = the coach's desk chair;
+  1 modern_arm_chair_01 = office guest + visitor; 5 dining_chair_02 = boardroom (all 10) and the press top table;
+  10 SchoolChair_01 = the press room's 40 reporter chairs. Fetched by new `tools/polyhaven/fetch_models.py` (CC0, 1K
+  glTF, generic client name) into `tools/blender/ph_models/`. New `room_kit.ph_model(slug, name, loc, face_deg)`:
+  imports once, joins to one mesh, finds the front from the backrest (tallest part = back), stands it on z 0,
+  copies share one mesh. Swapped into `build_office.py`, `build_boardroom.py`, `build_press.py` (same names, so
+  movable chairs and seats still work; the box builders stay as fallbacks). [x] Rebuilt, compressed, checked by
+  capture (`docs/screens/M6b/chairs/`). Two importer bugs fixed (the glTF importer's own collection; the master
+  object tripping the scripts' loops: now only its mesh is kept, and merges copy shared meshes first). Seat heights
+  measured from the models (dining 0.44 m, lounge ~0.42 m): `seatY` -0.08 desk, -0.06 boardroom, 0.2 press stage;
+  the lounge chair is deep, so the desk seat mark moved 0.35 m back (-9.25). The compressor now halves the Poly
+  Haven 1K normal maps (UASTC ~1 MB each): office 6.5 MB, boardroom 5.0, press 4.5.
+- [x] **Crowd rebuilt** (`src/render3d/crowd.ts`, used by every match): a sprite sheet of 8 different supporters
+  (skin tones, hair, bald, cap, beanie, scarves) with an arms-up frame; a mask sheet so only shirt (red) and scarf /
+  beanie (green) take colours, faces and hands keep theirs (before, the whole sprite was tinted: orange heads).
+  Shirts: home colours / coats; away block in away colours; scarves in club colours. Goal: the scoring side jumps
+  with arms up (a beat apart). New options: `notch`, `omitStands` (for the club walk). [x] Checked in a match
+  capture. The seat backs/aisles had made the stadium AO bake stale (match logged "re-bake it"): re-baked
+  (`scripts/export-stadium-geometry.ts` + `bake_stadium_ao.py`, 26 s).
+- [x] **Matchday crowd in the club walk** (`tunnelModel.buildGround`): createCrowd with the notch, away end in the
+  next opponent's colours; built every day and hidden off matchday so the warm-up builds its shader.
+- [x] **People at the training ground** (`src/club3d/trainingDrill.ts`, from `groundsModel.loadExtras`): a rondo on
+  the cone circle: 7 players in club training kit pass across the circle, 2 in green bibs chase; the match
+  `PlayerRig` (planted feet, kicks timed to contact via kickDt, heads on the ball). Updated only while the grounds
+  are on screen. [ ] check by capture.
+- Grounds rebuild finished in Blender (52.7k tris, 103 meshes), compressed, captured: trees and the rondo read
+  well. Car windows glared like lamps in the sun (mirror glass on a flat pane): softened in `groundsModel`.
+  **Open: the cars still look like flat-shaded toy boxes up close** (the first thing seen outside). Options:
+  rounder Blender cars, a CC0 car scan, or Meshy when it is unpaused. Ask the user.
+- 367/367 tests, typecheck clean. Committed.

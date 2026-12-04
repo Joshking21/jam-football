@@ -1,12 +1,14 @@
-// Implements SPEC §14.2 crowd (v1.8 rebuild, REVIEW-M4 T14).
-// Supporters are instanced billboards seated on the stand rakes (standLayout.ts), tinted in club
-// colours (home 65%, away in their block, the rest dark coats). They bob gently, and the scoring
-// side's sections jump for 3 s. All motion runs in the vertex shader: no per-frame CPU work.
+// Implements SPEC §14.2 crowd (v1.8 rebuild, REVIEW-M4 T14; people pass, Dec).
+// Supporters are instanced billboards seated on the stand rakes (standLayout.ts): eight different people (skin
+// tones, hair, caps, beanies, scarves) drawn into a sprite sheet, each with an arms-up frame. Only the shirt and
+// the scarf take a colour (home colours, away colours in their block, dark coats for the rest); faces, hair and
+// hands keep their own. They bob gently; the scoring side's sections jump with their arms up for 3 s. All motion and
+// frame choice run in the vertex shader: no per-frame CPU work, one draw call.
 import * as THREE from 'three';
 import { Club, Side } from '../core/types';
 import { QualityPreset } from './types';
 import { createSafeCanvas } from './canvasHelper';
-import { STANDS, treadY, standToWorld, isAwayBlock, hash01 } from './standLayout';
+import { STANDS, treadY, standToWorld, isAwayBlock, hash01, isAisle, type StandDef } from './standLayout';
 
 export interface CrowdBundle {
   group: THREE.Group;
@@ -15,32 +17,144 @@ export interface CrowdBundle {
   dispose: () => void;
 }
 
-function supporterSprite(): THREE.CanvasTexture {
-  const c = createSafeCanvas(64, 96);
+export interface CrowdOptions {
+  /** Seats to leave empty (the club walk's notch round the tunnel: see StadiumOptions.notch). */
+  notch?: { stand: StandDef['key']; halfWidth: number; height: number };
+  /** Stands with nobody in them. */
+  omitStands?: StandDef['key'][];
+}
+
+const VARIANTS = 8;
+const CW = 64; // sprite cell
+const CH = 128;
+
+/**
+ * The sprite sheet: VARIANTS people across, two poses down (seated arms down, arms up). Colour sheet and a mask
+ * sheet (red = shirt, green = scarf or beanie: the parts that take a colour).
+ */
+function supporterSheets(): { map: THREE.CanvasTexture; mask: THREE.CanvasTexture } {
+  const W = CW * VARIANTS;
+  const H = CH * 2;
+  const c = createSafeCanvas(W, H);
+  const m = createSafeCanvas(W, H);
   const ctx = c.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#ffffff';
-    // Shoulders and torso.
-    ctx.beginPath();
-    ctx.moveTo(8, 96);
-    ctx.quadraticCurveTo(8, 50, 32, 48);
-    ctx.quadraticCurveTo(56, 50, 56, 96);
-    ctx.fill();
-    // Head (slightly darker so the tint reads as a face over a shirt).
-    ctx.fillStyle = '#c9b4a0';
-    ctx.beginPath();
-    ctx.arc(32, 32, 14, 0, Math.PI * 2);
-    ctx.fill();
+  const mx = m.getContext('2d');
+  const skins = ['#f0c8a4', '#d6a079', '#a8704c', '#6a4330'];
+  const hairs = ['#2b2118', '#5a3c22', '#c9a45c', '#8e8c86'];
+  if (ctx && mx) {
+    for (let v = 0; v < VARIANTS; v++) {
+      for (let pose = 0; pose < 2; pose++) {
+        const ox = v * CW;
+        const oy = pose * CH;
+        const skin = skins[(v * 3) % skins.length]!;
+        const hair = hairs[(v + 1) % hairs.length]!;
+        const both = (fill: string, maskFill: string, draw: (g: CanvasRenderingContext2D) => void) => {
+          ctx.fillStyle = fill;
+          draw(ctx);
+          mx.fillStyle = maskFill;
+          draw(mx);
+        };
+        const shirt = (g: CanvasRenderingContext2D) => {
+          g.beginPath();
+          g.moveTo(ox + 9, oy + CH);
+          g.quadraticCurveTo(ox + 8, oy + 66, ox + 32, oy + 62);
+          g.quadraticCurveTo(ox + 56, oy + 66, ox + 55, oy + CH);
+          g.closePath();
+          g.fill();
+        };
+        // Arms: down by the sides (seated), or up in a V (a goal).
+        const arm = (g: CanvasRenderingContext2D, side: number) => {
+          g.beginPath();
+          if (pose === 0) {
+            g.moveTo(ox + 32 + side * 20, oy + 70);
+            g.quadraticCurveTo(ox + 32 + side * 27, oy + 92, ox + 32 + side * 22, oy + 118);
+            g.lineTo(ox + 32 + side * 15, oy + 116);
+            g.quadraticCurveTo(ox + 32 + side * 19, oy + 92, ox + 32 + side * 13, oy + 74);
+          } else {
+            g.moveTo(ox + 32 + side * 14, oy + 70);
+            g.lineTo(ox + 32 + side * 29, oy + 16);
+            g.lineTo(ox + 32 + side * 21, oy + 13);
+            g.lineTo(ox + 32 + side * 7, oy + 72);
+          }
+          g.closePath();
+          g.fill();
+        };
+        // Sleeves take the shirt colour; hands are skin.
+        both('#ffffff', '#ff0000', (g) => {
+          shirt(g);
+          arm(g, -1);
+          arm(g, 1);
+        });
+        ctx.fillStyle = skin;
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          if (pose === 0) ctx.arc(ox + 32 + side * 19, oy + 119, 4.5, 0, Math.PI * 2);
+          else ctx.arc(ox + 32 + side * 26, oy + 12, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Neck and head.
+        ctx.fillStyle = skin;
+        ctx.fillRect(ox + 27, oy + 52, 10, 12);
+        ctx.beginPath();
+        ctx.ellipse(ox + 32, oy + 42, 12, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // A hint of a face in shadow (eyes, the line of the mouth), so they read as people at a glance.
+        ctx.fillStyle = 'rgba(40,25,20,0.55)';
+        ctx.fillRect(ox + 26, oy + 41, 3, 2);
+        ctx.fillRect(ox + 35, oy + 41, 3, 2);
+        ctx.fillStyle = 'rgba(60,30,25,0.4)';
+        ctx.fillRect(ox + 29, oy + 49, 6, 1.5);
+        // Hair or hat, by variant.
+        const style = v % VARIANTS;
+        if (style === 1) {
+          // Bald: nothing.
+        } else if (style === 4) {
+          // A beanie in the scarf colour.
+          both('#ffffff', '#00ff00', (g) => {
+            g.beginPath();
+            g.ellipse(ox + 32, oy + 36, 13, 10, 0, Math.PI, 0);
+            g.fill();
+            g.fillRect(ox + 19, oy + 34, 26, 5);
+          });
+        } else if (style === 5) {
+          // A dark cap with a peak.
+          ctx.fillStyle = '#1d2026';
+          ctx.beginPath();
+          ctx.ellipse(ox + 32, oy + 35, 13, 9, 0, Math.PI, 0);
+          ctx.fill();
+          ctx.fillRect(ox + 20, oy + 34, 24, 3);
+        } else {
+          ctx.fillStyle = hair;
+          ctx.beginPath();
+          ctx.ellipse(ox + 32, oy + 34, 13, style === 6 || style === 2 ? 11 : 8, 0, Math.PI, 0);
+          ctx.fill();
+          if (style === 6 || style === 2) {
+            // Longer hair down the sides.
+            ctx.fillRect(ox + 19, oy + 33, 4, 20);
+            ctx.fillRect(ox + 41, oy + 33, 4, 20);
+          }
+        }
+        // A scarf round the neck on three in eight (the scarf colour).
+        if (v % 3 === 0) {
+          both('#ffffff', '#00ff00', (g) => {
+            g.fillRect(ox + 22, oy + 56, 20, 7);
+            if (pose === 0) g.fillRect(ox + 34, oy + 60, 6, 26);
+          });
+        }
+      }
+    }
   }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const mask = new THREE.CanvasTexture(m);
+  return { map, mask };
 }
 
 export function createCrowd(
   homeClub: Club,
   awayClub: Club,
   quality: QualityPreset = 'Medium',
+  opts: CrowdOptions = {},
 ): CrowdBundle {
   const group = new THREE.Group();
   group.name = 'Crowd';
@@ -51,11 +165,15 @@ export function createCrowd(
   const seats: { pos: THREE.Vector3; yaw: number; away: boolean; phase: number }[] = [];
   const tmp = new THREE.Vector3();
   STANDS.forEach((s, sIdx) => {
+    if (opts.omitStands?.includes(s.key)) return;
+    const notch = opts.notch?.stand === s.key ? opts.notch : undefined;
     const spacing = 0.6;
     const n = Math.floor(s.length / spacing);
     for (let r = 0; r < s.rows; r++) {
       for (let i = 0; i < n; i++) {
         const x = -s.length / 2 + (i + 0.5) * spacing;
+        if (isAisle(s, x)) continue;
+        if (notch && Math.abs(x) < notch.halfWidth && treadY(s, r) < notch.height) continue;
         const z = r * s.rowDepth + s.rowDepth * 0.55;
         standToWorld(s, x, treadY(s, r), z, tmp);
         seats.push({
@@ -71,46 +189,80 @@ export function createCrowd(
   const chosen = seats.filter((_, i) => hash01(i, 3, 11) < keep).slice(0, cap);
   const count = chosen.length;
 
-  const geom = new THREE.PlaneGeometry(0.55, 0.82);
-  geom.translate(0, 0.41, 0);
-  const tex = supporterSprite();
-  const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide });
+  // Waist up above the seat (the seat back in front hides the rest).
+  const geom = new THREE.PlaneGeometry(0.5, 1.0);
+  geom.translate(0, 0.42, 0);
+  const { map, mask } = supporterSheets();
+  const mat = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide });
 
   const uniforms = {
     uTime: { value: 0 },
     uJumpTeam: { value: 0 }, // 1 home, 2 away
     uJump: { value: 0 },
+    uMask: { value: mask },
   };
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = uniforms.uTime;
-    shader.uniforms.uJumpTeam = uniforms.uJumpTeam;
-    shader.uniforms.uJump = uniforms.uJump;
+    Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
         attribute float aPhase;
         attribute float aTeam;
+        attribute float aVar;
+        attribute vec3 aShirt;
+        attribute vec3 aScarf;
         uniform float uTime;
         uniform float uJumpTeam;
-        uniform float uJump;`,
+        uniform float uJump;
+        varying vec3 vShirt;
+        varying vec3 vScarf;`,
+      )
+      .replace(
+        '#include <uv_vertex>',
+        `#include <uv_vertex>
+        float cheering = step(0.5, uJump) * (1.0 - step(0.5, abs(aTeam - uJumpTeam)));
+        // Arms up while their side celebrates (some a beat late), else the seated frame.
+        float pose = cheering * step(0.25 + aPhase * 0.5, uJump);
+        vMapUv = vec2((uv.x + aVar) / ${VARIANTS}.0, (uv.y + 1.0 - pose) * 0.5);
+        vShirt = aShirt;
+        vScarf = aScarf;`,
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
         float ph = aPhase * 6.2831;
-        transformed.y += sin(uTime * 1.7 + ph) * 0.035;
-        float jumping = step(0.5, uJump) * (1.0 - step(0.5, abs(aTeam - uJumpTeam)));
-        transformed.y += jumping * abs(sin(uTime * 10.5 + ph)) * 0.42 * uJump;
-        transformed.x += jumping * sin(uTime * 7.0 + ph) * 0.06;`,
+        transformed.y += sin(uTime * 1.7 + ph) * 0.03;
+        transformed.y += cheering * abs(sin(uTime * 10.5 + ph)) * 0.38 * uJump;
+        transformed.x += cheering * sin(uTime * 7.0 + ph) * 0.05;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform sampler2D uMask;
+        varying vec3 vShirt;
+        varying vec3 vScarf;`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        vec4 mk = texture2D(uMask, vMapUv);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vShirt, mk.r);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vScarf, mk.g);`,
       );
   };
+  mat.customProgramCacheKey = () => 'crowd-people';
 
   const mesh = new THREE.InstancedMesh(geom, mat, Math.max(1, count));
   mesh.count = count;
   mesh.frustumCulled = false;
-  const phases = new Float32Array(Math.max(1, count));
-  const teams = new Float32Array(Math.max(1, count));
+  const n = Math.max(1, count);
+  const phases = new Float32Array(n);
+  const teams = new Float32Array(n);
+  const vars = new Float32Array(n);
+  const shirts = new Float32Array(n * 3);
+  const scarves = new Float32Array(n * 3);
 
   const home1 = new THREE.Color(homeClub.colors.primary);
   const home2 = new THREE.Color(homeClub.colors.secondary);
@@ -121,9 +273,9 @@ export function createCrowd(
     new THREE.Color(0x3b342e),
     new THREE.Color(0x1e2533),
     new THREE.Color(0x4a4a4a),
+    new THREE.Color(0x5b4a3a),
   ];
   const dummy = new THREE.Object3D();
-  const col = new THREE.Color();
   chosen.forEach((seat, i) => {
     dummy.position.copy(seat.pos);
     dummy.rotation.set(0, seat.yaw + (seat.phase - 0.5) * 0.3, 0);
@@ -133,23 +285,32 @@ export function createCrowd(
     mesh.setMatrixAt(i, dummy.matrix);
     const roll = hash01(i, 5, 2);
     let team = 1;
+    let shirt: THREE.Color;
+    let scarf: THREE.Color;
     if (seat.away) {
       team = 2;
-      col.copy(roll < 0.75 ? away1 : roll < 0.9 ? away2 : coats[0]!);
-    } else if (roll < 0.65) {
-      col.copy(roll < 0.45 ? home1 : home2);
+      shirt = roll < 0.7 ? away1 : roll < 0.85 ? away2 : coats[0]!;
+      scarf = roll < 0.5 ? away2 : away1;
+    } else if (roll < 0.6) {
+      shirt = roll < 0.42 ? home1 : home2;
+      scarf = roll < 0.3 ? home2 : home1;
     } else {
-      team = 0;
-      col.copy(coats[Math.floor(roll * 997) % coats.length]!);
+      // In a coat, still a home fan: they jump too.
+      shirt = coats[Math.floor(roll * 997) % coats.length]!;
+      scarf = roll < 0.8 ? home1 : home2;
     }
-    mesh.setColorAt(i, col);
+    shirts.set([shirt.r, shirt.g, shirt.b], i * 3);
+    scarves.set([scarf.r, scarf.g, scarf.b], i * 3);
     phases[i] = seat.phase;
     teams[i] = team;
+    vars[i] = Math.floor(hash01(i, 17, 4) * VARIANTS);
   });
   geom.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phases, 1));
   geom.setAttribute('aTeam', new THREE.InstancedBufferAttribute(teams, 1));
+  geom.setAttribute('aVar', new THREE.InstancedBufferAttribute(vars, 1));
+  geom.setAttribute('aShirt', new THREE.InstancedBufferAttribute(shirts, 3));
+  geom.setAttribute('aScarf', new THREE.InstancedBufferAttribute(scarves, 3));
   mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   group.add(mesh);
 
   let celebration = 0;
@@ -167,7 +328,8 @@ export function createCrowd(
     dispose: () => {
       geom.dispose();
       mat.dispose();
-      tex.dispose();
+      map.dispose();
+      mask.dispose();
     },
   };
 }

@@ -545,3 +545,52 @@ a {
   font-size: 22px;
   font-weight: 500;
 }
+
+/* Getting the club ready (club3d/ClubSpacesCanvas.tsx): the boot splash's look, with a real progress bar. */
+.club-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 40%, #16213a 0%, #070c18 80%);
+  color: #f3f6fb;
+  transition: opacity 450ms ease;
+}
+.club-loading.is-done {
+  opacity: 0;
+  pointer-events: none;
+}
+.club-loading__logo {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 72px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin-bottom: 24px;
+  user-select: none;
+}
+.club-loading__track {
+  width: 240px;
+  height: 3px;
+  background: #1d2b4a;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.club-loading__bar {
+  width: 100%;
+  height: 100%;
+  background: #00e58f;
+  transform-origin: left center;
+  transition: transform 300ms ease-out;
+}
+.club-loading__club {
+  margin-top: 18px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #7d8aa6;
+  min-height: 1em;
+}

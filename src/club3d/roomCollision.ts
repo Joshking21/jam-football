@@ -15,11 +15,19 @@ const HALF = 0.55;
 const CENTRE_Y = HALF + RADIUS;
 
 /** Meshes that never block: fittings, live screens, decals, the views outside, line markings. */
-const PASS = /^(light_|screen_|window_view|grime|scuff|drip|outside_|tunnel_glow|pitch_|tp\d_|crest_|carpet|runner|rug|doormat)/;
+const PASS = /^(light_|screen_|window_view|grime|scuff|drip|outside_|tunnel_glow|pitch_|tp\d_|crest_|carpet|runner|rug|doormat|door_[a-z]+_\d_)/;
 /** Anything smaller than this in every direction is clutter the coach can brush past. */
 const MIN_SIZE = 0.3;
 /** Chairs the coach can nudge aside: light boxes that slide, turn about the vertical and settle (castors). */
 const CHAIR = /^(meshy_chair_[a-z0-9]+|live_chair_owner|live_chair_\d+)$/;
+
+/** A door leaf on its hinge: a thin kinematic box that follows the leaf as it swings (corridorModel.ts). */
+interface DoorLeaf {
+  mesh: THREE.Mesh;
+  body: RAPIERNS.RigidBody;
+  /** The leaf's box centre in its own (mesh) space. */
+  centre: THREE.Vector3;
+}
 
 interface Movable {
   obj: THREE.Object3D;
@@ -37,6 +45,62 @@ export class RoomCollision {
     private controller: RAPIERNS.KinematicCharacterController,
     private movables: Movable[],
   ) {}
+
+  private doors: DoorLeaf[] = [];
+  private doorMeshes = new Set<THREE.Object3D>();
+
+  /** Make a door leaf solid here: it blocks while shut and swings out of the way as it opens. */
+  addDoorLeaf(mesh: THREE.Mesh) {
+    if (this.doorMeshes.has(mesh)) return;
+    this.doorMeshes.add(mesh);
+    const g = mesh.geometry as THREE.BufferGeometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    const bb = g.boundingBox!;
+    const centre = bb.getCenter(new THREE.Vector3());
+    const half = bb.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+    const body = this.world.createRigidBody(this.R.RigidBodyDesc.kinematicPositionBased());
+    this.world.createCollider(
+      this.R.ColliderDesc.cuboid(Math.max(half.x, 0.02), Math.max(half.y, 0.02), Math.max(half.z, 0.02)),
+      body,
+    );
+    this.doors.push({ mesh, body, centre });
+    this.syncDoors(true);
+  }
+
+  private syncDoors(teleport = false) {
+    const p = new THREE.Vector3();
+    const q = new THREE.Quaternion();
+    const s = new THREE.Vector3();
+    for (const d of this.doors) {
+      d.mesh.updateWorldMatrix(true, false);
+      d.mesh.matrixWorld.decompose(p, q, s);
+      p.copy(d.centre).applyMatrix4(d.mesh.matrixWorld);
+      if (teleport) {
+        d.body.setTranslation({ x: p.x, y: p.y, z: p.z }, true);
+        d.body.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, true);
+      } else {
+        d.body.setNextKinematicTranslation({ x: p.x, y: p.y, z: p.z });
+        d.body.setNextKinematicRotation({ x: q.x, y: q.y, z: q.z, w: q.w });
+      }
+    }
+  }
+
+  /**
+   * How far a ray from `from` along the unit `dir` gets before it meets a wall, door or piece of furniture (up to
+   * `max`). The camera uses it to stay on the coach's side of walls.
+   */
+  castRay(from: THREE.Vector3, dir: THREE.Vector3, max: number): number {
+    const ray = new this.R.Ray({ x: from.x, y: from.y, z: from.z }, { x: dir.x, y: dir.y, z: dir.z });
+    const hit = this.world.castRay(
+      ray,
+      max,
+      true,
+      this.R.QueryFilterFlags.EXCLUDE_DYNAMIC,
+      undefined,
+      this.collider,
+    );
+    return hit ? hit.timeOfImpact : max;
+  }
 
   /** Build the colliders for a room's model (world matrices must be current). Resolves null without Rapier. */
   static async create(root: THREE.Object3D): Promise<RoomCollision | null> {
@@ -133,8 +197,9 @@ export class RoomCollision {
 
   /** Let the pushed chairs slide and settle, and show them where they are (call once a frame). */
   step(dt: number) {
-    if (!this.movables.length) return;
-    this.world.timestep = Math.min(dt, 1 / 30);
+    if (!this.movables.length && !this.doors.length) return;
+    this.syncDoors();
+    this.world.timestep = Math.max(1 / 240, Math.min(dt, 1 / 30));
     this.world.step();
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();

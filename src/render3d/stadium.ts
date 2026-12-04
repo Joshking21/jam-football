@@ -14,6 +14,7 @@ import {
   standTop,
   standToWorld,
   isAwayBlock,
+  isAisle,
   hash01,
 } from './standLayout';
 
@@ -41,20 +42,43 @@ const SPONSORS = [
 /** Share of seats taken (painted crowd). The animated crowd sits on top of these. */
 const OCCUPANCY = 0.86;
 
+export interface StadiumOptions {
+  /** Stands to leave out (the club walk keeps its own main stand, the building, on the near side). */
+  omitStands?: StandDef['key'][];
+  /** Leave out the near touchline boards (the club walk has its own, with a gap at the tunnel mouth). */
+  omitNearBoards?: boolean;
+  /**
+   * A block cut out of a stand's low rows round the players' tunnel (the club walk: the tunnel's brick face stands
+   * there). Local units: `halfWidth` either side of the stand's centre, up to `height`, filled with a concrete block
+   * reaching forward to `front` (local z, negative = toward the pitch).
+   */
+  notch?: { stand: StandDef['key']; halfWidth: number; height: number; front: number };
+  /** Share of seats painted taken: the match default; 0 for an empty ground midweek. */
+  occupancy?: number;
+}
+
 export function createStadium(
   homeClub: Club,
   quality: QualityPreset = 'Medium',
   awayClub?: Club,
+  opts: StadiumOptions = {},
 ): StadiumBundle {
+  const occupancy = opts.occupancy ?? OCCUPANCY;
   const group = new THREE.Group();
   group.name = 'Stadium';
 
   const home1 = new THREE.Color(homeClub.colors.primary);
   const home2 = new THREE.Color(homeClub.colors.secondary);
   const away1 = new THREE.Color(awayClub?.colors.primary ?? '#d9d9d9');
-  const seatColor = home1.clone().lerp(new THREE.Color(0x1a1d22), 0.35);
-  const concrete = new THREE.Color(0x4a4d54);
-  const riserColor = new THREE.Color(0x2c2f35);
+  // Under a crowd the seats are glimpsed in shadow; an empty ground shows them as they are: club-colour plastic,
+  // sun-faded seat by seat, on paler concrete.
+  const empty = occupancy <= 0.05;
+  const seatColor = empty ? home1.clone().lerp(new THREE.Color(0xffffff), 0.08) : home1.clone().lerp(new THREE.Color(0x1a1d22), 0.35);
+  const concrete = new THREE.Color(empty ? 0x6a6c70 : 0x4a4d54);
+  const riserColor = new THREE.Color(empty ? 0x55575c : 0x2c2f35);
+  const letterColor = home2.clone();
+  const aisleColor = new THREE.Color(empty ? 0x8a8c90 : 0x5a5c62);
+  const nosingColor = new THREE.Color(0xc9a530);
 
   const standMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -115,6 +139,7 @@ export function createStadium(
 
   const tmp = new THREE.Vector3();
   const geoms: THREE.BufferGeometry[] = [];
+  const fasciaMats: THREE.MeshStandardMaterial[] = [];
 
   const buildStand = (s: StandDef, sIdx: number) => {
     const positions: number[] = [];
@@ -136,22 +161,61 @@ export function createStadium(
     const half = s.length / 2;
     const cell = 1.15;
     const cells = Math.floor(s.length / cell);
+    const letters = s.key === 'far' ? seatLettering(seatWord(homeClub.shortName), cells, s.rows) : null;
+    // Each row's seat colours (null = an aisle): the treads carry them, and so do the seat backs, which stand
+    // against the next row's riser and are most of what you see of a stand from pitch level.
+    const notch = opts.notch?.stand === s.key ? opts.notch : undefined;
+    let prev: (THREE.Color | null | undefined)[] | null = null;
     for (let r = 0; r < s.rows; r++) {
       const y0 = s.frontWall + r * s.rowRise;
       const y1 = y0 + s.rowRise;
       const z0 = r * s.rowDepth;
       const z1 = z0 + s.rowDepth;
-      // Riser (vertical), then tread (horizontal) split into seat cells with the crowd painted on.
-      quad(P(-half, y0, z0), P(half, y0, z0), P(half, y1, z0), P(-half, y1, z0), riserColor);
+      const row: (THREE.Color | null | undefined)[] = [];
+      for (let c = 0; c < cells; c++) {
+        const xc = -half + (c + 0.5) * cell;
+        if (notch && Math.abs(xc) < notch.halfWidth && y1 < notch.height) {
+          row.push(undefined); // under the notch's block: nothing
+          continue;
+        }
+        if (isAisle(s, xc)) {
+          row.push(null);
+          continue;
+        }
+        const taken = hash01(sIdx, r, c) < occupancy;
+        const away = isAwayBlock(s, xc);
+        // Seen from the pitch the stand's right is local -x: the lettering reads left to right from there.
+        const lettered = letters?.[(s.rows - 1 - r) * cells + (cells - 1 - c)];
+        const pal = away ? crowdAway : crowdHome;
+        row.push(
+          taken
+            ? pal[Math.floor(hash01(c, r, sIdx + 7) * pal.length)]!
+            : (lettered ? letterColor : seatColor).clone().multiplyScalar(0.86 + hash01(c + 3, r, sIdx + 11) * 0.22),
+        );
+      }
+      const back = y0 + 0.1; // the seat backs stand from just above the tread below
       for (let c = 0; c < cells; c++) {
         const xa = -half + c * cell;
         const xb = xa + cell;
-        const taken = hash01(sIdx, r, c) < OCCUPANCY;
-        const away = isAwayBlock(s, (xa + xb) / 2);
-        const pal = away ? crowdAway : crowdHome;
-        const col = taken ? pal[Math.floor(hash01(c, r, sIdx + 7) * pal.length)]! : seatColor;
-        quad(P(xa, y1, z0), P(xb, y1, z0), P(xb, y1, z1), P(xa, y1, z1), col);
+        const col = row[c];
+        if (col === undefined) continue;
+        const seatBelow = prev?.[c] ?? null;
+        // Riser: concrete; above it, the seat backs of the row in front (seat colour, a hair darker: in shade).
+        if (seatBelow) {
+          quad(P(xa, y0, z0), P(xb, y0, z0), P(xb, back, z0), P(xa, back, z0), riserColor);
+          const bc = seatBelow.clone().multiplyScalar(0.82);
+          quad(P(xa + 0.08, back, z0), P(xb - 0.08, back, z0), P(xb - 0.08, y1, z0), P(xa + 0.08, y1, z0), bc);
+          quad(P(xa, back, z0 + 0.01), P(xb, back, z0 + 0.01), P(xb, y1, z0 + 0.01), P(xa, y1, z0 + 0.01), riserColor);
+        } else {
+          quad(P(xa, y0, z0), P(xb, y0, z0), P(xb, y1, z0), P(xa, y1, z0), riserColor);
+        }
+        if (!col) {
+          // Concrete steps, a yellow nosing on each.
+          quad(P(xa, y1, z0), P(xb, y1, z0), P(xb, y1, z1), P(xa, y1, z1), aisleColor);
+          quad(P(xa, y1 + 0.005, z0), P(xb, y1 + 0.005, z0), P(xb, y1 + 0.005, z0 + 0.07), P(xa, y1 + 0.005, z0 + 0.07), nosingColor);
+        } else quad(P(xa, y1, z0), P(xb, y1, z0), P(xb, y1, z1), P(xa, y1, z1), col);
       }
+      prev = row;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -170,13 +234,32 @@ export function createStadium(
       group.add(mesh);
     };
 
-    // Front wall with a club-colour fascia and a thin trim line.
-    const front = new THREE.BoxGeometry(s.length, s.frontWall, 0.3);
-    geoms.push(front);
-    place(new THREE.Mesh(front, fasciaMat), 0, s.frontWall / 2, -0.15);
-    const trim = new THREE.BoxGeometry(s.length, 0.12, 0.32);
-    geoms.push(trim);
-    place(new THREE.Mesh(trim, trimMat), 0, s.frontWall - 0.1, -0.16);
+    // Front wall with a club-colour fascia and a thin trim line (either side of a notch, if there is one).
+    const spans: [number, number][] = notch
+      ? [
+          [-half, -notch.halfWidth],
+          [notch.halfWidth, half],
+        ]
+      : [[-half, half]];
+    for (const [a, b] of spans) {
+      const front = new THREE.BoxGeometry(b - a, s.frontWall, 0.3);
+      const trim = new THREE.BoxGeometry(b - a, 0.12, 0.32);
+      geoms.push(front, trim);
+      place(new THREE.Mesh(front, fasciaMat), (a + b) / 2, s.frontWall / 2, -0.15);
+      place(new THREE.Mesh(trim, trimMat), (a + b) / 2, s.frontWall - 0.1, -0.16);
+    }
+    if (notch) {
+      // The block behind the tunnel's face, up to the first row that runs over it.
+      let firstRow = 0;
+      while (firstRow < s.rows && s.frontWall + (firstRow + 1) * s.rowRise < notch.height) firstRow++;
+      const backZ = firstRow * s.rowDepth;
+      const blockH = s.frontWall + firstRow * s.rowRise + 0.02;
+      const block = new THREE.BoxGeometry(notch.halfWidth * 2, blockH, backZ - notch.front);
+      geoms.push(block);
+      const m = new THREE.Mesh(block, concreteMat);
+      m.receiveShadow = quality !== 'Low';
+      place(m, 0, blockH / 2, (backZ + notch.front) / 2);
+    }
 
     // Back wall up to the roof (or a parapet without one).
     const roofY = top + 5.5;
@@ -213,7 +296,18 @@ export function createStadium(
       roofMesh.castShadow = quality !== 'Low';
       const fascia = new THREE.BoxGeometry(s.length + 1, 1.3, 0.25);
       geoms.push(fascia);
-      place(new THREE.Mesh(fascia, fasciaMat), 0, roofY - 0.3, depth - overhang);
+      // The far stand's fascia carries the ground's name, facing the pitch (and the TV camera).
+      let faceMat: THREE.Material = fasciaMat;
+      if (s.key === 'far') {
+        const tex = fasciaTexture(homeClub.stadium?.name ?? homeClub.name, home1, home2, s.length + 1);
+        if (tex) {
+          const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.1 });
+          fasciaMats.push(m);
+          faceMat = m;
+        }
+      }
+      // Box faces: +x, -x, +y, -y, +z, -z. The pitch side is local -z.
+      place(new THREE.Mesh(fascia, [fasciaMat, fasciaMat, fasciaMat, fasciaMat, fasciaMat, faceMat]), 0, roofY - 0.3, depth - overhang);
       const strip = new THREE.BoxGeometry(s.length - 2, 0.12, 0.12);
       geoms.push(strip);
       place(new THREE.Mesh(strip, stripMat), 0, roofY - 0.25, depth - overhang + 0.4);
@@ -228,7 +322,9 @@ export function createStadium(
     }
   };
 
-  STANDS.forEach(buildStand);
+  STANDS.forEach((st, i) => {
+    if (!opts.omitStands?.includes(st.key)) buildStand(st, i);
+  });
 
   // Corner blocks close the gaps between the stands (offices, lit windows).
   const cornerH = 13.5;
@@ -301,7 +397,15 @@ export function createStadium(
     group.add(mesh);
   };
   createAdStrip(113, new THREE.Vector3(0, 0, 38), Math.PI);
-  createAdStrip(113, new THREE.Vector3(0, 0, -38), 0);
+  if (!opts.omitNearBoards) {
+    const gap = opts.notch?.stand === 'near' ? opts.notch.halfWidth : 0;
+    if (gap > 0) {
+      // Either side of the tunnel's block.
+      const len = 56.5 - gap;
+      createAdStrip(len, new THREE.Vector3(-(gap + len / 2), 0, -38), 0);
+      createAdStrip(len, new THREE.Vector3(gap + len / 2, 0, -38), 0);
+    } else createAdStrip(113, new THREE.Vector3(0, 0, -38), 0);
+  }
   createAdStrip(76, new THREE.Vector3(56.5, 0, 0), -Math.PI / 2);
   createAdStrip(76, new THREE.Vector3(-56.5, 0, 0), Math.PI / 2);
 
@@ -331,7 +435,7 @@ export function createStadium(
         windowMat,
         apronMat,
       ].forEach((m) => m.dispose());
-      adMats.forEach((m) => {
+      [...adMats, ...fasciaMats].forEach((m) => {
         m.map?.dispose();
         m.dispose();
       });
@@ -339,6 +443,93 @@ export function createStadium(
       geoms.forEach((g) => g.dispose());
     },
   };
+}
+
+/** The word a ground spells in its seats: the longest of the club's short name (Port Calloway -> CALLOWAY). */
+function seatWord(shortName: string): string {
+  return shortName
+    .split(/\s+/)
+    .reduce((a, b) => (b.length > a.length ? b : a), '')
+    .toUpperCase();
+}
+
+/**
+ * The club's name picked out in seats of the second colour (cells x rows, row 0 at the top, column 0 at the left as
+ * seen from the pitch).
+ */
+function seatLettering(text: string, cells: number, rows: number): boolean[] | null {
+  const out: boolean[] = new Array(cells * rows).fill(false);
+  const letters = [...text].filter((ch) => BLOCK_FONT[ch]);
+  if (!letters.length) return out;
+  // Block letters (5 x 7 seats each, scaled to the stand), a seat's gap between them, centred.
+  const h = Math.min(rows - 4, Math.round(rows * 0.62));
+  const gap = Math.max(1, Math.round(h / 7));
+  const w = Math.max(3, Math.min(Math.round((h * 5) / 7), Math.floor((cells * 0.86 - gap * (letters.length - 1)) / letters.length)));
+  const total = letters.length * w + (letters.length - 1) * gap;
+  const x0 = Math.floor((cells - total) / 2);
+  const y0 = Math.floor((rows - h) / 2);
+  letters.forEach((ch, li) => {
+    const glyph = BLOCK_FONT[ch]!;
+    const lx = x0 + li * (w + gap);
+    for (let y = 0; y < h; y++) {
+      const gy = Math.min(6, Math.floor((y / h) * 7));
+      for (let x = 0; x < w; x++) {
+        const gx = Math.min(4, Math.floor((x / w) * 5));
+        if (glyph[gy]![gx] === '#') out[(y0 + y) * cells + lx + x] = true;
+      }
+    }
+  });
+  return out;
+}
+
+/** A 5 x 7 block alphabet for seat lettering. */
+const BLOCK_FONT: Record<string, string[]> = {
+  A: [' ### ', '#   #', '#   #', '#####', '#   #', '#   #', '#   #'],
+  B: ['#### ', '#   #', '#   #', '#### ', '#   #', '#   #', '#### '],
+  C: [' ####', '#    ', '#    ', '#    ', '#    ', '#    ', ' ####'],
+  D: ['#### ', '#   #', '#   #', '#   #', '#   #', '#   #', '#### '],
+  E: ['#####', '#    ', '#    ', '#### ', '#    ', '#    ', '#####'],
+  F: ['#####', '#    ', '#    ', '#### ', '#    ', '#    ', '#    '],
+  G: [' ####', '#    ', '#    ', '#  ##', '#   #', '#   #', ' ####'],
+  H: ['#   #', '#   #', '#   #', '#####', '#   #', '#   #', '#   #'],
+  I: ['#####', '  #  ', '  #  ', '  #  ', '  #  ', '  #  ', '#####'],
+  J: ['  ###', '   # ', '   # ', '   # ', '   # ', '#  # ', ' ##  '],
+  K: ['#   #', '#  # ', '# #  ', '##   ', '# #  ', '#  # ', '#   #'],
+  L: ['#    ', '#    ', '#    ', '#    ', '#    ', '#    ', '#####'],
+  M: ['#   #', '## ##', '# # #', '# # #', '#   #', '#   #', '#   #'],
+  N: ['#   #', '##  #', '# # #', '#  ##', '#   #', '#   #', '#   #'],
+  O: [' ### ', '#   #', '#   #', '#   #', '#   #', '#   #', ' ### '],
+  P: ['#### ', '#   #', '#   #', '#### ', '#    ', '#    ', '#    '],
+  Q: [' ### ', '#   #', '#   #', '#   #', '# # #', '#  # ', ' ## #'],
+  R: ['#### ', '#   #', '#   #', '#### ', '# #  ', '#  # ', '#   #'],
+  S: [' ####', '#    ', '#    ', ' ### ', '    #', '    #', '#### '],
+  T: ['#####', '  #  ', '  #  ', '  #  ', '  #  ', '  #  ', '  #  '],
+  U: ['#   #', '#   #', '#   #', '#   #', '#   #', '#   #', ' ### '],
+  V: ['#   #', '#   #', '#   #', '#   #', '#   #', ' # # ', '  #  '],
+  W: ['#   #', '#   #', '#   #', '# # #', '# # #', '## ##', '#   #'],
+  X: ['#   #', '#   #', ' # # ', '  #  ', ' # # ', '#   #', '#   #'],
+  Y: ['#   #', '#   #', ' # # ', '  #  ', '  #  ', '  #  ', '  #  '],
+  Z: ['#####', '    #', '   # ', '  #  ', ' #   ', '#    ', '#####'],
+};
+
+/** The club's name across a roof fascia, on the club colour. */
+function fasciaTexture(name: string, primary: THREE.Color, secondary: THREE.Color, length: number): THREE.Texture | null {
+  const w = 2048;
+  const hgt = Math.max(32, Math.round((w * 1.3) / length));
+  const canvas = createSafeCanvas(w, hgt);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.fillStyle = `#${primary.getHexString()}`;
+  ctx.fillRect(0, 0, w, hgt);
+  ctx.fillStyle = `#${secondary.getHexString()}`;
+  ctx.fillRect(0, hgt - Math.max(2, hgt * 0.08), w, Math.max(2, hgt * 0.08));
+  ctx.font = `700 ${Math.round(hgt * 0.62)}px "Barlow Condensed", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(name.toUpperCase().split('').join(String.fromCharCode(8202)), w / 2, hgt * 0.47);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 function createAdBoardCanvas(): HTMLCanvasElement {

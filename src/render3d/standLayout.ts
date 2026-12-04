@@ -95,6 +95,15 @@ export function isAwayBlock(s: StandDef, x: number): boolean {
   return s.key === 'right' && x < -s.length / 6;
 }
 
+/** Stair aisles up the rake: 1.2 m wide every 14 m along the stand (nobody sits on them). */
+export const AISLE_EVERY = 14;
+export const AISLE_WIDTH = 1.2;
+export function isAisle(s: StandDef, x: number): boolean {
+  const u = x + s.length / 2 - AISLE_EVERY / 2;
+  const m = ((u % AISLE_EVERY) + AISLE_EVERY) % AISLE_EVERY;
+  return m < AISLE_WIDTH && x > -s.length / 2 + 4 && x < s.length / 2 - 4;
+}
+
 /** Deterministic hash → [0, 1). */
 export function hash01(a: number, b: number, c = 0): number {
   let h =

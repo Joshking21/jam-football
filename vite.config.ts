@@ -11,6 +11,8 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  // Tool caches (tools/.cache: model originals, downloads) aren't part of the game.
+  server: { watch: { ignored: ['**/tools/**'] } },
   worker: {
     format: 'es',
   },

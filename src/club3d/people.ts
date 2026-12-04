@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { FaceMood } from './types';
 import { FaceController } from './faces';
 import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
+import { PersonMotion, LOCO_CLIPS } from './motion';
 
 export interface PersonInstance {
   id: string;
@@ -16,6 +17,8 @@ export interface PersonInstance {
   facingY: number;
   mixer?: THREE.AnimationMixer;
   actions?: Map<string, THREE.AnimationAction>;
+  /** The life layer over the clips (motion.ts): speed-blended walk, breathing, glances, leans. */
+  motion?: PersonMotion;
   /** The placeholder sphere head that the face controller turns; gone once a model with its own face loads. */
   fallbackHead?: THREE.Object3D;
 }
@@ -189,9 +192,14 @@ export class PeopleManager {
         instance.mixer = mixer;
         instance.actions = actions;
 
-        // Play initial clip
-        const initialAction = actions.get(instance.currentClip) || actions.get('Idle');
-        if (initialAction) initialAction.play();
+        if (actions.has('Idle') && actions.has('Walk')) {
+          instance.motion = new PersonMotion(instance.group, model, actions, gltf.animations);
+          // Created mid-scene in a one-off pose (seated): hand over to it.
+          if (!LOCO_CLIPS.has(instance.currentClip)) this.playClip(instance.id, instance.currentClip);
+        } else {
+          const initialAction = actions.get(instance.currentClip) || actions.get('Idle');
+          if (initialAction) initialAction.play();
+        }
       }
     } catch (e) {
       console.warn(`Could not load GLB model for ${instance.id}:`, e);
@@ -215,8 +223,16 @@ export class PeopleManager {
     const p = this.people.get(id);
     if (!p) return;
     p.currentClip = clipName;
+    const oneOff = clipName === 'Sit' || clipName === 'SitDown' || clipName === 'StandUp';
 
-    if (p.actions && p.mixer) {
+    if (p.motion) {
+      p.motion.seated = oneOff;
+      // Idle/Walk/Run are blended by how fast he really moves (motion.ts); asking for one just hands back to it.
+      if (LOCO_CLIPS.has(clipName)) p.motion.enterLoco(clipName === 'Idle' ? 0.3 : 0.2);
+      else p.motion.leaveLoco();
+    }
+
+    if (p.actions && p.mixer && !(p.motion && LOCO_CLIPS.has(clipName))) {
       const targetAction = p.actions.get(clipName) || p.actions.get('Idle');
       if (targetAction) {
         // Transitions (SitDown, StandUp) play once and hold their last pose; the rest loop.
@@ -254,7 +270,12 @@ export class PeopleManager {
       person.faceController.update(dt, isSpeaking, analyser, speakerPos, person.position);
 
       if (person.mixer) {
+        if (person.motion) {
+          person.motion.update(dt);
+          person.motion.beforeMixer();
+        }
         person.mixer.update(dt);
+        person.motion?.afterMixer(dt);
       }
 
       // Only the placeholder head: a rig's Head bone has its own rest rotation and animation.
@@ -263,6 +284,12 @@ export class PeopleManager {
         head.rotation.copy(person.faceController.getHeadRotation());
       }
     }
+  }
+
+  /** Turn his head to a world point (a thing he can use), or let him look about (null). */
+  public setLookAt(id: string, at: THREE.Vector3 | null) {
+    const p = this.people.get(id);
+    if (p?.motion) p.motion.lookAt = at;
   }
 
   public clear() {

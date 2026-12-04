@@ -431,9 +431,11 @@ def armchair(name, x, y, face_deg, m):
     return e
 
 
-wingback('meshy_chair_coach', 0, -2.4, 0, M['leather'])
-armchair('meshy_chair_guest', 0.15, -0.65, 180, M['leather2'])
-armchair('meshy_chair_visitor', X1 - 0.6, 1.5, 270, M['leather2'])
+# Poly Haven chairs (CC0; the user's pick, Downloads/polyhaven_chairs.png): the coach's leather swivel lounge chair,
+# the guests' leather arm chairs. The box builders above stay as fallbacks.
+_K.ph_model('mid_century_lounge_chair', 'meshy_chair_coach', (0, -2.4, 0), 0)
+_K.ph_model('modern_arm_chair_01', 'meshy_chair_guest', (0.15, -0.65, 0), 180)
+_K.ph_model('modern_arm_chair_01', 'meshy_chair_visitor', (X1 - 0.6, 1.5, 0), 270)
 
 # ------------------------------------------------------------------------------------------------ on the desk
 TOP = 0.782
@@ -610,6 +612,8 @@ for o in static:  # bake modifiers (bevels) and parent transforms in, so the joi
     mw = o.matrix_world.copy()
     o.parent = None
     o.matrix_world = mw
+    if o.data.users > 1:  # shared mesh (Poly Haven chair copies): give this one its own
+        o.data = o.data.copy()
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     o.select_set(False)
 by_mat = {}

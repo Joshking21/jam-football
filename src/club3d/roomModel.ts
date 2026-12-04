@@ -14,6 +14,21 @@ export interface RoomModelLike {
   readonly ready: Promise<boolean>;
   applyState?(gs: GameState): void;
   update?(dt: number, beat: TimeOfDayBeat): void;
+  /**
+   * Seen from the next room through a doorway (building.ts): its lights at `light` x their strength (faded in as the
+   * door opens) and its ambient fill at `ambient` x (0, so it doesn't brighten the room the camera is in).
+   */
+  setPresence?(light: number, ambient: number): void;
+}
+
+/** Scale a model's lights from the strengths its time of day set (kept in userData.base). */
+export function scaleLights(root: THREE.Object3D, light: number, ambient: number, capture = false) {
+  root.traverse((o) => {
+    const l = o as THREE.Light;
+    if (!l.isLight || l.userData.noPresence) return; // lights a room sets itself (floodlights, the sun)
+    if (capture || l.userData.base === undefined) l.userData.base = l.intensity;
+    l.intensity = l.userData.base * ((l as THREE.HemisphereLight).isHemisphereLight ? ambient : light);
+  });
 }
 
 export type DayNight = 'day' | 'night';
@@ -50,6 +65,8 @@ export interface RoomModelOptions {
   };
   /** Soft fill so corners never go black. */
   ambient: Record<DayNight, { color: string; intensity: number }>;
+  /** The room's own copy of its corridor door, hidden: the corridor's leaves are the doors (building.ts). */
+  hide?: RegExp;
 }
 
 let rectAreaReady = false;
@@ -64,7 +81,8 @@ export class GlbRoomModel implements RoomModelLike {
   private windowTex: Partial<Record<DayNight, THREE.Texture>> = {};
   private windowLight: THREE.RectAreaLight | null = null;
   private ambient: THREE.HemisphereLight | null = null;
-  private beat: TimeOfDayBeat | null = null;
+  protected beat: TimeOfDayBeat | null = null;
+  private presence = { light: 1, ambient: 1 };
 
   constructor(
     protected group: THREE.Group,
@@ -102,15 +120,22 @@ export class GlbRoomModel implements RoomModelLike {
       if (mat?.name === 'ClubSecondary') mat.color.set(club.secondary);
     });
 
+    if (this.opts.hide) {
+      for (const [n, o] of this.byName) if (this.opts.hide.test(n) && (o as THREE.Mesh).isMesh) o.visible = false;
+    }
     this.buildLights();
     this.buildWindow();
     this.onLoaded();
+    await this.loadExtras();
     if (this.beat) this.applyBeat(this.beat, true);
     return true;
   }
 
   /** Rooms add their own live pieces here. */
   protected onLoaded() {}
+
+  /** Pieces that need their own download, in place before the room counts as ready (so the warm-up covers them). */
+  protected async loadExtras(): Promise<void> {}
 
   private buildLights() {
     const centre = (objs: THREE.Object3D[]) => {
@@ -199,6 +224,13 @@ export class GlbRoomModel implements RoomModelLike {
       this.windowMat.map = tex;
       this.windowMat.needsUpdate = true;
     }
+    scaleLights(this.lights, this.presence.light, this.presence.ambient, true);
+  }
+
+  public setPresence(light: number, ambient: number) {
+    if (light === this.presence.light && ambient === this.presence.ambient) return;
+    this.presence = { light, ambient };
+    scaleLights(this.lights, light, ambient);
   }
 
   public update(_dt: number, beat: TimeOfDayBeat) {
