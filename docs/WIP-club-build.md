@@ -278,3 +278,62 @@ The user: pick the chairs yourself; commit; sound last; "what about the people i
   **Open: the cars still look like flat-shaded toy boxes up close** (the first thing seen outside). Options:
   rounder Blender cars, a CC0 car scan, or Meshy when it is unpaused. Ask the user.
 - 367/367 tests, typecheck clean. Committed.
+
+## 10. Poly Haven props room by room (4-5 Dec)
+The user (4 Dec): "get almost all the assets from there". Poly Haven has no cars (only `covered_car`) and its trees are
+0.3-4.7M triangles, so our own cars and trees stay.
+- [x] `fetch_models.py`: 26 models (props list in the script). `room_kit.ph_model` gained `orient='native'` (trust the
+  model's front), `max_tris` (decimate heavy scans) and `height` (scale to metres).
+- [x] Swapped in: boardroom chandelier (bulbs glow in the game); corridor wall clock, waiting chairs, bench, two pot
+  plants, fire alarm, wet-floor sign under the drip; dressing-room clock, two plastic crates under the bottles;
+  grounds covered car (one bay), bin, utility box, hydrant, camera over the entrance, air-con unit, road barriers,
+  picnic tables at the pavilion, crates at the training touchline, the one-to-one bench, two shrubs at the entrance;
+  office plant in the north-west corner. Leaves and shrubs are cut out by alpha and stir in the wind (`roomModel.ts`).
+- Left out on purpose: `modern_wooden_cabinet` (the boardroom's old sideboard holds the decanter and suits the
+  panelling), `street_lamp_01` (the car-park lamps carry the game's light markers), `desk_lamp_arm_01` (the agreed
+  office keeps the green banker's lamp).
+- [ ] Rebuild corridor, boardroom, dressing, office, grounds; compress; manifest; capture; tests.
+- Still open for the user: the cars look like toy boxes up close.
+
+## 11. Sitting down that looks like sitting down (5 Dec)
+The user: "the coach just jumps to sitting down and the sitting down looks weird". Causes found:
+1. E works from 2 m away and he then slid to the seat in 0.8 s without stepping (the "jump").
+2. `people.ts playClip` reset his height to where he first stood, so StandUp popped him up in one frame.
+3. The SitDown clip only turns bones (thighs swing 88 degrees), while the scene lowered him straight down: his
+   feet swung forward through the air, and he barely leant forward.
+Fix: `src/club3d/sit.ts` (tests `tests/club3d/sit.test.ts`) + `ClubScene.sitDown/standUp/stepSitTween`:
+walk to a mark a thigh's length (0.45 m) in front of the seat with real steps, turn his back to it, then lower
+while the hips go back by `reach * sin(angle)` and down by `drop * (1 - cos(angle))`, following the clip's own curve,
+so the feet stay planted. Standing is the reverse; where a desk leaves no room in front (`standReach`, chairs ignored
+via `RoomCollision.isClear(p, true)`), he rises in place and steps out sideways. A movement key on the way cancels.
+`build_coach.py`: forward lean in SitDown/StandUp raised to ~30 degrees (balance over planted feet).
+- [ ] Rebuild coach.glb (after the room compression), compress, check by eye in the office, boardroom, press, dugout.
+- Found while testing (user): a finished SitDown/StandUp stayed on at full weight (finished = not "running", so never
+  faded) and averaged its pose into every clip after it: half-bent legs, a sideways slide. `people.ts` and
+  `motion.enterLoco` now fade anything still showing; the clip's time is locked to the hips each frame.
+- Press room: 5 rows of the bigger Poly Haven chairs reached 0.4 m inside the door and into the camera risers;
+  physics shoved them into the doorway. Now 4 rows at 0.85 m. [ ] rebuild press.
+
+## 12. Training ground: a way in (5 Dec)
+The user: his legs vanish in the grass by the fence; where is the road into the training ground? Found: the near
+fence's rails ran straight across the gate (only posts skipped it), the path stopped 1 m short of the fence, no path
+inside, the fence ran through the covered stand, the open gate leaf stood where a path would go, and the rough's
+blades were up to 16 cm. Fixed in `build_grounds.py` (near fence in three runs, path to the gate, `path_touchline`
+inside to the covered stand, gate folded back against the fence) and `grassField.ts` (paths as no-blade areas listed
+first, MAX_AREAS 6; rough 0.07). [ ] rebuild grounds, compress, capture.
+
+## 13. The desk tablet and a HUD instead of a top bar (5 Dec)
+The user: the Hub "just sticks out", make it blend with the desk; the top bar "looks so cliché". User picks: a tablet
+on the desk; a broadcast score bug + tablet dock.
+- `officeModel.buildDeskBlotter`: the 1.25 m brown pad is now a stitched leather blotter (canvas texture) with a
+  0.40 x 0.25 m tablet on it (rounded aluminium body, black glass, front camera, a club-colour lock screen), turned
+  -4 degrees; its screen is still `screen_desk`, so the focus camera fits it and turns with it.
+- `SurfacePanel`: on the tablet, wider margins (bezel + desk show), screen-shaped corners, a glass sheen with the
+  banker's lamp warming the far corner, and the tablet's app dock (`TabletDock`) along the bottom.
+- `TopBar.tsx` rewritten as the club HUD: score bug top-left (club colour block + crest + code, standing, balance),
+  the nine tabs as a rundown that slides down at the top edge or on Tab (keys 1-9 as before; hint under the bug),
+  save/settings as quiet icons top-right, Continue bottom-right. Panel margins: TOP 66, BOTTOM 80.
+- Headless captures stay on the loading screen even after 3 min (shader warm-up in SwiftShader): check by eye.
+- Cars: 7 Sketchfab models (CC-BY, Daniel Zhabotinsky) fetched by `tools/sketchfab/fetch_models.py` into
+  `tools/blender/sf_models/` (token in .env.local). [ ] place in the car park, credits line, rebuild + compress grounds.
+373/373 tests, typecheck clean.

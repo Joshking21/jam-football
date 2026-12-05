@@ -594,3 +594,65 @@ a {
   color: #7d8aa6;
   min-height: 1em;
 }
+
+/* The club's in-world HUD (ClubSpacesCanvas): a quiet chip, small keycaps, sentence case. */
+.world-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px 7px 8px;
+  background: rgba(8, 10, 14, 0.62);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  color: #eef1f5;
+  font-family: var(--font-body, system-ui, sans-serif);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.world-prompt {
+  animation: world-prompt-in 220ms var(--ease-snap, ease) both;
+}
+@keyframes world-prompt-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+.world-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: linear-gradient(#f4f5f7, #d9dde3);
+  color: #15181d;
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 0 #8d939c, 0 3px 6px rgba(0, 0, 0, 0.35);
+}
+.world-controls {
+  display: flex;
+  gap: 16px;
+  color: rgba(238, 241, 245, 0.85);
+  font-family: var(--font-body, system-ui, sans-serif);
+  font-size: 13px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+.world-controls > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

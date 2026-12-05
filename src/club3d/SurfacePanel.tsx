@@ -3,6 +3,8 @@
 // camera has settled. Rooms without the surface mesh yet show the same panel centred over the room.
 import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import type { ScreenRect } from './tableMode';
+import { SCREEN_SURFACES } from './liveSurfaces';
+import { TabletDock } from '../ui/components/TopBar';
 
 const lazyScreen = <M,>(load: () => Promise<M>, key: keyof M) =>
   lazy(() => load().then((m) => ({ default: m[key] as unknown as React.ComponentType })));
@@ -28,10 +30,10 @@ export function hasSurfacePanel(screen: string): boolean {
   return screen in SCREENS;
 }
 
-/** Top bar height plus breathing room, and the side and bottom margins the room shows through. */
-const TOP = 56 + 18;
+/** Room for the score bug (top-left) and Continue (bottom-right, TopBar.tsx); the room shows through the margins. */
+const TOP = 66;
 const SIDE = 28;
-const BOTTOM = 44; // room for the "Esc · back" chip
+const BOTTOM = 80; // Continue bottom-right, the "Esc · back" chip bottom-centre
 
 interface Props {
   screen: string;
@@ -73,13 +75,19 @@ export const SurfacePanel: React.FC<Props> = ({ screen, aspect, laid, settled, o
   }, [onRect]);
 
   if (!Screen) return null;
-  const width = `min(calc(100vw - ${SIDE * 2}px), calc((100vh - ${TOP + BOTTOM}px) * ${aspect.toFixed(4)}))`;
+  // On the desk the screens are the coach's tablet: wider margins let its bezel and the desk round it show, and the
+  // glass gets the room's light (the user, 5 Dec: "blend with the desk... look authentic").
+  const tablet = SCREEN_SURFACES[screen]?.surfaceId === 'screen_desk' && laid;
+  const top = tablet ? `calc(${TOP}px + 3.5vh)` : `${TOP}px`;
+  const side = tablet ? `max(${SIDE}px, 7vw)` : `${SIDE}px`;
+  const bottom = tablet ? `calc(${BOTTOM}px + 2.5vh)` : `${BOTTOM}px`;
+  const width = `min(calc(100vw - 2 * ${side}), calc((100vh - ${top} - ${bottom}) * ${aspect.toFixed(4)}))`;
 
   return (
     <div
       style={{
         position: 'fixed',
-        inset: `${TOP}px ${SIDE}px ${BOTTOM}px`,
+        inset: `${top} ${side} ${bottom}`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -98,11 +106,14 @@ export const SurfacePanel: React.FC<Props> = ({ screen, aspect, laid, settled, o
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
-          borderRadius: laid ? '3px' : '6px',
+          // A tablet's display has softly rounded corners (about 1% of its width); the bezel round it is real 3D.
+          borderRadius: tablet ? '0.9% / 1.45%' : laid ? '3px' : '6px',
           // On a surface the room is the frame; centred over a room, a soft edge lifts it off the scene.
-          boxShadow: laid
-            ? '0 0 0 1px rgba(255,255,255,0.06), 0 0 24px rgba(0,0,0,0.35)'
-            : '0 0 0 1px rgba(255,255,255,0.1), 0 18px 48px rgba(0,0,0,0.6)',
+          boxShadow: tablet
+            ? 'none'
+            : laid
+              ? '0 0 0 1px rgba(255,255,255,0.06), 0 0 24px rgba(0,0,0,0.35)'
+              : '0 0 0 1px rgba(255,255,255,0.1), 0 18px 48px rgba(0,0,0,0.6)',
           opacity: settled ? 1 : 0,
           transform: settled ? 'none' : 'translateY(6px)',
           transition: 'opacity 220ms ease, transform 220ms ease',
@@ -112,13 +123,33 @@ export const SurfacePanel: React.FC<Props> = ({ screen, aspect, laid, settled, o
         <Suspense fallback={null}>
           <Screen />
         </Suspense>
+        {/* The tablet's own app dock: the club's tabs live in the device at the desk. */}
+        {tablet && <TabletDock />}
+        {tablet && (
+          // The glass: a faint sheen across it, the banker's lamp warming the far right corner, the display's edge
+          // a touch darker where it meets the bezel. Never takes a click.
+          <div
+            aria-hidden
+            style={{
+              position: 'absolute',
+              inset: 0,
+              pointerEvents: 'none',
+              borderRadius: 'inherit',
+              background:
+                'radial-gradient(ellipse 60% 70% at 92% 4%, rgba(255,196,128,0.09), rgba(255,196,128,0) 70%),' +
+                'linear-gradient(118deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.018) 30%, rgba(255,255,255,0) 46%)',
+              boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.55), inset 0 0 22px rgba(0,0,0,0.3)',
+              zIndex: 5,
+            }}
+          />
+        )}
       </div>
       <button
         type="button"
         onClick={onExit}
         style={{
           position: 'absolute',
-          bottom: `-${BOTTOM - 8}px`,
+          bottom: `-${BOTTOM - 18}px`,
           left: '50%',
           transform: 'translateX(-50%)',
           pointerEvents: settled ? 'auto' : 'none',

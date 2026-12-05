@@ -1,397 +1,394 @@
-// Implements SPEC §11.0, §19.6 Top bar (56 px, horizontal rundown navigation tabs, no sidebar)
-import React, { useEffect } from 'react';
+// The club HUD over the 3D world (SPEC §11.0, §19.6; redesigned 5 Dec with the user: "the header looks so cliché").
+// No bar across the top any more. Instead:
+//  - a broadcast score bug top-left (crest, where we stand, the balance), in the match graphics' style;
+//  - the nine tabs as a rundown that slides down from the top edge (mouse to the top, or Tab), and, at the desk, as
+//    the tablet's own app dock (TabletDock, drawn inside the screen by SurfacePanel);
+//  - Continue bottom-right; save/load and settings as quiet icons top-right.
+// Keys 1-9 still open the tabs from anywhere.
+import React, { useEffect, useRef, useState } from 'react';
 import { useStore, AppScreen } from '../../state/store';
 import { Crest } from './Crest';
 import { ContinueButton } from './ContinueButton';
 import { formatMoney } from '../../core/math';
 import { Settings, FolderOpen } from 'lucide-react';
-import { getScreenWorld } from './ScreenTransition';
+import { SCREEN_SURFACES } from '../../club3d/liveSurfaces';
 
-interface NavTab {
+export interface NavTab {
   key: string;
   label: string;
   screen: AppScreen;
   badge?: number;
 }
 
-export const TopBar: React.FC = () => {
+/** Is this screen shown on the coach's tablet at the desk (its tabs then live in the tablet's dock)? */
+export function onTablet(screen: string): boolean {
+  return SCREEN_SURFACES[screen]?.surfaceId === 'screen_desk';
+}
+
+/** The nine tabs and how to open one (shared by the rundown and the tablet dock). */
+export function useNavTabs(): { tabs: NavTab[]; open: (s: AppScreen) => void; current: AppScreen } {
   const gameState = useStore((state) => state.gameState);
-  const currentScreen = useStore((state) => state.screen);
+  const current = useStore((state) => state.screen);
   const setScreen = useStore((state) => state.setScreen);
-  const openSettings = useStore((state) => state.openSettings);
-  const openLoadGame = useStore((state) => state.openLoadGame);
-  const advanceGame = useStore((state) => state.advanceGame);
-
-  const userClub = gameState ? gameState.clubs[gameState.userClubId] : null;
-  const openTab = (target: AppScreen) => {
-    if (target === useStore.getState().screen) window.dispatchEvent(new Event('club3d:reopen'));
-    else setScreen(target);
-  };
-  const currentWorld = getScreenWorld(currentScreen);
-
-  // Status chip: "MD 7/18 · 3rd · 14 pts"
-  let rankLabel = '';
-  if (gameState && userClub) {
-    const tableIndex = gameState.table.findIndex((r) => r.clubId === userClub.id);
-    const pos = tableIndex >= 0 ? tableIndex + 1 : 1;
-    const pts =
-      tableIndex >= 0 && gameState.table[tableIndex] ? gameState.table[tableIndex].pts : 0;
-    const suffix = pos === 1 ? 'st' : pos === 2 ? 'nd' : pos === 3 ? 'rd' : 'th';
-    const isPreMatchOrMatch =
-      currentScreen === 'preMatch' || currentScreen === 'match' || Boolean(gameState.pendingMatch);
-    const displayMD = gameState.matchday === 0 && isPreMatchOrMatch ? 1 : gameState.matchday;
-    const matchdayText = displayMD === 0 ? 'Preseason' : `MD ${displayMD}/18`;
-    rankLabel = `${matchdayText} · ${pos}${suffix} · ${pts} pts`;
-  }
-
-  const unreadInboxCount = gameState ? gameState.inbox.filter((item) => !item.read).length : 0;
-
-  const onAirTabs: NavTab[] = [
+  const unread = gameState ? gameState.inbox.filter((item) => !item.read).length : 0;
+  const tabs: NavTab[] = [
     { key: '1', label: 'Hub', screen: 'hub' },
     { key: '2', label: 'League', screen: 'league' },
     { key: '3', label: 'Fixtures', screen: 'fixtures' },
-  ];
-
-  const officeTabs: NavTab[] = [
     { key: '4', label: 'Squad', screen: 'squad' },
     { key: '5', label: 'Tactics', screen: 'tactics' },
     { key: '6', label: 'Training', screen: 'training' },
-    {
-      key: '7',
-      label: gameState?.phase === 'TransferWindow' ? 'Transfers' : 'Scouting',
-      screen: 'transfers',
-    },
+    { key: '7', label: gameState?.phase === 'TransferWindow' ? 'Transfers' : 'Scouting', screen: 'transfers' },
     { key: '8', label: 'Club', screen: 'club' },
-    { key: '9', label: 'Inbox', screen: 'inbox', badge: unreadInboxCount },
+    { key: '9', label: 'Inbox', screen: 'inbox', badge: unread },
   ];
+  const open = (target: AppScreen) => {
+    if (target === useStore.getState().screen) window.dispatchEvent(new Event('club3d:reopen'));
+    else setScreen(target);
+  };
+  return { tabs, open, current };
+}
 
-  const allTabs = [...onAirTabs, ...officeTabs];
+const Badge: React.FC<{ n: number; on: boolean }> = ({ n, on }) => (
+  <span
+    style={{
+      backgroundColor: on ? 'var(--accent-ink)' : 'var(--accent)',
+      color: on ? 'var(--accent)' : 'var(--accent-ink)',
+      borderRadius: '10px',
+      fontSize: '10px',
+      fontWeight: 700,
+      padding: '0 5px',
+      lineHeight: '15px',
+    }}
+  >
+    {n > 9 ? '9+' : n}
+  </span>
+);
 
-  // Number key navigation (1..9) per SPEC §11.0, §19.6
+/** One tab button, in the rundown or the dock. */
+const TabButton: React.FC<{ tab: NavTab; active: boolean; onClick: () => void; dock?: boolean }> = ({
+  tab,
+  active,
+  onClick,
+  dock,
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="hud-tab"
+    data-active={active || undefined}
+    style={{
+      height: dock ? '100%' : '32px',
+      padding: dock ? '0 14px' : '0 11px',
+      borderRadius: dock ? 0 : 'var(--radius-s)',
+      backgroundColor: !dock && active ? 'var(--accent)' : 'transparent',
+      color: !dock && active ? 'var(--accent-ink)' : active ? '#FFFFFF' : '#9CA3AF',
+      boxShadow: dock && active ? 'inset 0 -2px 0 var(--accent)' : 'none',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+      fontFamily: 'var(--font-head)',
+      fontWeight: 600,
+      fontSize: dock ? '13px' : '14px',
+      letterSpacing: '0.03em',
+      cursor: 'pointer',
+      border: 'none',
+      whiteSpace: 'nowrap',
+    }}
+  >
+    <span style={{ fontSize: '10px', opacity: 0.55 }}>{tab.key}</span>
+    <span>{tab.label}</span>
+    {tab.badge !== undefined && tab.badge > 0 && <Badge n={tab.badge} on={!dock && active} />}
+  </button>
+);
+
+/** The tablet's app dock along the bottom of its screen (SurfacePanel draws it inside the desk screens). */
+export const TabletDock: React.FC = () => {
+  const { tabs, open, current } = useNavTabs();
+  return (
+    <nav
+      aria-label="Club"
+      style={{
+        flex: '0 0 40px',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'stretch',
+        gap: '2px',
+        background: 'rgba(6, 8, 12, 0.94)',
+        borderTop: '1px solid rgba(255, 255, 255, 0.07)',
+        position: 'relative',
+        zIndex: 4,
+      }}
+    >
+      {tabs.map((t) => (
+        <TabButton key={t.key} tab={t} active={current === t.screen} onClick={() => open(t.screen)} dock />
+      ))}
+    </nav>
+  );
+};
+
+export const TopBar: React.FC = () => {
+  const gameState = useStore((state) => state.gameState);
+  const currentScreen = useStore((state) => state.screen);
+  const openSettings = useStore((state) => state.openSettings);
+  const openLoadGame = useStore((state) => state.openLoadGame);
+  const advanceGame = useStore((state) => state.advanceGame);
+  const { tabs, open } = useNavTabs();
+  const userClub = gameState ? gameState.clubs[gameState.userClubId] : null;
+
+  // Where we stand: "Preseason · 8th · 0 pts" / "MD 7/18 · 3rd · 14 pts".
+  let standing = '';
+  if (gameState && userClub) {
+    const i = gameState.table.findIndex((r) => r.clubId === userClub.id);
+    const pos = i >= 0 ? i + 1 : 1;
+    const pts = i >= 0 && gameState.table[i] ? gameState.table[i].pts : 0;
+    const sfx = pos % 10 === 1 && pos !== 11 ? 'st' : pos % 10 === 2 && pos !== 12 ? 'nd' : pos % 10 === 3 && pos !== 13 ? 'rd' : 'th';
+    const atMatch = currentScreen === 'preMatch' || currentScreen === 'match' || Boolean(gameState.pendingMatch);
+    const md = gameState.matchday === 0 && atMatch ? 1 : gameState.matchday;
+    standing = `${md === 0 ? 'Preseason' : `MD ${md}/18`} · ${pos}${sfx} · ${pts} pts`;
+  }
+
+  // The rundown: hidden until the mouse reaches the top edge or Tab is pressed (with nothing focused); never on the
+  // tablet, whose dock has the same tabs.
+  const tablet = onTablet(currentScreen);
+  const [peek, setPeek] = useState(false);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const show = () => {
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    setPeek(true);
+  };
+  const hideSoon = (ms = 450) => {
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setPeek(false), ms);
+  };
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName)) return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const onMove = (e: MouseEvent) => {
+      if (e.clientY <= 10) show();
+    };
+    window.addEventListener('mousemove', onMove);
+    return () => window.removeEventListener('mousemove', onMove);
+  }, []);
+  useEffect(() => setPeek(false), [currentScreen]);
 
+  // Keys: 1-9 open tabs; Tab (nothing focused) shows or hides the rundown.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'Tab' && (el === document.body || el.tagName === 'CANVAS')) {
+        e.preventDefault();
+        setPeek((p) => !p);
+        return;
+      }
       const num = parseInt(e.key, 10);
       if (num >= 1 && num <= 9) {
-        const tab = allTabs[num - 1];
+        const tab = tabs[num - 1];
         if (tab) {
           e.preventDefault();
-          openTab(tab.screen);
+          open(tab.screen);
         }
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [allTabs, setScreen]);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tabs]);
 
-  const handleContinue = async () => {
-    if (!gameState) return;
-    await advanceGame();
+  // Continue says what it will do (advance.ts): never "Go to Hub" when you are already there.
+  const phase = gameState?.phase;
+  const md = gameState?.matchday ?? 0;
+  const continueLabel =
+    phase === 'BoardMeeting'
+      ? 'Take the job'
+      : phase === 'Preseason'
+        ? 'To matchday 1'
+        : phase === 'PreMatch'
+          ? 'Kick off'
+          : phase === 'Match'
+            ? 'Back to the match'
+            : phase === 'PostMatch'
+              ? 'The week in review'
+              : phase === 'WeekSummary'
+                ? md === 9
+                  ? 'Open the transfer window'
+                  : md >= 18
+                    ? 'End of the season'
+                    : `To matchday ${md + 1}`
+                : phase === 'TransferWindow'
+                  ? (gameState?.window?.round ?? 1) >= 3
+                    ? 'Close the window'
+                    : (gameState?.window?.round ?? 1) === 2
+                      ? 'To deadline day'
+                      : 'To day 2 of the window'
+                  : 'Continue';
+
+  const iconButton: React.CSSProperties = {
+    width: '30px',
+    height: '30px',
+    borderRadius: 'var(--radius-s)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: 'rgba(232, 236, 242, 0.7)',
+    background: 'rgba(8, 10, 14, 0.55)',
+    border: '1px solid rgba(255, 255, 255, 0.1)',
+    backdropFilter: 'blur(8px)',
+    cursor: 'pointer',
   };
 
-  const continueLabel =
-    gameState?.phase === 'PreMatch'
-      ? 'Kick Off'
-      : gameState?.phase === 'TransferWindow'
-        ? 'Next Round'
-        : gameState?.phase === 'Preseason'
-          ? 'Go to Hub'
-          : gameState?.phase === 'Match'
-            ? 'Resume Match'
-            : gameState?.phase === 'PostMatch'
-              ? 'To Summary'
-              : gameState?.phase === 'WeekSummary'
-                ? 'Next Match'
-                : 'Continue';
-
-  const isOffice = currentWorld === 'office';
-
   return (
-    <header
-      className="app-shell-topbar"
-      style={{
-        height: '56px',
-        backgroundColor: 'rgba(15, 20, 28, 0.75)',
-        backdropFilter: 'blur(12px)',
-        borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '0 20px',
-        userSelect: 'none',
-        opacity: 1,
-        zIndex: 50,
-      }}
-    >
-      {/* Left: Club Identity */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-        {userClub ? (
-          <>
-            <Crest
-              clubId={userClub.id}
-              code={userClub.code}
-              primaryColor={userClub.colors.primary}
-              secondaryColor={userClub.colors.secondary}
-              size={32}
-            />
-            <div className="topbar-club-name" style={{ lineHeight: 1.1, whiteSpace: 'nowrap' }}>
-              <div
-                style={{
-                  fontWeight: 700,
-                  fontSize: '16px',
-                  fontFamily: 'var(--font-head)',
-                  letterSpacing: '0.02em',
-                  color: '#FFFFFF',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  maxWidth: '220px',
-                }}
-                title={userClub.name}
-              >
-                {userClub.name.toUpperCase()}
-              </div>
-            </div>
-          </>
-        ) : (
-          <div
-            style={{
-              fontFamily: 'var(--font-head)',
-              fontWeight: 700,
-              fontSize: '18px',
-              letterSpacing: '0.05em',
-              color: '#FFFFFF',
-            }}
-          >
-            TOUCHLINE
-          </div>
-        )}
-      </div>
-
-      {/* Centre: Horizontal Navigation Tabs (The Rundown) */}
-      <nav
+    <div className="club-hud" style={{ userSelect: 'none' }}>
+      {/* Score bug, top-left: the club's colour block with the crest, then the standing, then the money. */}
+      <div
+        className="club-hud-bug"
         style={{
+          position: 'fixed',
+          top: 16,
+          left: 20,
+          zIndex: 70,
           display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          height: '100%',
+          alignItems: 'stretch',
+          height: 38,
+          background: 'rgba(10, 14, 20, 0.88)',
+          backdropFilter: 'blur(10px)',
+          border: '1px solid rgba(255, 255, 255, 0.13)',
+          borderRadius: 6,
+          overflow: 'hidden',
+          boxShadow: '0 8px 26px rgba(0, 0, 0, 0.45)',
+          fontFamily: 'var(--font-head)',
         }}
       >
-        {/* On-air group */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
-          {onAirTabs.map((tab) => {
-            const isActive = currentScreen === tab.screen;
-            return (
-              <button
-                key={tab.key}
-                onClick={() => openTab(tab.screen)}
+        {userClub ? (
+          <>
+            <div
+              title={userClub.name}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '0 12px 0 8px',
+                background: 'var(--club-primary, #13203a)',
+                borderRight: '3px solid var(--club-secondary, #f2b705)',
+              }}
+            >
+              <Crest
+                clubId={userClub.id}
+                code={userClub.code}
+                primaryColor={userClub.colors.primary}
+                secondaryColor={userClub.colors.secondary}
+                size={26}
+              />
+              <span style={{ fontWeight: 700, fontSize: 16, color: '#FFFFFF', letterSpacing: '0.04em' }}>
+                {userClub.code ?? userClub.name.slice(0, 3).toUpperCase()}
+              </span>
+            </div>
+            {standing && (
+              <div
                 style={{
-                  height: '36px',
-                  padding: '0 12px',
-                  borderRadius: 'var(--radius-s)',
-                  backgroundColor: isActive ? 'var(--accent)' : 'transparent',
-                  color: isActive ? 'var(--accent-ink)' : '#9CA3AF',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '6px',
-                  fontFamily: 'var(--font-head)',
+                  padding: '0 14px',
                   fontWeight: 600,
-                  fontSize: '14px',
-                  letterSpacing: '0.03em',
-                  cursor: 'pointer',
-                  border: 'none',
-                  transition: 'all var(--dur-fast) var(--ease-snap)',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.color = '#FFFFFF';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.color = '#9CA3AF';
-                  }
+                  fontSize: 14,
+                  letterSpacing: '0.06em',
+                  textTransform: 'uppercase',
+                  color: '#F1F3F6',
+                  whiteSpace: 'nowrap',
                 }}
               >
-                <span style={{ fontSize: '11px', opacity: 0.6 }}>{tab.key}</span>
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Divider between On Air and Office */}
-        <div
-          style={{
-            width: '1px',
-            height: '24px',
-            backgroundColor: isOffice ? 'var(--desk-border)' : 'var(--border)',
-            margin: '0 4px',
-          }}
-        />
-
-        {/* Office group */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
-          {officeTabs.map((tab) => {
-            const isActive = currentScreen === tab.screen;
-            return (
-              <button
-                key={tab.key}
-                onClick={() => openTab(tab.screen)}
-                style={{
-                  height: '36px',
-                  padding: '0 12px',
-                  borderRadius: 'var(--radius-s)',
-                  backgroundColor: isActive ? 'var(--accent)' : 'transparent',
-                  color: isActive ? 'var(--accent-ink)' : '#9CA3AF',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  fontFamily: 'var(--font-head)',
-                  fontWeight: 600,
-                  fontSize: '14px',
-                  letterSpacing: '0.03em',
-                  cursor: 'pointer',
-                  border: 'none',
-                  transition: 'all var(--dur-fast) var(--ease-snap)',
-                  position: 'relative',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.color = '#FFFFFF';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.color = '#9CA3AF';
-                  }
-                }}
-              >
-                <span style={{ fontSize: '11px', opacity: 0.6 }}>{tab.key}</span>
-                <span>{tab.label}</span>
-                {tab.badge !== undefined && tab.badge > 0 && (
-                  <span
-                    style={{
-                      backgroundColor: isActive ? 'var(--accent-ink)' : 'var(--accent)',
-                      color: isActive ? 'var(--accent)' : 'var(--accent-ink)',
-                      borderRadius: '10px',
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      padding: '1px 6px',
-                      marginLeft: '2px',
-                    }}
-                  >
-                    {tab.badge > 9 ? '9+' : tab.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-
-      {/* Right: Status chip, Balance, Settings, Continue */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexShrink: 0 }}>
-        {rankLabel && (
-          <div
-            className="broadcast-label"
-            style={{
-              fontSize: '13px',
-              color: '#FFFFFF',
-              letterSpacing: '0.04em',
-              backgroundColor: 'rgba(255, 255, 255, 0.08)',
-              padding: '6px 14px',
-              borderRadius: 'var(--radius-s)',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {rankLabel}
-          </div>
-        )}
-
-        {userClub && (
-          <div className="topbar-balance" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                {standing}
+              </div>
+            )}
             <div
               className="stat-number tabular-nums"
+              title="Balance"
               style={{
-                fontSize: '14px',
-                fontWeight: 600,
+                display: 'flex',
+                alignItems: 'center',
+                padding: '0 14px',
+                background: 'rgba(0, 0, 0, 0.35)',
+                borderLeft: '1px solid rgba(255, 255, 255, 0.08)',
+                fontWeight: 700,
+                fontSize: 15,
                 color: userClub.balance >= 0 ? '#FFFFFF' : '#E0675A',
+                whiteSpace: 'nowrap',
               }}
             >
               {formatMoney(userClub.balance)}
             </div>
-            <div
-              style={{
-                fontSize: '10px',
-                color: '#9CA3AF',
-                lineHeight: 1,
-              }}
-            >
-              Balance
-            </div>
+          </>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', padding: '0 14px', fontWeight: 700, color: '#FFF' }}>
+            TOUCHLINE
           </div>
         )}
-
-        {/* Save & Load */}
-        <button
-          onClick={openLoadGame}
-          aria-label="Save or Load Game"
-          title="Career Saves & Load"
-          style={{
-            width: '32px',
-            height: '32px',
-            borderRadius: 'var(--radius-s)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#9CA3AF',
-            background: 'rgba(255, 255, 255, 0.08)',
-            border: '1px solid rgba(255, 255, 255, 0.15)',
-            cursor: 'pointer',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.color = '#FFFFFF';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.color = '#9CA3AF';
-          }}
-        >
-          <FolderOpen size={16} />
-        </button>
-
-        {/* Settings gear */}
-        <button
-          onClick={openSettings}
-          aria-label="Settings"
-          style={{
-            width: '32px',
-            height: '32px',
-            borderRadius: 'var(--radius-s)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#9CA3AF',
-            background: 'rgba(255, 255, 255, 0.08)',
-            border: '1px solid rgba(255, 255, 255, 0.15)',
-            cursor: 'pointer',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.color = '#FFFFFF';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.color = '#9CA3AF';
-          }}
-        >
-          <Settings size={16} />
-        </button>
-
-        {/* Primary Continue button */}
-        {gameState && <ContinueButton label={continueLabel} onClick={handleContinue} />}
       </div>
-    </header>
+      {!tablet && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 58,
+            left: 22,
+            zIndex: 70,
+            fontFamily: 'var(--font-head)',
+            fontSize: 11,
+            letterSpacing: '0.12em',
+            color: 'rgba(232, 236, 242, 0.45)',
+            opacity: peek ? 0 : 1,
+            transition: 'opacity var(--dur-fast) ease',
+            pointerEvents: 'none',
+          }}
+        >
+          TAB · CLUB MENU&nbsp;&nbsp;&nbsp;H · CONTROLS
+        </div>
+      )}
+
+      {/* The rundown: slides down from the top edge. */}
+      {!tablet && (
+        <nav
+          aria-label="Club"
+          onMouseEnter={show}
+          onMouseLeave={() => hideSoon()}
+          style={{
+            position: 'fixed',
+            top: 14,
+            left: '50%',
+            zIndex: 71,
+            display: 'flex',
+            gap: '2px',
+            padding: '4px',
+            background: 'rgba(10, 14, 20, 0.9)',
+            backdropFilter: 'blur(10px)',
+            border: '1px solid rgba(255, 255, 255, 0.12)',
+            borderRadius: 8,
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5)',
+            transform: `translate(-50%, ${peek ? '0' : 'calc(-100% - 20px)'})`,
+            transition: 'transform var(--dur-med, 240ms) var(--ease-snap, ease)',
+            pointerEvents: peek ? 'auto' : 'none',
+          }}
+        >
+          {tabs.map((t) => (
+            <TabButton key={t.key} tab={t} active={currentScreen === t.screen} onClick={() => open(t.screen)} />
+          ))}
+        </nav>
+      )}
+
+      {/* Quiet corner: save/load and settings. */}
+      <div style={{ position: 'fixed', top: 18, right: 20, zIndex: 70, display: 'flex', gap: 8 }}>
+        <button type="button" onClick={openLoadGame} aria-label="Save or Load Game" title="Career saves" style={iconButton}>
+          <FolderOpen size={15} />
+        </button>
+        <button type="button" onClick={openSettings} aria-label="Settings" title="Settings" style={iconButton}>
+          <Settings size={15} />
+        </button>
+      </div>
+
+      {/* Continue, bottom-right, where the eye ends up. */}
+      {gameState && (
+        <div style={{ position: 'fixed', right: 24, bottom: 22, zIndex: 70 }}>
+          <ContinueButton label={continueLabel} onClick={() => void advanceGame()} />
+        </div>
+      )}
+    </div>
   );
 };

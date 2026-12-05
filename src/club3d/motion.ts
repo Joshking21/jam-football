@@ -119,7 +119,7 @@ export class PersonMotion {
         a.enabled = true;
         a.setLoop(THREE.LoopRepeat, Infinity);
         a.play();
-      } else if (a.isRunning()) a.fadeOut(fade);
+      } else if (a.enabled && a.getEffectiveWeight() > 0) a.fadeOut(fade); // incl. a finished SitDown/StandUp held
     }
     this.fadeRate = 1 / Math.max(0.01, fade);
   }

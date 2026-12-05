@@ -201,7 +201,7 @@ for k in range(2):
     B(f'door_dressing_{k}_push', lx + (0.25 if k == 0 else -0.25), Z0 + 0.05, 1.25, 0.12, 0.01, 0.3, M['steel'])
 B('call_box', DX, Z0 + 0.06, 2.55, 0.5, 0.1, 0.16, M['black'], bevel=0.01)
 B('light_call', DX, Z0 + 0.115, 2.55, 0.42, 0.01, 0.1, M['call_glow'])
-cyl('clock', P(DX + 1.6, Z0 + 0.03, 2.55), 0.17, 0.04, M['clock'], axis='Y')
+K.ph_model('wall_clock', 'clock', P(DX + 1.6, Z0 + 0.03, 2.39), 180, orient='native')
 SBX, SBW, SBH = 5.3, 3.1, 1.75
 B('squad_board_frame', SBX, Z0 + 0.03, 1.6, SBW + 0.12, 0.04, SBH + 0.12, M['steel'], bevel=0.008)
 plane('screen_squad_board', P(SBX, Z0 + 0.055, 1.6), SBW, SBH, M['board'], rot=(90, 0, 0))
@@ -226,7 +226,9 @@ for s in (-1, 1):
 # ------------------------------------------------------------------------------------------------ matchday clutter
 B('kit_hamper', 3.0, 2.05, 0.36, 0.85, 0.55, 0.72, M['wicker'], bevel=0.03)
 B('hamper_towels', 3.0, 2.05, 0.74, 0.75, 0.45, 0.08, M['towel'], bevel=0.03)
-B('bottle_crate', 4.0, 2.0, 0.15, 0.6, 0.4, 0.3, M['black'], bevel=0.01)
+# Two Poly Haven plastic crates (CC0) side by side, scaled so the bottles stand on their rims.
+for k, x in enumerate((3.83, 4.18)):
+    K.ph_model('plastic_crate_01', f'bottle_crate_{k}', P(x, 2.0, 0), 0, orient='native', height=0.3)
 for k in range(8):
     cyl('live_bottle', P(3.78 + (k % 4) * 0.15, 1.92 + (k // 4) * 0.16, 0.42), 0.035, 0.25, M['bottle'], v=12)
 B('orange_tray', 2.0, 10.6, 0.49, 0.5, 0.35, 0.02, M['white'])

@@ -53,6 +53,12 @@ function halve(img) {
   return { width: w, height: h, data: out };
 }
 
+/** Outdoors, the props and cars are seen from metres away: their textures go down to 512 px. The big surfaces he
+ * walks over or past (named here) keep their size. */
+const SHRINK = {
+  [path.join('grounds', 'grounds.glb')]: /grass|tarmac|paving|brick|concrete|planks|leaves|seats|oak|stone|kerb/i,
+};
+
 async function compress(file) {
   const rel = path.relative(MODELS, file);
   const src = path.join(CACHE, rel);
@@ -74,6 +80,9 @@ async function compress(file) {
     const colour = slots.some((s) => /baseColor|emissive|diffuse/i.test(s));
     let raw = await decode(img, mime);
     if (normal && /_1k$/i.test(tex.getName()) && raw.width >= 1024) raw = halve(raw);
+    const keep = SHRINK[rel];
+    if (keep && !keep.test(tex.getName()))
+      while (raw.width > 512 && raw.height > 512 && raw.width % 2 === 0 && raw.height % 2 === 0) raw = halve(raw);
     if (!ok(raw.width, raw.height)) {
       console.warn(`  skip ${tex.getName()} (${raw.width}x${raw.height})`);
       continue;

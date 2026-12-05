@@ -209,112 +209,90 @@ export const ClubSpacesCanvas: React.FC = () => {
         </div>
       )}
 
-      {/* Interaction HUD */}
-      <div
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 60,
-          pointerEvents: 'none',
-        }}
-      >
-        {prompt && !focusedHotspot && (
-          <div
-            style={{
-              position: 'absolute',
-              bottom: '72px',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              background: 'rgba(8, 10, 14, 0.92)',
-              border: '2px solid #F2B705',
-              boxShadow: '0 0 20px rgba(242, 183, 5, 0.4)',
-              color: '#FFFFFF',
-              padding: '10px 22px',
-              fontFamily: 'Barlow Condensed, sans-serif',
-              fontWeight: 800,
-              fontSize: '18px',
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase' as const,
-              pointerEvents: 'none' as const,
-              zIndex: 20,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-            }}
-          >
-            <span style={{ color: '#F2B705' }}>INTERACT:</span>
-            <span>{prompt}</span>
-          </div>
-        )}
+      {/* Interaction HUD: quiet, in the room's own voice (5 Dec, with the top bar: no glowing boxes). */}
+      <div style={{ position: 'fixed', inset: 0, zIndex: 60, pointerEvents: 'none' }}>
+        {prompt && !focusedHotspot && <WorldPrompt text={prompt} />}
 
         {/* Focus mode label (the table has its own way back, under the board) */}
         {focusedHotspot && !atTable && !surface && (
-          <div
-            style={{
-              position: 'absolute',
-              top: '20px',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              background: 'rgba(8, 10, 14, 0.85)',
-              border: '1px solid rgba(242, 183, 5, 0.5)',
-              color: '#F2B705',
-              padding: '8px 24px',
-              fontFamily: 'Barlow Condensed, sans-serif',
-              fontWeight: 700,
-              fontSize: '16px',
-              letterSpacing: '0.1em',
-              textTransform: 'uppercase' as const,
-              borderRadius: '4px',
-            }}
-          >
-            {focusedHotspot.name} &middot; <span style={{ color: '#aaa' }}>ESC to exit</span>
+          <div className="world-chip" style={{ position: 'absolute', top: 20, left: '50%', transform: 'translateX(-50%)' }}>
+            <span>{focusedHotspot.name}</span>
+            <Keycap k="Esc" />
+            <span style={{ opacity: 0.6 }}>back</span>
           </div>
         )}
 
-        {/* Controls HUD — bottom center */}
-        {!focusedHotspot && (
-          <div
-            style={{
-              position: 'absolute',
-              bottom: '16px',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              background: 'rgba(7, 12, 24, 0.85)',
-              border: '1px solid rgba(255, 255, 255, 0.12)',
-              borderRadius: '6px',
-              color: '#FFFFFF',
-              padding: '6px 16px',
-              fontFamily: 'Barlow Condensed, sans-serif',
-              fontSize: '13px',
-              letterSpacing: '0.06em',
-              pointerEvents: 'auto' as const,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '14px',
-              boxShadow: '0 2px 12px rgba(0, 0, 0, 0.5)',
-            }}
-          >
-            <span>
-              <b>WASD / Arrows</b> Move
-            </span>
-            <span>
-              <b>Shift</b> Run
-            </span>
-            <span>
-              <b>Click</b> Mouse look
-            </span>
-            <span>
-              <b>Wheel</b> Zoom
-            </span>
-            <span>
-              <b>E</b> Interact
-            </span>
-            <span>
-              <b>Esc</b> Free cursor
-            </span>
-          </div>
-        )}
+        {/* Controls: shown for the first minute in the club, then faded; H brings them back. */}
+        {!focusedHotspot && <ControlsHint />}
       </div>
     </>
   );
 };
+
+/** A key as a small keycap. */
+const Keycap: React.FC<{ k: string }> = ({ k }) => <kbd className="world-key">{k}</kbd>;
+
+/**
+ * What E (or a movement key) does here, low in the frame: a keycap and the action in plain words. Takes the
+ * scene's "[E] · Sit at the desk" / "[W/A/S/D] · Stand up" and lays it out.
+ */
+const WorldPrompt: React.FC<{ text: string }> = ({ text }) => {
+  const m = /^\[([^\]]+)\]\s*·\s*(.*)$/.exec(text);
+  const key = m ? m[1]! : 'E';
+  const label = m ? m[2]! : text;
+  return (
+    <div className="world-chip world-prompt" style={{ position: 'absolute', bottom: 92, left: '50%', transform: 'translateX(-50%)' }}>
+      <Keycap k={key === 'W/A/S/D' ? 'WASD' : key} />
+      <span>{label}</span>
+    </div>
+  );
+};
+
+const CONTROLS_MS = 60_000;
+
+/** The controls, for the first minute of a session in the club; then they fade, and H toggles them. */
+const ControlsHint: React.FC = () => {
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setShown(false), CONTROLS_MS);
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'h' || e.key === 'H') setShown((v) => !v);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+  const items: [string, string][] = [
+    ['WASD', 'Walk'],
+    ['Shift', 'Run'],
+    ['Click', 'Look'],
+    ['Wheel', 'Zoom'],
+    ['E', 'Use'],
+    ['Esc', 'Cursor'],
+  ];
+  return (
+    <div
+      className="world-controls"
+      style={{
+        position: 'absolute',
+        bottom: 26,
+        left: '50%',
+        transform: `translateX(-50%) translateY(${shown ? 0 : 8}px)`,
+        opacity: shown ? 1 : 0,
+        transition: 'opacity 600ms ease, transform 600ms ease',
+      }}
+    >
+      {items.map(([k, label]) => (
+        <span key={k}>
+          <Keycap k={k} />
+          {label}
+        </span>
+      ))}
+    </div>
+  );
+};
+

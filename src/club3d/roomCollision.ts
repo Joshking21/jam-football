@@ -34,6 +34,8 @@ interface Movable {
   body: RAPIERNS.RigidBody;
   /** The object's world transform relative to its body's, fixed at creation. */
   offset: THREE.Matrix4;
+  /** Where the body started: the chair's own place (at its desk, table, top table). */
+  home: { t: THREE.Vector3; q: THREE.Quaternion };
 }
 
 export class RoomCollision {
@@ -168,7 +170,12 @@ export class RoomCollision {
         cb,
       );
       const bodyM = new THREE.Matrix4().makeTranslation(centre.x, centre.y + 0.01, centre.z);
-      movables.push({ obj: c, body: cb, offset: bodyM.invert().multiply(c.matrixWorld.clone()) });
+      movables.push({
+        obj: c,
+        body: cb,
+        offset: bodyM.invert().multiply(c.matrixWorld.clone()),
+        home: { t: new THREE.Vector3(centre.x, centre.y + 0.01, centre.z), q: new THREE.Quaternion() },
+      });
     }
     const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, CENTRE_Y, 0));
     const collider = world.createCollider(R.ColliderDesc.capsule(HALF, RADIUS), body);
@@ -195,6 +202,37 @@ export class RoomCollision {
     return new THREE.Vector3(feet.x + m.x, Math.max(feet.y + m.y, -2), feet.z + m.z);
   }
 
+  /**
+   * Bring the chair that belongs at `seat` (its starting place within 0.9 m) back toward that place by `k` (0..1 of
+   * the way, call each frame): he has pushed it about walking round; as he sits he pulls it in. True if there is one.
+   */
+  tuckChair(seat: THREE.Vector3, k: number): boolean {
+    let best: Movable | null = null;
+    let bestD = 0.9;
+    for (const mv of this.movables) {
+      const d = Math.hypot(mv.home.t.x - seat.x, mv.home.t.z - seat.z);
+      if (d < bestD) {
+        bestD = d;
+        best = mv;
+      }
+    }
+    if (!best) return false;
+    const t = best.body.translation();
+    const r = best.body.rotation();
+    const p = new THREE.Vector3(t.x, t.y, t.z).lerp(best.home.t, k);
+    const q = new THREE.Quaternion(r.x, r.y, r.z, r.w).slerp(best.home.q, k);
+    best.body.setTranslation({ x: p.x, y: p.y, z: p.z }, true);
+    best.body.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, true);
+    best.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    best.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    return true;
+  }
+
+  /** Take his walking body out of the room while he sits (so it can't keep shoving the chair he is in). */
+  parkCoach() {
+    this.body.setTranslation({ x: 0, y: -50, z: 0 }, true);
+  }
+
   /** Let the pushed chairs slide and settle, and show them where they are (call once a frame). */
   step(dt: number) {
     if (!this.movables.length && !this.doors.length) return;
@@ -216,9 +254,13 @@ export class RoomCollision {
     }
   }
 
-  /** Is this spot clear for the coach to stand (used to place him inside a doorway)? */
-  isClear(feet: THREE.Vector3): boolean {
+  /**
+   * Is this spot clear for the coach to stand (used to place him inside a doorway, and in front of a chair)?
+   * `ignoreChairs`: the movable chairs don't count (the one he is about to sit in is always "in the way").
+   */
+  isClear(feet: THREE.Vector3, ignoreChairs = false): boolean {
     let hit = false;
+    const skip = ignoreChairs ? new Set(this.movables.map((m) => m.body.handle)) : null;
     const shape = new this.R.Capsule(HALF, RADIUS - 0.02);
     this.world.intersectionsWithShape(
       { x: feet.x, y: feet.y + CENTRE_Y + 0.05, z: feet.z },
@@ -231,6 +273,8 @@ export class RoomCollision {
       undefined,
       undefined,
       this.collider,
+      undefined,
+      skip ? (c: { parent(): { handle: number } | null }) => !skip.has(c.parent()?.handle ?? -1) : undefined,
     );
     return !hit;
   }

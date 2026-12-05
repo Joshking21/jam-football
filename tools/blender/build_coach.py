@@ -198,8 +198,12 @@ def sit_pose(t, lean=0.0, arms=1.0):
 
 # 6c. SitDown and StandUp (24 frames, 0.8 s at 30 fps): lean forward over the knees, hands to the armrests, lower
 # (the room code lowers the hips in step), settle back. StandUp is the same in reverse, leaning to rise.
-for name, keys in (('SitDown', ((1, 0.0, 0, 0.0), (9, 0.35, 18, 0.7), (17, 0.8, 14, 1.0), (24, 1.0, 0, 1.0))),
-                   ('StandUp', ((1, 1.0, 0, 1.0), (8, 0.8, 16, 1.0), (16, 0.35, 18, 0.6), (24, 0.0, 0, 0.0)))):
+# The feet stay planted (ClubScene moves the hips back as the thighs swing), so the chest has to come forward over
+# them, as people really do: ~30 degrees at the start of the drop and of the rise.
+# Keys: (frame, sitting amount 0..1, extra forward lean in degrees, arms' share). ClubScene.SIT_KEYS mirrors the
+# first two columns: change both together.
+for name, keys in (('SitDown', ((1, 0.0, 0, 0.0), (9, 0.35, 30, 0.7), (17, 0.8, 20, 1.0), (24, 1.0, 0, 1.0))),
+                   ('StandUp', ((1, 1.0, 0, 1.0), (8, 0.8, 28, 1.0), (16, 0.35, 30, 0.6), (24, 0.0, 0, 0.0)))):
     act = bpy.data.actions.new(name)
     act.use_fake_user = True
     arm.animation_data.action = act

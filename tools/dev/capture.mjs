@@ -1,12 +1,18 @@
 // Dev capture: headless Edge (SwiftShader) over CDP, waits real time, then screenshots.
 // Usage: node tools/dev/capture.mjs <url> <out.png> [waitMs] [w] [h] [evalJsAfterLoad] [evalJsAfterShot]
 import { spawn } from 'node:child_process';
-import { writeFileSync, rmSync, mkdtempSync } from 'node:fs';
+import { writeFileSync, rmSync, mkdtempSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const [url, out, waitMs = '12000', w = '1600', h = '900', js = '', js2 = ''] = process.argv.slice(2);
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+// Each run makes a ~100 MB Edge profile; sweep ones left by crashed runs (older than 1 h).
+for (const d of readdirSync(tmpdir())) {
+  if (!d.startsWith('cap-')) continue;
+  const p = join(tmpdir(), d);
+  try { if (Date.now() - statSync(p).mtimeMs > 3600e3) rmSync(p, { recursive: true, force: true }); } catch {}
+}
 const prof = mkdtempSync(join(tmpdir(), 'cap-'));
 const port = 9300 + Math.floor(Math.random() * 500);
 const edge = spawn(EDGE, [
@@ -47,6 +53,11 @@ if (js2) {
   console.log('eval2:', JSON.stringify(r2.result?.result?.value ?? r2.result));
 }
 console.log(logs.slice(0, 15).join('\n'));
-ws.close(); edge.kill();
-await sleep(500);
-try { rmSync(prof, { recursive: true, force: true }); } catch {}
+ws.close();
+const exited = new Promise((r) => edge.once('exit', r));
+edge.kill();
+await Promise.race([exited, sleep(5000)]);
+// Edge's helper processes hold files for a moment after the main one exits.
+for (let i = 0; i < 10; i++) {
+  try { rmSync(prof, { recursive: true, force: true }); break; } catch { await sleep(500); }
+}

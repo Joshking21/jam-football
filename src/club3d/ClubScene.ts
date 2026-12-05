@@ -40,6 +40,7 @@ import {
 import { LightPool } from './lightPool';
 import { SKY, type TunnelModel } from './tunnelModel';
 import { GrassField, CLUB_GRASS } from './grassField';
+import { SIT_CLIP_SECONDS, SIT_REACH, hipOffset, sitAmount } from './sit';
 
 /** Indoors: a fog too far off to see. The scene always has a fog of the same kind, so shaders never change. */
 function noFog(): THREE.Fog {
@@ -99,17 +100,26 @@ export class ClubScene {
   /** The seat the coach is sitting in (a hotspot with `sit`), if any; a movement key stands him up. */
   private seated: Hotspot | null = null;
   /**
-   * Sitting down / standing up in motion (0.8 s): he steps to the seat's mark and turns to face its way, then lowers
-   * into it with the SitDown clip (StandUp in reverse); position, facing and height are eased here.
+   * Sitting down / standing up in motion (sit.ts). Down: he walks to the spot in front of the chair (real steps),
+   * turns his back to it, then lowers with the SitDown clip while his hips go back and down so his feet stay planted.
+   * Up: the same rise in reverse (StandUp); where a desk leaves no room in front, he rises in place and steps out.
    */
   private sitTween: {
     kind: 'down' | 'up';
+    phase: 'approach' | 'turn' | 'sit' | 'step';
+    /** Seconds into the phase. */
     t: number;
-    from: THREE.Vector3;
-    to: THREE.Vector3;
+    seat: Hotspot;
+    /** Where his feet stand while he lowers or rises (on the floor). */
+    mark: THREE.Vector3;
+    /** How far the mark is in front of the seat (SIT_REACH, less when a desk is in the way). */
+    reach: number;
+    /** His position seated (hips on the seat). */
+    seatPos: THREE.Vector3;
     yawFrom: number;
     yawTo: number;
-    seat: Hotspot;
+    /** Standing up with no room in front: where he steps to after rising. */
+    exit: THREE.Vector3 | null;
   } | null = null;
   private exitFrom: CameraPose | null = null;
   private exitLerp = 1;
@@ -746,77 +756,164 @@ export class ClubScene {
 
   private lastGameState: GameState | null = null;
 
-  /** Lower the coach into a chair: feet on the seat's mark, facing its way, the Sit clip, hips on the seat. */
+  /** The seat's facing as a floor direction (yaw as the walk's facing: atan2(dx, dz)). */
+  private static seatForward(seat: Hotspot) {
+    const yaw = seat.sit!.yaw;
+    return new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+  }
+
+  /** How far in front of the seat his feet can stand: a full thigh's length, or less when a desk is in the way. */
+  private standReach(seat: Hotspot): number {
+    const col = this.collisions.get(this.currentRoomId);
+    const fwd = ClubScene.seatForward(seat);
+    for (const r of [SIT_REACH, 0.3, 0.15]) {
+      const p = new THREE.Vector3(...seat.position).addScaledVector(fwd, r);
+      if (!col || col.isClear(p, true)) return r;
+    }
+    return 0;
+  }
+
+  /** Sit the coach in a chair: walk to the spot in front of it, turn his back to it, lower with his feet planted. */
   private sitDown(seat: Hotspot) {
     const coach = this.coachPerson;
-    if (!coach || !seat.sit) return;
+    if (!coach || !seat.sit || this.sitTween) return;
     this.seated = seat;
     const floor = seat.position[1];
-    const seatY = floor - 0.45 + (seat.sit.seatY ?? 0);
+    const reach = this.standReach(seat);
     this.sitTween = {
       kind: 'down',
+      phase: 'approach',
       t: 0,
-      from: coach.group.position.clone(),
-      to: new THREE.Vector3(seat.position[0], seatY, seat.position[2]),
+      seat,
+      mark: new THREE.Vector3(...seat.position).addScaledVector(ClubScene.seatForward(seat), reach),
+      reach,
+      seatPos: new THREE.Vector3(seat.position[0], floor - 0.45 + (seat.sit.seatY ?? 0), seat.position[2]),
       yawFrom: coach.group.rotation.y,
       yawTo: seat.sit.yaw,
-      seat,
+      exit: null,
     };
-    this.peopleManager.playClip('coach', 'SitDown');
+    this.coachVel.set(0, 0, 0);
+    this.collisions.get(this.currentRoomId)?.parkCoach();
+    this.peopleManager.playClip('coach', 'Idle'); // his legs follow the pace he really walks at (motion.ts)
     this.onInteractionPromptChange?.('[W/A/S/D] · Stand up');
     this.currentPrompt = '[W/A/S/D] · Stand up';
   }
 
-  /** Ease the coach into or out of the chair: rise/fall in the middle of the clip, turn early, settle late. */
+  /** Walk him toward `to` at an easy pace that settles over the last half metre; true once there. */
+  private stepToward(to: THREE.Vector3, dt: number): boolean {
+    const g = this.coachPerson!.group;
+    const dx = to.x - g.position.x;
+    const dz = to.z - g.position.z;
+    const d = Math.hypot(dx, dz);
+    g.position.y += (to.y - g.position.y) * Math.min(1, dt * 8);
+    if (d < 0.03) {
+      g.position.set(to.x, to.y, to.z);
+      return true;
+    }
+    const step = Math.min(d, Math.min(1.3, 0.3 + d * 2) * dt);
+    g.position.x += (dx / d) * step;
+    g.position.z += (dz / d) * step;
+    if (d > 0.12) {
+      let a = Math.atan2(dx, dz) - g.rotation.y;
+      a = Math.atan2(Math.sin(a), Math.cos(a));
+      g.rotation.y += a * (1 - Math.exp(-10 * dt));
+    }
+    return false;
+  }
+
+  /** One frame of sitting down or standing up (see sitTween). */
   private stepSitTween(dt: number) {
     const tw = this.sitTween;
     const coach = this.coachPerson;
     if (!tw || !coach) return;
-    tw.t = Math.min(tw.t + dt / 0.8, 1);
-
-    const turn = easeInOut(Math.min(1, tw.t * 1.8));
-    // Over the ground he moves early (sitting) or late (standing); up and down follows the clip's middle.
-    const glide = tw.kind === 'down' ? easeInOut(Math.min(1, tw.t * 1.6)) : easeInOut(Math.max(0, tw.t * 1.6 - 0.6));
-    const lift = tw.kind === 'down' ? easeInOut(Math.max(0, (tw.t - 0.25) / 0.6)) : easeInOut(Math.min(1, tw.t / 0.6));
-    coach.group.position.x = THREE.MathUtils.lerp(tw.from.x, tw.to.x, glide);
-    coach.group.position.z = THREE.MathUtils.lerp(tw.from.z, tw.to.z, glide);
-    coach.group.position.y = THREE.MathUtils.lerp(tw.from.y, tw.to.y, lift);
-    let dyaw = tw.yawTo - tw.yawFrom;
-    dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)); // the short way round
-    coach.group.rotation.y = tw.yawFrom + dyaw * turn;
-    if (tw.t >= 1) {
-      this.sitTween = null;
-      this.peopleManager.playClip('coach', tw.kind === 'down' ? 'Sit' : 'Idle');
-      coach.group.position.copy(tw.to);
+    const g = coach.group;
+    tw.t += dt;
+    // Sitting down, the chair he pushed about comes back to its place as he reaches it (done by the time he lowers).
+    if (tw.kind === 'down') {
+      const k = tw.phase === 'sit' ? 1 : 1 - Math.exp(-7 * dt);
+      this.collisions.get(this.currentRoomId)?.tuckChair(tw.seatPos, k);
     }
+    const next = (phase: NonNullable<ClubScene['sitTween']>['phase']) => {
+      tw.phase = phase;
+      tw.t = 0;
+    };
+
+    if (tw.phase === 'approach') {
+      // Give up on the path after a few seconds (something in the way) and finish the last bit directly.
+      if (this.stepToward(tw.mark, dt) || tw.t > 4) {
+        g.position.copy(tw.mark);
+        tw.yawFrom = g.rotation.y;
+        next('turn');
+      }
+      return;
+    }
+    if (tw.phase === 'turn') {
+      // His back to the chair, the short way round; a bigger turn takes a little longer.
+      let dyaw = tw.yawTo - tw.yawFrom;
+      dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
+      const u = Math.min(1, tw.t / (0.2 + (Math.abs(dyaw) / Math.PI) * 0.5));
+      g.rotation.y = tw.yawFrom + dyaw * easeInOut(u);
+      if (u >= 1) {
+        next('sit');
+        this.peopleManager.playClip('coach', 'SitDown');
+      }
+      return;
+    }
+    if (tw.phase === 'sit') {
+      const u = Math.min(1, tw.t / SIT_CLIP_SECONDS);
+      // Hold the clip to the same moment as the hips, so the legs and the body can't drift apart.
+      const act = coach.actions?.get(tw.kind === 'down' ? 'SitDown' : 'StandUp');
+      if (act) act.time = u * act.getClip().duration;
+      const fwd = ClubScene.seatForward(tw.seat);
+      const off = hipOffset(sitAmount(tw.kind, u), tw.reach, tw.mark.y - tw.seatPos.y);
+      g.position.set(tw.mark.x - fwd.x * off.back, tw.mark.y - off.down, tw.mark.z - fwd.z * off.back);
+      g.rotation.y = tw.yawTo;
+      if (u < 1) return;
+      if (tw.kind === 'down') {
+        this.sitTween = null;
+        g.position.copy(tw.seatPos);
+        this.peopleManager.playClip('coach', 'Sit');
+      } else {
+        this.peopleManager.playClip('coach', 'Idle');
+        if (tw.exit) next('step');
+        else this.sitTween = null;
+      }
+      return;
+    }
+    // 'step': risen at a desk, he steps out to where there's room.
+    if (!tw.exit || this.stepToward(tw.exit, dt) || tw.t > 3) this.sitTween = null;
   }
 
   private standUp() {
     const coach = this.coachPerson;
     const seat = this.seated;
-    if (!coach || !seat?.sit) return;
+    if (!coach || !seat?.sit || this.sitTween) return;
     this.seated = null;
-    this.peopleManager.playClip('coach', 'StandUp');
-    // Push the chair back and stand where there's room: in front, behind, then either side.
-    const yaw = seat.sit.yaw;
-    const col = this.collisions.get(this.currentRoomId);
-    const tries = [
-      [Math.sin(yaw) * 0.6, Math.cos(yaw) * 0.6],
-      [-Math.sin(yaw) * 0.65, -Math.cos(yaw) * 0.65],
-      [Math.cos(yaw) * 0.7, -Math.sin(yaw) * 0.7],
-      [-Math.cos(yaw) * 0.7, Math.sin(yaw) * 0.7],
-    ];
-    const at = (d: number[]) => new THREE.Vector3(seat.position[0] + d[0]!, seat.position[1], seat.position[2] + d[1]!);
-    const spot = tries.map(at).find((p) => !col || col.isClear(p)) ?? at(tries[1]!);
+    const fwd = ClubScene.seatForward(seat);
+    const reach = this.standReach(seat);
+    const mark = new THREE.Vector3(...seat.position).addScaledVector(fwd, reach);
+    // Too little room in front (a desk): after rising he steps out to one side, or back past the chair.
+    let exit: THREE.Vector3 | null = null;
+    if (reach < 0.3) {
+      const col = this.collisions.get(this.currentRoomId);
+      const side = new THREE.Vector3(fwd.z, 0, -fwd.x);
+      const tries = [side.clone().multiplyScalar(0.7), side.clone().multiplyScalar(-0.7), fwd.clone().multiplyScalar(-0.8)];
+      const spots = tries.map((d) => mark.clone().add(d));
+      exit = spots.find((p) => !col || col.isClear(p)) ?? null;
+    }
     this.sitTween = {
       kind: 'up',
+      phase: 'sit',
       t: 0,
-      from: coach.group.position.clone(),
-      to: spot,
+      seat,
+      mark,
+      reach,
+      seatPos: coach.group.position.clone(),
       yawFrom: coach.group.rotation.y,
       yawTo: coach.group.rotation.y,
-      seat,
+      exit,
     };
+    this.peopleManager.playClip('coach', 'StandUp');
   }
 
   private collisionJobs = new Map<RoomId, Promise<void>>();
@@ -1137,6 +1234,11 @@ export class ClubScene {
 
       let isMoving = dx !== 0 || dz !== 0;
       if (isMoving && this.seated && !this.sitTween) this.standUp();
+      // A movement key on the way to the chair: he changes his mind and walks off.
+      if (isMoving && this.sitTween?.kind === 'down' && this.sitTween.phase !== 'sit') {
+        this.sitTween = null;
+        this.seated = null;
+      }
       if (this.sitTween) {
         this.stepSitTween(dt);
         isMoving = false;

@@ -8,6 +8,7 @@ import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
 import { assetUrl } from '../assets/registry';
 import type { GameState } from '../core/types';
 import type { TimeOfDayBeat } from './types';
+import { addWind } from './wind';
 
 /** What every room model gives the scene (rooms.ts puts it on group.userData.model). */
 export interface RoomModelLike {
@@ -113,11 +114,27 @@ export class GlbRoomModel implements RoomModelLike {
       if (!mesh.isMesh) return;
       const n = mesh.name;
       const mat = mesh.material as THREE.MeshStandardMaterial;
-      const glassy = /Glass|Crystal|Water|Whisky|window_view|screen_|light_/.test(n + (mat?.name ?? ''));
+      const glassy = /glass|crystal|water|whisky|window_view|screen_|light_/i.test(n + (mat?.name ?? ''));
       mesh.castShadow = !glassy;
       mesh.receiveShadow = !n.startsWith('light_');
       if (mat?.name === 'ClubPrimary') mat.color.set(club.primary);
       if (mat?.name === 'ClubSecondary') mat.color.set(club.secondary);
+      // Poly Haven light fittings (the chandelier's bulbs): lit.
+      if (mat && /_bulb$/.test(mat.name) && !mat.userData.phBulb) {
+        mat.userData.phBulb = true;
+        mat.emissive = new THREE.Color('#ffd49a');
+        mat.emissiveIntensity = 2.2;
+      }
+      // Poly Haven plants and shrubs (room_kit.ph_model): cut the leaves out by their alpha, both faces, and let them stir.
+      if (mat && /_leaves$|^shrub_/.test(mat.name) && !mat.userData.phLeaves) {
+        mat.userData.phLeaves = true;
+        mat.transparent = false;
+        mat.alphaTest = 0.5;
+        mat.depthWrite = true;
+        mat.side = THREE.DoubleSide;
+        addWind(mat, 0.02, 1.3);
+        mat.needsUpdate = true;
+      }
     });
 
     if (this.opts.hide) {

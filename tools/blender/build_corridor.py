@@ -303,7 +303,7 @@ for k in range(3):
 cyl('reception_chair_base', P(RX, ZC + 0.1, 0.25), 0.03, 0.4, M['chrome'])
 B('reception_chair_seat', RX, ZC + 0.1, 0.48, 0.48, 0.46, 0.08, M['leather'], bevel=0.02)
 B('reception_chair_back', RX, ZC - 0.12, 0.8, 0.46, 0.08, 0.5, M['leather'], bevel=0.02)
-cyl('clock', P(RX, ZC + 0.03, 2.6), 0.18, 0.04, mat('ClockFace', tex='clock_face', rough=0.5), axis='Y')
+K.ph_model('wall_clock', 'clock', P(RX, ZC + 0.03, 2.44), 180, orient='native')
 
 
 def radiator(name, x, z, face):
@@ -319,11 +319,7 @@ radiator('radiator_c0', -11.0, ZC, 1)
 radiator('radiator_c1', 1.0, ZC, 1)
 # Waiting chairs outside the press room.
 for k in range(3):
-    x = -3.5 + k * 0.62
-    B('wait_seat', x, ZC + 0.32, 0.46, 0.5, 0.46, 0.06, M['leather'], bevel=0.02)
-    B('wait_back', x, ZC + 0.1, 0.78, 0.5, 0.06, 0.5, M['leather'], bevel=0.02)
-    for s in (-1, 1):
-        B('wait_leg', x + s * 0.22, ZC + 0.32, 0.22, 0.03, 0.4, 0.03, M['chrome'])
+    K.ph_model('dining_chair_02', f'wait_chair_{k}', P(-3.5 + k * 0.62, ZC + 0.36, 0), 180)
 # Team photos on the car-park side.
 for k, x in enumerate((-8.6, -7.5, 2.4, 3.5)):
     B(f'photo_frame_c{k}', x, ZC + 0.025, 1.75, 0.8, 0.03, 0.56, M['black'])
@@ -343,10 +339,7 @@ for k in range(5):
 B('fridge', CX0 + 1.25, ZC + 0.32, 0.45, 0.6, 0.6, 0.9, M['fridge'], bevel=0.02)
 # A slatted bench.
 BX = 8.8
-for k in range(4):
-    B('bench_slat', BX, ZC + 0.25 + k * 0.1, 0.45, 1.6, 0.08, 0.035, M['oak_worn'], bevel=0.006)
-for s in (-1, 1):
-    B('bench_leg', BX + s * 0.7, ZC + 0.4, 0.22, 0.06, 0.4, 0.44, M['steel'])
+K.ph_model('painted_wooden_bench', 'bench', P(BX, ZC + 0.32, 0), 180)
 # An old kit on a dress-form stand.
 KX = 11.2
 cyl('kit_stand_base', P(KX, ZC + 0.5, 0.02), 0.22, 0.04, M['steel'])
@@ -367,8 +360,12 @@ def plant(name, x, z):
         ball(name + '_leaf', P(x + math.cos(a) * r, z + math.sin(a) * r, 0.55 + (k % 5) * 0.18), (0.16, 0.06, 0.09), M['leaf'], 10)
 
 
-plant('plant_w', X0 + 0.45, ZC + 0.4)
-plant('plant_e', X1 - 0.45, ZC + 0.4)
+# Poly Haven pot plants (the game cuts the leaves out and lets them stir); plant() stays as a fallback.
+K.ph_model('potted_plant_02', 'plant_w', P(X0 + 0.5, ZC + 0.45, 0), 150, orient='native', max_tris=16000)
+K.ph_model('potted_plant_02', 'plant_e', P(X1 - 0.5, ZC + 0.45, 0), 210, orient='native', max_tris=16000)
+K.ph_model('fire_alarm', 'fire_alarm', P(X1 - 0.35, ZP - 0.02, 1.45), 0, orient='native')
+# A wet-floor sign under the drip from the old stand's roof.
+K.ph_model('WetFloorSign_01', 'wet_floor_sign', P(12.2, ZC + 0.7, 0), 160, orient='native')
 cyl('extinguisher', P(X1 - 0.35, ZP - 0.2, 0.32), 0.08, 0.55, M['red'])
 # A damp stain running down from the ceiling near the side door (the old stand).
 plane('drip_stain', P(12.4, ZC + 0.055, 2.3), 0.9, 1.6, DRIP, rot=(90, 0, 0))

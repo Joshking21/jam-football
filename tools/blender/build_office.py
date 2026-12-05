@@ -571,6 +571,8 @@ for side in (-1, 1):
         box(f'coat_stand_scarf_{side}_{i}', (3.45 + side * 0.07, Y0 + 0.79, 1.7 - i * 0.075), (0.09, 0.025, 0.075),
             M['club1'] if (i // 2) % 2 == 0 else M['club2'], bevel=0.004)
 box('coat_stand_scarf_neck', (3.45, Y0 + 0.75, 1.76), (0.24, 0.07, 0.05), M['club1'], bevel=0.01)
+# A pot plant in the empty corner between the window wall and the TV wall (Poly Haven, CC0).
+_K.ph_model('potted_plant_01', 'plant', (X0 + 0.45, Y1 - 0.45, 0), 225, orient='native', max_tris=16000)
 
 # ------------------------------------------------------------------------------------------------ by the door: results cork board
 box('cork_board_frame', (X1 - 0.03, 2.1, 1.6), (0.04, 1.6, 1.05), M['oak'], bevel=0.006)

@@ -279,10 +279,23 @@ def car(n, cx, cz, col, nose_out, kind):
         B('car_taillamp', cx + dx, cz - front * (L / 2 + 0.005), 0.8, 0.3, 0.03, 0.12, M['taillamp'])
     B('car_plate', cx, cz + front * (L / 2 + 0.01), 0.5, 0.5, 0.02, 0.11, M['board'])
 
+# The players' cars (Sketchfab, CC-BY, Daniel Zhabotinsky; the user picked "anyone that looks exotic"), in the
+# first two rows nearest the entrance, noses to the aisle like the rest. Our own plain cars fill other bays.
+EXOTIC_BAYS = {(0, 5): 'saba_v12', (0, 6): 'cheetah', (0, 8): 'jdm_sport', (0, 9): 'thunderbolt',
+               (1, 6): 'asti_stradale', (1, 7): 'roadster'}
 for row, z in enumerate((-9.0, -18.0, -24.0, -33.0)):
     for k in range(16):
         x = CP[0] + 2.5 + k * bay_w
         B('bay_line', x - bay_w / 2, z, 0.002, 0.1, bay_d, 0.004, M['paint_line'])
+        if (row, k) in EXOTIC_BAYS:
+            # Row 0's aisle is to -z (Blender +y: face 0), row 1's to +z (face 180).
+            K.sf_model(EXOTIC_BAYS[(row, k)], f'static_car_{EXOTIC_BAYS[(row, k)]}', P(x, z, 0),
+                       0 if row == 0 else 180)
+            continue
+        if row == 1 and k == 4:
+            # Someone's pride and joy under a dust sheet (Poly Haven covered_car, CC0), nose to the aisle.
+            K.ph_model('covered_car', 'covered_car', P(x, z, 0), 0, orient='native')
+            continue
         if rnd.random() < (0.55 if row < 2 else 0.3):
             car(cars, x, z + rnd.uniform(-0.2, 0.2), rnd.choice(CAR_COLS), nose_out=(row % 2 == 0) != (rnd.random() < 0.2),
                 kind=rnd.random())
@@ -292,10 +305,29 @@ for i, (x, z) in enumerate(((-12, -13.5), (4, -13.5), (20, -13.5), (-12, -28.5),
     B('lamp_arm', x + 0.5, z, 7.0, 1.0, 0.12, 0.08, M['steel_dark'])
     B(f'light_lamp_{i}', x + 0.9, z, 6.92, 0.5, 0.25, 0.08, M['lamp'])
 
+# Street furniture (Poly Haven, CC0): a big bin and a utility box against the stand by the side wall, a hydrant at
+# the pavement's west end, a camera over the entrance, an air-con unit on the side wall, barriers at the far edge.
+K.ph_model('metal_trash_can', 'bin_big', P(14.8, FZ - 0.35, 0.12), 0, orient='native')
+K.ph_model('utility_box_01', 'utility_box', P(16.9, FZ - 0.3, 0.12), 0, orient='native')
+K.ph_model('fire_hydrant', 'hydrant', P(SX0 - 1.5, FZ - 2.2, 0.12), 30, orient='native', max_tris=8000)
+K.ph_model('security_camera_01', 'security_camera', P(EX + 3.5, FZ - 0.32, 4.3), 0, orient='native')
+K.ph_model('exterior_aircon_unit', 'aircon', P(18.5, 1.0, 0), 90, orient='native')
+# Two shrubs either side of the main entrance, against the plinth.
+for s_, slug in ((-1, 'shrub_03'), (1, 'shrub_04')):
+    K.ph_model(slug, f'shrub_entrance_{slug[-1]}', P(EX + s_ * 3.6, FZ - 0.6, 0.12), 0, orient='native', max_tris=8000)
+for k in range(4):
+    K.ph_model('concrete_road_barrier', 'road_barrier', P(-9.0 + k * 1.6, CP[3] - 0.5, 0), 0, orient='native',
+               max_tris=6000)
+
 # ------------------------------------------------------------------------------------------------ the path to the training ground
 B('path_east', 22.5, -0.75, 0.04, 15.0, 2.6, 0.08, M['paving'])
-B('path_south', 30.0, -20.5, 0.04, 2.6, 41.0, 0.08, M['paving'])
+# Down to the gate in the training ground's fence (z -42), then a paved walk inside along the near touchline to
+# the covered stand, past the week board and the one-to-one bench (the grass blades keep off it: grassField.ts).
+B('path_south', 30.0, -21.0, 0.04, 2.6, 42.0, 0.08, M['paving'])
+B('path_touchline', 46.4, -43.05, 0.04, 35.2, 2.1, 0.08, M['paving'])
 B('stand_side_wall', 18.15, -0.75, 6, 0.3, 5.2, 12, M['brick'])
+# The kit van's delivery: a box truck pulled up by the side door, along the path's south edge, nose to the east.
+K.sf_model('lct_truck', 'static_truck_kit', P(23.5, -3.6, 0), 90)
 B('side_door_frame', 18.0, -0.75, 1.1, 0.12, 1.3, 2.3, M['steel_dark'])
 B('side_door', 17.98, -0.75, 1.1, 0.06, 1.1, 2.2, M['windows'])
 
@@ -317,13 +349,17 @@ def fence_run(x0, z0, x1, z1, gap=None):
         B('fence_rail', (x0 + x1) / 2, (z0 + z1) / 2, y, length, 0.02, 0.02, M['fence'], rz=rz)
 
 
-fence_run(TG[0], TG[2], TG[1], TG[2], gap=(30, 1.6, TG[2]))
+# The near side in three runs: open at the gate (x 28.5..31.5), and round the covered stand, whose back wall is the
+# fence there (x 64.5..85.5). One run with a gap left its rails straight across the gate.
+for a, b in ((TG[0], 28.5), (31.5, 64.5), (85.5, TG[1])):
+    fence_run(a, TG[2], b, TG[2])
 fence_run(TG[0], TG[2], TG[0], TG[3])
 fence_run(TG[1], TG[2], TG[1], TG[3])
 fence_run(TG[0], TG[3], TG[1], TG[3])
 for s in (-1, 1):
     cyl('gate_post', P(30 + s * 1.5, TG[2], 1.1), 0.08, 2.2, M['fence'], v=10)
-B('gate_leaf', 31.3, TG[2] - 1.2, 0.9, 0.05, 2.6, 1.5, M['fence'], rz=0)
+# The gate swung right back against the fence inside (hinged on the east post), off the path.
+B('gate_leaf', 32.85, TG[2] - 0.12, 0.9, 2.6, 0.05, 1.5, M['fence'], rz=0)
 B('ground_rough', (TG[0] + TG[1]) / 2, (TG[2] + TG[3]) / 2, -0.05, TG[1] - TG[0], TG[2] - TG[3], 0.08, M['rough_grass'])
 
 
@@ -377,7 +413,8 @@ for k in range(8):
 for k in range(2):
     ball(f'ball_bag_{k}', P(36 + k * 1.2, -46.5, 0.4), (0.4, 0.35, 0.45), mat('BallBag', (0.1, 0.1, 0.12), rough=0.7, alpha=0.85), 16)
 B('bibs_pile', 38.5, -46.8, 0.08, 0.6, 0.5, 0.14, M['bib'], bevel=0.06)
-B('water_crate', 40, -46.5, 0.15, 0.6, 0.4, 0.3, M['black'])
+for k, x in enumerate((39.83, 40.18)):
+    K.ph_model('plastic_crate_01', f'water_crate_{k}', P(x, -46.5, 0), 0, orient='native', height=0.3)
 
 # The week board on wheels at the near touchline by the gate: the live Training screen lies on it.
 WBX, WBZ = 34.0, -43.6
@@ -390,11 +427,7 @@ for s in (-1, 1):
     for e in (-1, 1):
         ball('castor', P(WBX + s * 1.0, WBZ + e * 0.28, 0.03), (0.03, 0.03, 0.03), M['black'], 8)
 # The one-to-one bench beside it.
-for k in range(3):
-    B('o2o_slat', WBX + 4, WBZ + 0.4 + k * 0.12, 0.45, 1.8, 0.1, 0.04, M['oak'], bevel=0.005)
-B('o2o_back', WBX + 4, WBZ + 0.75, 0.8, 1.8, 0.06, 0.5, M['oak'])
-for s in (-1, 1):
-    B('o2o_leg', WBX + 4 + s * 0.8, WBZ + 0.55, 0.22, 0.06, 0.5, 0.44, M['steel_dark'])
+K.ph_model('painted_wooden_bench', 'o2o_bench', P(WBX + 4, WBZ + 0.55, 0), 0)
 
 # A small covered stand along the near pitch: three rows of seats under a roof.
 CSX = 75
@@ -414,6 +447,8 @@ for k in range(4):
 B('pavilion_door', PVX + 4.2, PVZ + 3.02, 1.05, 0.95, 0.06, 2.1, M['primary'])
 for k in range(5):
     cyl('veranda_post', P(PVX - 5 + k * 2.5, PVZ + 4.6, 1.5), 0.07, 3.0, M['oak'])
+for k, x in enumerate((PVX - 2.5, PVX + 2.5)):
+    K.ph_model('wooden_picnic_table', f'picnic_table_{k}', P(x, PVZ + 7.5, 0), 90 * k, orient='native')
 # The groundsman's shed and his mower.
 B('shed', 128, -46, 1.2, 4, 3, 2.4, M['shed'])
 B('shed_roof', 128, -46, 2.55, 4.4, 3.4, 0.15, M['roof'], rx=-5)

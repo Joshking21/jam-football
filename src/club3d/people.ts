@@ -239,23 +239,23 @@ export class PeopleManager {
         const once = clipName === 'SitDown' || clipName === 'StandUp';
         targetAction.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
         targetAction.clampWhenFinished = once;
+        // The scene moves him in step with the transitions (sit.ts), so they run at their true speed.
+        if (once) targetAction.timeScale = 1;
         // Crossfade over 0.25s (§14.11.1)
         targetAction.reset().fadeIn(0.25).play();
+        // Fade out everything else that still shows, including a finished SitDown/StandUp held on its last frame
+        // (isRunning() is false for those, and left on they averaged their pose into every clip after them).
         for (const [name, act] of p.actions.entries()) {
-          if (name !== clipName && act.isRunning()) {
+          if (name !== clipName && act.enabled && act.getEffectiveWeight() > 0) {
             act.fadeOut(0.25);
           }
         }
       }
     }
 
-    if (clipName === 'Sit') {
-      p.isSitting = true;
-      p.group.position.y = p.position[1] - 0.45;
-    } else {
-      p.isSitting = false;
-      p.group.position.y = p.position[1];
-    }
+    // His height is the scene's to set (ClubScene's sit motion lowers and raises him in step with these clips);
+    // setting it here from where he first stood made him pop up the moment StandUp began.
+    p.isSitting = clipName === 'Sit';
   }
 
   public update(dt: number, speakerId: string | null, analyser: AnalyserNode | null) {

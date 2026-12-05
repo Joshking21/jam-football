@@ -22,7 +22,7 @@ export interface GrassArea {
   lines?: boolean;
 }
 
-const MAX_AREAS = 4;
+const MAX_AREAS = 6;
 
 export class GrassField {
   readonly mesh: THREE.Mesh;
@@ -245,11 +245,14 @@ export class GrassField {
 
 /** The club's grass: the stadium pitch (tunnel room), the two training pitches and the rough round them. */
 export const CLUB_GRASS: GrassArea[] = [
+  // Paths first (the first area a blade falls in wins; height 0 = no blades): the paved walk inside the training
+  // ground's gate along the near touchline (build_grounds.py path_touchline).
+  { x0: 28.8, x1: 64.0, z0: -44.1, z1: -42.0, y: 0.04, height: 0, stripe: 0 },
   // Stadium: the 115 x 78 m grass round the 105 x 68 pitch, centred on (10.5, 63), 12 stripes (render3d/pitch.ts).
   { x0: -47, x1: 68, z0: 27.2, z1: 102, y: -0.6, height: 0.045, stripe: 115 / 12, stripeX0: -47 },
   // Training pitches (tools/blender/build_grounds.py: 90 x 60 m each, 12 stripes).
   { x0: 30, x1: 120, z0: -105, z1: -45, y: 0.005, height: 0.05, stripe: 7.5, stripeX0: 30, lines: true },
   { x0: 30, x1: 120, z0: -171, z1: -111, y: 0.005, height: 0.05, stripe: 7.5, stripeX0: 30, lines: true },
   // The rough inside the training ground's fence.
-  { x0: 24, x1: 132, z0: -180, z1: -42, y: -0.01, height: 0.11, stripe: 0 },
+  { x0: 24, x1: 132, z0: -180, z1: -42, y: -0.01, height: 0.07, stripe: 0 }, // ankle-deep at most
 ];

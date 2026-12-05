@@ -306,14 +306,9 @@ for sx in (-1, 1):
 # ------------------------------------------------------------------------------------------------ ceiling: rose and chandelier
 CY0 = TY
 cyl('ceiling_rose', (0, CY0, H - 0.015), 0.32, 0.03, M['trim'], v=40, bevel=0.01)
-cyl('chandelier_rod', (0, CY0, H - 0.4), 0.012, 0.75, M['brass'])
-ball('chandelier_hub', (0, CY0, H - 0.8), (0.08, 0.08, 0.1), M['brass'], 16)
-for k in range(6):
-    a = math.radians(k * 60)
-    x, y = math.cos(a) * 0.42, CY0 + math.sin(a) * 0.42
-    box('chandelier_arm', (x / 2, (y + CY0) / 2, H - 0.82), (0.44, 0.02, 0.02), M['brass'], rz=k * 60)
-    cyl('chandelier_cup', (x, y, H - 0.8), 0.03, 0.04, M['brass'], r2=0.045)
-    ball('light_chandelier', (x, y, H - 0.73), (0.055, 0.055, 0.075), M['bulb'], 12)
+# Poly Haven brass chandelier (CC0), hung from the rose; one hidden marker tells the game where its light goes.
+K.ph_model('Chandelier_02', 'chandelier', (0, CY0, H - 0.88), 0, orient='native', height=0.85, max_tris=20000)
+ball('light_chandelier', (0, CY0, H - 0.6), (0.01, 0.01, 0.01), M['bulb'], 6)
 # Brass wall sconces each side of the window.
 for s in (-1, 1):
     box('light_sconce_plate', (s * (WIN_W / 2 + 0.75), Y1 - 0.03, 2.0), (0.1, 0.03, 0.16), M['brass'])

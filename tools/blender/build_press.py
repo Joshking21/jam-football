@@ -167,9 +167,11 @@ def stacking_chair_box(i, x, z):
     return parts
 
 
+# Four rows (5 Dec, was five): the Poly Haven chairs are 0.68 m deep, and a fifth row stood in the camera risers
+# 0.4 m inside the door, where physics shoved those chairs into the doorway and he couldn't get in.
 i = 0
-for r in range(5):
-    z = SZ + 2.7 + r * 0.9
+for r in range(4):
+    z = SZ + 2.3 + r * 0.85
     for side in (-1, 1):
         for c in range(4):
             x = DOOR_X + side * (0.75 + c * 0.58)

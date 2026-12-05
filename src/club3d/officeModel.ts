@@ -11,6 +11,7 @@ import { assetUrl } from '../assets/registry';
 import type { GameState } from '../core/types';
 import type { TimeOfDayBeat } from './types';
 import { Steam } from './steam';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { scaleLights } from './roomModel';
 
 export const OFFICE_CX = -12;
@@ -164,21 +165,131 @@ export class OfficeModel {
   }
 
   /**
-   * The leather blotter in the middle of the desk: the live surface the Hub, Inbox, Club and Transfers screens lie
-   * on (liveSurfaces.ts). 1.25 x 0.78 m (16:10), on the desk top (Blender desk centre (0, -1.3), top 0.78 m), in the
-   * model's own (glTF, y-up) space: Blender (x, y, z) -> glTF (x, z, -y).
+   * The coach's tablet on a leather blotter in the middle of the desk. Its screen is the live surface the Hub, Inbox,
+   * Club and Transfers screens lie on (liveSurfaces.ts `screen_desk`): 0.40 x 0.25 m (16:10), so the camera comes
+   * down to a real device on a real desk (the user, 5 Dec: the old 1.25 m pad read as an app window floating over
+   * the desk). Turned a few degrees as if put down by hand; the focus camera turns with it (tableMode.surfaceFrame).
+   * Model space (glTF, y-up): Blender (x, y, z) -> glTF (x, z, -y); desk top at 0.78 m, desk centre z 1.6.
    */
   private buildDeskBlotter(model: THREE.Object3D) {
-    const geo = new THREE.PlaneGeometry(1.25, 0.78);
-    geo.rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshStandardMaterial({ color: '#2b1d14', roughness: 0.55 });
-    const blotter = new THREE.Mesh(geo, mat);
-    blotter.name = 'screen_desk';
-    blotter.position.set(0, 0.786, 1.6);
+    const TOP = 0.781;
+    const group = new THREE.Group();
+    group.name = 'desk_tablet_set';
+    group.position.set(0.02, TOP, 1.62);
+    model.add(group);
+
+    // Leather blotter with a stitched, darker border (a canvas texture: no download).
+    const bl = document.createElement('canvas');
+    bl.width = 1024;
+    bl.height = 640;
+    const g = bl.getContext('2d')!;
+    g.fillStyle = '#3a2418';
+    g.fillRect(0, 0, bl.width, bl.height);
+    for (let i = 0; i < 9000; i++) {
+      // Leather grain: tiny light and dark flecks.
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.10)' : 'rgba(255,220,180,0.05)';
+      g.fillRect(Math.random() * bl.width, Math.random() * bl.height, 2, 2);
+    }
+    const band = 70;
+    g.fillStyle = '#24150e';
+    g.fillRect(0, 0, bl.width, band);
+    g.fillRect(0, bl.height - band, bl.width, band);
+    g.setLineDash([10, 8]);
+    g.strokeStyle = 'rgba(214,170,110,0.55)';
+    g.lineWidth = 3;
+    for (const y of [band - 12, bl.height - band + 12]) {
+      g.beginPath();
+      g.moveTo(10, y);
+      g.lineTo(bl.width - 10, y);
+      g.stroke();
+    }
+    const blTex = new THREE.CanvasTexture(bl);
+    blTex.colorSpace = THREE.SRGBColorSpace;
+    blTex.anisotropy = 8;
+    const blotter = new THREE.Mesh(
+      new THREE.BoxGeometry(0.9, 0.004, 0.56),
+      new THREE.MeshStandardMaterial({ map: blTex, roughness: 0.6, metalness: 0 }),
+    );
+    blotter.name = 'desk_blotter';
+    blotter.position.y = 0.002;
     blotter.receiveShadow = true;
-    model.add(blotter);
-    blotter.updateMatrixWorld(true);
-    this.byName.set(blotter.name, blotter);
+    group.add(blotter);
+
+    // The tablet: an aluminium body, a black glass front, the screen inside a 12 mm border; set down a little skew.
+    const tablet = new THREE.Group();
+    tablet.position.set(-0.03, 0.004, 0.02);
+    tablet.rotation.y = THREE.MathUtils.degToRad(-4);
+    group.add(tablet);
+    const W = 0.4;
+    const H = 0.25;
+    const BZ = 0.012;
+    const T = 0.0065;
+    const body = new THREE.Mesh(
+      new RoundedBoxGeometry(W + BZ * 2, T, H + BZ * 2, 4, 0.006),
+      new THREE.MeshStandardMaterial({ color: '#5d6066', roughness: 0.35, metalness: 0.85 }),
+    );
+    body.name = 'desk_tablet_body';
+    body.position.y = T / 2;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    tablet.add(body);
+    const glassGeo = new THREE.PlaneGeometry(W + BZ * 2 - 0.004, H + BZ * 2 - 0.004);
+    glassGeo.rotateX(-Math.PI / 2);
+    const glass = new THREE.Mesh(
+      glassGeo,
+      new THREE.MeshStandardMaterial({ color: '#07080a', roughness: 0.08, metalness: 0.2 }),
+    );
+    glass.name = 'desk_tablet_glass';
+    glass.position.y = T + 0.0003;
+    tablet.add(glass);
+    const cam = new THREE.Mesh(
+      new THREE.CircleGeometry(0.0022, 16).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: '#1c2430', roughness: 0.1 }),
+    );
+    cam.position.set(0, T + 0.0005, -(H / 2 + BZ / 2)); // the front camera in the far border
+    tablet.add(cam);
+
+    // The screen asleep (seen while walking round the room): a dim lock screen in the club's colour.
+    const ls = document.createElement('canvas');
+    ls.width = 800;
+    ls.height = 500;
+    const c = ls.getContext('2d')!;
+    const club = clubColors();
+    const grad = c.createLinearGradient(0, 0, ls.width, ls.height);
+    grad.addColorStop(0, '#05070b');
+    grad.addColorStop(1, club.primary);
+    c.fillStyle = grad;
+    c.fillRect(0, 0, ls.width, ls.height);
+    c.fillStyle = 'rgba(0,0,0,0.55)';
+    c.fillRect(0, 0, ls.width, ls.height);
+    // A diagonal band in the club's second colour, like a kit sash; no made-up numbers on it.
+    c.save();
+    c.translate(ls.width * 0.62, 0);
+    c.rotate(0.35);
+    c.fillStyle = club.secondary;
+    c.globalAlpha = 0.28;
+    c.fillRect(0, -100, 46, ls.height * 1.6);
+    c.restore();
+    const lsTex = new THREE.CanvasTexture(ls);
+    lsTex.colorSpace = THREE.SRGBColorSpace;
+    const screenGeo = new THREE.PlaneGeometry(W, H);
+    screenGeo.rotateX(-Math.PI / 2);
+    const screen = new THREE.Mesh(
+      screenGeo,
+      new THREE.MeshStandardMaterial({
+        color: '#000000',
+        roughness: 0.1,
+        emissive: '#ffffff',
+        emissiveMap: lsTex,
+        emissiveIntensity: 0.35,
+      }),
+    );
+    screen.name = 'screen_desk';
+    screen.position.y = T + 0.0006;
+    tablet.add(screen);
+
+    group.updateMatrixWorld(true);
+    this.byName.set(screen.name, screen);
   }
 
   // --- Lights ---------------------------------------------------------------------------------------

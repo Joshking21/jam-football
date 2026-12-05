@@ -286,11 +286,19 @@ PH_MODELS = pathlib.Path(__file__).resolve().parent / 'ph_models'
 _ph_masters = {}
 
 
-def _ph_master(slug):
+# Scans that are heavy for how often they repeat (10 boardroom chairs at 22k each): a default triangle cap.
+PH_TRI_CAP = {'dining_chair_02': 8000, 'SchoolChair_01': 2500}
+
+
+def _ph_master(slug, orient='back', max_tris=None, height=None):
     """Import a Poly Haven model once (tools/polyhaven/fetch_models.py) as one mesh: standing on z = 0, centred, its
-    front facing +y (found from the backrest: the tallest part is the back)."""
-    if slug in _ph_masters:
-        return _ph_masters[slug]
+    front facing +y. orient='back' finds the front from a backrest (chairs, benches: the tallest part is the back);
+    orient='native' trusts the model (glTF front +z, which lands on Blender -y, turned to +y). max_tris decimates
+    heavy scans (a plant at 96k triangles reads the same at 12k across a room); height scales to that many metres."""
+    max_tris = max_tris or PH_TRI_CAP.get(slug)
+    key = (slug, orient, max_tris, height)
+    if key in _ph_masters:
+        return _ph_masters[key]
     from mathutils import Matrix, Vector
     path = PH_MODELS / slug / f'{slug}_1k.gltf'
     before = set(bpy.data.objects)
@@ -322,23 +330,111 @@ def _ph_master(slug):
     top = [v for v in vs if v.z > zmin + (zmax - zmin) * 0.75]
     bx = sum(v.x for v in top) / len(top) - cx
     by = sum(v.y for v in top) / len(top) - cy
-    # Turn (in quarter turns) so the back is at -y, i.e. the seat faces +y like the stand-ins.
-    ang = math.atan2(by, bx)
-    turn = round((-math.pi / 2 - ang) / (math.pi / 2)) * (math.pi / 2)
-    o.data.transform(Matrix.Rotation(turn, 4, 'Z') @ Matrix.Translation(Vector((-cx, -cy, -zmin))))
+    if orient == 'back':
+        # Turn (in quarter turns) so the back is at -y, i.e. the seat faces +y like the stand-ins.
+        ang = math.atan2(by, bx)
+        turn = round((-math.pi / 2 - ang) / (math.pi / 2)) * (math.pi / 2)
+    else:
+        turn = math.pi
+    k = height / (zmax - zmin) if height else 1.0
+    o.data.transform(Matrix.Scale(k, 4) @ Matrix.Rotation(turn, 4, 'Z') @ Matrix.Translation(Vector((-cx, -cy, -zmin))))
     o.data.update()
+    tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
+    if max_tris and tris > max_tris:
+        md = o.modifiers.new('dec', 'DECIMATE')
+        md.ratio = max_tris / tris
+        md.use_collapse_triangulate = True
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.modifier_apply(modifier=md.name)
+        print(f'ph_model {slug}: {tris} -> {sum(len(p.vertices) - 2 for p in o.data.polygons)} tris')
     # Keep only the mesh: placed copies share it, and no master object is left for the room scripts' loops over
     # bpy.data.objects to trip on.
     mesh = o.data
     bpy.data.objects.remove(o, do_unlink=True)
-    _ph_masters[slug] = mesh
+    _ph_masters[key] = mesh
     return mesh
 
 
-def ph_model(slug, name, loc, face_deg=0.0):
+SF_MODELS = pathlib.Path(__file__).resolve().parent / 'sf_models'
+_sf_masters = {}
+# Real lengths (m) for the Sketchfab cars (tools/sketchfab/fetch_models.py), and which way their noses point once
+# their long side is along y (+1 = +y). The front was read off tools/blender/preview_cars.py renders.
+SF_CARS = {
+    'saba_v12': (4.5, 1), 'cheetah': (4.6, 1), 'jdm_sport': (4.6, 1), 'roadster': (3.9, 1),
+    'thunderbolt': (4.5, 1), 'asti_stradale': (3.9, 1), 'lct_truck': (6.3, 1),
+}
+
+
+def _sf_master(slug):
+    """Import a Sketchfab car (CC-BY, credited in the game) once as one mesh: long side along y, nose to +y, real
+    length (SF_CARS), wheels on z = 0, centred. Materials the cars share by name (tyres, lights and glass, interior,
+    underbody, plates, badges) are imported once and reused, so the glb carries those textures once."""
+    if slug in _sf_masters:
+        return _sf_masters[slug]
+    from mathutils import Matrix, Vector
+    length, front = SF_CARS[slug]
+    path = SF_MODELS / slug / 'scene.gltf'
+    before = set(bpy.data.objects)
+    mats_before = {m.name: m for m in bpy.data.materials}
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    new = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in new if o.type == 'MESH']
+    for o in meshes:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+        # Reuse a same-named material from an earlier car (Blender names the copy "Name.001").
+        for slot in o.material_slots:
+            m = slot.material
+            if m and m.name not in mats_before:
+                base = m.name.rsplit('.', 1)[0] if m.name[-4:-3] == '.' and m.name[-3:].isdigit() else m.name
+                if base in mats_before and base.startswith(('UCB_', 'RB1c_', 'Numberplates', 'Carbadges')):
+                    slot.material = mats_before[base]
+    for o in new:
+        if o.type != 'MESH':
+            bpy.data.objects.remove(o, do_unlink=True)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in meshes:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    vs = [v.co for v in o.data.vertices]
+    x0, x1 = min(v.x for v in vs), max(v.x for v in vs)
+    y0, y1 = min(v.y for v in vs), max(v.y for v in vs)
+    z0, z1 = min(v.z for v in vs), max(v.z for v in vs)
+    turn = 0.0 if (y1 - y0) >= (x1 - x0) else math.pi / 2  # long side to y
+    if front < 0:
+        turn += math.pi
+    k = length / max(x1 - x0, y1 - y0)
+    o.data.transform(Matrix.Scale(k, 4) @ Matrix.Rotation(turn, 4, 'Z')
+                     @ Matrix.Translation(Vector((-(x0 + x1) / 2, -(y0 + y1) / 2, -z0))))
+    o.data.update()
+    for m in list(bpy.data.materials):  # drop this car's duplicates of shared materials (only those: the build
+        if m.name not in mats_before and m.users == 0:  # script's own materials may not be used yet)
+            bpy.data.materials.remove(m)
+    mesh = o.data
+    bpy.data.objects.remove(o, do_unlink=True)
+    _sf_masters[slug] = mesh
+    print(f'sf_model {slug}: {sum(len(p.vertices) - 2 for p in mesh.polygons)} tris, {(z1 - z0) * k:.2f} m tall')
+    return mesh
+
+
+def sf_model(slug, name, loc, face_deg=0.0):
+    """Place a Sketchfab car at loc (Blender coordinates, on the ground), its nose facing `face_deg` (0 = +y)."""
+    o = bpy.data.objects.new(name, _sf_master(slug))
+    coll().objects.link(o)
+    o.location = loc
+    o.rotation_euler = (0, 0, math.radians(-face_deg))
+    return o
+
+
+def ph_model(slug, name, loc, face_deg=0.0, orient='back', max_tris=None, height=None):
     """Place a Poly Haven model (CC0) at loc (Blender coordinates, on the floor), facing `face_deg` (0 = +y, as
-    parent()); copies share one mesh, so the glb carries it once."""
-    o = bpy.data.objects.new(name, _ph_master(slug))
+    parent()); copies share one mesh, so the glb carries it once. See _ph_master for orient / max_tris / height."""
+    o = bpy.data.objects.new(name, _ph_master(slug, orient, max_tris, height))
     coll().objects.link(o)
     o.location = loc
     o.rotation_euler = (0, 0, math.radians(-face_deg))

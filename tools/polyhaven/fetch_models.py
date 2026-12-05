@@ -14,6 +14,16 @@ UA = {'User-Agent': 'jam-asset-fetch/1.0'}
 # Chairs (picked from the sheet in Downloads/polyhaven_chairs.png): the coach's desk chair, the office guest chairs,
 # the boardroom chairs, the press room's rows.
 SLUGS = ['mid_century_lounge_chair', 'modern_arm_chair_01', 'dining_chair_02', 'SchoolChair_01']
+# Props that replace the Blender stand-ins room by room (the user, 4 Dec: "get almost all the assets from there").
+# Poly Haven has no cars (only covered_car) and its trees are 0.3-4.7M triangles, so cars and trees stay our own.
+SLUGS += [
+    'desk_lamp_arm_01', 'potted_plant_01', 'potted_plant_02', 'potted_plant_04',  # office, corridor, boardroom
+    'Chandelier_02', 'modern_wooden_cabinet',  # boardroom
+    'painted_wooden_bench', 'wall_clock', 'fire_alarm', 'WetFloorSign_01',  # corridor (+ dressing clock)
+    'plastic_crate_01',  # dressing room
+    'street_lamp_01', 'metal_trash_can', 'fire_hydrant', 'utility_box_01', 'security_camera_01',  # grounds
+    'exterior_aircon_unit', 'wooden_picnic_table', 'shrub_03', 'shrub_04', 'concrete_road_barrier', 'covered_car',
+]
 
 
 def get(url):
