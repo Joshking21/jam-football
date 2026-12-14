@@ -371,3 +371,14 @@ REVIEW REQUESTED: M4 (third pass)
     - Unfinished next steps by file (interactive piece dragging, TV/desk surfaces, Rapier character controller collisions, HUD prompts, 2D modal fallbacks).
     - Known half-wired items (free-roam collisions through furniture, passive tactics texture, table UV rotation, pointer lock trapping, unreachable screens).
   - Maintained 340/340 test suite pass and 0 type errors. Handing off club3d tactics table, coach walk, chair seating, and collisions to Claude.
+
+## 2026-12-14 · Docs: Full Front & Back Stadium Exterior Concept
+- Changed: docs/design/exterior/CONCEPT-FRONT-BACK.md, docs/PROGRESS.md
+- Ran:
+  - Audited `docs/design/{ART-DIRECTION,title/README,exterior/README,corridor/README,tunnel/README,site/README,MESHY-QUEUE}.md`, `docs/WIP-club-build.md`, `tools/blender/{build_grounds,build_corridor}.py`, and `src/{club3d,render3d}/` coordinates.
+- Notes:
+  - Authored `docs/design/exterior/CONCEPT-FRONT-BACK.md` specifying the full two-zone walkable exterior architecture aligned to the existing indoor corridor (`x -17..15, z -3..1.5`), stadium bowl (`PITCH_CENTRE = (10.5, -0.6, 63)`), and training ground (`x 24..132, z -42..-180`):
+    - **Zone A (Public Front Plaza & Title Screen):** Shifts facade to `FZ = -11.5` (enclosing the Press Room inside the stand), adds upper stand roof trusses + 4 lattice floodlight pylons snapped to `tunnelModel.ts`, 8 turnstile bays, ticket office, club shop, raised statue island, programme kiosk, wet plaza reflections, and corner pub/terrace backdrop.
+    - **Zone B (Back Staff & Players' Compound):** Brick-and-palisade fence with Security Gatehouse, electric boom barrier, reactive Gate Steward, auto-swinging Staff Pass-Gate between Front and Back, `MANAGER` parking bay, Players' Entrance aligned 1-to-1 with Corridor East (`x = 18, z = -0.75`), kit loading bay, and bollard-lit training path.
+    - **Matchday Team Bus Arrival:** Full 4-phase choreography (`team_bus.glb`, dynamic club livery, gatehouse boom lift, squad disembark past autograph hunters & photographer, handover outside Players' Entrance steps from the Dressing Room).
+    - **Free 3D Asset & Performance Plan:** Inventories existing & new CC0 Poly Haven and CC-BY Sketchfab models (Daniel Zhabotinsky everyday cars + coach bus), `LightPool` / KTX2 / 8 GB RAM budgets, and Meshy hero pass items held for later.
