@@ -166,7 +166,7 @@ export const CreditsModal: React.FC = () => {
             display: 'grid',
             gridTemplateColumns: '36px 1fr 1fr',
             gap: '8px 12px',
-            alignItems: 'center',
+            alignItems: 'start',
           }}
         >
           <b
@@ -188,9 +188,7 @@ export const CreditsModal: React.FC = () => {
           >
             ElevenLabs
           </span>
-          <span style={{ fontSize: '13px', color: '#5E574E' }}>
-            Voices, commentary & crowd audio
-          </span>
+          <span style={{ fontSize: '13px', color: '#5E574E' }}>Sound (in progress)</span>
 
           <b
             style={{
@@ -211,7 +209,9 @@ export const CreditsModal: React.FC = () => {
           >
             fal.ai
           </span>
-          <span style={{ fontSize: '13px', color: '#5E574E' }}>Portraits & press photography</span>
+          <span style={{ fontSize: '13px', color: '#5E574E' }}>
+            Office window views (day &amp; night)
+          </span>
 
           <b
             style={{
@@ -233,7 +233,7 @@ export const CreditsModal: React.FC = () => {
             Meshy
           </span>
           <span style={{ fontSize: '13px', color: '#5E574E' }}>
-            Stadium, players & 3D club spaces
+            3D people (players, manager &amp; crowd)
           </span>
 
           <b
@@ -299,9 +299,39 @@ export const CreditsModal: React.FC = () => {
           >
             Daniel Zhabotinsky
           </span>
-          <span style={{ fontSize: '13px', color: '#5E574E' }}>
-            Manager&apos;s car, town traffic, players&apos; &amp; staff cars and kit truck (CC BY 4.0,
-            sketchfab.com/DanielZhabotinsky)
+          <span style={{ fontSize: '12.5px', color: '#5E574E', lineHeight: 1.45 }}>
+            3D vehicles by{' '}
+            <a
+              href="https://sketchfab.com/DanielZhabotinsky"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: '#1F4FBF' }}
+            >
+              Daniel Zhabotinsky
+            </a>{' '}
+            (
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: '#1F4FBF' }}
+            >
+              CC BY 4.0
+            </a>
+            ):{' '}
+            {CREDITS.sketchfabVehicles.map((v, idx) => (
+              <React.Fragment key={v.url}>
+                {idx > 0 ? ', ' : null}
+                <a
+                  href={v.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: '#1F4FBF' }}
+                >
+                  {v.title}
+                </a>
+              </React.Fragment>
+            ))}
           </span>
 
           <b
@@ -324,7 +354,7 @@ export const CreditsModal: React.FC = () => {
             Typefoundries
           </span>
           <span style={{ fontSize: '13px', color: '#5E574E' }}>
-            Barlow Condensed, Inter, Playfair Display
+            Barlow Condensed, Inter (SIL OFL 1.1)
           </span>
         </div>
 

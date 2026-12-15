@@ -418,3 +418,11 @@ REVIEW REQUESTED: M4 (third pass)
   - Café scout `window.status` check (`src/club3d/townModel.ts` -> `!!this.gs?.window`)
 - **Non-3D items handled by Claude Duet on `duet/playtest-fixes` (left untouched on `main` for Claude's merge):**
   - Warm-up scare GK swap (`5aee17e`), keeping played match result (`1061c90`), Full-Time standings/MOTM/minutes (`554dd0e`), Hub next-match/mini-table layout (`f7242ab`), kick-off time alignment (`8ba4d12`), pluralization (`4089f6e`), SPEC label removal (`e1b0dc1`), Scout's report desk fit (`de3b1b5`), Tab menu topbar clearance (`e3da504`), New-Game projected XI labels (`062ac10`), tutorial tip 2 (`4a3ddcd`), live match stats sync (`d5c52c4`), title menu badges (`d31b404`), headline casing (`04d5df4`), `?state=md8` shortcut (`70c512e`). Note: `CreditsModal.tsx` claims audit (#4) & hiding dev gallery link on Title (#11) remain for Claude Duet's non-3D pass.
+
+## 2026-12-16 · Polish Job 1: Accurate credits and DEV-only asset gallery link (`gemini/polish`)
+- Changed: src/vite-env.d.ts, src/config/constants.ts, src/ui/screens/CreditsModal.tsx, src/ui/screens/TitleScreen.tsx, docs/PROGRESS.md
+- Ran:
+  - `npx tsc --noEmit`: PASS (0 errors)
+  - Visual check (`tools/.cache/visual/polish_job1_credits.jpg`): PASS (Dev link shown in DEV, Playfair Display removed, ElevenLabs reads "Sound (in progress)", fal.ai credits only the shipped office window views, Meshy credits 3D people, Poly Haven CC0 credited, all 10 Daniel Zhabotinsky CC-BY 4.0 vehicle titles & Sketchfab links listed from `tools/blender/sf_models/*/license.txt`).
+- Notes:
+  - Added `src/vite-env.d.ts` (`vite/client`) so `TitleScreen.tsx` uses static `import.meta.env.DEV` (stripped cleanly by Vite in production builds while keeping `devGallery` active in dev).
