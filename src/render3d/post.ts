@@ -45,6 +45,32 @@ export function createPostPipeline(
   const renderPass = new RenderPass(scene, camera);
   composer.addPass(renderPass);
 
+  // 2b. Clean pass: a single NaN or infinite pixel (a bad normal, a divide by zero in any material) would be spread
+  // by the bloom's blur chain into growing black blocks until the whole picture is black (the "black match" bug,
+  // 15 Dec). Replace bad pixels with black and cap the brightest at 64 so bloom stays finite.
+  const sanitize = new ShaderPass({
+    uniforms: { tDiffuse: { value: null } },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D tDiffuse;
+      varying vec2 vUv;
+      void main() {
+        vec4 c = texture2D(tDiffuse, vUv);
+        // Test the bits (exponent all ones = NaN or infinity): D3D's compiler optimises c != c away.
+        uvec4 b = floatBitsToUint(c) & uvec4(0x7f800000u);
+        bool bad = any(equal(b, uvec4(0x7f800000u)));
+        gl_FragColor = bad ? vec4(0.0, 0.0, 0.0, 1.0) : vec4(min(c.rgb, vec3(64.0)), c.a);
+      }
+    `,
+  });
+  composer.addPass(sanitize);
+
   // 3. High Preset: GTAOPass for soft contact ambient occlusion
   let gtaoPass: GTAOPass | null = null;
   if (quality === 'High') {
