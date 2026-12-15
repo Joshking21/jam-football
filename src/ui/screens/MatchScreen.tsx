@@ -10,7 +10,7 @@ import {
   PlayerId,
   Player,
 } from '../../core/types';
-import { buildTeamSheet } from '../../core/game/advance';
+import { advance, buildTeamSheet } from '../../core/game/advance';
 import { deriveSeed } from '../../core/rng';
 import { MatchScene } from '../../render3d/MatchScene';
 import { CameraMode, QualityPreset, TimeSlot } from '../../render3d/types';
@@ -1050,6 +1050,23 @@ export const MatchScreen: React.FC = () => {
     return history;
   }, [matchResult?.events, playbackState.pt]);
 
+  // At full time, run the same deterministic step Continue will run, so the card shows the
+  // table and other scores the office will show (the live table only updates after Continue).
+  const fullTimeProjection = useMemo(() => {
+    if (!isFullTime || !matchResult || gameState.phase !== 'Match') return null;
+    try {
+      return advance(gameState, { type: 'FINISH_MATCH', userMatchResult: matchResult });
+    } catch {
+      return null;
+    }
+  }, [isFullTime, matchResult, gameState]);
+  const fullTimeScores = fullTimeProjection
+    ? outOfTownScores.map((s) => {
+        const res = fullTimeProjection.fixtures.find((f) => f.id === s.fixtureId)?.result;
+        return res ? { ...s, homeScore: res.homeGoals, awayScore: res.awayGoals, minute: 90 } : s;
+      })
+    : outOfTownScores;
+
   return (
     <div
       style={{
@@ -1347,9 +1364,10 @@ export const MatchScreen: React.FC = () => {
         matchResult={matchResult}
         userClubId={gameState.userClubId}
         fixture={fixture}
-        leagueTable={gameState.table}
+        leagueTable={fullTimeProjection?.table ?? gameState.table}
+        prevTable={gameState.table}
         players={gameState.players}
-        outOfTownScores={outOfTownScores}
+        outOfTownScores={fullTimeScores}
         onProceed={handleProceedToPostMatch}
       />
     </div>

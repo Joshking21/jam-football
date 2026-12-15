@@ -19,10 +19,19 @@ interface FullTimeModalProps {
   userClubId: string;
   fixture?: Fixture;
   leagueTable?: TableRow[];
+  /** Table before this matchday, to show how far the user's club moved. */
+  prevTable?: TableRow[];
   players?: Record<PlayerId, Player>;
   outOfTownScores?: OutOfTownScore[];
   onProceed: () => void;
 }
+
+// Long club names wrap to three lines at 58px and the 140px score band cuts the top line off.
+const nameSize = (name: string) => (name.length > 14 ? 42 : 58);
+
+// Engine labels are bare ('23', '45+2'), so add the minute mark here.
+const minuteText = (ev: MatchEvent) =>
+  ev.minuteLabel ? `${ev.minuteLabel}'` : `${Math.ceil(ev.t / 60)}'`;
 
 export const FullTimeModal: React.FC<FullTimeModalProps> = ({
   isOpen,
@@ -32,6 +41,7 @@ export const FullTimeModal: React.FC<FullTimeModalProps> = ({
   userClubId,
   fixture,
   leagueTable,
+  prevTable,
   players,
   outOfTownScores,
   onProceed,
@@ -172,12 +182,33 @@ export const FullTimeModal: React.FC<FullTimeModalProps> = ({
   const leaderPts = leagueTable?.[0]?.pts ?? 0;
   const userPts = userRow?.pts ?? 0;
   const ptsDiff = leaderPts - userPts;
+  const prevRow = prevTable?.find((r) => r.clubId === userClubId);
+  const prevPos = (prevTable?.findIndex((r) => r.clubId === userClubId) ?? -1) + 1;
+  // Before anyone has played, the table is alphabetical, so a move from it means nothing.
+  const placesMoved = prevRow && prevRow.p > 0 && prevPos > 0 ? prevPos - userPos : null;
+  const standingText =
+    userPos === 1
+      ? 'League leaders'
+      : ptsDiff > 0
+        ? `${ptsDiff} behind top`
+        : 'Level on points with the top';
 
   // Turning point narrative
-  const decisiveGoal = goalEvents[goalEvents.length - 1];
-  const turningPointText = decisiveGoal
-    ? `${decisiveGoal.minuteLabel ?? "71'"} ${getScorerName(decisiveGoal)} breaks free to deliver the decisive blow under intense pressure.`
-    : 'A relentless midfield duel leaves nothing between the two sides at the final whistle.';
+  const margin = Math.abs(matchResult.homeGoals - matchResult.awayGoals);
+  const winnerSide = matchResult.homeGoals > matchResult.awayGoals ? 'home' : 'away';
+  const winnerGoals = goalEvents.filter((e) => e.side === winnerSide);
+  let turningPointText =
+    'A relentless midfield duel leaves nothing between the two sides at the final whistle.';
+  if (goalEvents.length > 0 && margin === 0) {
+    const leveller = goalEvents[goalEvents.length - 1]!;
+    turningPointText = `${minuteText(leveller)} ${getScorerName(leveller)} levels it, and the points are shared.`;
+  } else if (margin === 1 && winnerGoals.length > 0) {
+    const winner = winnerGoals[winnerGoals.length - 1]!;
+    turningPointText = `${minuteText(winner)} ${getScorerName(winner)} breaks free to deliver the decisive blow under intense pressure.`;
+  } else if (margin >= 2 && winnerGoals.length > 0) {
+    const opener = winnerGoals[0]!;
+    turningPointText = `${minuteText(opener)} ${getScorerName(opener)} swings it, and there is no way back from there.`;
+  }
 
   return (
     <div
@@ -307,7 +338,7 @@ export const FullTimeModal: React.FC<FullTimeModalProps> = ({
                   style={{
                     fontFamily: 'Barlow Condensed, sans-serif',
                     fontWeight: 800,
-                    fontSize: 58,
+                    fontSize: nameSize(homeClub.name),
                     lineHeight: 0.9,
                     letterSpacing: '0.005em',
                     textTransform: 'uppercase',
@@ -403,7 +434,7 @@ export const FullTimeModal: React.FC<FullTimeModalProps> = ({
                   style={{
                     fontFamily: 'Barlow Condensed, sans-serif',
                     fontWeight: 800,
-                    fontSize: 58,
+                    fontSize: nameSize(awayClub.name),
                     lineHeight: 0.9,
                     letterSpacing: '0.005em',
                     textTransform: 'uppercase',
@@ -463,7 +494,7 @@ export const FullTimeModal: React.FC<FullTimeModalProps> = ({
                       marginLeft: 4,
                     }}
                   >
-                    {s.minuteLabel ?? `${Math.ceil(s.t / 60)}'`}
+                    {minuteText(s)}
                   </b>
                 </span>
               ))}
@@ -493,7 +524,7 @@ export const FullTimeModal: React.FC<FullTimeModalProps> = ({
                       marginLeft: 4,
                     }}
                   >
-                    {s.minuteLabel ?? `${Math.ceil(s.t / 60)}'`}
+                    {minuteText(s)}
                   </b>
                 </span>
               ))}
@@ -629,7 +660,8 @@ export const FullTimeModal: React.FC<FullTimeModalProps> = ({
                       textTransform: 'uppercase',
                     }}
                   >
-                    No. 8 · {motmPlayer?.positions?.[0]?.pos ?? 'Central Midfield'} ·{' '}
+                    {motmPlayer?.squadNumber != null ? `No. ${motmPlayer.squadNumber} · ` : ''}
+                    {motmPlayer?.positions?.[0]?.pos ?? 'Central Midfield'} ·{' '}
                     {motmPlayer?.age ?? 26}
                   </small>
                 </div>
@@ -1140,14 +1172,25 @@ export const FullTimeModal: React.FC<FullTimeModalProps> = ({
             <div>
               <span
                 style={{
-                  color: '#3FD38B',
+                  color:
+                    placesMoved != null && placesMoved < 0
+                      ? '#E53E3E'
+                      : placesMoved === 0
+                        ? '#A3ACBA'
+                        : '#3FD38B',
                   fontFamily: 'Barlow Condensed',
                   fontWeight: 700,
                   fontSize: 14,
                   letterSpacing: '0.1em',
                 }}
               >
-                ▲ 1 PLACE
+                {placesMoved == null
+                  ? ''
+                  : placesMoved > 0
+                    ? `▲ ${placesMoved} ${placesMoved === 1 ? 'PLACE' : 'PLACES'}`
+                    : placesMoved < 0
+                      ? `▼ ${-placesMoved} ${placesMoved === -1 ? 'PLACE' : 'PLACES'}`
+                      : 'NO CHANGE'}
               </span>
               <small
                 style={{
@@ -1161,7 +1204,7 @@ export const FullTimeModal: React.FC<FullTimeModalProps> = ({
                   marginTop: 2,
                 }}
               >
-                {userPts} pts · {ptsDiff > 0 ? `${ptsDiff} behind top` : 'League Leaders'}
+                {userPts} pts · {standingText}
               </small>
             </div>
           </div>
@@ -1443,7 +1486,7 @@ const ShotMapGraphic: React.FC<{
                 fontSize="3.4"
                 fill="#FFFFFF"
               >
-                {s.minuteLabel ?? `${Math.ceil(s.t / 60)}'`}
+                {minuteText(s)}
               </text>
             )}
           </g>
