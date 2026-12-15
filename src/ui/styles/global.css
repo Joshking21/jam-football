@@ -873,6 +873,8 @@ a {
   margin-top: clamp(16px, 2.6vh, 32px);
   display: flex;
   flex-direction: column;
+  /* Keeps the N/L/S/C key badges next to their labels on wide screens. */
+  max-width: 360px;
 }
 .title__row {
   position: relative;
