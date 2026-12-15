@@ -1,6 +1,6 @@
 # Meshy queue: models to make later
 
-**On hold** until the user says go. Each model is one fal reference image (`tools/fal/ref.py`, about $0.03) and one
+**Go (15 Dec 2026).** Stadium batch first, one reference image at a time, each approved by the user before Meshy. Each model is one fal reference image (`tools/fal/ref.py`, about $0.03) and one
 Meshy image-to-3D run (`tools/meshy/image3d.py`). Costs are Meshy credits (docs.meshy.ai pricing, 27 Nov 2026:
 image-to-3D with 2K PBR textures = 30, rigging = 5). Balance after the coach test: **1,065**.
 
@@ -21,6 +21,31 @@ one world. Room looks: `docs/design/<room>/` (`final.jpg` + README).
 | Model | Credits | Notes |
 |---|---|---|
 | Coach, base (bald, clean-shaven, navy suit, key-green tie) | 35 (model 30 + rig 5) | `public/assets/models/coach.glb` via `tools/blender/build_coach.py` |
+| Fan: dad, 47, Black British (`fan-dad` s202) | 35 | `tests-ai/M-fan-dad/` |
+| Fan: woman, 36, British Pakistani (`fan-woman30` s213) | 35 | `tests-ai/M-fan-woman30/` |
+| Fan: old boy, 68, white British, flat cap (`fan-oldboy` s221) | 35 | `tests-ai/M-fan-oldboy/` |
+| Fan: kid, about 7, rigged at 1.25 m (`fan-kid` s232; user: scale up later if wanted) | 35 | `tests-ai/M-fan-kid/` |
+| Fan: lad, 23, British Chinese (`fan-lad` s241) | 35 | `tests-ai/M-fan-lad/` |
+| Fan: woman, 56, Black British Caribbean (`fan-woman50` s251) | 35 | `tests-ai/M-fan-woman50/` |
+| Steward, woman, 44, white British, hi-vis (`staff-steward` s301), 1.68 m | 35 | `tests-ai/M-staff-steward/` |
+| Photographer, 54, British Indian, camera fused in right hand (`staff-photographer` s311), 1.74 m | 35 | `tests-ai/M-staff-photographer/` |
+| Ball boy, 15, red tracksuit (`staff-ballboy` s321), 1.62 m | 35 | `tests-ai/M-staff-ballboy/` |
+| Mascot, lion costume, yellow kit tints (`staff-mascot` s331), 1.9 m | 35 | `tests-ai/M-staff-mascot/` |
+| Player slim, Brazilian winger, forearm tattoo (`player-slim` s402), 1.76 m | 35 | `tests-ai/M-player-slim/` |
+| Player stocky, Nigerian centre-back, tattoos + wrist tape; logos painted out (`player-stocky` s411_clean), 1.86 m | 35 | `tests-ai/M-player-stocky/` |
+| Keeper, Polish, man bun (`player-keeper` s422), 1.92 m | 35 | `tests-ai/M-player-keeper/` |
+| Chairman, 61, British Lebanese, charcoal suit; tie recoloured to marker red (`staff-suit-man` s501_red), 1.76 m | 35 | `tests-ai/M-staff-suit-man/` |
+| CEO, 47, British Nigerian, navy trouser suit, red top (`staff-suit-woman` s512; s511 rejected: model-like), 1.65 m | 35 | `tests-ai/M-staff-suit-woman/` |
+| Theo Vance (assistant), 46, British Greek-Cypriot, red training jacket (`staff-tracksuit` s521), 1.78 m | 35 | `tests-ai/M-staff-tracksuit/` |
+| Groundsman, Scottish, fleece + hi-vis + wellies; also the generic workman (`staff-groundsman` s531), 1.74 m | 35 | `tests-ai/M-staff-groundsman/` |
+
+Balance after these: **470 credits**. Players: tattoos, tape and other personal touches are wanted (user). Dugout (`prop-dugout` s601): not sent to Meshy, clear perspex can't be made by Meshy; build it in Blender (proposed, awaiting the user).
+
+Stadium batch plan (agreed 15 Dec): 6 fans, then steward, photographer, ball boy, mascot; players (slim, stocky, keeper);
+staff (man/woman in suit, tracksuit, workwear); props (dugout, TV camera, floodlight head). Mixed backgrounds, ages and
+builds on purpose (user). Fal prompts in `tools/fal/ref.py` (`fan-*`): start with "A real DSLR photograph ... not a 3D
+render" and "both empty hands fully visible", or flux drifts to cartoons and hands in pockets. Red = shirt/coat tint,
+yellow = scarf/hat tint.
 
 ## 1. People (shared rig and painted faces, SPEC §14.11) — first priority
 

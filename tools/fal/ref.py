@@ -301,6 +301,336 @@ REFS = {
             "morning. Photographic, natural colour, no text, no logos, no advertising, no readable signs."
         ),
     },
+    # Stadium people (Meshy batch, 15 Dec). Tintable parts are painted in flat marker colours
+    # (red = shirt, yellow = scarf/hat) so the game can recolour them per club, as with the coach's tie.
+    "fan-dad": {
+        "dir": "P1-fans",
+        "size": [768, 1344],
+        "seeds": [202],
+        "prompt": MESHY_REF + (
+            "Arms clearly held about 30 degrees away from the body, a visible gap between arms and torso. "
+            "An ordinary Black British football supporter aged 47, a dad on his way to the match. Very short "
+            "close-cropped black hair greying at the temples, a short greying beard, a heavier middle-aged face with "
+            "lines around the eyes, tired kind expression, not a model, not handsome, a real everyday man. Stocky "
+            "build with a noticeable beer belly and broad soft shoulders, ordinary relaxed posture. Wearing a football replica shirt in one solid flat bright red with no pattern, no badge, "
+            "no sponsor and no numbers, worn over a plain mid-grey hooded sweatshirt whose hood shows at the neck. "
+            "A plain knitted scarf in one solid flat bright yellow hangs loose around his neck, no text, no stripes. "
+            "Dark blue straight-leg jeans, plain white trainers. No watch, no jewellery, nothing in his hands."
+        ),
+    },
+    "fan-woman30": {
+        "dir": "P1-fans",
+        "size": [768, 1344],
+        "seeds": [213],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "An ordinary British Pakistani woman aged 36, a football supporter on her way to a winter match. "
+            "Warm brown skin, thick dark hair tied back in a low ponytail, an ordinary round face with real skin and "
+            "faint lines, a small natural smile, no make-up, not a model, an everyday mum. Average build. "
+            "Wearing a plain matte quilted winter jacket to the hip in one solid flat bright red, zipped up, no "
+            "pockets, no shine, no logos. A plain knitted scarf in one solid flat bright yellow wrapped once around "
+            "her neck, no text, no stripes, and a plain knitted bobble hat in the same flat bright yellow. Ordinary "
+            "dark blue jeans, plain dark ankle boots. No bag, no jewellery."
+        ),
+    },
+    "fan-oldboy": {
+        "dir": "P1-fans",
+        "size": [768, 1344],
+        "seeds": [221],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "A white British man aged 68, a lifelong football supporter who has had the same season ticket for fifty "
+            "years. Weathered pale skin with deep lines, a ruddy nose, thin grey hair showing under a plain grey tweed "
+            "flat cap, clean-shaven, calm stern expression, mouth closed, not a model, a real working-class pensioner. "
+            "Slightly stooped, thin build. Wearing a plain matte waxed cotton jacket in olive brown, zipped, no logos, "
+            "over a plain shirt and V-neck jumper in one solid flat bright red. A plain knitted scarf in one solid "
+            "flat bright yellow tucked into the jacket collar, no text, no stripes. Grey wool trousers, plain brown "
+            "leather shoes. No glasses, no bag, no jewellery."
+        ),
+    },
+    "fan-kid": {
+        "dir": "P1-fans",
+        "size": [768, 1344],
+        "seeds": [232],
+        "prompt": "A real DSLR photograph of a real child, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF.replace("realistic adult proportions", "realistic child proportions") + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "A mixed-race British boy aged 12 (Black and white parents), a lanky pre-teen in his last year of primary school, about 1.50 m tall with long thin arms and legs and adult-like proportions, a long face, clearly not a small child, at a football match. Light brown "
+            "skin, short curly dark brown hair, a few freckles, an ordinary face, excited but mouth closed, not a "
+            "child model. Skinny build, normal height for his age. Wearing a football replica shirt one size too big "
+            "in one solid flat bright red with no pattern, no badge, no sponsor and no numbers, the sleeves past his "
+            "elbows. A long plain knitted scarf in one solid flat bright yellow with fringed ends, hanging loose down both sides of his chest, no text, no stripes. "
+            "Black tracksuit bottoms, plain white trainers. Nothing in his hands."
+        ),
+    },
+    "fan-lad": {
+        "dir": "P1-fans",
+        "size": [768, 1344],
+        "seeds": [241],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "A British Chinese young man aged 23, a loud away-end football supporter. Short black hair with a "
+            "skin fade, a thin moustache, an ordinary face with a few spots, a cocky half-smile, mouth closed, not a "
+            "model, an everyday lad who works in a warehouse. Slim wiry build, slightly hunched shoulders. Wearing a "
+            "plain zip-up hooded track jacket in one solid flat bright red, zipped to the chest, hood down, matte "
+            "fabric, no logos, no stripes. A plain knitted scarf in one solid flat bright yellow knotted at his "
+            "neck, no text, no stripes. Plain dark grey tapered joggers, plain black trainers. No jewellery, no cap."
+        ),
+    },
+    "fan-woman50": {
+        "dir": "P1-fans",
+        "size": [768, 1344],
+        "seeds": [251],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "A Black British Caribbean woman aged 56, a season-ticket holder for thirty years. Dark brown skin, "
+            "short natural greying hair, small round wire glasses, laughter lines, a calm warm expression with her "
+            "mouth closed, not a model, an everyday school dinner lady. Full-figured build. Wearing a plain matte "
+            "knee-length wool winter coat in charcoal grey, buttoned, no logos. A plain knitted scarf in one solid "
+            "flat bright yellow wound around her neck, no text, no stripes, and a plain knitted bobble hat in one "
+            "solid flat bright red. Black trousers, plain flat black shoes. No bag, no jewellery."
+        ),
+    },
+    "staff-steward": {
+        "dir": "P2-matchday",
+        "size": [768, 1344],
+        "seeds": [301],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "A white British woman aged 44, a football stadium steward on a cold matchday. Fair skin with a "
+            "weathered outdoor complexion, mousy brown hair scraped back in a tight ponytail, no make-up, a firm "
+            "no-nonsense expression with her mouth closed, not a model. Sturdy average build. Wearing a plain "
+            "fluorescent yellow high-visibility vest with two silver reflective bands around the middle, no text, "
+            "no logos, worn over a plain black padded winter jacket zipped to the chin. A small black radio earpiece "
+            "with a coiled wire. Plain black work trousers, black safety boots. No hat, no gloves, no jewellery."
+        ),
+    },
+    "staff-photographer": {
+        "dir": "P2-matchday",
+        "size": [768, 1344],
+        "seeds": [311],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "His left arm hangs straight down slightly away from the body, the empty hand fully visible beside the "
+            "thigh. His right hand holds a black professional camera with a long telephoto lens by its grip, "
+            "lowered at his side, pointing at the ground. "
+            "A British Indian man aged 54, a pitchside press photographer at a football match. Medium brown skin, "
+            "short grey hair receding at the temples, a neat grey moustache, tired friendly eyes, mouth closed, "
+            "slightly heavy middle-aged build, not a model. Wearing a plain orange bib vest with no text or logos "
+            "over a dark green waterproof jacket, plain dark grey cargo trousers, black walking boots. A plain "
+            "black camera bag on a strap across his body. No hat, no glasses, no jewellery."
+        ),
+    },
+    "staff-ballboy": {
+        "dir": "P2-matchday",
+        "size": [768, 1344],
+        "seeds": [321],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "A mixed-race British teenage boy aged 15, a ball boy at a professional football match, as tall as a "
+            "small adult, gangly teenage proportions, long legs. Light brown skin, short curly black hair, a shy "
+            "serious expression with his mouth closed, not a model. Wearing a plain bright red zipped tracksuit "
+            "jacket and plain bright red tracksuit trousers, no stripes, no text, no logos, plain black trainers. "
+            "No hat, no gloves, no jewellery."
+        ),
+    },
+    "staff-mascot": {
+        "dir": "P2-matchday",
+        "size": [768, 1344],
+        "seeds": [331],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms held slightly out to the sides, away from the body, both big padded costume hands fully "
+            "visible, empty. "
+            "A person wearing a full-body football club mascot costume: a big friendly lion. An oversized soft "
+            "foam lion head with a shaggy golden-brown mane, big round friendly eyes, a smiling closed mouth and a "
+            "dark nose, slightly worn and well loved. The body is plush fur in plain bright red, a slightly round "
+            "belly, a plain bright yellow football shirt with no text, no numbers, no logos worn over the fur. "
+            "Big padded lion paws as hands, oversized furry lion feet. A short tufted tail. Real fabric and fur "
+            "texture, real costume seams, photographed in a studio."
+        ),
+    },
+    "player-slim": {
+        "dir": "P3-players",
+        "size": [768, 1344],
+        "seeds": [402],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "A Brazilian professional footballer aged 23, a quick winger, an ordinary-looking lower-league pro, not a model, not a fashion shoot. Light tan skin, short dark wavy hair with "
+            "a neat fade, light stubble, a calm focused expression with his mouth closed, not a model. Slim, lean "
+            "athletic build with toned calves and thighs. Wearing a plain bright red short-sleeved football shirt, "
+            "plain bright yellow football shorts, plain bright red football socks with no markings at all pulled up over shin pads, plain matte "
+            "black studded football boots. No numbers, no badges, no stripes, no text, no brand logos anywhere. Bare clean arms with no tattoos. No jewellery."
+        ),
+    },
+    "player-stocky": {
+        "dir": "P3-players",
+        "size": [768, 1344],
+        "seeds": [411],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "A Nigerian-born professional footballer aged 29, a tough centre-back, an ordinary-looking lower-league "
+            "pro, not a model, not a fashion shoot. Deep dark brown skin, short twisted hair, a full short black "
+            "beard, a small scar through his left eyebrow, a stern expression with his mouth closed. Stocky, broad "
+            "and powerful build, thick neck, thick thighs, heavy shoulders. A full black tattoo sleeve on his left "
+            "forearm, white strapping tape around his right wrist. Wearing a plain bright red short-sleeved football "
+            "shirt, plain bright yellow football shorts, plain bright yellow football socks with no markings pulled "
+            "up over shin pads, plain matte black studded football boots. No numbers, no badges, no stripes, no "
+            "text, no brand logos anywhere. No jewellery."
+        ),
+    },
+    "player-keeper": {
+        "dir": "P3-players",
+        "size": [768, 1344],
+        "seeds": [422, 423],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, both gloved hands "
+            "fully visible beside the thighs, fingers relaxed and open. "
+            "A Polish professional football goalkeeper aged 33, an ordinary-looking lower-league pro, not a model, "
+            "not a fashion shoot. Pale skin, very tall and long-limbed with broad shoulders, light brown hair tied "
+            "back in a short bun, a short scruffy fair beard, a slightly crooked nose, calm watchful eyes, mouth "
+            "closed. A small dark tattoo of a date on the side of his neck. Wearing a plain bright red long-sleeved "
+            "goalkeeper shirt with padded elbows, plain bright yellow goalkeeper shorts, plain bright yellow socks "
+            "with no markings pulled up over shin pads, plain matte black studded football boots, big plain solid white "
+            "goalkeeper gloves with no markings at all. A completely unbranded blank training kit, as if homemade: "
+            "no swoosh, no stripes, no numbers, no badges, no labels, no text, no logos of any kind on the shirt, "
+            "shorts, socks, gloves or boots. No jewellery."
+        ),
+    },
+    "staff-suit-man": {
+        "dir": "P4-staff",
+        "size": [768, 1344],
+        "seeds": [501],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "A British Lebanese businessman aged 61, the chairman of a historic football club, not a model, not a "
+            "fashion shoot. Olive skin, thick swept-back silver hair, a neatly trimmed salt-and-pepper beard, heavy "
+            "dark eyebrows, deep laugh lines, a confident closed-mouth half smile. Comfortable well-fed build with a "
+            "slight paunch. Wearing a well-cut charcoal grey three-piece wool suit with the jacket open, a white "
+            "shirt, a plain bright red silk tie, a plain bright yellow silk pocket square, a slim silver wristwatch "
+            "on his left wrist, polished dark brown leather brogues. No glasses, no rings, no badges, no text, no logos."
+        ),
+    },
+    "staff-suit-woman": {
+        "dir": "P4-staff",
+        "size": [768, 1344],
+        "seeds": [512],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "An ordinary middle-aged British Nigerian woman aged 47, the chief executive of a lower-league football "
+            "club, photographed like a plain staff ID photo: not a model, not glamorous, not a fashion shoot, no "
+            "make-up. Dark brown skin, a round full face with real skin texture, faint lines on her forehead and "
+            "under tired eyes, a few grey hairs at her temples, short natural hair cropped close, small gold stud "
+            "earrings, a direct no-nonsense expression with her mouth closed. Fuller, heavier build with wide hips "
+            "and a soft middle. Wearing a slightly creased navy blue trouser suit with the jacket open, a plain "
+            "bright red blouse underneath, flat plain black leather shoes. No glasses, no lanyard, no badges, no "
+            "text, no logos, no rings."
+        ),
+    },
+    "staff-tracksuit": {
+        "dir": "P4-staff",
+        "size": [768, 1344],
+        "seeds": [521],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "An ordinary British Greek-Cypriot man aged 46, the assistant coach of a lower-league football club, a "
+            "former player gone a bit soft, photographed like a plain staff ID photo: not a model, not a fashion "
+            "shoot. Olive skin weathered from years outdoors, short curly black hair going grey at the sides, two "
+            "days of greying stubble, a slightly broken nose, crow's feet, a dry knowing look with his mouth "
+            "closed. Solid build with a small belly. A plain silver whistle on a black cord round his neck. Wearing "
+            "a plain bright red zipped training jacket with the zip half down over a plain dark grey t-shirt, plain "
+            "navy blue tracksuit trousers, plain black trainers. No stripes, no badges, no text, no brand logos "
+            "anywhere. No hat, no glasses, no rings."
+        ),
+    },
+    "staff-groundsman": {
+        "dir": "P4-staff",
+        "size": [768, 1344],
+        "seeds": [531],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "An ordinary Scottish man aged 63, the head groundsman of an old football club who has looked after the "
+            "pitch for thirty years, photographed like a plain staff ID photo: not a model. Ruddy, wind-burnt fair "
+            "skin, thinning grey hair, a bushy faded ginger-and-grey beard, bushy eyebrows, deep wrinkles, big "
+            "rough hands, a gruff proud expression with his mouth closed. Wiry, slightly stooped build. Wearing a "
+            "plain dark bottle-green work fleece zipped up, a plain bright yellow high-visibility waistcoat with "
+            "no text open over it, plain dark olive work trousers with knee pads, grass stains on the knees, "
+            "muddy black rubber wellington boots. No hat, no gloves, no glasses, no badges, no text, no logos."
+        ),
+    },
+    "prop-dugout": {
+        "dir": "P5-props",
+        "size": [1344, 768],
+        "seeds": [601],
+        "prompt": (
+            "A real DSLR product photograph, not a 3D render, not an illustration. A single object isolated on a "
+            "plain light grey seamless studio background, soft even lighting, three-quarter front view from slightly "
+            "above, the whole object in frame with a margin all round, no people, no text, no logos. "
+            "A football stadium team dugout for a lower-league club, about 6 metres long: a curved shell of clear "
+            "slightly scuffed perspex on a dark grey painted steel frame, with a low curved roof of the same perspex. "
+            "Inside, one row of eight padded bucket seats in plain bright red with headrests, on a low concrete "
+            "plinth. Real wear: scuffs, a little dirt at the base, faint water marks on the perspex."
+        ),
+    },
+    "prop-tvcamera": {
+        "dir": "P5-props",
+        "size": [768, 1344],
+        "seeds": [612, 613],
+        "prompt": (
+            "A real DSLR product photograph, not a 3D render, not an illustration. A single object isolated on a "
+            "plain light grey seamless studio background, soft even lighting, side three-quarter view at eye level, "
+            "the whole object in frame from the tripod feet to the top of the camera with a margin all round, no "
+            "people, no text, no logos, no brand names. "
+            "A standard professional broadcast television camera on a tall tripod, the kind used pitchside at "
+            "football matches. The tripod is tall: three long straight black telescopic legs fully extended, "
+            "spread wide, with a ground spreader near the feet, so the camera sits at a standing adult's eye "
+            "height, about 1.6 metres off the floor. On top, a heavy fluid head with two long pan bars sticking "
+            "out backwards. The camera: a clean dark grey rectangular body, a long black box-shaped zoom lens "
+            "with zoom and focus controls on the side, a rectangular black lens hood at the front, a small "
+            "viewfinder monitor on top at the back. No rain cover, no antenna, no extra gadgets. Slight real "
+            "wear: scuffed paint, worn rubber grips."
+        ),
+    },
+    "prop-hamper": {
+        "dir": "P5-props",
+        "size": [1024, 1024],
+        "seeds": [621],
+        "prompt": (
+            "A real DSLR product photograph, not a 3D render, not an illustration. A single object isolated on a "
+            "plain light grey seamless studio background, soft even lighting, three-quarter front view from slightly "
+            "above, the whole object in frame with a margin all round, no people, no text, no logos, no brand names. "
+            "An old football club kit hamper: a big rectangular wicker laundry basket about 1 metre long, woven "
+            "from brown cane, with a hinged wicker lid propped half open, worn leather corner protectors, two "
+            "leather strap buckles at the front and rope handles at each end, on four small black castor wheels. "
+            "Inside, neatly folded plain bright red football shirts and a few rolled plain white towels showing at "
+            "the top. Real wear: frayed cane, darkened handles, scuffs on the leather."
+        ),
+    },
+    "prop-physiobag": {
+        "dir": "P5-props",
+        "size": [1024, 1024],
+        "seeds": [631],
+        "prompt": (
+            "A real DSLR product photograph, not a 3D render, not an illustration. A single object isolated on a "
+            "plain light grey seamless studio background, soft even lighting, three-quarter front view from slightly "
+            "above, the whole object in frame with a margin all round, no people, no text, no logos, no brand names. "
+            "A football physio's pitchside medical bag: a sturdy holdall about 50 cm long made of plain bright red "
+            "heavy nylon with black trim, a plain white medical cross on the side and nothing else printed, a "
+            "black padded carry handle on top and a black shoulder strap, zipped shut, a mesh side pocket with "
+            "a rolled white bandage and a plain white plastic water bottle in it. Real wear: scuffs, grass stains "
+            "and mud on the base, slightly faded nylon."
+        ),
+    },
 }
 
 PRICE_PER_IMAGE = 0.025  # fal flux/dev, ~1 megapixel (check the dashboard after)

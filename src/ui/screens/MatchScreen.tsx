@@ -326,6 +326,8 @@ export const MatchScreen: React.FC = () => {
       quality,
     });
     sceneRef.current = scene;
+    if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV)
+      (window as unknown as { __matchScene?: MatchScene }).__matchScene = scene;
 
     const input: MatchInput = {
       fixtureId: fixture.id,
