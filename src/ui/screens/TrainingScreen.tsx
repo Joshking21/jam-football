@@ -1847,7 +1847,7 @@ export const TrainingScreen: React.FC = () => {
                     marginBottom: '4px',
                   }}
                 >
-                  Mentoring Pair (§12.18.5)
+                  Mentoring Pair
                 </div>
                 {activePlayer.age <= 21 ? (
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>

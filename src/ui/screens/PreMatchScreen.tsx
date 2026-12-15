@@ -922,7 +922,7 @@ export const PreMatchScreen: React.FC = () => {
                             gap: '6px',
                           }}
                         >
-                          <Award size={14} /> SET-PIECE THREAT (§13.20.9)
+                          <Award size={14} /> SET-PIECE THREAT
                         </div>
                         <div style={{ fontSize: '12.5px', color: 'var(--text)' }}>
                           <strong>{oppSetPieceThreat.threat.lastName}</strong> is their primary
