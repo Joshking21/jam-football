@@ -7,10 +7,10 @@ import { GAME_TITLE } from '@/config/constants';
 import { Crest } from '@/ui/components/Crest';
 import { loadGame } from '@/state/saves';
 import type { GameState } from '@/core/types';
+import { KICKOFF_TIME } from '@/ui/kickoffTimes';
 import { onTitleReady, titleFlyIn, titleEnter, setVeil } from '@/club3d/titleLink';
 
 const TAGLINE = 'A season in the dugout';
-const KICKOFF: Record<string, string> = { Afternoon: '15:00', Evening: '17:30', Night: '19:45' };
 
 const ordinal = (n: number) =>
   n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
@@ -46,7 +46,7 @@ function readSave(gs: GameState) {
             home: home.name,
             away: away.name,
             ground: home.stadium?.name ?? '',
-            time: KICKOFF[next.kickoff] ?? '',
+            time: KICKOFF_TIME[next.kickoff] ?? '',
             night: next.kickoff !== 'Afternoon',
           }
         : null,

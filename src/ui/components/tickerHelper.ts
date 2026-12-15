@@ -2,6 +2,7 @@
 // Before a matchday: round's other fixtures with kick-off and form, latest injury news, and transfer rumour.
 // During the match: live out-of-town scores from other grounds.
 import { GameState, Fixture } from '../../core/types';
+import { KICKOFF_TIME } from '../kickoffTimes';
 
 export function getPreMatchTickerItems(gameState: GameState, currentFixture?: Fixture): string[] {
   const items: string[] = [];
@@ -25,7 +26,7 @@ export function getPreMatchTickerItems(gameState: GameState, currentFixture?: Fi
       const homeForm = homeRow?.form.length ? homeRow.form.slice(-3).join('') : 'W-D-W';
       const awayForm = awayRow?.form.length ? awayRow.form.slice(-3).join('') : 'D-L-W';
       items.push(
-        `MD ${currentMD} · ${home.shortName} v ${away.shortName} (${f.kickoff} 15:00) · Form: ${home.code} ${homeForm} · ${away.code} ${awayForm}`,
+        `MD ${currentMD} · ${home.shortName} v ${away.shortName} (${KICKOFF_TIME[f.kickoff]}) · Form: ${home.code} ${homeForm} · ${away.code} ${awayForm}`,
       );
     }
   }

@@ -13,6 +13,7 @@ import { Modal } from '../components/Modal';
 import { TelestratorPitch } from '../components/TelestratorPitch';
 import { DisciplineIncidentModal } from '../components/DisciplineIncidentModal';
 import { RushBackModal } from '../components/RushBackModal';
+import { KICKOFF_TIME } from '../kickoffTimes';
 import {
   Calendar,
   Cloud,
@@ -130,9 +131,15 @@ export const HubScreen: React.FC = () => {
     userRank === 1 ? 'st' : userRank === 2 ? 'nd' : userRank === 3 ? 'rd' : 'th'
   } with ${userRow?.pts ?? 0} points, seeking a signature performance on air.`;
 
+  const firstKickoff =
+    gameState.fixtures
+      .filter((f) => f.matchday === targetMD)
+      .map((f) => KICKOFF_TIME[f.kickoff])
+      .sort()[0] ?? KICKOFF_TIME.Afternoon;
+
   // Ticker items without repeating on-screen panels (REVIEW Minor)
   const tickerItems = [
-    `Meridian League · Matchday ${gameState.matchday} fixtures kick off Saturday 15:00`,
+    `Meridian League · Matchday ${targetMD} kicks off Saturday at ${firstKickoff}`,
     `Injury Report: Veldmoor Town goalkeeper Ruud Brandt sidelined for three weeks with shoulder strain`,
     `Transfer Rumour: Corvallen Wanderers tracking Northgate Albion winger Ola Sandvik`,
     `Broadcast: Live cameras stationed at ${isHome ? userClub.stadium.name : oppClub.stadium.name} for ${userClub.name} vs ${oppClub.name}`,
@@ -248,13 +255,7 @@ export const HubScreen: React.FC = () => {
               {/* Middle Kickoff & Venue Info */}
               <div className="mid-match-info">
                 <div className="mid-day">SATURDAY · MD {targetMD}</div>
-                <div className="mid-kickoff">
-                  {nextFixture?.kickoff === 'Afternoon'
-                    ? '15:00'
-                    : nextFixture?.kickoff === 'Evening'
-                      ? '17:30'
-                      : '19:45'}
-                </div>
+                <div className="mid-kickoff">{KICKOFF_TIME[nextFixture?.kickoff ?? 'Night']}</div>
                 <div className="mid-venue">{homeClub.stadium.name}</div>
                 <div className="mid-weather">
                   {weatherIcon}
