@@ -195,7 +195,7 @@ export const TextMatchScreen: React.FC = () => {
   };
 
   const handleProceedToPostMatch = async () => {
-    await advanceGame({ matchResult });
+    await advanceGame({ userMatchResult: matchResult });
   };
 
   const handleMakeSubstitution = (benchPlayerId: PlayerId) => {

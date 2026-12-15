@@ -914,7 +914,7 @@ export const MatchScreen: React.FC = () => {
   };
 
   const handleProceedToPostMatch = async () => {
-    await advanceGame({ matchResult });
+    await advanceGame({ userMatchResult: matchResult });
   };
 
   const starters = userClub.tactics.lineup
