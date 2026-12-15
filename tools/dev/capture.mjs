@@ -61,7 +61,7 @@ if (js2) {
   const r2 = await send('Runtime.evaluate', { expression: js2, awaitPromise: true, returnByValue: true });
   console.log('eval2:', JSON.stringify(r2.result?.result?.value ?? r2.result));
 }
-console.log(logs.slice(0, 15).join('\n'));
+console.log(logs.slice(0, +(process.env.CAPTURE_LOGS || 15)).join('\n'));
 ws.close();
 const exited = new Promise((r) => edge.once('exit', r));
 edge.kill();

@@ -5,7 +5,13 @@
       "bytes": 172752
     },
     "bake/stadium_ao.json": {
-      "bytes": 4417
+      "bytes": 4737
+    },
+    "images/crowd/mask.png": {
+      "bytes": 20752
+    },
+    "images/crowd/people.png": {
+      "bytes": 748476
     },
     "images/office/window_day.jpg": {
       "bytes": 195492

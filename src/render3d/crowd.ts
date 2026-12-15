@@ -8,11 +8,14 @@ import * as THREE from 'three';
 import { Club, Side } from '../core/types';
 import { QualityPreset } from './types';
 import { createSafeCanvas } from './canvasHelper';
+import { assetUrl } from '../assets/registry';
 import { STANDS, treadY, standToWorld, isAwayBlock, hash01, isAisle, type StandDef } from './standLayout';
 
 export interface CrowdBundle {
   group: THREE.Group;
   triggerGoal: (side: Side) => void;
+  /** A side's supporters react for a few seconds (shots, saves, misses, fouls: MatchScene maps the events). */
+  react: (side: Side, mood: CrowdMood, seconds: number) => void;
   update: (delta: number) => void;
   dispose: () => void;
 }
@@ -25,6 +28,16 @@ export interface CrowdOptions {
 }
 
 const VARIANTS = 8;
+
+/** The baked sheet (public/assets/images/crowd/people.png): one row per fan, one column per pose. */
+const FANS = 6;
+const POSES = 9;
+const P = { knees: 0, folded: 1, lean: 2, appeal: 3, clapA: 4, clapB: 5, point: 6, head: 7, up: 8 } as const;
+/** A seated fan's feet are this far below the seat (the tread they sit on). */
+const SEAT_DROP = 0.45;
+
+export type CrowdMood = 'calm' | 'tense' | 'nearMiss' | 'appeal' | 'applause';
+const MOOD: Record<CrowdMood, number> = { calm: 0, tense: 1, nearMiss: 2, appeal: 3, applause: 4 };
 const CW = 64; // sprite cell
 const CH = 128;
 
@@ -189,17 +202,23 @@ export function createCrowd(
   const chosen = seats.filter((_, i) => hash01(i, 3, 11) < keep).slice(0, cap);
   const count = chosen.length;
 
-  // Waist up above the seat (the seat back in front hides the rest).
-  const geom = new THREE.PlaneGeometry(0.5, 1.0);
-  geom.translate(0, 0.42, 0);
-  const { map, mask } = supporterSheets();
-  const mat = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide });
+  // One unit quad, feet at the bottom; the shader sizes it for the sheet in use (see uReal).
+  const geom = new THREE.PlaneGeometry(1, 1);
+  geom.translate(0, 0.5, 0);
+  const fallback = supporterSheets();
+  const mat = new THREE.MeshLambertMaterial({ map: fallback.map, alphaTest: 0.5, side: THREE.DoubleSide });
 
   const uniforms = {
     uTime: { value: 0 },
     uJumpTeam: { value: 0 }, // 1 home, 2 away
     uJump: { value: 0 },
-    uMask: { value: mask },
+    uMask: { value: fallback.mask as THREE.Texture },
+    /** 0: the drawn fallback sheet; 1: the baked Meshy fans (people.png), loaded after start. */
+    uReal: { value: 0 },
+    /** Each side's mood (MOOD codes) and how long it has held, in seconds: x home, y away. */
+    uMood: { value: new THREE.Vector2(0, 0) },
+    uMoodAge: { value: new THREE.Vector2(0, 0) },
+    uFill: { value: 0.42 },
   };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -215,24 +234,56 @@ export function createCrowd(
         uniform float uTime;
         uniform float uJumpTeam;
         uniform float uJump;
+        uniform float uReal;
+        uniform vec2 uMood;
+        uniform vec2 uMoodAge;
         varying vec3 vShirt;
-        varying vec3 vScarf;`,
+        varying vec3 vScarf;
+        float h1(float n) { return fract(sin(n) * 43758.5453); }`,
       )
       .replace(
         '#include <uv_vertex>',
         `#include <uv_vertex>
         float cheering = step(0.5, uJump) * (1.0 - step(0.5, abs(aTeam - uJumpTeam)));
-        // Arms up while their side celebrates (some a beat late), else the seated frame.
-        float pose = cheering * step(0.25 + aPhase * 0.5, uJump);
-        vMapUv = vec2((uv.x + aVar) / ${VARIANTS}.0, (uv.y + 1.0 - pose) * 0.5);
+        cheering *= step(0.25 + aPhase * 0.5, uJump); // some a beat late
+        // Calm: each fan drifts between watching poses on a clock of their own (3.5 to 8.5 s a pose).
+        float period = 3.5 + aPhase * 5.0;
+        float slot = floor((uTime + aPhase * 31.0) / period);
+        float r = h1(slot * 12.9898 + aPhase * 78.233);
+        float pose = r < 0.36 ? ${P.knees}.0 : r < 0.6 ? ${P.folded}.0 : r < 0.8 ? ${P.lean}.0 : r < 0.88 ? ${P.appeal}.0 : r < 0.93 ? ${P.point}.0 : ${P.knees}.0;
+        // Reacting: their side's mood, picked up a moment apart (up to 0.8 s).
+        bool home = aTeam < 1.5;
+        float mood = home ? uMood.x : uMood.y;
+        float age = home ? uMoodAge.x : uMoodAge.y;
+        float r2 = h1(aPhase * 913.7 + mood * 7.1 + floor(uTime / 9.0));
+        float clap = ${P.clapA}.0 + step(0.5, fract(uTime * 2.6 + aPhase * 3.0));
+        if (mood > 0.5 && age > aPhase * 0.8) {
+          if (mood < 1.5) pose = r2 < 0.55 ? ${P.lean}.0 : r2 < 0.78 ? ${P.point}.0 : r2 < 0.9 ? clap : ${P.lean}.0; // tense
+          else if (mood < 2.5) pose = r2 < 0.7 ? ${P.head}.0 : r2 < 0.86 ? ${P.appeal}.0 : ${P.lean}.0; // so close
+          else if (mood < 3.5) pose = r2 < 0.45 ? ${P.appeal}.0 : r2 < 0.75 ? ${P.point}.0 : ${P.folded}.0; // ref!
+          else pose = r2 < 0.82 ? clap : ${P.up}.0; // applause
+        }
+        if (cheering > 0.5) pose = ${P.up}.0;
+        float flip = step(0.5, h1(aPhase * 41.3));
+        float u = mix(uv.x, 1.0 - uv.x, flip * uReal);
+        float fan = mod(aVar, ${FANS}.0);
+        vec2 realUv = vec2((u + pose) / ${POSES}.0, 1.0 - (fan + 1.0 - uv.y) / ${FANS}.0);
+        float oldPose = max(cheering, step(${P.head}.0, pose));
+        vec2 oldUv = vec2((uv.x + mod(aVar, ${VARIANTS}.0)) / ${VARIANTS}.0, (uv.y + 1.0 - oldPose) * 0.5);
+        vMapUv = mix(oldUv, realUv, uReal);
         vShirt = aShirt;
         vScarf = aScarf;`,
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
+        // The baked fans: a 1 x 2 m frame, feet one step down (legs below the tread they sit on).
+        // The drawn ones: 0.5 x 1 m, waist up.
+        transformed.xy *= mix(vec2(0.5, 1.0), vec2(1.0, 2.0), uReal);
+        transformed.y += mix(-0.08, -${SEAT_DROP}, uReal);
         float ph = aPhase * 6.2831;
-        transformed.y += sin(uTime * 1.7 + ph) * 0.03;
+        transformed.y += sin(uTime * 1.7 + ph) * mix(0.03, 0.012, uReal);
+        transformed.x += sin(uTime * 0.6 + ph * 1.3) * 0.015 * uReal;
         transformed.y += cheering * abs(sin(uTime * 10.5 + ph)) * 0.38 * uJump;
         transformed.x += cheering * sin(uTime * 7.0 + ph) * 0.05;`,
       );
@@ -241,6 +292,8 @@ export function createCrowd(
         '#include <common>',
         `#include <common>
         uniform sampler2D uMask;
+        uniform float uReal;
+        uniform float uFill;
         varying vec3 vShirt;
         varying vec3 vScarf;`,
       )
@@ -249,10 +302,43 @@ export function createCrowd(
         `#include <map_fragment>
         vec4 mk = texture2D(uMask, vMapUv);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vShirt, mk.r);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vScarf, mk.g);`,
+        // Baked scarves keep their folds (grey shading times the colour); drawn ones are flat.
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vScarf, diffuseColor.rgb * vScarf, uReal), mk.g);`,
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        // Light bounced up off a floodlit pitch: the stands' faces are never black at a night match.
+        totalEmissiveRadiance += diffuseColor.rgb * uFill;`,
       );
   };
-  mat.customProgramCacheKey = () => 'crowd-people';
+  mat.customProgramCacheKey = () => 'crowd-people-v2';
+
+  // The baked fans (tools/blender/build_crowd_sheet.py + tools/content/crowd_sheet.py) replace the drawn sheet when
+  // they arrive; until then (or if they never do) the drawn crowd stands in.
+  let realMap: THREE.Texture | null = null;
+  let realMask: THREE.Texture | null = null;
+  const peopleUrl = assetUrl('images/crowd/people.png');
+  const maskUrl = assetUrl('images/crowd/mask.png');
+  if (peopleUrl && maskUrl && typeof document !== 'undefined') {
+    const loader = new THREE.TextureLoader();
+    Promise.all([loader.loadAsync(peopleUrl), loader.loadAsync(maskUrl)])
+      .then(([m, k]) => {
+        m.colorSpace = THREE.SRGBColorSpace;
+        m.anisotropy = 4;
+        k.minFilter = THREE.LinearFilter;
+        k.generateMipmaps = false;
+        realMap = m;
+        realMask = k;
+        mat.map = m;
+        uniforms.uMask.value = k;
+        uniforms.uReal.value = 1;
+        mat.needsUpdate = true;
+      })
+      .catch(() => {
+        /* keep the drawn crowd */
+      });
+  }
 
   const mesh = new THREE.InstancedMesh(geom, mat, Math.max(1, count));
   mesh.count = count;
@@ -303,7 +389,7 @@ export function createCrowd(
     scarves.set([scarf.r, scarf.g, scarf.b], i * 3);
     phases[i] = seat.phase;
     teams[i] = team;
-    vars[i] = Math.floor(hash01(i, 17, 4) * VARIANTS);
+    vars[i] = Math.floor(hash01(i, 17, 4) * 24); // mod 8 (drawn) or mod 6 (baked) in the shader
   });
   geom.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phases, 1));
   geom.setAttribute('aTeam', new THREE.InstancedBufferAttribute(teams, 1));
@@ -314,22 +400,54 @@ export function createCrowd(
   group.add(mesh);
 
   let celebration = 0;
+  const moodLeft = [0, 0]; // seconds each side's mood still holds: [home, away]
+  const setMood = (side: Side, mood: CrowdMood, seconds: number) => {
+    const k = side === 'home' ? 0 : 1;
+    const v = MOOD[mood];
+    // A stronger feeling isn't cut short by a weaker one.
+    const cur = k === 0 ? uniforms.uMood.value.x : uniforms.uMood.value.y;
+    if (moodLeft[k]! > 0.4 && cur === MOOD.nearMiss && mood === 'tense') return;
+    if (k === 0) {
+      if (uniforms.uMood.value.x !== v) uniforms.uMoodAge.value.x = 0;
+      uniforms.uMood.value.x = v;
+    } else {
+      if (uniforms.uMood.value.y !== v) uniforms.uMoodAge.value.y = 0;
+      uniforms.uMood.value.y = v;
+    }
+    moodLeft[k] = seconds;
+  };
   return {
     group,
     triggerGoal: (side: Side) => {
       celebration = 3.0;
       uniforms.uJumpTeam.value = side === 'home' ? 1 : 2;
+      // The other end sinks; when the jumping stops the scorers' fans applaud.
+      setMood(side === 'home' ? 'away' : 'home', 'nearMiss', 5);
+      setMood(side, 'applause', 7);
     },
+    react: setMood,
     update: (delta: number) => {
       uniforms.uTime.value += delta;
       celebration = Math.max(0, celebration - delta);
       uniforms.uJump.value = celebration > 0 ? Math.min(1, celebration) : 0;
+      uniforms.uMoodAge.value.x += delta;
+      uniforms.uMoodAge.value.y += delta;
+      for (let k = 0; k < 2; k++) {
+        if (moodLeft[k]! <= 0) continue;
+        moodLeft[k] = moodLeft[k]! - delta;
+        if (moodLeft[k]! <= 0) {
+          if (k === 0) uniforms.uMood.value.x = 0;
+          else uniforms.uMood.value.y = 0;
+        }
+      }
     },
     dispose: () => {
       geom.dispose();
       mat.dispose();
-      map.dispose();
-      mask.dispose();
+      fallback.map.dispose();
+      fallback.mask.dispose();
+      realMap?.dispose();
+      realMask?.dispose();
     },
   };
 }

@@ -46,16 +46,22 @@ export function createFloodlightBeams(
     varying float vWorldY;
 
     void main() {
+      // Every step is guarded: on Windows (ANGLE/D3D) an unguarded pow or normalize here gave NaN pixels, which the
+      // bloom spread into a black screen (15 Dec).
       // three's cone has the apex at uv.y = 1 and the base at 0: brightest at the lamp, fading out.
-      float lengthFade = pow(vUv.y, 1.6);
+      float y = clamp(vUv.y, 0.0, 1.0);
+      float lengthFade = y > 0.0 ? exp2(1.6 * log2(y)) : 0.0;
       // Never reach the pitch or the crowd: gone by 14 m above the ground (REVIEW-M4 T6).
       lengthFade *= smoothstep(14.0, 30.0, vWorldY);
 
       // Fresnel silhouette edge fade
-      vec3 viewDir = normalize(-vPosition);
-      float fresnel = pow(abs(dot(vNormal, viewDir)), 0.6);
+      float nl = length(vNormal);
+      float vl = length(vPosition);
+      float d = (nl > 1e-4 && vl > 1e-4) ? abs(dot(vNormal / nl, -vPosition / vl)) : 0.0;
+      d = clamp(d, 0.0, 1.0);
+      float fresnel = d > 0.0 ? exp2(0.6 * log2(d)) : 0.0;
 
-      float alpha = opacity * lengthFade * fresnel;
+      float alpha = clamp(opacity * lengthFade * fresnel, 0.0, 1.0);
       gl_FragColor = vec4(color, alpha);
     }
   `;

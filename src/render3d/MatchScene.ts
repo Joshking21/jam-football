@@ -47,6 +47,7 @@ export class MatchScene {
   private currentPt = 0;
   private currentEvent: MatchEvent | null = null;
   private currentHalf: 1 | 2 = 1;
+  private lastCrowdSeq = -1;
   private lastTriggeredGoalSeq = -1;
   private ballInNet = false;
   /** §14.12 physics; null until Rapier has loaded (or if it can't), then the director drives. */
@@ -504,6 +505,53 @@ export class MatchScene {
     if (event && event.type === 'GOAL' && event.seq !== this.lastTriggeredGoalSeq) {
       this.lastTriggeredGoalSeq = event.seq;
       this.triggerGoalEvent(event.side);
+    }
+    if (event && event.seq !== this.lastCrowdSeq) {
+      this.lastCrowdSeq = event.seq;
+      this.crowdReact(event);
+    }
+  }
+
+  /** The stands react to the play: a shot tenses both ends, a save or miss puts hands on heads, a foul brings
+   * appeals, and the side that wins it applauds. Event sides: SAVE and BLOCK carry the defending side, the rest the
+   * side that acted (engine.ts emitEvent). */
+  private crowdReact(ev: MatchEvent) {
+    const other = (s: 'home' | 'away') => (s === 'home' ? 'away' : 'home');
+    const c = this.crowd;
+    switch (ev.type) {
+      case 'SHOT':
+        c.react(ev.side, 'tense', 2.5);
+        c.react(other(ev.side), 'tense', 2.5);
+        break;
+      case 'SAVE':
+      case 'BLOCK':
+        c.react(other(ev.side), 'nearMiss', 3.5);
+        c.react(ev.side, 'applause', 3);
+        break;
+      case 'MISS':
+      case 'POST':
+        c.react(ev.side, 'nearMiss', ev.type === 'POST' ? 4.5 : 3.5);
+        break;
+      case 'FOUL':
+        c.react(other(ev.side), 'appeal', 3.5);
+        c.react(ev.side, 'appeal', 2);
+        break;
+      case 'YELLOW':
+      case 'RED':
+      case 'OFFSIDE':
+        c.react(ev.side, 'appeal', 3);
+        break;
+      case 'CORNER':
+      case 'FREE_KICK':
+      case 'THROUGH_BALL':
+      case 'CROSS':
+        if (ev.importance >= 1 || ev.type === 'CORNER') c.react(ev.side, 'tense', 3);
+        break;
+      case 'HALF_TIME':
+      case 'FULL_TIME':
+        c.react('home', 'applause', 6);
+        c.react('away', 'applause', 6);
+        break;
     }
   }
 
