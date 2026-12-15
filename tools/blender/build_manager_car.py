@@ -76,14 +76,18 @@ if tris > 4600:
     dec.ratio = 4600 / tris
     bpy.ops.object.modifier_apply(modifier=dec.name)
 
-# Clean metallic paint finish (removes low-res normal map artifacts on hoods)
+# Clean metallic paint finish (removes low-res tile/normal map artifacts on body panels)
 for m in bpy.data.materials:
     if 'bodymat' in m.name.lower() and m.use_nodes:
         nt = m.node_tree
         bsdf = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
         if bsdf:
-            bsdf.inputs['Metallic'].default_value = 0.48
-            bsdf.inputs['Roughness'].default_value = 0.22
+            if bsdf.inputs['Base Color'].is_linked:
+                for lk in list(bsdf.inputs['Base Color'].links):
+                    nt.links.remove(lk)
+            bsdf.inputs['Base Color'].default_value = (0.24, 0.30, 0.34, 1.0)
+            bsdf.inputs['Metallic'].default_value = 0.65
+            bsdf.inputs['Roughness'].default_value = 0.18
             if bsdf.inputs['Normal'].is_linked:
                 for lk in list(bsdf.inputs['Normal'].links):
                     nt.links.remove(lk)
@@ -129,12 +133,12 @@ for tag, objs in quads.items():
     else:
         w.location = center
 
-# Crisp emissive headlamp & brake-light lenses (toggled bright on night / braking in CarController.ts)
-mat_head = K.mat('CarHeadlamp', (1.0, 0.96, 0.86), rough=0.1, emit=(1.0, 0.95, 0.82), strength=6.0)
-mat_tail = K.mat('CarBrakelamp', (0.75, 0.03, 0.02), rough=0.15, emit=(1.0, 0.06, 0.02), strength=2.5)
-for side, sx in (('l', -0.68), ('r', 0.68)):
-    K.box(f'live_headlamp_{side}', (sx, -2.18, 0.64), (0.28, 0.06, 0.12), mat_head)
-    K.box(f'live_taillamp_{side}', (sx, 2.20, 0.74), (0.32, 0.06, 0.12), mat_tail)
+# Flush recessed headlamp & brake-light lenses tucked inside body silhouette (toggled bright on braking in CarController.ts)
+mat_head = K.mat('CarHeadlamp', (1.0, 0.96, 0.86), rough=0.1, emit=(1.0, 0.95, 0.82), strength=5.0)
+mat_tail = K.mat('CarBrakelamp', (0.72, 0.03, 0.02), rough=0.15, emit=(1.0, 0.06, 0.02), strength=1.4)
+for side, sx in (('l', -0.48), ('r', 0.48)):
+    K.box(f'live_headlamp_{side}', (sx, -1.96, 0.64), (0.22, 0.03, 0.06), mat_head)
+    K.box(f'live_taillamp_{side}', (sx, 2.02, 0.78), (0.24, 0.03, 0.05), mat_tail)
 
 # Shrink embedded textures to 512 px max so manager_car.glb stays super nimble (~400 KB)
 for img in bpy.data.images:

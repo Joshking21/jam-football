@@ -277,7 +277,7 @@ export const CreditsModal: React.FC = () => {
             Poly Haven
           </span>
           <span style={{ fontSize: '13px', color: '#5E574E' }}>
-            Scanned textures, furniture and props for the club (CC0, polyhaven.com)
+            Scanned textures, furniture and props for the club, house and town (CC0, polyhaven.com)
           </span>
 
           <b
@@ -300,7 +300,7 @@ export const CreditsModal: React.FC = () => {
             Daniel Zhabotinsky
           </span>
           <span style={{ fontSize: '13px', color: '#5E574E' }}>
-            Players&apos; &amp; staff cars and kit truck in the back compound (CC BY 4.0,
+            Manager&apos;s car, town traffic, players&apos; &amp; staff cars and kit truck (CC BY 4.0,
             sketchfab.com/DanielZhabotinsky)
           </span>
 

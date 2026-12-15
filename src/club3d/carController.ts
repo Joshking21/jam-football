@@ -30,8 +30,8 @@ export class CarController {
   private headlights: THREE.SpotLight[] = [];
   private brakeMats: THREE.MeshStandardMaterial[] = [];
 
-  // Kinematics
-  public readonly position = new THREE.Vector3(-52.0, 0, 36.8);
+  // Kinematics (parked neatly kerbside on flat North High Street asphalt outside Manager's Cottage)
+  public readonly position = new THREE.Vector3(-52.0, 0, 34.9);
   public yaw = Math.PI / 2; // facing East (+X) along North High Street toward the Pub, Club Shop & Stadium!
   public speed = 0;
   public steerAngle = 0;
@@ -68,6 +68,14 @@ export class CarController {
       for (const mat of mats) {
         const std = mat as THREE.MeshStandardMaterial;
         if (!std) continue;
+        if (/bodymat/i.test(std.name)) {
+          std.map = null;
+          std.normalMap = null;
+          std.color.set('#364956');
+          std.roughness = 0.18;
+          std.metalness = 0.65;
+          std.needsUpdate = true;
+        }
         if (std.name === 'CarBrakelamp' && !this.brakeMats.includes(std)) this.brakeMats.push(std);
       }
     });

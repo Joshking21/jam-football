@@ -81,7 +81,7 @@ def flush():
 
 M = {
     'floor': mat('HomeOakFloor', tex='planks', tint=(0.92, 0.84, 0.74), rough=0.58, normal='n_planks', normal_strength=0.6),
-    'wall': mat('HomePlaster', tex='concrete', tint=(1.18, 1.13, 1.04), rough=0.88, normal='n_concrete', normal_strength=0.25),
+    'wall': mat('HomePlaster', (0.86, 0.84, 0.78), rough=0.88),
     'wall_accent': mat('HomeWallAccent', (0.14, 0.21, 0.28), rough=0.82),
     'ceiling': mat('HomeCeiling', (0.90, 0.88, 0.84), rough=0.92),
     'oak': mat('HomeOak', tex='planks', tint=(0.68, 0.56, 0.44), rough=0.52, normal='n_planks', normal_strength=0.4),
@@ -91,7 +91,7 @@ M = {
     'kitchen_cab': mat('KitchenCab', (0.85, 0.83, 0.78), rough=0.42),
     'tile': mat('KitchenTile', (0.88, 0.90, 0.91), rough=0.22),
     'counter': mat('KitchenCounter', (0.28, 0.21, 0.16), rough=0.38),
-    'rug': mat('HomeRug', (0.48, 0.22, 0.18), rough=0.95),
+    'rug': mat('HomeRug', (0.15, 0.21, 0.29), rough=0.95),
     'runner': mat('HomeRunner', (0.15, 0.22, 0.32), rough=0.95),
     'brass': mat('HomeBrass', (0.82, 0.64, 0.26), rough=0.24, metal=0.95),
     'steel': mat('HomeSteel', (0.16, 0.17, 0.19), rough=0.38, metal=0.85),
@@ -173,12 +173,12 @@ K.ph_model('book_encyclopedia_set_01', 'home_coffee_books', P(-1.95, -1.05, 0.43
 # Ceramic coffee mug on coffee table
 cyl('home_mug', P(-1.55, -0.95, 0.48), 0.045, 0.095, M['ceramic'], v=14)
 
-# Media Cabinet + Live Flatscreen TV against West-North wall (x = -2.2, z = +1.35) facing South toward Sofa
+# Media Cabinet + Live Flatscreen TV resting flush on modern_wooden_cabinet (top ~0.68 m)
 K.ph_model('modern_wooden_cabinet', 'home_media_cab', P(-2.05, 1.45, 0.0), 0, orient='back', max_tris=2200)
-B('tv_stand', -2.05, 1.42, 0.88, 0.46, 0.22, 0.04, M['steel'])
-B('tv_neck', -2.05, 1.45, 1.02, 0.12, 0.06, 0.24, M['steel'])
-B('tv_bezel', -2.05, 1.42, 1.46, 1.46, 0.06, 0.84, M['steel'], bevel=0.01)
-plane('screen_home_tv', P(-2.05, 1.38, 1.46), 1.38, 0.76, M['screen'], rot=(90, 0, 180))
+B('tv_stand', -2.05, 1.42, 0.69, 0.46, 0.22, 0.04, M['steel'])
+B('tv_neck', -2.05, 1.45, 0.83, 0.12, 0.06, 0.24, M['steel'])
+B('tv_bezel', -2.05, 1.42, 1.27, 1.46, 0.06, 0.84, M['steel'], bevel=0.01)
+plane('screen_home_tv', P(-2.05, 1.38, 1.27), 1.38, 0.76, M['screen'], rot=(90, 0, 180))
 
 # Worn Wooden Bookshelf + Desk Lamp + Potted Plants
 K.ph_model('wooden_bookshelf_worn', 'home_bookshelf', P(-4.15, 1.75, 0.0), 90, orient='back', max_tris=2400)

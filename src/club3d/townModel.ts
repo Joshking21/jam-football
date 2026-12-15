@@ -181,10 +181,11 @@ export class TownModel extends GlbRoomModel {
           const cloned = mats.map((mt) => {
             const c = (mt as THREE.MeshStandardMaterial).clone();
             if (/bodymat/i.test(c.name)) {
+              c.map = null;
               c.color.set(hex);
               c.normalMap = null;
-              c.roughness = 0.25;
-              c.metalness = 0.45;
+              c.roughness = 0.22;
+              c.metalness = 0.55;
             }
             return c;
           });
@@ -204,13 +205,13 @@ export class TownModel extends GlbRoomModel {
     // 2. Spawn interactive Town NPCs (Supporters at Pub, Scout at Harbour Cafe, Gate Steward at Stadium Gate)
     if (npcGltf) {
       const cc = clubColors();
-      const crowd: [number, number, number, string, string | null][] = [
-        [-20.6, 38.8, Math.PI, '#48566a', cc.primary], // Supporter #1 outside The Anchor & Whistle
-        [-19.2, 39.2, Math.PI * 0.85, '#5c4b42', cc.secondary], // Supporter #2 outside Pub
-        [35.2, 38.6, Math.PI, '#2c353d', null], // Scout / Agent at The Quay Coffee House
-        [78.2, -3.2, -Math.PI / 2, '#34414e', '#d4e21a'], // Stadium Gate Steward (high-vis vest)
+      const crowd: [number, number, number, string][] = [
+        [-20.6, 38.8, Math.PI, cc.primary], // Supporter #1 outside The Anchor & Whistle
+        [-19.2, 39.2, Math.PI * 0.85, '#3b4a5e'], // Supporter #2 outside Pub
+        [35.2, 38.6, Math.PI, '#2c353d'], // Scout / Agent at The Quay Coffee House
+        [78.2, -3.2, -Math.PI / 2, '#9db22a'], // Stadium Gate Steward (hi-vis jacket tint, no floating boxes!)
       ];
-      for (const [x, z, yaw, coat, accent] of crowd) {
+      for (const [x, z, yaw, coat] of crowd) {
         const root = cloneModelScene(npcGltf);
         root.position.set(x, 0.1, z);
         root.rotation.y = yaw;
@@ -220,19 +221,13 @@ export class TownModel extends GlbRoomModel {
           m.castShadow = true;
           const mat = (m.material as THREE.MeshStandardMaterial)?.clone?.();
           if (mat) {
-            mat.color.set(coat);
+            // Preserve skin/head mesh untouched; tint suit/coat neatly
+            if (!/head|skin|face|shoe/i.test(m.name) && !/skin|face/i.test(mat.name)) {
+              mat.color.set(coat);
+            }
             m.material = mat;
           }
         });
-        if (accent) {
-          const isVest = accent === '#d4e21a';
-          const badge = new THREE.Mesh(
-            new THREE.BoxGeometry(isVest ? 0.44 : 0.32, isVest ? 0.52 : 0.11, 0.28),
-            new THREE.MeshStandardMaterial({ color: accent, roughness: 0.8 }),
-          );
-          badge.position.set(0, isVest ? 1.24 : 1.44, 0.01);
-          root.add(badge);
-        }
         this.group.add(root);
         this.npcs.push({ root, home: new THREE.Vector3(x, 0.1, z) });
       }
@@ -262,7 +257,7 @@ export class TownModel extends GlbRoomModel {
 
   /** Return a reactive scouting tip at The Quay Coffee House. */
   public getCafeTip(): string {
-    const winOpen = this.gs?.window && this.gs.window.status !== 'Closed';
+    const winOpen = !!this.gs?.window;
     if (winOpen) {
       return `Harbour Scout at The Quay Coffee House: "Transfer window's live, boss — grab a coffee and check our latest shortlist reports."`;
     }
@@ -317,8 +312,8 @@ export class TownModel extends GlbRoomModel {
         g.fillStyle = '#f5e6c4';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.font = "800 54px 'Georgia', serif";
-        g.fillText('THE ANCHOR & WHISTLE  ·  EST. 1891', w / 2, h / 2 + 2);
+        g.font = "800 42px 'Georgia', serif";
+        g.fillText('THE ANCHOR & WHISTLE  ·  EST. 1891', w / 2, h / 2 + 2, w - 88);
       }, 0.26),
     );
 
@@ -357,8 +352,8 @@ export class TownModel extends GlbRoomModel {
         g.fillStyle = '#f8fafc';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.font = "800 54px 'Barlow Condensed', sans-serif";
-        g.fillText(`${clubName}  ·  HIGH STREET SHOP`, w / 2, h / 2 - 2);
+        g.font = "800 46px 'Barlow Condensed', sans-serif";
+        g.fillText(`${clubName}  ·  HIGH STREET SHOP`, w / 2, h / 2 - 2, w - 88);
       }, 0.30),
     );
 
@@ -414,8 +409,8 @@ export class TownModel extends GlbRoomModel {
         g.fillStyle = '#f8f2e4';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.font = "700 52px 'Georgia', serif";
-        g.fillText('THE QUAY COFFEE HOUSE', w / 2, h / 2 + 2);
+        g.font = "700 44px 'Georgia', serif";
+        g.fillText('THE QUAY COFFEE HOUSE', w / 2, h / 2 + 2, w - 88);
       }, 0.25),
     );
 
@@ -451,8 +446,8 @@ export class TownModel extends GlbRoomModel {
         g.fillStyle = '#f8fafc';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.font = "800 54px 'Barlow Condensed', sans-serif";
-        g.fillText(`${stadiumName}  ·  PLAYERS & STAFF GATE →`, w / 2, h / 2 - 2);
+        g.font = "800 46px 'Barlow Condensed', sans-serif";
+        g.fillText(`${stadiumName}  ·  PLAYERS & STAFF GATE →`, w / 2, h / 2 - 2, w - 88);
       }, 0.36),
     );
   }
@@ -471,7 +466,7 @@ export class TownModel extends GlbRoomModel {
       this.sun.intensity = night ? 0.25 : beat === 'wednesday_afternoon' ? 2.7 : 2.1;
       this.sun.color.set(night ? '#8fa6d8' : beat === 'wednesday_afternoon' ? '#ffd7a8' : '#f2f4ff');
     }
-    this.windows.forEach((m) => (m.emissiveIntensity = night ? 1.25 : 0.10));
+    this.windows.forEach((m) => (m.emissiveIntensity = night ? 0.52 : 0.05));
     const scene = this.group.parent as THREE.Scene | null;
     if (scene?.isScene) {
       const sky = TOWN_SKY[beat];

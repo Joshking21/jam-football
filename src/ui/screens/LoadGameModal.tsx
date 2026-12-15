@@ -64,6 +64,9 @@ export const LoadGameModal: React.FC = () => {
         setScreen(
           loaded.phase === 'Preseason' ? 'hub' : loaded.phase === 'PreMatch' ? 'preMatch' : 'hub',
         );
+        if (loaded.lastLocation) {
+          window.dispatchEvent(new CustomEvent('club3d:restore-location', { detail: loaded.lastLocation }));
+        }
       } else {
         showToast('Failed to load save file.', 'error');
       }
@@ -113,6 +116,9 @@ export const LoadGameModal: React.FC = () => {
       await refreshSaves();
       closeLoadGame();
       setScreen('hub');
+      if (res.state.lastLocation) {
+        window.dispatchEvent(new CustomEvent('club3d:restore-location', { detail: res.state.lastLocation }));
+      }
     } else {
       showToast(res.message, 'error');
     }

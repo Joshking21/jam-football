@@ -39,7 +39,7 @@ export class HomeModel extends GlbRoomModel {
   private frontDoorAngle = 0;
   private fireT = 0;
   private fireLight: THREE.PointLight | null = null;
-  private windowMat: THREE.MeshBasicMaterial | null = null;
+  private harbourMat: THREE.MeshBasicMaterial | null = null;
 
   constructor(group: THREE.Group) {
     super(group, {
@@ -52,8 +52,8 @@ export class HomeModel extends GlbRoomModel {
           kind: 'point',
           color: '#ffd9a8',
           distance: 10,
-          intensity: { day: 18, night: 42 },
-          glow: { day: 2.5, night: 8 },
+          intensity: { day: 12, night: 36 },
+          glow: { day: 2.0, night: 7 },
         },
         {
           match: /^light_home_hall$/,
@@ -182,9 +182,9 @@ export class HomeModel extends GlbRoomModel {
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.flipY = false;
-    this.windowMat?.dispose();
-    this.windowMat = new THREE.MeshBasicMaterial({ map: tex });
-    mesh.material = this.windowMat;
+    this.harbourMat?.dispose();
+    this.harbourMat = new THREE.MeshBasicMaterial({ map: tex });
+    mesh.material = this.harbourMat;
   }
 
   private drawSurfaces() {
@@ -238,7 +238,7 @@ export class HomeModel extends GlbRoomModel {
               const cName = gs?.clubs[r.clubId]?.name ?? r.clubId;
               g.fillText(`${idx + 1}.  ${cName}`, 34, y);
               g.textAlign = 'right';
-              g.fillText(`${r.played}P   ${r.points} PTS`, w - 34, y);
+              g.fillText(`${r.p}P   ${r.pts} PTS`, w - 34, y);
               g.textAlign = 'left';
               y += 40;
             });

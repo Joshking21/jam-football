@@ -112,6 +112,7 @@ export interface AppState {
   showToast: (message: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
   clearToast: () => void;
   setGameState: (state: GameState | null) => void;
+  updateLastLocation: (loc: { room: string; x: number; z: number; yaw: number }) => void;
   startNewGame: (options: NewGameOptions) => Promise<void>;
   advanceGame: (action?: any) => Promise<boolean>;
   updateUserTactics: (partial: Partial<Tactics>) => void;
@@ -315,6 +316,23 @@ export const useStore = create<AppState>((set, get) => {
     setGameState: (gameState: GameState | null) => {
       applyClubTheme(gameState?.userClubId ?? null);
       set({ gameState });
+    },
+
+    updateLastLocation: (loc: { room: string; x: number; z: number; yaw: number }) => {
+      const gs = get().gameState;
+      if (!gs) return;
+      const prev = gs.lastLocation;
+      if (
+        prev &&
+        prev.room === loc.room &&
+        Math.abs(prev.x - loc.x) < 0.5 &&
+        Math.abs(prev.z - loc.z) < 0.5
+      ) {
+        return;
+      }
+      const next = { ...gs, lastLocation: loc };
+      set({ gameState: next });
+      triggerDebouncedAutosave(next);
     },
 
     startNewGame: async (options: NewGameOptions) => {

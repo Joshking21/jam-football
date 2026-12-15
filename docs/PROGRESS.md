@@ -382,3 +382,19 @@ REVIEW REQUESTED: M4 (third pass)
     - **Zone B (Back Staff & Players' Compound):** Brick-and-palisade fence with Security Gatehouse, electric boom barrier, reactive Gate Steward, auto-swinging Staff Pass-Gate between Front and Back, `MANAGER` parking bay, Players' Entrance aligned 1-to-1 with Corridor East (`x = 18, z = -0.75`), kit loading bay, and bollard-lit training path.
     - **Matchday Team Bus Arrival:** Full 4-phase choreography (`team_bus.glb`, dynamic club livery, gatehouse boom lift, squad disembark past autograph hunters & photographer, handover outside Players' Entrance steps from the Dressing Room).
     - **Free 3D Asset & Performance Plan:** Inventories existing & new CC0 Poly Haven and CC-BY Sketchfab models (Daniel Zhabotinsky everyday cars + coach bus), `LightPool` / KTX2 / 8 GB RAM budgets, and Meshy hero pass items held for later.
+
+## 2026-12-15 · Manager's House, Miniature Coastal Town of Port Calloway, Drivable Car & Feature Switch (Feature Freeze)
+- Changed: tools/blender/{build_manager_car,build_home,build_town}.py, public/assets/models/town/{manager_car,home,town}.glb, public/asset-manifest.json, src/config/constants.ts, src/club3d/{rooms,homeModel,carController,townModel,ClubScene,ClubSpacesCanvas}.ts(x), src/state/store.ts, src/ui/screens/{LoadGameModal,CreditsModal}.tsx, tests/club3d/townAndHome.test.ts, docs/UNVERIFIED.md, docs/PROGRESS.md
+- Ran:
+  - `npm run typecheck`: PASS (0 errors)
+  - `npm test`: **53 test files passed (387/387 tests passed)** (including 5/5 `tests/club3d/townAndHome.test.ts`)
+  - `vite build`: PASS (main chunk 216.67 kB gzip <= 350 kB budget, 0 errors)
+  - Real-GPU Edge visual verification (`tools/.cache/visual/town/01_*.jpg` – `10_*.jpg`): 10/10 frames captured & visually inspected with 0 console errors/exceptions.
+- Master Switch (`ENABLE_TOWN_DRIVING` in `src/config/constants.ts`):
+  - Single constant (`ENABLE_TOWN_DRIVING = true`; flip to `false` to disable the entire Home/Town/Driving/Fast-Travel feature and start directly in the Club Back Compound as before, skipping `home.glb`/`town.glb`/`manager_car.glb` loads and hiding Fast Travel & stadium car prompts).
+- **What works (verified):**
+  - Manager's House (`home.glb`, 4.0 MB KTX2): warm plaster walls, oak beams, living area, TV flush on cabinet with live Meridian Sport table, *Local Gazette* on breakfast table, framed club crest over brick hearth, harbour bay window, default spawn camera clamped inside room bounds (`10_fast_travel_switch_smoke.jpg`), Rapier walk collision (`townAndHome.test.ts`).
+  - Port Calloway Town (`town.glb`, 10.2 MB KTX2) & Drivable `KRI 4210` (`manager_car.glb`, 0.9 MB KTX2): smooth metallic clearcoat bodywork, flush lamps, 4 separated steering/rolling wheels, arcade-sim driving (`W/S`, `A/D`, `Space`, `C`, `H`, `E`), 3 yielding ambient AI cars, Supporters' Pub ("The Anchor & Whistle") with banter banner, High Street Club Shop, Harbour Café ("The Quay Coffee House") with Harbour Scout, Victorian Clocktower evening glow, East Stadium Security Gatehouse with rising boom barrier & Gate Steward, `TAB · FAST TRAVEL` clickable menu, and `lastLocation` save/load hooks.
+  - Dressing Room Squad & Formation boards (`09_e2e_dressing_boards.jpg`) both render crisply from the front alongside named lockers.
+- **What doesn't work yet / remains unverified:**
+  - No known hard blockers in automated checks or captured frames, **but** live interactive flows and audio remain unverified — every unverified item across Home/Town/Driving, pre-existing Club 3D chair/locomotion handoff, and the upcoming core-loop full-season playthrough is consolidated in **`docs/UNVERIFIED.md`**.

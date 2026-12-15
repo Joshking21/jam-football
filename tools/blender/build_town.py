@@ -104,7 +104,7 @@ M = {
     'kerb': mat('Kerb', (0.56, 0.55, 0.51), rough=0.82),
     'paint_white': mat('RoadPaint', (0.88, 0.88, 0.84), rough=0.7),
     'paint_yellow': mat('RoadYellow', (0.90, 0.70, 0.08), rough=0.68),
-    'windows': mat('WindowsLit', (0.09, 0.10, 0.12), rough=0.1, emit=(1.0, 0.78, 0.48), strength=2.8),
+    'windows': mat('WindowsLit', (0.04, 0.07, 0.11), rough=0.08, metal=0.35, emit=(1.0, 0.76, 0.42), strength=1.0),
     'glass_shop': mat('ShopGlass', (0.65, 0.78, 0.86), rough=0.06, alpha=0.22),
     'pub_timber': mat('PubTimber', (0.09, 0.14, 0.10), rough=0.68),
     'oak': mat('OakDoor', tex='planks', tint=(0.62, 0.48, 0.36), rough=0.58),
@@ -261,9 +261,12 @@ for s in (-1, 1):
 B('pub_ridge', -18.0, 46.0, 9.8, 16.0, 0.28, 0.24, M['slate'])
 for chx in (-24.0, -12.0):
     B('pub_chimney', chx, 46.5, 10.2, 1.1, 1.0, 1.9, M['brick_dark'])
-# Warm glowing bow windows + upper windows + pub fascia sign + timber door (door_town_pub)
+# Warm glowing bow windows with mullions + upper windows + pub fascia sign + timber door (door_town_pub)
 for pwx in (-23.2, -20.0, -15.4, -12.4):
     B('pub_win_gf', pwx, 41.16, 1.95, 2.2, 0.08, 1.85, M['windows'])
+    B('pub_win_mull_v', pwx, 41.10, 1.95, 0.06, 0.06, 1.85, M['pub_timber'])
+    B('pub_win_mull_h', pwx, 41.10, 1.95, 2.22, 0.06, 0.06, M['pub_timber'])
+    B('pub_win_sill_gf', pwx, 41.05, 1.00, 2.34, 0.18, 0.10, M['stone'])
     B('pub_win_uf', pwx, 41.16, 5.85, 1.35, 0.08, 1.75, M['windows'])
     B('pub_sill_uf', pwx, 41.06, 4.92, 1.52, 0.20, 0.10, M['stone'])
 B('pub_fascia', -18.0, 41.04, 3.46, 14.8, 0.24, 0.62, M['pub_timber'])
@@ -322,6 +325,9 @@ for ak in range(12):
     B('cafe_awning', 32.2 + ak * 1.05, 40.3, 2.95, 1.04, 1.85, 0.06, M['awning_r'] if ak % 2 == 0 else M['awning_w'], rx=18)
 for cwx in (33.8, 42.2):
     B('cafe_win_gf', cwx, 41.25, 1.65, 3.8, 0.06, 2.15, M['windows'])
+    for dm in (-1.2, 0.0, 1.2):
+        B('cafe_mull_v', cwx + dm, 41.20, 1.65, 0.05, 0.05, 2.15, M['oak'])
+    B('cafe_mull_h', cwx, 41.20, 1.72, 3.82, 0.05, 0.05, M['oak'])
 for cwx in (33.5, 36.5, 39.5, 42.5):
     B('cafe_win_uf', cwx, 41.26, 5.65, 1.18, 0.06, 1.65, M['windows'])
     B('cafe_sill_uf', cwx, 41.18, 4.78, 1.36, 0.18, 0.10, M['stone'])
@@ -388,6 +394,12 @@ ball('light_town_gate', P(79.2, 0, 5.10), (0.14, 0.14, 0.14), M['lamp'], 8)
 
 # Recognizable Heritage Red-Brick Flank of The Lanternworks Stadium behind the fence (x = 92..108)
 B('stad_facade', 95.0, 0, 6.2, 14.0, 62.0, 12.4, M['brick'])
+# Recessed dark driveway portal behind the open Players & Staff Gatehouse (x = 87.9, z = 0)
+B('stad_portal_void', 87.92, 0, 2.35, 0.24, 7.6, 4.7, M['steel_dark'])
+B('stad_portal_head', 87.78, 0, 4.78, 0.42, 8.2, 0.36, M['stone'])
+for pz in (-3.95, 3.95):
+    B('stad_portal_jamb', 87.80, pz, 2.35, 0.40, 0.42, 4.7, M['stone'])
+    B('stad_portal_lane', 83.6, pz * 0.72, 0.025, 8.4, 0.14, 0.015, M['paint_yellow'])
 B('stad_parapet', 87.9, 0, 12.6, 0.6, 62.5, 0.5, M['stone'])
 B('stad_upper_roof', 99.0, 0, 17.8, 22.0, 64.0, 1.2, M['roof'])
 for rz in range(-26, 28, 8):

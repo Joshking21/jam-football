@@ -9,6 +9,7 @@ import { PressModel } from './pressModel';
 import { GroundsModel } from './groundsModel';
 import { HomeModel } from './homeModel';
 import { TownModel } from './townModel';
+import { ENABLE_TOWN_DRIVING } from '../config/constants';
 import type { RoomId, RoomDefinition, Point3D } from './types';
 
 export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
@@ -80,14 +81,18 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
         room: 'exterior',
         opens: { room: 'dressing', screen: 'preMatch' },
       },
-      {
-        id: 'manager_car_drive',
-        name: 'Drive to Port Calloway & Home',
-        position: [22.2, 1.0, -11.5],
-        radius: 2.6,
-        room: 'exterior',
-        opens: { room: 'town', action: 'drive_from_stadium' },
-      },
+      ...(ENABLE_TOWN_DRIVING
+        ? [
+            {
+              id: 'manager_car_drive',
+              name: 'Drive to Port Calloway & Home',
+              position: [22.2, 1.0, -11.5] as Point3D,
+              radius: 2.6,
+              room: 'exterior' as RoomId,
+              opens: { room: 'town' as RoomId, action: 'drive_from_stadium' },
+            },
+          ]
+        : []),
     ],
   },
 
@@ -581,7 +586,7 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
       min: [-4.4, 0, -3.9],
       max: [4.4, 2.95, 3.9],
     },
-    doorPosition: [0.0, 0, 1.8],
+    doorPosition: [0.0, 0, 1.4],
     cameraRail: {
       position: [0.4, 1.75, 3.1],
       target: [-0.4, 1.15, -2.0],
