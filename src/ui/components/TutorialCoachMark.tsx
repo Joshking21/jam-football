@@ -30,8 +30,9 @@ const TUTORIAL_STEPS: TutorialStepConfig[] = [
     step: 2,
     expectedScreen: 'hub',
     headline: 'Advancing the Week',
-    text: "When you're ready, press Space or click Continue in the top bar to advance the club's week towards matchday.",
-    bubblePosition: { top: 76, right: 32 },
+    text: "When you're ready, press Space or click the yellow button in the bottom-right corner. It always names the next step, like To Matchday 1.",
+    // Sits just above the Continue button (TopBar: right 24, bottom 22).
+    bubblePosition: { bottom: 96, right: 32 },
   },
   {
     step: 3,
