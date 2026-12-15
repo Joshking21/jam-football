@@ -704,7 +704,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({ playerId
                       Injury status:{' '}
                       <strong>
                         {player.injury
-                          ? `${player.injury.kind} (${player.injury.matchdaysOut} matchdays remaining)`
+                          ? `${player.injury.kind} (${player.injury.matchdaysOut} ${player.injury.matchdaysOut === 1 ? 'matchday' : 'matchdays'} remaining)`
                           : 'Fit for selection'}
                       </strong>
                     </div>

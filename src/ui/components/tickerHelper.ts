@@ -39,7 +39,7 @@ export function getPreMatchTickerItems(gameState: GameState, currentFixture?: Fi
     const clubName = club ? club.shortName : 'Club';
     const pName = injP.knownAs ?? `${injP.firstName} ${injP.lastName}`;
     items.push(
-      `Injury Bulletin: ${clubName} ${injP.positions[0]?.pos ?? 'player'} ${pName} ruled out with ${injP.injury!.kind.toLowerCase()} (${injP.injury!.matchdaysOut} matchdays remaining)`,
+      `Injury Bulletin: ${clubName} ${injP.positions[0]?.pos ?? 'player'} ${pName} ruled out with ${injP.injury!.kind.toLowerCase()} (${injP.injury!.matchdaysOut} ${injP.injury!.matchdaysOut === 1 ? 'matchday' : 'matchdays'} remaining)`,
     );
   } else {
     items.push('Medical Report: Full clean bill of health reported across matchday squads');
