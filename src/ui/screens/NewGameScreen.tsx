@@ -583,7 +583,8 @@ export const NewGameScreen: React.FC = () => {
                       <span
                         style={{
                           fontWeight: 700,
-                          color: currentClub.colors.primary,
+                          // Club primaries are often dark navy or black: unreadable on the dark chip.
+                          color: 'var(--text-dim)',
                         }}
                       >
                         {player.positions[0]?.pos}
