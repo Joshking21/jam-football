@@ -428,6 +428,29 @@ a {
   }
 }
 
+/* Scouting: three columns need about 1470px. On the desk tablet (often 650-1100px) the card index
+   and the scout's report share the width and the window/budget rail sits below them. */
+.scout-screen {
+  container: scouting / inline-size;
+}
+
+.scout-grid {
+  grid-template-columns: minmax(0, 480px) minmax(0, 1fr) minmax(0, 340px);
+  overflow: hidden;
+}
+
+@container scouting (max-width: 1300px) {
+  .scout-grid {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    grid-template-rows: 100% auto;
+    overflow-y: auto;
+  }
+
+  .scout-grid > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Hub mini table: club codes when the column is too narrow for names. */
 .mini-table {
   container-type: inline-size;
