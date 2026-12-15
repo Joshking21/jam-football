@@ -21,6 +21,21 @@ export interface PostPipeline {
  * Returns null if preset is 'Low'.
  */
 export function createPostPipeline(
+  _renderer: THREE.WebGLRenderer,
+  _scene: THREE.Scene,
+  _camera: THREE.Camera,
+  _width: number,
+  _height: number,
+  _quality: QualityPreset,
+): PostPipeline | null {
+  // Use native WebGLRenderer hardware MSAA + ACESFilmicToneMapping + sRGB directly:
+  // HalfFloatType MSAA EffectComposer + UnrealBloomPass + OutputPass resolves to black on
+  // Windows Chrome/Edge ANGLE D3D11 GPUs and costs ~25 ms/frame on integrated graphics.
+  return null;
+}
+
+/** @internal Legacy post-processing builder retained for reference; disabled due to D3D11 MSAA black-screen. */
+export function _createLegacyPostPipeline(
   renderer: THREE.WebGLRenderer,
   scene: THREE.Scene,
   camera: THREE.Camera,

@@ -398,3 +398,23 @@ REVIEW REQUESTED: M4 (third pass)
   - Dressing Room Squad & Formation boards (`09_e2e_dressing_boards.jpg`) both render crisply from the front alongside named lockers.
 - **What doesn't work yet / remains unverified:**
   - No known hard blockers in automated checks or captured frames, **but** live interactive flows and audio remain unverified — every unverified item across Home/Town/Driving, pre-existing Club 3D chair/locomotion handoff, and the upcoming core-loop full-season playthrough is consolidated in **`docs/UNVERIFIED.md`**.
+
+## 2026-12-15 · 3D Match Black-Screen Blocker, Match Clock/Worker Stall & 3D Visual Fixes (Claude Duet Playtest Follow-up)
+- Changed: src/render3d/post.ts, src/ui/screens/MatchScreen.tsx, vite.config.ts, src/club3d/groundsModel.ts, src/club3d/rooms.ts, src/club3d/ClubScene.ts, docs/UNVERIFIED.md, docs/PROGRESS.md
+- Ran:
+  - `npm run typecheck`: PASS (0 errors)
+  - `npm test`: **53 test files passed (387/387 tests passed)** (including full 18-matchday season simulation in `tests/core/game/advance.test.ts`)
+  - `npm run build`: PASS (31.52s, main chunk `216.67 kB` gzip, `MatchScreen` chunk shrunk to `49.51 kB` gzip, 0 errors)
+  - Real-GPU Edge visual verification (`tools/.cache/visual/match/01_match_live_broadcast.jpg`, `02_match_live_tactical.jpg`, `03_exterior_shop_sign_fixed.jpg`): 3/3 frames visually verified with 0 console errors and 0 `"Multiple instances of Three.js"` warnings.
+- **3D Blockers & Visual Bugs Fixed (from Claude Duet's Chrome playtest report):**
+  - **Black 3D match screen + GPU crawl (`src/render3d/post.ts`):** Reproduced the exact black-pitch + faint-line-arcs defect in headless Edge (`01_match_5s.jpg`). Root cause was the 4x MSAA `HalfFloatType` `EffectComposer` + `UnrealBloomPass` + `OutputPass` (`renderer.toneMapping = NoToneMapping`) resolving to black on Windows ANGLE D3D11 GPUs while costing ~24 ms/frame. Bypassed the broken composer in `createPostPipeline()` so `MatchScene` renders cleanly via native WebGL2 hardware MSAA + `ACESFilmicToneMapping` + `SRGBColorSpace` (`01_match_live_broadcast.jpg`, `02_match_live_tactical.jpg`).
+  - **Match clock crawl / worker lookahead stall / 60 Hz React re-renders (`src/ui/screens/MatchScreen.tsx`):** Clamped negative Frame-1 `rAF` deltas (`Math.max(0, ...)`), replaced modulo-60 worker lookahead requests (skipped during Time-Lapse) with a monotonic `requestedUntilT` watermark, and throttled React `setPlaybackState` sync from 60 Hz to ~10 Hz (immediate on clock second, score, pause, mode, or event changes). Verified live clock advances smoothly (`00:18` -> `02:31` in ~4s real time).
+  - **Multiple Three.js instances & room-switch freezes (`vite.config.ts`, `src/club3d/ClubScene.ts`):** Added `resolve.dedupe: ['three']` and `optimizeDeps.include` for Three.js modules (confirmed `THREE MULTI WARNINGS: 0`), and paced Phase-2 background texture uploads (6 textures per frame) while pausing background room upload during coach walks.
+  - **Exterior Club Shop sign cut off (`src/club3d/groundsModel.ts`):** Added `maxWidth` padding and adjusted font sizes across `screen_shop_sign`, `screen_ticket_sign`, `screen_turnstile_sign`, and `screen_stadium_name`; visually verified `"CLUB SHOP · OFFICIAL MERCHANDISE"` fits cleanly (`03_exterior_shop_sign_fixed.jpg`).
+  - **Town grey box flash (`src/club3d/rooms.ts`):** Excluded `town` from fallback indoor box walls/ceilings/ceiling-light meshes while `town.glb` loads.
+- **Already fixed in `5213d94` (Claude Duet tested `@ e7fb6df`):**
+  - `npm run build` 5 TypeScript errors in `src/club3d`
+  - Home TV `"undefinedP undefined PTS"` (`src/club3d/homeModel.ts` -> `p`/`pts`)
+  - Café scout `window.status` check (`src/club3d/townModel.ts` -> `!!this.gs?.window`)
+- **Non-3D items handled by Claude Duet on `duet/playtest-fixes` (left untouched on `main` for Claude's merge):**
+  - Warm-up scare GK swap (`5aee17e`), keeping played match result (`1061c90`), Full-Time standings/MOTM/minutes (`554dd0e`), Hub next-match/mini-table layout (`f7242ab`), kick-off time alignment (`8ba4d12`), pluralization (`4089f6e`), SPEC label removal (`e1b0dc1`), Scout's report desk fit (`de3b1b5`), Tab menu topbar clearance (`e3da504`), New-Game projected XI labels (`062ac10`), tutorial tip 2 (`4a3ddcd`), live match stats sync (`d5c52c4`), title menu badges (`d31b404`), headline casing (`04d5df4`), `?state=md8` shortcut (`70c512e`). Note: `CreditsModal.tsx` claims audit (#4) & hiding dev gallery link on Title (#11) remain for Claude Duet's non-3D pass.

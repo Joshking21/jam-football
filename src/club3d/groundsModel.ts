@@ -443,10 +443,10 @@ export class GroundsModel extends GlbRoomModel {
           g.fillRect(0, h - 10, w, 10);
           g.fillRect(0, 0, w, 6);
           g.fillStyle = '#f5f6f8';
-          g.font = "800 72px 'Barlow Condensed', sans-serif";
+          g.font = "800 68px 'Barlow Condensed', sans-serif";
           g.textAlign = 'center';
           g.textBaseline = 'middle';
-          g.fillText(stadiumName, w / 2, h / 2 + 2);
+          g.fillText(stadiumName, w / 2, h / 2 + 2, w - 72);
         },
         0.38,
       ),
@@ -464,10 +464,10 @@ export class GroundsModel extends GlbRoomModel {
           g.fillStyle = secondary;
           g.fillRect(0, h - 8, w, 8);
           g.fillStyle = '#f5f6f8';
-          g.font = "700 44px 'Barlow Condensed', sans-serif";
+          g.font = "700 42px 'Barlow Condensed', sans-serif";
           g.textAlign = 'center';
           g.textBaseline = 'middle';
-          g.fillText('GATES A1 – A8   ·   HOME SUPPORTERS', w / 2, h / 2 - 2);
+          g.fillText('GATES A1 – A8   ·   HOME SUPPORTERS', w / 2, h / 2 - 2, w - 72);
         },
         0.24,
       ),
@@ -485,10 +485,10 @@ export class GroundsModel extends GlbRoomModel {
           g.fillStyle = secondary;
           g.fillRect(0, h - 8, w, 8);
           g.fillStyle = '#f5f6f8';
-          g.font = "700 48px 'Barlow Condensed', sans-serif";
+          g.font = "700 44px 'Barlow Condensed', sans-serif";
           g.textAlign = 'center';
           g.textBaseline = 'middle';
-          g.fillText('TICKET OFFICE', w / 2, h / 2 - 2);
+          g.fillText('TICKET OFFICE', w / 2, h / 2 - 2, w - 56);
         },
         0.24,
       ),
@@ -504,10 +504,10 @@ export class GroundsModel extends GlbRoomModel {
           g.fillStyle = secondary;
           g.fillRect(0, h - 8, w, 8);
           g.fillStyle = '#f5f6f8';
-          g.font = "700 48px 'Barlow Condensed', sans-serif";
+          g.font = "700 40px 'Barlow Condensed', sans-serif";
           g.textAlign = 'center';
           g.textBaseline = 'middle';
-          g.fillText('CLUB SHOP  ·  OFFICIAL MERCHANDISE', w / 2, h / 2 - 2);
+          g.fillText('CLUB SHOP  ·  OFFICIAL MERCHANDISE', w / 2, h / 2 - 2, w - 64);
         },
         0.28,
       ),

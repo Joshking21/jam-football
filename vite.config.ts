@@ -10,6 +10,15 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
+    dedupe: ['three'],
+  },
+  optimizeDeps: {
+    include: [
+      'three',
+      'three/examples/jsm/loaders/GLTFLoader.js',
+      'three/examples/jsm/loaders/KTX2Loader.js',
+      'three/examples/jsm/controls/OrbitControls.js',
+    ],
   },
   // Tool caches (tools/.cache: model originals, downloads) aren't part of the game.
   server: { watch: { ignored: ['**/tools/**'] } },

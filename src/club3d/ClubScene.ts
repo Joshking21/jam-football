@@ -994,10 +994,11 @@ export class ClubScene {
     const breathe = (ms = 0) => new Promise((r) => setTimeout(r, ms));
     const uploaded = new Set<THREE.Texture>();
 
-    const uploadRoom = async (id: RoomId) => {
+    const uploadRoom = async (id: RoomId, paced = false) => {
       if (this.isDisposed) return;
       const g = this.roomGroup(id);
       this.assignClip(id);
+      const pendingTex: THREE.Texture[] = [];
       g.traverse((o) => {
         const mats = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
         if (!mats) return;
@@ -1006,11 +1007,16 @@ export class ClubScene {
             const t = v as THREE.Texture | null;
             if (t && t.isTexture && !uploaded.has(t)) {
               uploaded.add(t);
-              this.renderer.initTexture(t);
+              pendingTex.push(t);
             }
           }
         }
       });
+      for (let i = 0; i < pendingTex.length; i++) {
+        if (this.isDisposed) return;
+        this.renderer.initTexture(pendingTex[i]!);
+        if (paced && (i + 1) % 6 === 0) await breathe(16);
+      }
       await this.ensureCollision(id, g, false);
     };
 
@@ -1076,15 +1082,17 @@ export class ClubScene {
       this.setWarmth(1);
     }
 
-    // Phase 2: Quietly warm remaining indoor rooms in the background so entering them stays instant.
+    // Phase 2: Quietly warm remaining indoor rooms in the background, yielding while walking so room switches never freeze.
     for (const id of rest) {
       if (this.isDisposed) return;
-      await breathe(250);
+      await breathe(500);
+      while (!this.isDisposed && this.walkController.isWalking()) await breathe(300);
       if (this.isDisposed) return;
       const g = this.roomGroup(id);
       const model = g.userData.model as RoomModelLike | undefined;
       if (model) await model.ready;
-      await uploadRoom(id);
+      while (!this.isDisposed && this.walkController.isWalking()) await breathe(300);
+      await uploadRoom(id, true);
       if (this.lastGameState) model?.applyState?.(this.lastGameState);
     }
   }

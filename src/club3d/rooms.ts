@@ -745,8 +745,9 @@ export function buildRoomMesh(roomId: RoomId): THREE.Group {
   floor.receiveShadow = true;
   group.add(floor);
 
-  // Ceiling for indoor rooms
-  if (roomId !== 'exterior' && roomId !== 'training') {
+  // Ceiling, walls, and ceiling lights for indoor rooms only (prevents grey box flash while town.glb / grounds.glb load)
+  const isOutdoor = roomId === 'exterior' || roomId === 'training' || roomId === 'town';
+  if (!isOutdoor) {
     const ceilGeo = new THREE.PlaneGeometry(w, d);
     ceilGeo.rotateX(Math.PI / 2);
     const ceilMat = new THREE.MeshStandardMaterial({
@@ -756,41 +757,41 @@ export function buildRoomMesh(roomId: RoomId): THREE.Group {
     const ceil = new THREE.Mesh(ceilGeo, ceilMat);
     ceil.position.set(cx, b.max[1], cz);
     group.add(ceil);
+
+    // Walls
+    const wallMat = new THREE.MeshStandardMaterial({
+      color: roomId === 'office' ? 0x2a2824 : roomId === 'boardroom' ? 0x281e18 : 0x242830,
+      roughness: 0.85,
+      metalness: 0.05,
+    });
+
+    // Back wall (max Z)
+    const backGeo = new THREE.BoxGeometry(w, h, 0.15);
+    const backWall = new THREE.Mesh(backGeo, wallMat);
+    backWall.position.set(cx, cy, b.max[2]);
+    group.add(backWall);
+
+    // Left wall (min X)
+    const leftGeo = new THREE.BoxGeometry(0.15, h, d);
+    const leftWall = new THREE.Mesh(leftGeo, wallMat);
+    leftWall.position.set(b.min[0], cy, cz);
+    group.add(leftWall);
+
+    // Right wall (max X)
+    const rightGeo = new THREE.BoxGeometry(0.15, h, d);
+    const rightWall = new THREE.Mesh(rightGeo, wallMat);
+    rightWall.position.set(b.max[0], cy, cz);
+    group.add(rightWall);
+
+    // Front wall (min Z, with door gap if corridor/room boundary)
+    const frontGeo = new THREE.BoxGeometry(w, h, 0.15);
+    const frontWall = new THREE.Mesh(frontGeo, wallMat);
+    frontWall.position.set(cx, cy, b.min[2]);
+    group.add(frontWall);
   }
 
-  // Walls
-  const wallMat = new THREE.MeshStandardMaterial({
-    color: roomId === 'office' ? 0x2a2824 : roomId === 'boardroom' ? 0x281e18 : 0x242830,
-    roughness: 0.85,
-    metalness: 0.05,
-  });
-
-  // Back wall (max Z)
-  const backGeo = new THREE.BoxGeometry(w, h, 0.15);
-  const backWall = new THREE.Mesh(backGeo, wallMat);
-  backWall.position.set(cx, cy, b.max[2]);
-  group.add(backWall);
-
-  // Left wall (min X)
-  const leftGeo = new THREE.BoxGeometry(0.15, h, d);
-  const leftWall = new THREE.Mesh(leftGeo, wallMat);
-  leftWall.position.set(b.min[0], cy, cz);
-  group.add(leftWall);
-
-  // Right wall (max X)
-  const rightGeo = new THREE.BoxGeometry(0.15, h, d);
-  const rightWall = new THREE.Mesh(rightGeo, wallMat);
-  rightWall.position.set(b.max[0], cy, cz);
-  group.add(rightWall);
-
-  // Front wall (min Z, with door gap if corridor/room boundary)
-  const frontGeo = new THREE.BoxGeometry(w, h, 0.15);
-  const frontWall = new THREE.Mesh(frontGeo, wallMat);
-  frontWall.position.set(cx, cy, b.min[2]);
-  group.add(frontWall);
-
   // Ceiling lights for indoor rooms
-  if (roomId !== 'exterior' && roomId !== 'training') {
+  if (!isOutdoor) {
     const lightColor =
       roomId === 'office' ? 0xffe8cc : roomId === 'boardroom' ? 0xffecd0 : 0xdde6f0;
     const lightIntensity = roomId === 'corridor' ? 1.5 : 2.5;

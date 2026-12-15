@@ -510,13 +510,21 @@ export const MatchScreen: React.FC = () => {
 
     // F. Main Render & Playback Loop
     let lastT = performance.now();
+    let requestedUntilT = 300;
+    let lastUiSyncMs = 0;
+    let lastUiKey = '';
     const frameLoop = (now: number) => {
-      const realDelta = Math.min(0.1, (now - lastT) / 1000);
+      const realDelta = Math.max(0, Math.min(0.1, (now - lastT) / 1000));
       lastT = now;
 
       // Update Playback Clock
       const state = playback.update(realDelta);
-      setPlaybackState(state);
+      const uiKey = `${Math.floor(state.pt)}|${state.half}|${state.paused}|${state.mode}|${state.fullSpeed}|${state.isTimeLapse}|${state.isReplay}|${state.score.home}-${state.score.away}|${state.currentEvent?.seq ?? -1}`;
+      if (uiKey !== lastUiKey || now - lastUiSyncMs >= 100) {
+        lastUiKey = uiKey;
+        lastUiSyncMs = now;
+        setPlaybackState(state);
+      }
 
       // In-match knock pause (§12.19.1)
       if (
@@ -715,11 +723,12 @@ export const MatchScreen: React.FC = () => {
         );
       }
 
-      // Request next events chunk if worker queue is getting low
-      if (workerRef.current && state.pt > 0 && Math.floor(state.pt) % 60 === 0) {
+      // Request next events chunk monotonically so high-speed Time-Lapse never skips a modulo boundary
+      if (workerRef.current && state.pt + 240 > requestedUntilT && requestedUntilT < 6000) {
+        requestedUntilT = Math.min(6000, Math.max(requestedUntilT + 300, Math.ceil(state.pt + 420)));
         workerRef.current.postMessage({
           type: 'need',
-          untilT: state.pt + 300,
+          untilT: requestedUntilT,
         } satisfies ClientToWorkerMessage);
       }
 

@@ -28,7 +28,11 @@ Every currently unverified visual, interactive, audio, and core-loop item across
 
 ---
 
-## 3. Core Game Loop End-to-End Playthrough (Next Task)
+## 3. Core Game Loop End-to-End Playthrough & Remaining 3D/Playtest Checks
 
-- [ ] **Fresh save to Season End:** Play a fresh save from Title Screen → New Game → Board Meeting → Preseason → multiple live 3D matches (including Half-Time, substitutions, shouts, Full-Time) → Week Summary → Transfer Window → Press Conferences / Player Conversations → Season End broadcast & Share Card.
-- [ ] **Blocker & crash sweep:** Record every console error, softlock, broken screen transition, layout overlap, or save/load bug found in `docs/PROGRESS.md` and fix with minimal surgical changes.
+- [x] **3D Match rendering & clock progression (FIXED & VERIFIED):** Confirmed pitch, players, stadium, crowd, and live match clock render brightly and advance smoothly in Broadcast & Tactical cameras (`tools/.cache/visual/match/01_match_live_broadcast.jpg`, `02_match_live_tactical.jpg`) with zero `"Multiple instances of Three.js"` warnings.
+- [x] **Front Plaza Club Shop sign fit (FIXED & VERIFIED):** Confirmed `"CLUB SHOP · OFFICIAL MERCHANDISE"` fits with clean margins (`tools/.cache/visual/match/03_exterior_shop_sign_fixed.jpg`).
+- [ ] **Full interactive browser playthrough (after `duet/playtest-fixes` merges into `main`):** Play a fresh save in a live browser from Title Screen → New Game → Board Meeting → Preseason → multiple live 3D matches (Half-Time, substitutions, shouts, Full-Time) → Week Summary → Transfer Window → Press Conferences / Player Conversations → Season End broadcast & Share Card.
+- [ ] **Built-game (`npm run preview`) cold-load & room-switch timing on a second/ordinary laptop:** Verify first load time and room-switch responsiveness on the production `dist/` bundle (especially `grounds.glb` + `corridor.glb` cold decode).
+- [ ] **Office desk focus framing & corridor `BOARDROOM` sign clearance:** Check whether Claude Duet's `duet/playtest-fixes` (`e3da504`) clears the corridor `BOARDROOM` sign and inspect office desk prop framing (`desk_hub` focus view) visually on 1280×593.
+- [ ] **Non-3D Credits & Title Dev link (Claude Duet scope):** Audit `CreditsModal.tsx` claims (ElevenLabs / fal / Playfair Display / CC-BY car titles) and hide the `"Dev asset gallery"` link in production builds.
