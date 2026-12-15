@@ -950,10 +950,25 @@ export const MatchScreen: React.FC = () => {
   const fullHomeStats = matchResult ? matchResult.stats.home : mockStats;
   const fullAwayStats = matchResult ? matchResult.stats.away : mockStats;
 
+  // The worker only sends the final result at the end of the match, so until then read the events
+  // received so far; without this the live stats, half-time card and xG chart showed zeros while
+  // the score and commentary moved on.
+  const eventsSoFar = matchResult?.events ?? playbackRef.current?.getEvents() ?? [];
+  // Possession before the final stats exist: each side's share of pass attempts.
+  const passShare = (evs: MatchEvent[], side: 'home' | 'away') => {
+    const passes = evs.filter((e) => e.type === 'PASS' || e.type === 'PASS_FAIL');
+    return passes.length ? passes.filter((e) => e.side === side).length / passes.length : 0.5;
+  };
+  const passCounts = (evs: MatchEvent[], side: 'home' | 'away') => ({
+    passes: evs.filter((e) => e.side === side && (e.type === 'PASS' || e.type === 'PASS_FAIL'))
+      .length,
+    passesCompleted: evs.filter((e) => e.side === side && e.type === 'PASS').length,
+  });
+
   // Filter stats up to current playback time (T4)
   const liveStats = useMemo(() => {
-    if (!matchResult?.events) return { home: fullHomeStats, away: fullAwayStats };
-    const filtered = matchResult.events.filter((e) => e.t <= playbackState.pt);
+    if (eventsSoFar.length === 0) return { home: fullHomeStats, away: fullAwayStats };
+    const filtered = eventsSoFar.filter((e) => e.t <= playbackState.pt);
     const homeEvents = filtered.filter((e) => e.side === 'home');
     const awayEvents = filtered.filter((e) => e.side === 'away');
     const homeShots = homeEvents.filter((e) => e.shot != null);
@@ -961,6 +976,14 @@ export const MatchScreen: React.FC = () => {
     const homeXg = homeShots.reduce((s, e) => s + (e.shot?.xg ?? 0), 0);
     const awayXg = awayShots.reduce((s, e) => s + (e.shot?.xg ?? 0), 0);
     const frac = Math.min(1, Math.max(0.02, playbackState.pt / 5400));
+    const homePoss = matchResult
+      ? Math.round(fullHomeStats.possessionSec * frac)
+      : Math.round(playbackState.pt * passShare(filtered, 'home'));
+    const awayPoss = matchResult
+      ? Math.round(fullAwayStats.possessionSec * frac)
+      : Math.round(playbackState.pt * passShare(filtered, 'away'));
+    const homePasses = matchResult ? {} : passCounts(filtered, 'home');
+    const awayPasses = matchResult ? {} : passCounts(filtered, 'away');
 
     return {
       home: {
@@ -969,7 +992,8 @@ export const MatchScreen: React.FC = () => {
         shots: homeShots.length,
         shotsOnTarget: homeShots.filter((e) => e.shot?.onTarget).length,
         xg: homeXg,
-        possessionSec: Math.round(fullHomeStats.possessionSec * frac),
+        ...homePasses,
+        possessionSec: homePoss,
         corners: homeEvents.filter((e) => e.type === 'CORNER').length,
         fouls: homeEvents.filter((e) => e.type === 'FOUL').length,
         yellow: homeEvents.filter((e) => e.type === 'YELLOW').length,
@@ -981,19 +1005,21 @@ export const MatchScreen: React.FC = () => {
         shots: awayShots.length,
         shotsOnTarget: awayShots.filter((e) => e.shot?.onTarget).length,
         xg: awayXg,
-        possessionSec: Math.round(fullAwayStats.possessionSec * frac),
+        ...awayPasses,
+        possessionSec: awayPoss,
         corners: awayEvents.filter((e) => e.type === 'CORNER').length,
         fouls: awayEvents.filter((e) => e.type === 'FOUL').length,
         yellow: awayEvents.filter((e) => e.type === 'YELLOW').length,
         red: awayEvents.filter((e) => e.type === 'RED').length,
       },
     };
+    // eventsSoFar grows inside the playback object; pt moves with it.
   }, [matchResult, playbackState.pt, fullHomeStats, fullAwayStats]);
 
   // Half-time stats (events with t <= 2700) (T4)
   const htStats = useMemo(() => {
-    if (!matchResult?.events) return { home: fullHomeStats, away: fullAwayStats };
-    const filtered = matchResult.events.filter((e) => e.t <= 2700);
+    if (eventsSoFar.length === 0) return { home: fullHomeStats, away: fullAwayStats };
+    const filtered = eventsSoFar.filter((e) => e.t <= 2700);
     const homeEvents = filtered.filter((e) => e.side === 'home');
     const awayEvents = filtered.filter((e) => e.side === 'away');
     const homeShots = homeEvents.filter((e) => e.shot != null);
@@ -1008,7 +1034,10 @@ export const MatchScreen: React.FC = () => {
         shots: homeShots.length,
         shotsOnTarget: homeShots.filter((e) => e.shot?.onTarget).length,
         xg: homeXg,
-        possessionSec: Math.round(fullHomeStats.possessionSec * 0.5),
+        ...(matchResult ? {} : passCounts(filtered, 'home')),
+        possessionSec: matchResult
+          ? Math.round(fullHomeStats.possessionSec * 0.5)
+          : Math.round(2700 * passShare(filtered, 'home')),
         corners: homeEvents.filter((e) => e.type === 'CORNER').length,
         fouls: homeEvents.filter((e) => e.type === 'FOUL').length,
         yellow: homeEvents.filter((e) => e.type === 'YELLOW').length,
@@ -1020,25 +1049,28 @@ export const MatchScreen: React.FC = () => {
         shots: awayShots.length,
         shotsOnTarget: awayShots.filter((e) => e.shot?.onTarget).length,
         xg: awayXg,
-        possessionSec: Math.round(fullAwayStats.possessionSec * 0.5),
+        ...(matchResult ? {} : passCounts(filtered, 'away')),
+        possessionSec: matchResult
+          ? Math.round(fullAwayStats.possessionSec * 0.5)
+          : Math.round(2700 * passShare(filtered, 'away')),
         corners: awayEvents.filter((e) => e.type === 'CORNER').length,
         fouls: awayEvents.filter((e) => e.type === 'FOUL').length,
         yellow: awayEvents.filter((e) => e.type === 'YELLOW').length,
         red: awayEvents.filter((e) => e.type === 'RED').length,
       },
     };
-  }, [matchResult, fullHomeStats, fullAwayStats]);
+  }, [matchResult, fullHomeStats, fullAwayStats, isHalfTime]);
 
   // Rolling xG momentum history (T13)
   const momentumHistory = useMemo(() => {
-    if (!matchResult?.events) return [];
+    if (eventsSoFar.length === 0) return [];
     const currentT = playbackState.pt;
     const history: { minute: number; homeXg: number; awayXg: number }[] = [];
     const maxMinute = Math.min(90, Math.max(5, Math.ceil(currentT / 60)));
     for (let m = 5; m <= maxMinute; m += 5) {
       const tMin = (m - 5) * 60;
       const tMax = m * 60;
-      const segEvents = matchResult.events.filter((e) => e.t >= tMin && e.t < tMax);
+      const segEvents = eventsSoFar.filter((e) => e.t >= tMin && e.t < tMax);
       const hXg = segEvents
         .filter((e) => e.side === 'home' && e.shot)
         .reduce((s, e) => s + (e.shot?.xg ?? 0), 0);
