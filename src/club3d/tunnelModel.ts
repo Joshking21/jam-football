@@ -61,6 +61,11 @@ export class TunnelModel extends GlbRoomModel {
     });
   }
 
+  /** The upper tiers of the main stand overlap the rooms alongside the tunnel. */
+  public showGround(visible: boolean) {
+    if (this.ground) this.ground.group.visible = visible;
+  }
+
   public override applyState(gs: GameState) {
     const club = gs.clubs[gs.userClubId];
     if (club?.founded) this.founded = club.founded;

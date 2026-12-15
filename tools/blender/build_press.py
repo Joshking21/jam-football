@@ -111,11 +111,12 @@ for i, (x, z) in enumerate(((-8, -5), (-2, -5), (-8, -8), (-2, -8))):
 
 # ------------------------------------------------------------------------------------------------ the stage, backdrop, top table
 SZ = Z0 + 1.3  # stage centre z
+B('stage_ramp', XC, SZ + 1.47, 0.10, 6.9, 0.83, 0.06, M['stage'], rx=19)
 B('stage', XC, SZ, 0.13, 7.0, 2.2, 0.26, M['stage'], bevel=0.01)
 B('stage_nosing', XC, SZ + 1.1, 0.25, 7.02, 0.05, 0.03, M['steel'])
 plane('screen_backdrop', P(XC, Z0 + 0.02, 1.75), 7.6, 2.9, M['backdrop'], rot=(90, 0, 180))
 B('backdrop_frame_top', XC, Z0 + 0.04, 3.22, 7.7, 0.05, 0.06, M['black'])
-TZ = SZ - 0.1
+TZ = SZ + 0.12
 B('table_top', XC, TZ, 1.0, 3.6, 0.8, 0.04, M['oak'], bevel=0.01)
 B('table_skirt', XC, TZ + 0.38, 0.62, 3.6, 0.03, 0.72, M['cloth'])
 B('table_skirt_trim', XC, TZ + 0.395, 0.96, 3.6, 0.01, 0.05, M['gold'])
@@ -124,7 +125,7 @@ for s in (-1, 1):
 # The coach (centre-left) and the press officer: chairs, nameplates, water, papers.
 for k, (x, nm) in enumerate(((XC - 0.55, 'coach'), (XC + 0.7, 'officer'))):
     # The boardroom's tufted leather chairs (Poly Haven, CC0) on the stage (its top at 0.26), facing the room.
-    K.ph_model('dining_chair_02', f'top_chair_{nm}', P(x, TZ - 0.6, 0.26), 180)
+    K.ph_model('dining_chair_02', f'meshy_chair_{nm}', P(x, TZ - 0.66, 0.26), 180)
     B(f'live_nameplate_{nm}', x, TZ + 0.3, 1.07, 0.38, 0.03, 0.1, M['plate'], rx=-12)
     lathe('water_glass', [(0, 0), (0.033, 0), (0.035, 0.11), (0.033, 0.11), (0.03, 0.005), (0, 0.005)],
           P(x + 0.25, TZ + 0.1, 1.02), M['crystal'], steps=14)
@@ -167,14 +168,13 @@ def stacking_chair_box(i, x, z):
     return parts
 
 
-# Four rows (5 Dec, was five): the Poly Haven chairs are 0.68 m deep, and a fifth row stood in the camera risers
-# 0.4 m inside the door, where physics shoved those chairs into the doorway and he couldn't get in.
+# Leave a turning space between the last row and the risers and a two-metre centre aisle.
 i = 0
-for r in range(4):
-    z = SZ + 2.3 + r * 0.85
+for r in range(3):
+    z = SZ + 2.65 + r * 0.9
     for side in (-1, 1):
         for c in range(4):
-            x = DOOR_X + side * (0.75 + c * 0.58)
+            x = DOOR_X + side * (1.3 + c * 0.62)
             stacking_chair(i, x, z)
             if rnd.random() < 0.4:  # a notebook or phone left on the seat
                 B('seat_notebook', x, z, 0.49, 0.15, 0.21, 0.015, M['paper'], rz=rnd.uniform(-20, 20))
@@ -183,9 +183,9 @@ for r in range(4):
 # ------------------------------------------------------------------------------------------------ the camera riser by the door
 RZ = Z1 - 0.75
 for side in (-1, 1):
-    rx = DOOR_X + side * 2.85
-    B('riser', rx, RZ, 0.2, 4.1, 1.3, 0.4, M['stage'], bevel=0.01)
-    B('riser_rail', rx, RZ - 0.62, 0.9, 4.1, 0.04, 0.04, M['steel'])
+    rx = DOOR_X + side * 3.1
+    B('riser', rx, RZ, 0.2, 3.6, 1.3, 0.4, M['stage'], bevel=0.01)
+    B('riser_rail', rx, RZ - 0.62, 0.9, 3.6, 0.04, 0.04, M['steel'])
 for k, x in enumerate((-8.4, -6.9, -3.1, -1.6)):
     # Tripod, fluid head, a broadcast camera with its lens toward the stage.
     for a in (0, 120, 240):

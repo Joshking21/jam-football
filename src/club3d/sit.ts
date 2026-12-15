@@ -23,12 +23,12 @@ const SIT_KEYS = {
   ],
 } as const;
 
-/** How long the clips run (24 frames at 30 fps). */
-export const SIT_CLIP_SECONDS = 0.8;
+/** Playback time for a controlled descent or rise. */
+export const SIT_CLIP_SECONDS = 1.05;
 /** The thighs' full swing in the seated pose (build_coach.py: UpLeg 88 degrees). */
 const THIGH_DEG = 88;
 /** Hip to knee on the coach: how far in front of the seat his feet stand when he lowers into it. */
-export const SIT_REACH = 0.45;
+export const SIT_REACH = 0.38;
 
 /**
  * The clip's sitting amount (0 standing, 1 seated) at fraction u (0..1) of its run. Blender's auto-clamped curves:

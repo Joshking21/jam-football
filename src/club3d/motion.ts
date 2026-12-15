@@ -49,7 +49,10 @@ const Y = new THREE.Vector3(0, 1, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 
 /** Bones the layer moves, root to tip (the order matters: each offset is taken in the pose its parent now has). */
-const LAYER_BONES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'RightShoulder'] as const;
+const LAYER_BONES = [
+  'Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'RightShoulder',
+  'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand',
+] as const;
 type LayerBone = (typeof LAYER_BONES)[number];
 
 const smooth = (cur: number, target: number, rate: number, dt: number) => cur + (target - cur) * (1 - Math.exp(-rate * dt));
@@ -81,6 +84,7 @@ export class PersonMotion {
   /** A world point he turns his head to (a thing he can use), or null. */
   public lookAt: THREE.Vector3 | null = null;
   public seated = false;
+  public grip: { hand: 'Left' | 'Right'; point: THREE.Vector3; weight: number } | null = null;
 
   constructor(
     private group: THREE.Object3D,
@@ -170,7 +174,8 @@ export class PersonMotion {
 
     if (!this.loco) return;
     this.locoW = Math.min(1, this.locoW + dt * this.fadeRate);
-    const s = this.speed;
+    // Short shuffling steps during a pivot.
+    const s = Math.max(this.speed, Math.min(0.34, Math.abs(this.yawRate) * 0.09));
     const moving = smoothstep(0.08, 0.6, s);
     const running = smoothstep(2.1, 3.2, s);
     const idle = this.actions.get('Idle');
@@ -255,6 +260,8 @@ export class PersonMotion {
       const b = this.bones.get(name)?.bone;
       if (b) rotateInCharFrame(b, this.group, axis, angle);
     };
+    rot('Spine', X, (this.grip?.weight ?? 0) * 18 * DEG);
+    rot('Spine2', Y, lead * 0.32);
     rot('Hips', Z, sway * 1.6 * DEG * still + turnLean);
     rot('Spine', Z, -sway * 1.1 * DEG * still - turnLean * 0.35);
     rot('Spine', X, accelLean + blown * 6 * DEG);
@@ -266,6 +273,37 @@ export class PersonMotion {
     rot('Neck', X, this.look.pitch * 0.4 - blown * 3 * DEG);
     rot('Head', Y, headYaw * 0.6);
     rot('Head', X, this.look.pitch * 0.6 + breath * 0.6 * DEG);
+    if (this.grip) this.reachChair(this.grip);
+  }
+
+  /** Solve the arm from shoulder to palm, bending the elbow down as the backrest comes closer. */
+  private reachChair({ hand, point, weight }: NonNullable<PersonMotion['grip']>) {
+    const arm = this.bones.get(`${hand}Arm`)?.bone;
+    const fore = this.bones.get(`${hand}ForeArm`)?.bone;
+    const wrist = this.bones.get(`${hand}Hand`)?.bone;
+    if (!arm || !fore || !wrist || !weight) return;
+    const shoulder = arm.getWorldPosition(new THREE.Vector3());
+    const elbow = fore.getWorldPosition(new THREE.Vector3());
+    const palm = wrist.localToWorld(new THREE.Vector3(0, 0.09, 0));
+    const a = shoulder.distanceTo(elbow);
+    const b = elbow.distanceTo(palm);
+    const dir = point.clone().sub(shoulder);
+    const d = THREE.MathUtils.clamp(dir.length(), Math.abs(a - b) + 0.001, a + b - 0.001);
+    dir.normalize();
+    const along = (a * a + d * d - b * b) / (2 * d);
+    const bend = new THREE.Vector3(0, -1, 0).projectOnPlane(dir).normalize();
+    const upper = dir.clone().multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
+    const lower = dir.multiplyScalar(d).sub(upper);
+    const aim = (bone: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3) => {
+      const inv = bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert();
+      const delta = new THREE.Quaternion().setFromUnitVectors(
+        from.normalize().applyQuaternion(inv), to.normalize().applyQuaternion(inv),
+      );
+      bone.quaternion.premultiply(new THREE.Quaternion().slerp(delta, weight));
+    };
+    aim(arm, elbow.sub(shoulder), upper);
+    wrist.localToWorld(palm.set(0, 0.09, 0));
+    aim(fore, palm.sub(fore.getWorldPosition(elbow)), lower);
   }
 }
 

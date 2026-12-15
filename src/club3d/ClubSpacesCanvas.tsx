@@ -8,16 +8,28 @@ import { SurfacePanel, hasSurfacePanel } from './SurfacePanel';
 import { isSurfaceScreen } from './liveSurfaces';
 import { prefetchClub, onClubDownload } from './clubAssets';
 import { setClubLoading } from '../state/clubLoading';
+import { setTitleScene, setTitleReady } from './titleLink';
+import type { TitleClub } from './titleLook';
+import { CLUBS_DATA } from '../core/world/clubs.data';
+
+/**
+ * title: the backdrop of the title menu (ClubScene.startTitle). held: kept alive but not drawn under a full-screen 2D
+ * screen (new game, board meeting), so the club goes on loading and needs no loading screen after. club: the game.
+ */
+export type ClubWorldMode = 'title' | 'held' | 'club';
 
 // The live Tactics screen, laid on the office's touchscreen table while the coach looks down at it (§11.25.3)
 const TacticsScreen = lazy(() =>
   import('../ui/screens/TacticsScreen').then((m) => ({ default: m.TacticsScreen })),
 );
 
-export const ClubSpacesCanvas: React.FC = () => {
+export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'club' }) => {
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<ClubScene | null>(null);
   const [prompt, setPrompt] = useState<string | null>(null);
+  const [stewardLine, setStewardLine] = useState<string | null>(null);
   const [focusedHotspot, setFocusedHotspot] = useState<Hotspot | null>(null);
   const [tableSettled, setTableSettled] = useState(false);
   const onBoardRect = useCallback((r: ScreenRect | null) => sceneRef.current?.setTableRect(r), []);
@@ -36,13 +48,13 @@ export const ClubSpacesCanvas: React.FC = () => {
   const [loadingGone, setLoadingGone] = useState(false);
   const ready = warmth >= 1;
   useEffect(() => {
-    void prefetchClub();
+    if (ready) void prefetchClub();
     return onClubDownload(setDownload);
-  }, []);
+  }, [ready]);
   useEffect(() => {
-    setClubLoading(!loadingGone);
+    setClubLoading(mode === 'club' && !loadingGone);
     return () => setClubLoading(false);
-  }, [loadingGone]);
+  }, [loadingGone, mode]);
   useEffect(() => {
     if (!ready) return;
     const t = setTimeout(() => setLoadingGone(true), 500);
@@ -72,8 +84,10 @@ export const ClubSpacesCanvas: React.FC = () => {
     scene.setOnInteractionPromptChange((p) => {
       setPrompt(p);
     });
+    scene.setOnStewardBanner(setStewardLine);
 
     scene.setOnTableSettled(setTableSettled);
+
 
     scene.setOnFocusChange((focused, hotspot) => {
       setFocusedHotspot(focused ? hotspot : null);
@@ -93,10 +107,33 @@ export const ClubSpacesCanvas: React.FC = () => {
     }
 
     return () => {
+      setTitleScene(null);
       scene.dispose();
       sceneRef.current = null;
     };
   }, [setScreen]);
+
+  // Into the title (on start, or back from New game), and out of it another way than Continue (Load, New game):
+  // into the club without the fly-in.
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    if (mode === 'title' && !scene.isTitle()) {
+      setTitleScene({ flyIn: () => scene.titleFlyIn(), enter: () => scene.endTitle() });
+      void scene.startTitle(!!useStore.getState().settings?.reduceMotion, titleClub()).then((ok) => {
+        if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) console.warn('[title] grounds in:', ok, sceneRef.current === scene);
+        // Two frames drawn (its shaders built) before the menu fades it in.
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => sceneRef.current === scene && scene.isTitle() && setTitleReady(true)),
+        );
+      });
+    }
+    if (mode !== 'title' && scene.isTitle()) {
+      scene.endTitle();
+      setTitleScene(null);
+    }
+    scene.setPaused(mode === 'held');
+  }, [mode]);
 
   // Feed tactics data to the whiteboard surface
   // Feed game data to 3D surface textures
@@ -133,11 +170,13 @@ export const ClubSpacesCanvas: React.FC = () => {
   }, [focusedHotspot]);
 
   useEffect(() => {
+    if (mode !== 'club') return;
     if (sceneRef.current) {
       if (typeof window !== 'undefined') {
         const p = new URLSearchParams(window.location.search);
         const urlRoom = p.get('room');
         const urlFocus = p.get('focus');
+        const urlArrival = p.get('arrival');
         // Dev/capture: ?beat=monday_morning|wednesday_afternoon|friday_evening|matchday (§11.25.6).
         const urlBeat = p.get('beat');
         if (
@@ -147,6 +186,10 @@ export const ClubSpacesCanvas: React.FC = () => {
           urlBeat === 'matchday'
         ) {
           sceneRef.current.timeOfDayController.setBeat(urlBeat, true);
+        }
+        if (urlArrival === 'bus') {
+          sceneRef.current.playMatchdayBusArrival(!!settings?.reduceMotion);
+          return;
         }
         if (urlRoom) {
           sceneRef.current.goToRoom(urlRoom as any, false);
@@ -163,7 +206,7 @@ export const ClubSpacesCanvas: React.FC = () => {
       if (isSurfaceScreen(screen)) sceneRef.current.openScreen(screen, walksEnabled);
       else sceneRef.current.goToScreen(screen, walksEnabled);
     }
-  }, [screen, settings]);
+  }, [screen, settings, mode]);
 
   return (
     <>
@@ -196,12 +239,12 @@ export const ClubSpacesCanvas: React.FC = () => {
         </div>
       )}
 
-      {!loadingGone && (
+      {mode === 'club' && !loadingGone && (
         <div className={`club-loading${ready ? ' is-done' : ''}`} aria-busy={!ready} role="progressbar"
-          aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((0.6 * download + 0.4 * warmth) * 100)}>
+          aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((ready ? 1 : Math.max(warmth, 0.35 * download + 0.65 * warmth)) * 100)}>
           <div className="club-loading__logo">TOUCHLINE</div>
           <div className="club-loading__track">
-            <div className="club-loading__bar" style={{ transform: `scaleX(${0.6 * download + 0.4 * warmth})` }} />
+            <div className="club-loading__bar" style={{ transform: `scaleX(${ready ? 1 : Math.max(warmth, 0.35 * download + 0.65 * warmth)})` }} />
           </div>
           <div className="club-loading__club">
             {gameState ? gameState.clubs[gameState.userClubId]?.name : ''}
@@ -210,8 +253,29 @@ export const ClubSpacesCanvas: React.FC = () => {
       )}
 
       {/* Interaction HUD: quiet, in the room's own voice (5 Dec, with the top bar: no glowing boxes). */}
-      <div style={{ position: 'fixed', inset: 0, zIndex: 60, pointerEvents: 'none' }}>
+      {mode === 'club' && <div style={{ position: 'fixed', inset: 0, zIndex: 60, pointerEvents: 'none' }}>
         {prompt && !focusedHotspot && <WorldPrompt text={prompt} />}
+        {stewardLine && !focusedHotspot && (
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '76px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              background: 'rgba(10, 14, 22, 0.88)',
+              borderLeft: '3px solid var(--club-secondary, #F2B705)',
+              color: '#F3F6FB',
+              padding: '8px 18px',
+              fontFamily: 'Inter, sans-serif',
+              fontSize: '13.5px',
+              letterSpacing: '0.01em',
+              borderRadius: '3px',
+              boxShadow: '0 6px 22px rgba(0, 0, 0, 0.45)',
+            }}
+          >
+            {stewardLine}
+          </div>
+        )}
 
         {/* Focus mode label (the table has its own way back, under the board) */}
         {focusedHotspot && !atTable && !surface && (
@@ -224,10 +288,21 @@ export const ClubSpacesCanvas: React.FC = () => {
 
         {/* Controls: shown for the first minute in the club, then faded; H brings them back. */}
         {!focusedHotspot && <ControlsHint />}
-      </div>
+      </div>}
     </>
   );
 };
+
+/**
+ * The club on the title: the save's, else the first job offered to a new manager (Port Calloway). Its crest goes on
+ * the gable, its colours on the fans' scarves.
+ */
+function titleClub(): TitleClub {
+  const st = useStore.getState();
+  const id = st.autosaveMeta?.clubId ?? 'c01';
+  const raw = CLUBS_DATA.find((c) => c.id === id) ?? CLUBS_DATA[0]!;
+  return { id: raw.id, code: raw.code, primary: raw.colors.primary, secondary: raw.colors.secondary };
+}
 
 /** A key as a small keycap. */
 const Keycap: React.FC<{ k: string }> = ({ k }) => <kbd className="world-key">{k}</kbd>;

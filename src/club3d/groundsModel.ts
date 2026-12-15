@@ -1,13 +1,17 @@
-// The club grounds outside the main stand (docs/design/exterior/, docs/design/training/ground/): grounds.glb from
-// tools/blender/build_grounds.py, built in world coordinates and shared by the Exterior and the Training Ground rooms
-// (the same place: the stand's facade and car park, the path, the training pitches beyond).
+// The two-zone club exterior & training ground (docs/design/exterior/CONCEPT-FRONT-BACK.md):
+// grounds.glb from tools/blender/build_grounds.py, shared seamlessly by the Exterior (Front Plaza + Back
+// Staff Compound) and Training Ground rooms. Manages dynamic club signage (canvas, zero baked text),
+// seasonal/beat live props, swinging doors & security boom barrier, bronze legend statue, training rondo,
+// Gate Steward & matchday autograph crowd + photographer flash, and the Matchday Team Bus (teamBus.ts).
 import * as THREE from 'three';
 import { GlbRoomModel, BEAT_LIGHT, clubColors } from './roomModel';
 import { addWind } from './wind';
 import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
 import { rotateInCharFrame } from './motion';
 import { TrainingDrill } from './trainingDrill';
-import type { GameState } from '../core/types';
+import { TeamBusController } from './teamBus';
+import { generateCrestSvg, CLUB_EMBLEMS } from '../assets/procedural/crest';
+import type { Club, GameState } from '../core/types';
 import type { TimeOfDayBeat } from './types';
 
 const SKY: Record<TimeOfDayBeat, { colour: string; near: number; far: number }> = {
@@ -17,28 +21,112 @@ const SKY: Record<TimeOfDayBeat, { colour: string; near: number; far: number }> 
   matchday: { colour: '#0d1424', near: 50, far: 360 },
 };
 
+/** Helper to draw a crisp enamel/illuminated architectural sign canvas (never baked into assets). */
+function makeSignMaterial(
+  w: number,
+  h: number,
+  draw: (g: CanvasRenderingContext2D, w: number, h: number) => void,
+  emissive = 0.16,
+): THREE.MeshStandardMaterial {
+  if (typeof document === 'undefined') return new THREE.MeshStandardMaterial({ color: '#101828', roughness: 0.4 });
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d')!;
+  draw(g, w, h);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.flipY = false; // glTF UVs on Blender plane() meshes
+  return new THREE.MeshStandardMaterial({
+    map: tex,
+    emissiveMap: tex,
+    emissive: new THREE.Color('#ffffff'),
+    emissiveIntensity: emissive,
+    roughness: 0.35,
+    metalness: 0.1,
+  });
+}
+
 export class GroundsModel extends GlbRoomModel {
   private sun: THREE.DirectionalLight | null = null;
   private windows: THREE.MeshStandardMaterial[] = [];
   private derbyNext = false;
+  private trophyWon = false;
+  private sacked = false;
+  private club: Club | null = null;
+  private nextOpponent: { name: string; matchday: number; isHome: boolean; kickOff: string } | null = null;
+
   /** Players in a rondo on the near training pitch (trainingDrill.ts). */
   private drill: TrainingDrill | null = null;
+  /** Executive matchday Team Bus & squad disembark controller (teamBus.ts). */
+  public readonly teamBus = new TeamBusController();
+
+  // Animated proximity doors & security boom
+  private staffGateAngle = 0;
+  private frontDoorAngle = 0;
+  private backDoorAngle = 0;
+  private boomAngle = 0;
+  private coachPos = new THREE.Vector3(20.6, 0, -9.8);
+
+  // Matchday autograph crowd & photographer flash + Gate Steward
+  private matchdayCrowd = new THREE.Group();
+  private flashLight: THREE.PointLight | null = null;
+  private flashT = 0;
+  private nextFlash = 2.6;
+  private steward: THREE.Object3D | null = null;
+  private stewardGreetedBeat: TimeOfDayBeat | null = null;
+  private onStewardLine?: (line: string) => void;
+  private beaconMat: THREE.MeshStandardMaterial | null = null;
+  private beaconT = 0;
+  private gableCrest: THREE.Mesh | null = null;
 
   constructor(group: THREE.Group) {
     super(group, {
       url: 'models/grounds/grounds.glb',
       position: [0, 0, 0],
       rotationY: 0,
-      // The blocky stand-in statue: replaced by a cast of a player (loadExtras).
+      // Hide the stand-in statue cylinder once the real cast loads in loadExtras.
       hide: /^static_Bronze$/,
       lights: [
         {
           match: /^light_lamp_\d+$/,
           kind: 'point',
           color: '#ffc787',
-          distance: 22,
-          intensity: { day: 0, night: 140 },
+          distance: 24,
+          intensity: { day: 0, night: 150 },
           glow: { day: 0.3, night: 9 },
+        },
+        {
+          match: /^light_canopy_[01]$/,
+          kind: 'point',
+          color: '#ffcf8f',
+          distance: 16,
+          intensity: { day: 4, night: 95 },
+          glow: { day: 0.5, night: 9 },
+        },
+        {
+          match: /^light_canopy_2$/,
+          kind: 'point',
+          color: '#edf3ff',
+          distance: 14,
+          intensity: { day: 6, night: 85 },
+          glow: { day: 1.5, night: 8 },
+        },
+        {
+          match: /^light_gate_\d+$/,
+          kind: 'point',
+          color: '#ffcf8a',
+          distance: 12,
+          intensity: { day: 4, night: 55 },
+          glow: { day: 1, night: 7 },
+        },
+        {
+          match: /^light_bollard_\d+$/,
+          kind: 'point',
+          color: '#ffc478',
+          distance: 9,
+          intensity: { day: 0, night: 26 },
+          glow: { day: 0.2, night: 7 },
         },
         {
           // The training floodlights: one broad light over the near pitch.
@@ -56,10 +144,20 @@ export class GroundsModel extends GlbRoomModel {
         night: { color: '#3d4a6a', intensity: 0.45 },
       },
     });
+    this.matchdayCrowd.name = 'live_matchday_back_crowd';
+    this.matchdayCrowd.visible = false;
+  }
+
+  public setOnStewardLine(cb: (line: string) => void) {
+    this.onStewardLine = cb;
+  }
+
+  public setCoachPosition(p: THREE.Vector3) {
+    this.coachPos.copy(p);
   }
 
   protected override onLoaded() {
-    // The fields round the grounds, out to the haze (the model only covers the club's own land).
+    // Distant fields out to the coastal haze.
     const field = new THREE.Mesh(
       new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2),
       new THREE.MeshStandardMaterial({ color: '#3d5a2c', roughness: 1 }),
@@ -67,21 +165,31 @@ export class GroundsModel extends GlbRoomModel {
     field.position.set(40, -0.09, -60);
     field.receiveShadow = true;
     this.group.add(field);
+
     this.sun = new THREE.DirectionalLight('#ffe2c0', 2.5);
     this.sun.userData.noPresence = true;
     this.sun.position.set(-60, 80, -120);
     this.sun.target.position.set(40, 0, -60);
     this.group.add(this.sun, this.sun.target);
+
+    this.group.add(this.teamBus.group);
+    this.group.add(this.matchdayCrowd);
+
     this.model?.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
       if (m?.name === 'WindowsLit' && !this.windows.includes(m)) this.windows.push(m);
-      // Trees sway in the wind off the harbour; the nets breathe a little.
-      // Leaf cards (build_grounds.py tree()): cut out by the leaves' alpha, both faces, no sorting needed.
-      // Car windows are dead flat: mirror-smooth glass turned the sun into one big glowing pane. A little
-      // roughness and no metal keeps a soft sheen instead.
+      if (m?.name === 'BeaconRed') this.beaconMat = m;
       if (m?.name === 'CarGlass') {
         m.roughness = 0.28;
         m.metalness = 0;
+      }
+      // Give shrunk Sketchfab car body paint materials a clean smooth clearcoat (eliminates 256 px normal-map tiling on hoods)
+      if (m && /bodymat|carpaint/i.test(m.name) && !m.userData.smoothPaint) {
+        m.userData.smoothPaint = true;
+        m.normalMap = null;
+        m.roughness = 0.24;
+        m.metalness = 0.45;
+        m.needsUpdate = true;
       }
       if (m?.name === 'FoliageLeaves' && !m.userData.cut) {
         m.userData.cut = true;
@@ -94,23 +202,49 @@ export class GroundsModel extends GlbRoomModel {
       }
       if (m && /^Foliage/.test(m.name)) addWind(m, 0.28, 10);
       if (m?.name === 'Net') addWind(m, 0.05, 2.4);
+      // Matchday cloth banners gently ripple in the harbour breeze.
+      if (o.name.includes('banner') && o.name.endsWith('_cloth') && m && !m.userData.bannerWind) {
+        m.userData.bannerWind = true;
+        addWind(m, 0.08, 4.5);
+      }
     });
+
+    this.drawAllSigns();
     this.applyLivePieces();
   }
 
   /**
-   * The bronze of the club legend by the entrance (docs/design/exterior/README.md): a player caught mid-stride,
-   * larger than life, cast from the match player's rig (its Run clip, frozen) and baked to plain geometry, on the
-   * plinth the model leaves for it. Verdigris gathers where rain runs and sits.
+   * Loads the cast bronze legend statue (on the raised plaza island at -23.5, 1.91, -19.5), the training ground
+   * rondo drill, the Matchday Team Bus (team_bus.glb), Gate Steward, and matchday autograph hunters.
    */
   protected override async loadExtras() {
-    const gltf = await loadModelAsset('models/player.glb');
-    if (!gltf) return;
-    // The squad training: the match rig in the club's training kit.
-    const club = clubColors();
-    this.drill = new TrainingDrill(gltf, club.primary, club.secondary);
-    this.group.add(this.drill.group);
-    this.drill.update(1 / 60);
+    const [playerGltf, coachGltf] = await Promise.all([
+      loadModelAsset('models/player.glb'),
+      loadModelAsset('models/coach.glb'),
+    ]);
+
+    // 1. Load Matchday Team Bus (team_bus.glb)
+    await this.teamBus.load(playerGltf);
+    if (this.club) this.teamBus.applyClub(this.club);
+
+    // 2. Training drill + Bronze Statue from player.glb
+    if (playerGltf) {
+      const club = clubColors();
+      this.drill = new TrainingDrill(playerGltf, club.primary, club.secondary);
+      this.group.add(this.drill.group);
+      this.drill.update(1 / 60);
+      this.buildBronzeStatue(playerGltf);
+    }
+
+    // 3. Gate Steward & Matchday Autograph Hunters / Press Photographer
+    if (coachGltf) {
+      this.buildGateSteward(coachGltf);
+      this.buildAutographPenCrowd(coachGltf);
+    }
+    this.applyLivePieces();
+  }
+
+  private buildBronzeStatue(gltf: NonNullable<Awaited<ReturnType<typeof loadModelAsset>>>) {
     const root = cloneModelScene(gltf);
     const run = gltf.animations.find((a) => a.name === 'Run');
     if (run) {
@@ -121,7 +255,6 @@ export class GroundsModel extends GlbRoomModel {
       mixer.update(0);
     }
     root.updateMatrixWorld(true);
-    // The celebration: right fist punched at the sky, left arm flung out, chest and chin up.
     const bone = (n: string) => root.getObjectByName(n);
     const X = new THREE.Vector3(1, 0, 0);
     const Z = new THREE.Vector3(0, 0, 1);
@@ -138,6 +271,7 @@ export class GroundsModel extends GlbRoomModel {
     turn('LeftArm', Z, 55);
     turn('LeftForeArm', X, -30);
     root.updateMatrixWorld(true);
+
     const parts: THREE.BufferGeometry[] = [];
     const v = new THREE.Vector3();
     root.traverse((o) => {
@@ -158,7 +292,7 @@ export class GroundsModel extends GlbRoomModel {
       parts.push(g);
     });
     if (!parts.length) return;
-    // One geometry, feet on the plinth, 2.3 m tall, facing the car park.
+
     let count = 0;
     parts.forEach((g) => (count += g.getAttribute('position').count));
     const merged = new Float32Array(count * 3);
@@ -181,7 +315,7 @@ export class GroundsModel extends GlbRoomModel {
     geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
     geo.scale(s, s, s);
     geo.computeVertexNormals();
-    // Verdigris: green-blue on the tops (where rain sits) and in a slow mottle; warm bronze elsewhere.
+
     const n = geo.getAttribute('normal');
     const pp = geo.getAttribute('position');
     const col = new Float32Array(pp.count * 3);
@@ -189,7 +323,8 @@ export class GroundsModel extends GlbRoomModel {
     const verd = new THREE.Color('#4f7d6c');
     const c = new THREE.Color();
     for (let i = 0; i < pp.count; i++) {
-      const mottle = 0.5 + 0.5 * Math.sin(pp.getX(i) * 9.1 + pp.getY(i) * 6.3) * Math.sin(pp.getZ(i) * 7.7 - pp.getY(i) * 3.1);
+      const mottle =
+        0.5 + 0.5 * Math.sin(pp.getX(i) * 9.1 + pp.getY(i) * 6.3) * Math.sin(pp.getZ(i) * 7.7 - pp.getY(i) * 3.1);
       const k = THREE.MathUtils.clamp(Math.max(0, n.getY(i)) * 0.85 + mottle * 0.45 - 0.2, 0, 0.9);
       c.copy(bronze).lerp(verd, k);
       col.set([c.r, c.g, c.b], i * 3);
@@ -202,15 +337,404 @@ export class GroundsModel extends GlbRoomModel {
     statue.name = 'statue_legend';
     statue.castShadow = true;
     statue.receiveShadow = true;
-    // The plinth (build_grounds.py): centred on (-6.5, -7.3), its cap at 1.91 m.
-    statue.position.set(-6.5, 1.91, -7.3);
+    // Raised octagonal plinth cap (build_grounds.py): (-23.5, 1.91, -19.5), facing the front street (-Z).
+    statue.position.set(-23.5, 1.91, -19.5);
     statue.rotation.y = Math.PI;
     this.group.add(statue);
+  }
+
+  private buildGateSteward(gltf: NonNullable<Awaited<ReturnType<typeof loadModelAsset>>>) {
+    const root = cloneModelScene(gltf);
+    root.name = 'live_gate_steward';
+    root.position.set(16.6, 0, -24.1);
+    root.rotation.y = Math.PI * 0.85;
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.castShadow = true;
+      const mat = (m.material as THREE.MeshStandardMaterial)?.clone?.();
+      if (mat) {
+        mat.color.set('#384654');
+        m.material = mat;
+      }
+    });
+    // High-vis steward vest torso cue
+    const vest = new THREE.Mesh(
+      new THREE.BoxGeometry(0.44, 0.52, 0.28),
+      new THREE.MeshStandardMaterial({ color: '#d4e21a', roughness: 0.75 }),
+    );
+    vest.position.set(0, 1.24, 0);
+    root.add(vest);
+    this.group.add(root);
+    this.steward = root;
+  }
+
+  private buildAutographPenCrowd(gltf: NonNullable<Awaited<ReturnType<typeof loadModelAsset>>>) {
+    const c = clubColors();
+    const spots: [number, number, string, boolean][] = [
+      [23.8, -10.1, '#5d6a80', false],
+      [25.2, -10.0, '#7a6252', false],
+      [26.7, -10.2, '#4a4f58', false],
+      [28.3, -10.0, '#6e7d70', false],
+      [30.1, -10.1, '#2a2c31', true], // press photographer with camera flash!
+    ];
+    for (const [x, z, coat, isPhotog] of spots) {
+      const root = cloneModelScene(gltf);
+      root.position.set(x, 0, z);
+      root.rotation.y = 0; // facing +Z toward the Team Bus drop-off bay
+      root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.castShadow = false;
+        const mat = (m.material as THREE.MeshStandardMaterial)?.clone?.();
+        if (mat) {
+          mat.color.set(coat);
+          m.material = mat;
+        }
+      });
+      if (isPhotog) {
+        const cam = new THREE.Mesh(
+          new THREE.BoxGeometry(0.20, 0.14, 0.22),
+          new THREE.MeshStandardMaterial({ color: '#111318', roughness: 0.4 }),
+        );
+        cam.position.set(0, 1.52, 0.24);
+        root.add(cam);
+      } else {
+        const scarf = new THREE.Mesh(
+          new THREE.BoxGeometry(0.32, 0.10, 0.28),
+          new THREE.MeshStandardMaterial({ color: x > 26 ? c.secondary : c.primary, roughness: 0.9 }),
+        );
+        scarf.position.set(0, 1.44, 0.02);
+        root.add(scarf);
+      }
+      this.matchdayCrowd.add(root);
+    }
+    this.flashLight = new THREE.PointLight('#ffffff', 0, 16, 2);
+    this.flashLight.userData.noPresence = true;
+    this.flashLight.position.set(30.1, 1.65, -9.5);
+    this.matchdayCrowd.add(this.flashLight);
+  }
+
+  /** Draw every architectural sign & poster from real club & fixture data (zero baked text). */
+  private drawAllSigns() {
+    if (!this.model) return;
+    const cc = clubColors();
+    const primary = this.club?.colors.primary ?? cc.primary;
+    const secondary = this.club?.colors.secondary ?? cc.secondary;
+    const stadiumName = (this.club?.stadium?.name ?? 'THE LANTERNWORKS').toUpperCase();
+    const clubName = (this.club?.name ?? 'PORT CALLOWAY FC').toUpperCase();
+    const founded = this.club?.founded ?? 1884;
+
+    const setSign = (meshName: string, mat: THREE.MeshStandardMaterial) => {
+      const m = this.byName.get(meshName) as THREE.Mesh | undefined;
+      if (m?.isMesh) m.material = mat;
+    };
+
+    // 1. Stadium Canopy Fascia Name
+    setSign(
+      'screen_stadium_fascia',
+      makeSignMaterial(
+        1024,
+        140,
+        (g, w, h) => {
+          g.fillStyle = primary;
+          g.fillRect(0, 0, w, h);
+          g.fillStyle = secondary;
+          g.fillRect(0, h - 10, w, 10);
+          g.fillRect(0, 0, w, 6);
+          g.fillStyle = '#f5f6f8';
+          g.font = "800 72px 'Barlow Condensed', sans-serif";
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText(stadiumName, w / 2, h / 2 + 2);
+        },
+        0.38,
+      ),
+    );
+
+    // 2. Turnstile Enamel Band
+    setSign(
+      'screen_turnstile_sign',
+      makeSignMaterial(
+        1024,
+        96,
+        (g, w, h) => {
+          g.fillStyle = primary;
+          g.fillRect(0, 0, w, h);
+          g.fillStyle = secondary;
+          g.fillRect(0, h - 8, w, 8);
+          g.fillStyle = '#f5f6f8';
+          g.font = "700 44px 'Barlow Condensed', sans-serif";
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText('GATES A1 – A8   ·   HOME SUPPORTERS', w / 2, h / 2 - 2);
+        },
+        0.24,
+      ),
+    );
+
+    // 3. Ticket Office & Club Shop Fascias
+    setSign(
+      'screen_ticket_sign',
+      makeSignMaterial(
+        512,
+        96,
+        (g, w, h) => {
+          g.fillStyle = primary;
+          g.fillRect(0, 0, w, h);
+          g.fillStyle = secondary;
+          g.fillRect(0, h - 8, w, 8);
+          g.fillStyle = '#f5f6f8';
+          g.font = "700 48px 'Barlow Condensed', sans-serif";
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText('TICKET OFFICE', w / 2, h / 2 - 2);
+        },
+        0.24,
+      ),
+    );
+    setSign(
+      'screen_shop_sign',
+      makeSignMaterial(
+        768,
+        96,
+        (g, w, h) => {
+          g.fillStyle = primary;
+          g.fillRect(0, 0, w, h);
+          g.fillStyle = secondary;
+          g.fillRect(0, h - 8, w, 8);
+          g.fillStyle = '#f5f6f8';
+          g.font = "700 48px 'Barlow Condensed', sans-serif";
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText('CLUB SHOP  ·  OFFICIAL MERCHANDISE', w / 2, h / 2 - 2);
+        },
+        0.28,
+      ),
+    );
+
+    // 4. Illuminated Next Match Poster Cabinet
+    const opp = this.nextOpponent;
+    const posterMat = makeSignMaterial(
+      512,
+      720,
+      (g, w, h) => {
+        g.fillStyle = '#efe9dc';
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = primary;
+        g.fillRect(0, 0, w, 148);
+        g.fillStyle = secondary;
+        g.fillRect(0, 148, w, 12);
+        g.fillStyle = '#f4f6fa';
+        g.font = "800 38px 'Barlow Condensed', sans-serif";
+        g.textAlign = 'center';
+        g.fillText('NEXT HOME FIXTURE', w / 2, 62);
+        g.font = "700 28px 'Barlow Condensed', sans-serif";
+        g.fillText(`MERIDIAN LEAGUE · MD ${opp?.matchday ?? 1}`, w / 2, 114);
+        g.fillStyle = '#14171d';
+        g.font = "800 50px 'Barlow Condensed', sans-serif";
+        g.fillText(clubName, w / 2, 340);
+        g.fillStyle = secondary;
+        g.font = "700 32px 'Barlow Condensed', sans-serif";
+        g.fillText('V', w / 2, 405);
+        g.fillStyle = '#14171d';
+        g.font = "800 50px 'Barlow Condensed', sans-serif";
+        g.fillText((opp?.name ?? 'ASHCOMBE UNITED').toUpperCase(), w / 2, 470);
+        g.fillStyle = '#555049';
+        g.font = "600 26px 'Inter', sans-serif";
+        g.fillText(`${stadiumName} · ${opp?.kickOff ?? '19:45'}`, w / 2, 620);
+      },
+      0.34,
+    );
+    setSign('screen_exterior_poster', posterMat);
+    if (this.club && typeof Image !== 'undefined' && posterMat.map) {
+      const svg = generateCrestSvg(
+        this.club.shortName.slice(0, 3).toUpperCase(),
+        primary,
+        secondary,
+        CLUB_EMBLEMS[this.club.id] || 'anchor',
+      );
+      const img = new Image();
+      img.onload = () => {
+        const tex = posterMat.map as THREE.CanvasTexture;
+        const ctx = (tex.image as HTMLCanvasElement).getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 206, 178, 100, 108);
+          tex.needsUpdate = true;
+        }
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    // 5. Statue Bronze Tribute Plaque
+    setSign(
+      'screen_statue_plaque',
+      makeSignMaterial(
+        512,
+        256,
+        (g, w, h) => {
+          const grad = g.createLinearGradient(0, 0, w, h);
+          grad.addColorStop(0, '#5a4326');
+          grad.addColorStop(0.5, '#7e6036');
+          grad.addColorStop(1, '#49351d');
+          g.fillStyle = grad;
+          g.fillRect(0, 0, w, h);
+          g.strokeStyle = '#d4b378';
+          g.lineWidth = 8;
+          g.strokeRect(14, 14, w - 28, h - 28);
+          g.fillStyle = '#f2deb4';
+          g.font = "700 44px 'Barlow Condensed', serif";
+          g.textAlign = 'center';
+          g.fillText(clubName, w / 2, 92);
+          g.font = "600 32px 'Georgia', serif";
+          g.fillText(`EST. ${founded} · CLUB LEGEND`, w / 2, 168);
+        },
+        0.08,
+      ),
+    );
+
+    // 6. Back Compound & Security Signage
+    const utilitySign = (line1: string, line2?: string, bg = primary, accent = secondary) =>
+      makeSignMaterial(
+        512,
+        160,
+        (g, w, h) => {
+          g.fillStyle = bg;
+          g.fillRect(0, 0, w, h);
+          g.strokeStyle = accent;
+          g.lineWidth = 8;
+          g.strokeRect(6, 6, w - 12, h - 12);
+          g.fillStyle = '#f4f6fa';
+          g.font = "800 44px 'Barlow Condensed', sans-serif";
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          if (line2) {
+            g.fillText(line1, w / 2, h * 0.36);
+            g.fillStyle = '#cbd5e1';
+            g.font = "700 28px 'Barlow Condensed', sans-serif";
+            g.fillText(line2, w / 2, h * 0.72);
+          } else {
+            g.fillText(line1, w / 2, h / 2);
+          }
+        },
+        0.18,
+      );
+
+    setSign('screen_staff_only_sign', utilitySign('PLAYERS & STAFF ONLY', 'NO PUBLIC ACCESS', '#121923', '#d97706'));
+    setSign('screen_back_door_sign', utilitySign('PLAYERS & STAFF ENTRANCE'));
+    setSign('screen_manager_bay_sign', utilitySign('FIRST TEAM MANAGER', 'RESERVED BAY'));
+    setSign('screen_training_sign', utilitySign('TRAINING PITCHES →', undefined, '#14261c', '#d4e21a'));
+
+    // 7. Permanent gable roundel crest (visible during daytime free-roam; TitleLook layers its glowing night disc 1 cm forward)
+    if (typeof document !== 'undefined') {
+      const c = document.createElement('canvas');
+      c.width = c.height = 512;
+      const g = c.getContext('2d')!;
+      g.fillStyle = primary;
+      g.beginPath();
+      g.arc(256, 256, 256, 0, Math.PI * 2);
+      g.fill();
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.12 });
+      if (!this.gableCrest) {
+        this.gableCrest = new THREE.Mesh(new THREE.CircleGeometry(0.92, 48), mat);
+        this.gableCrest.name = 'gable_crest_day';
+        this.gableCrest.position.set(-16.0, 13.30, -11.91);
+        this.gableCrest.rotation.y = Math.PI;
+        this.group.add(this.gableCrest);
+      } else {
+        (this.gableCrest.material as THREE.Material).dispose();
+        this.gableCrest.material = mat;
+      }
+      if (typeof Image !== 'undefined') {
+        const code = (this.club?.shortName ?? 'PCF').slice(0, 3).toUpperCase();
+        const emblem = CLUB_EMBLEMS[this.club?.id ?? 'c01'] || 'anchor';
+        const img = new Image();
+        img.onload = () => {
+          g.drawImage(img, 64, 52, 384, 408);
+          tex.needsUpdate = true;
+        };
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(generateCrestSvg(code, primary, secondary, emblem));
+      }
+    }
   }
 
   public override update(dt: number, beat: TimeOfDayBeat) {
     super.update(dt, beat);
     this.drill?.update(dt);
+    const night = BEAT_LIGHT[beat] === 'night';
+    this.teamBus.update(dt, night);
+
+    // Blink harbour crane red aviation warning beacons at ~0.6 Hz
+    this.beaconT += dt;
+    if (this.beaconMat) {
+      this.beaconMat.emissiveIntensity = night ? (Math.sin(this.beaconT * 3.8) > 0.25 ? 8.5 : 0.4) : 0.2;
+    }
+
+    // Proximity-animated Staff Pass-Gate, Front Glass Doors, Back Players' Door & Security Boom Barrier
+    const ease = 1 - Math.exp(-6 * dt);
+    const p = this.coachPos;
+
+    const sgDist = Math.hypot(p.x - 15.0, p.z - -19.0);
+    const sgWant = sgDist < 2.8 ? -1.42 : 0; // swings 81 deg into Back Compound
+    this.staffGateAngle += (sgWant - this.staffGateAngle) * ease;
+    const sg = this.byName.get('door_staff_gate');
+    if (sg) sg.rotation.y = this.staffGateAngle;
+
+    const fdDist = Math.hypot(p.x - -16.0, p.z - -11.8);
+    const fdWant = fdDist < 3.0 ? 1.25 : 0;
+    this.frontDoorAngle += (fdWant - this.frontDoorAngle) * ease;
+    const dfl = this.byName.get('door_front_l');
+    const dfr = this.byName.get('door_front_r');
+    if (dfl) dfl.rotation.y = -this.frontDoorAngle;
+    if (dfr) dfr.rotation.y = this.frontDoorAngle;
+
+    const bdDist = Math.hypot(p.x - 18.3, p.z - -0.75);
+    const bdWant = bdDist < 2.8 || this.teamBus.isDriving() ? 1.35 : 0;
+    this.backDoorAngle += (bdWant - this.backDoorAngle) * ease;
+    const bd = this.byName.get('door_back_staff');
+    if (bd) bd.rotation.y = this.backDoorAngle;
+
+    const boomDist = Math.hypot(p.x - 15.0, p.z - -27.5);
+    const boomWant = this.teamBus.wantsBoomOpen() || boomDist < 4.5 ? 1.42 : 0;
+    this.boomAngle += (boomWant - this.boomAngle) * (1 - Math.exp(-4.5 * dt));
+    const boom = this.byName.get('live_boom_arm');
+    if (boom) boom.rotation.x = this.boomAngle;
+
+    // Gate Steward turns smoothly toward the coach & offers a quiet greeting once per beat
+    if (this.steward) {
+      const dist = Math.hypot(p.x - 16.6, p.z - -24.1);
+      if (dist < 10) {
+        const wantYaw = Math.atan2(p.x - 16.6, p.z - -24.1);
+        let dy = wantYaw - this.steward.rotation.y;
+        dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        this.steward.rotation.y += dy * Math.min(1, dt * 3.5);
+      }
+      if (dist < 4.8 && this.stewardGreetedBeat !== beat && this.onStewardLine) {
+        this.stewardGreetedBeat = beat;
+        this.onStewardLine(this.stewardGreeting(beat));
+      }
+    }
+
+    // Matchday press photographer camera flash behind the autograph rope
+    if (this.matchdayCrowd.visible && this.flashLight) {
+      this.flashT += dt;
+      if (this.flashT >= this.nextFlash) {
+        this.flashLight.intensity = 180;
+        this.flashT = 0;
+        this.nextFlash = 3.5 + Math.random() * 4.2;
+      } else if (this.flashLight.intensity > 0) {
+        this.flashLight.intensity = Math.max(0, this.flashLight.intensity - dt * 1100);
+      }
+    }
+  }
+
+  private stewardGreeting(beat: TimeOfDayBeat): string {
+    if (beat === 'matchday') return 'Gate Steward: "Big crowd building out front, gaffer. Good luck tonight."';
+    if (beat === 'friday_evening') return 'Gate Steward: "Late one tonight, boss? Floodlights are all checked."';
+    if (beat === 'wednesday_afternoon') return 'Gate Steward: "Afternoon boss — lads are already out on pitch one."';
+    return 'Gate Steward: "Morning boss. Sharp air off the harbour today."';
   }
 
   protected override applyBeat(beat: TimeOfDayBeat, force = false) {
@@ -220,34 +744,80 @@ export class GroundsModel extends GlbRoomModel {
       this.sun.intensity = night ? 0.25 : beat === 'wednesday_afternoon' ? 2.8 : 2.0;
       this.sun.color.set(night ? '#8fa6d8' : beat === 'wednesday_afternoon' ? '#ffd7a8' : '#f2f4ff');
     }
-    this.windows.forEach((m) => (m.emissiveIntensity = night ? 0.9 : 0.06));
-    // Outdoors: the sky and a light sea haze by time of day (the indoor rooms are closed boxes).
+    this.windows.forEach((m) => (m.emissiveIntensity = night ? 1.15 : 0.06));
     const scene = this.group.parent as THREE.Scene | null;
     if (scene?.isScene) {
       const sky = SKY[beat];
       scene.background = new THREE.Color(sky.colour);
       scene.fog = new THREE.Fog(sky.colour, sky.near, sky.far);
     }
+    this.applyLivePieces();
   }
 
-  /** Leaving the grounds: indoor rooms don't want the haze. */
   public clearSky() {
     const scene = this.group.parent as THREE.Scene | null;
-    // A fog too far off to see, not none: the shaders expect one (lightPool.ts).
     if (scene?.isScene) scene.fog = new THREE.Fog(0x000000, 1e5, 1e6);
   }
 
-  /** Before a derby a scarf is tied round the statue (docs/design/exterior/README.md). */
   public override applyState(gs: GameState) {
+    this.club = gs.clubs[gs.userClubId] ?? null;
+    this.sacked = gs.phase === 'Sacked';
     const next = gs.fixtures
       .filter((f) => !f.result && (f.homeId === gs.userClubId || f.awayId === gs.userClubId))
       .sort((a, b) => a.matchday - b.matchday)[0];
     this.derbyNext = !!next?.isDerby;
+    if (next) {
+      const isHome = next.homeId === gs.userClubId;
+      const oppClub = gs.clubs[isHome ? next.awayId : next.homeId];
+      this.nextOpponent = {
+        name: oppClub?.name ?? 'Opponent',
+        matchday: next.matchday,
+        isHome,
+        kickOff: next.kickoff === 'Night' ? '19:45' : next.kickoff === 'Evening' ? '17:30' : '15:00',
+      };
+    }
+    // Show floral wreaths at statue after finishing 1st or completing a trophy-worthy season
+    this.trophyWon = gs.phase === 'SeasonEnd';
+    if (this.club) this.teamBus.applyClub(this.club);
+    this.drawAllSigns();
     this.applyLivePieces();
   }
 
   private applyLivePieces() {
+    const beat = this.beat ?? 'monday_morning';
+    const isMatchday = beat === 'matchday';
+
+    // Statue seasonal props
     const scarf = this.byName.get('live_statue_scarf');
     if (scarf) scarf.visible = this.derbyNext;
+    const wreaths = this.byName.get('live_statue_wreaths');
+    if (wreaths) wreaths.visible = this.trophyWon;
+
+    // Front Plaza Matchday vs Midweek state
+    const shutters = this.byName.get('live_turnstile_shutters');
+    if (shutters) shutters.visible = !isMatchday;
+    const hatch = this.byName.get('live_kiosk_hatch');
+    if (hatch) hatch.rotation.x = isMatchday ? -1.25 : 0;
+    for (const [name, obj] of this.byName) {
+      if (name.startsWith('live_banner_matchday_')) obj.visible = isMatchday;
+    }
+
+    // Back Compound: Manager's car (present midweek, empty on Matchday or Sacked!)
+    const mgrCar = this.byName.get('live_manager_car');
+    if (mgrCar) mgrCar.visible = !isMatchday && !this.sacked;
+
+    // Staff car occupancy varies realistically by weekly beat
+    const staffShow =
+      beat === 'wednesday_afternoon' ? 5 : beat === 'monday_morning' ? 3 : beat === 'matchday' ? 2 : 1;
+    for (const idx of [0, 1, 3, 4, 6]) {
+      const car = this.byName.get(`live_staff_car_${idx}`);
+      if (car) car.visible = [0, 1, 3, 4, 6].indexOf(idx) < staffShow;
+    }
+
+    // Matchday Autograph Pen, Crowd & Team Bus
+    const pen = this.byName.get('live_autograph_pen');
+    if (pen) pen.visible = isMatchday;
+    this.matchdayCrowd.visible = isMatchday;
+    this.teamBus.setMatchdayVisible(isMatchday);
   }
 }

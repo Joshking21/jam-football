@@ -14,12 +14,12 @@ const RADIUS = 0.28;
 const HALF = 0.55;
 const CENTRE_Y = HALF + RADIUS;
 
-/** Meshes that never block: fittings, live screens, decals, the views outside, line markings. */
-const PASS = /^(light_|screen_|window_view|grime|scuff|drip|outside_|tunnel_glow|pitch_|tp\d_|crest_|carpet|runner|rug|doormat|door_[a-z]+_\d_)/;
+/** Meshes that never block: fittings, live screens, decals, dynamic outdoor gates/doors/lines, clutter. */
+const PASS = /^(light_|screen_|window_view|grime|scuff|drip|outside_|tunnel_glow|pitch_|tp\d_|crest_|carpet|runner|rug|doormat|door_[a-z]+_\d_|door_front_|door_staff_gate|door_back_staff|door_home_|hd_|door_town_|sg_|bs_|live_boom_|boom_seg_|boom_tip_|live_town_|tboom_|tban_|live_player_car|live_ai_car_|live_statue_|live_banner_|live_kiosk_|live_autograph_|pen_|live_turnstile_shutters|shutter_|live_manager_car|live_staff_car_|live_team_bus|live_matchday_back_crowd|live_gate_steward|crane_beacon|bollard_cap|bus_bay_|mgr_bay_|road_dash|dash_|zebra|ts_queue_|p_bay_|s_bay_|back_doormat|home_doormat|living_rug|hall_runner)/;
 /** Anything smaller than this in every direction is clutter the coach can brush past. */
 const MIN_SIZE = 0.3;
 /** Chairs the coach can nudge aside: light boxes that slide, turn about the vertical and settle (castors). */
-const CHAIR = /^(meshy_chair_[a-z0-9]+|live_chair_owner|live_chair_\d+)$/;
+const CHAIR = /^(meshy_chair_[a-z0-9]+|live_chair_owner)$/;
 
 /** A door leaf on its hinge: a thin kinematic box that follows the leaf as it swings (corridorModel.ts). */
 interface DoorLeaf {
@@ -130,6 +130,17 @@ export class RoomCollision {
       if (mat && (mat as THREE.MeshStandardMaterial).transparent && !/Glass/i.test(mat.name)) return;
       box.setFromObject(mesh).getSize(size);
       if (Math.max(size.x, size.y, size.z) < MIN_SIZE) return;
+      // Flat zero-thickness horizontal floor planes (e.g. TunnelModel's pitch PlaneGeometry):
+      // Rapier's character controller can slip through a 0-thickness trimesh when feet start at exact surface y
+      // (within the 0.02 m skin offset). Represent flat floor planes as a solid 10 cm slab whose top face sits at y.
+      if (size.y < 0.005 && size.x >= MIN_SIZE && size.z >= MIN_SIZE) {
+        const c = box.getCenter(new THREE.Vector3());
+        world.createCollider(
+          R.ColliderDesc.cuboid(size.x * 0.5, 0.05, size.z * 0.5).setTranslation(c.x, c.y - 0.05, c.z),
+        );
+        count++;
+        return;
+      }
       const g = mesh.geometry as THREE.BufferGeometry;
       const pos = g.getAttribute('position');
       if (!pos) return;
@@ -197,7 +208,7 @@ export class RoomCollision {
     this.body.setTranslation({ x: feet.x, y: feet.y + CENTRE_Y, z: feet.z }, true);
     this.world.propagateModifiedBodyPositionsToColliders();
     // A little downward pull keeps him on the floor (and down gentle slopes).
-    this.controller.computeColliderMovement(this.collider, { x: delta.x, y: delta.y - 0.05, z: delta.z });
+    this.controller.computeColliderMovement(this.collider, { x: delta.x, y: delta.y - Math.min(0.05, Math.hypot(delta.x, delta.z) * 0.25), z: delta.z });
     const m = this.controller.computedMovement();
     return new THREE.Vector3(feet.x + m.x, Math.max(feet.y + m.y, -2), feet.z + m.z);
   }
@@ -206,7 +217,7 @@ export class RoomCollision {
    * Bring the chair that belongs at `seat` (its starting place within 0.9 m) back toward that place by `k` (0..1 of
    * the way, call each frame): he has pushed it about walking round; as he sits he pulls it in. True if there is one.
    */
-  tuckChair(seat: THREE.Vector3, k: number): boolean {
+  tuckChair(seat: THREE.Vector3, k: number, offset = new THREE.Vector3()): boolean {
     let best: Movable | null = null;
     let bestD = 0.9;
     for (const mv of this.movables) {
@@ -219,7 +230,7 @@ export class RoomCollision {
     if (!best) return false;
     const t = best.body.translation();
     const r = best.body.rotation();
-    const p = new THREE.Vector3(t.x, t.y, t.z).lerp(best.home.t, k);
+    const p = new THREE.Vector3(t.x, t.y, t.z).lerp(best.home.t.clone().add(offset), k);
     const q = new THREE.Quaternion(r.x, r.y, r.z, r.w).slerp(best.home.q, k);
     best.body.setTranslation({ x: p.x, y: p.y, z: p.z }, true);
     best.body.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, true);

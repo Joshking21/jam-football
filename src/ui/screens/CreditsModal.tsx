@@ -300,7 +300,8 @@ export const CreditsModal: React.FC = () => {
             Daniel Zhabotinsky
           </span>
           <span style={{ fontSize: '13px', color: '#5E574E' }}>
-            The cars and the kit truck in the car park (CC BY 4.0, sketchfab.com/DanielZhabotinsky)
+            Players&apos; &amp; staff cars and kit truck in the back compound (CC BY 4.0,
+            sketchfab.com/DanielZhabotinsky)
           </span>
 
           <b

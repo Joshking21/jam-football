@@ -99,7 +99,7 @@ export class RoomAmbienceManager {
 
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(room === 'exterior' ? 400 : 250, this.ctx.currentTime);
+    filter.frequency.setValueAtTime(room === 'exterior' || room === 'town' ? 400 : 250, this.ctx.currentTime);
 
     noise.connect(filter);
     filter.connect(gainNode);

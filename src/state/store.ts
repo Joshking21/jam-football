@@ -91,6 +91,8 @@ export interface AppState {
   sidebarCollapsed: boolean;
   hasAutosave: boolean;
   autosaveMeta: SaveMeta | null;
+  /** The autosave has been looked for (the title's 3D club waits for it: it wears the save's colours). */
+  autosaveChecked: boolean;
   toast: ToastMessage | null;
 
   // Actions
@@ -238,6 +240,7 @@ export const useStore = create<AppState>((set, get) => {
     sidebarCollapsed: false,
     hasAutosave: false,
     autosaveMeta: null,
+    autosaveChecked: false,
     toast: null,
 
     setScreen: (screen: AppScreen) => set({ screen }),
@@ -598,10 +601,19 @@ export const useStore = create<AppState>((set, get) => {
     },
 
     checkAutosave: async () => {
-      const meta = await getSaveMeta('autosave');
+      let meta: SaveMeta | null = null;
+      try {
+        meta = await getSaveMeta('autosave');
+      } catch (e) {
+        console.warn('[saves] could not read the autosave:', e);
+      }
+      // On the title, the club is the one in the save (its colours on the stand, the menu and the crest); with no
+      // save, Port Calloway, the first job a new manager is offered.
+      if (!get().gameState) applyClubTheme(meta ? meta.clubId : 'c01');
       set({
         hasAutosave: !!meta,
         autosaveMeta: meta,
+        autosaveChecked: true,
       });
     },
 

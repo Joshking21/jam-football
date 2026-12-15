@@ -240,7 +240,7 @@ export class PeopleManager {
         targetAction.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
         targetAction.clampWhenFinished = once;
         // The scene moves him in step with the transitions (sit.ts), so they run at their true speed.
-        if (once) targetAction.timeScale = 1;
+        if (once) targetAction.timeScale = 0; // ClubScene samples the exact pose for each hip offset.
         // Crossfade over 0.25s (§14.11.1)
         targetAction.reset().fadeIn(0.25).play();
         // Fade out everything else that still shows, including a finished SitDown/StandUp held on its last frame

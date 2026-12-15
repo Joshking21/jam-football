@@ -57,7 +57,9 @@ export type RoomId =
   | 'dressing'
   | 'tunnel'
   | 'training'
-  | 'press';
+  | 'press'
+  | 'home'
+  | 'town';
 
 export interface PlaySfxOptions {
   /** Stereo pan position [-1.0, 1.0], clamped to [-0.6, 0.6] per SPEC §17.3 */

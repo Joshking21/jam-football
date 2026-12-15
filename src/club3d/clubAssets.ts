@@ -4,16 +4,17 @@
 // collisions), after which no room ever loads mid-game.
 import { loadModelAsset } from '../render3d/modelLoader';
 
-/** Every model the club needs, with its rough size (bytes) to weigh the progress bar. */
+/** Every model the club needs, ordered by first encounter (title/exterior -> corridor/office -> indoor rooms). */
 export const CLUB_MODELS: readonly { path: string; bytes: number }[] = [
-  { path: 'models/office/office.glb', bytes: 6.5e6 },
+  { path: 'models/grounds/grounds.glb', bytes: 14.0e6 },
+  { path: 'models/grounds/team_bus.glb', bytes: 0.2e6 },
   { path: 'models/coach.glb', bytes: 1.5e6 },
-  { path: 'models/corridor/corridor.glb', bytes: 8.9e6 },
-  { path: 'models/boardroom/boardroom.glb', bytes: 6.3e6 },
-  { path: 'models/dressing/dressing.glb', bytes: 5.9e6 },
+  { path: 'models/corridor/corridor.glb', bytes: 11.5e6 },
+  { path: 'models/office/office.glb', bytes: 8.4e6 },
+  { path: 'models/dressing/dressing.glb', bytes: 7.2e6 },
+  { path: 'models/boardroom/boardroom.glb', bytes: 5.9e6 },
   { path: 'models/press/press.glb', bytes: 5.0e6 },
-  { path: 'models/tunnel/tunnel.glb', bytes: 4.3e6 },
-  { path: 'models/grounds/grounds.glb', bytes: 7.0e6 },
+  { path: 'models/tunnel/tunnel.glb', bytes: 2.0e6 },
 ];
 
 const TOTAL = CLUB_MODELS.reduce((s, m) => s + m.bytes, 0);

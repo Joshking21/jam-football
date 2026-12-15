@@ -817,6 +817,8 @@ export interface GameState {
   scoutedThisMatchday?: PlayerId[];
   score: number; // leaderboard score, computed at season end
   matchRedCardPlayerIds?: PlayerId[];
+  /** Last saved 3D club/town/home location so loading a save resumes right where the player left off. */
+  lastLocation?: { room: string; x: number; z: number; yaw: number };
   counters: { news: number; inbox: number; offer: number };
   // SPEC §12.19 & §12.20 Decisions state
   activeIncident?: DisciplineIncident | null;

@@ -7,38 +7,86 @@ import { DressingModel } from './dressingModel';
 import { TunnelModel } from './tunnelModel';
 import { PressModel } from './pressModel';
 import { GroundsModel } from './groundsModel';
+import { HomeModel } from './homeModel';
+import { TownModel } from './townModel';
 import type { RoomId, RoomDefinition, Point3D } from './types';
 
 export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
   exterior: {
     id: 'exterior',
     name: 'Exterior',
-    // grounds.glb (docs/design/exterior), world coordinates: the main stand's facade at z -3.3 (x -20..18), the
-    // entrance under the gable at x -1, the car park in front (z -6..-38). The title shot looks up at the gable.
+    // Two-zone walkable exterior (docs/design/exterior/CONCEPT-FRONT-BACK.md):
+    // Zone A (Front Plaza, x -48..+14.5, z -11.5..-37) + Zone B (Back Staff & Players' Compound, x +15..+60, z -37..+14).
+    // Default start is the coach's MANAGER bay in the Back Compound facing the Players & Staff Entrance.
     bounds: {
-      min: [-22, 0, -38],
-      max: [30, 20, -3.4],
+      min: [-48, 0, -40],
+      max: [60, 24, 15.5],
     },
-    doorPosition: [-1, 1.1, -4.6],
+    doorPosition: [20.6, 0, -9.8],
     cameraRail: {
-      position: [-3, 2.0, -30],
-      target: [-1, 7, -3.3],
-      fov: 42,
+      position: [-36, 2.8, -36],
+      target: [-16, 8.2, -11.5],
+      fov: 50,
     },
     hotspots: [
       {
+        id: 'back_staff_door',
+        name: 'Players & Staff Entrance · Corridor',
+        position: [19.0, 1.1, -0.75],
+        radius: 1.8,
+        room: 'exterior',
+        opens: { room: 'corridor' },
+        touch: {
+          hand: 'R',
+          point: [18.38, 1.2, -2.05],
+          normal: [1, 0, 0],
+          kind: 'rest',
+        },
+      },
+      {
         id: 'front_doors',
-        name: 'Main Entrance',
-        position: [-1, 1.1, -4.0],
-        radius: 1.6,
+        name: 'Main Front Entrance · Reception',
+        position: [-16.0, 1.1, -13.2],
+        radius: 2.0,
         room: 'exterior',
         opens: { room: 'corridor' },
         touch: {
           hand: 'auto',
-          point: [-1, 1.1, -3.5],
+          point: [-16.0, 1.1, -11.6],
           normal: [0, 0, -1],
           kind: 'handle',
         },
+      },
+      {
+        id: 'statue_plaza',
+        name: 'Club Legend Statue',
+        position: [-23.5, 1.2, -21.2],
+        radius: 2.0,
+        room: 'exterior',
+      },
+      {
+        id: 'exterior_poster',
+        name: 'Next Home Fixture',
+        position: [-8.6, 1.5, -12.3],
+        radius: 1.6,
+        room: 'exterior',
+        opens: { screen: 'fixtures' },
+      },
+      {
+        id: 'team_bus_bay',
+        name: 'First Team Coach · Dressing Room',
+        position: [27.5, 1.2, -4.0],
+        radius: 2.2,
+        room: 'exterior',
+        opens: { room: 'dressing', screen: 'preMatch' },
+      },
+      {
+        id: 'manager_car_drive',
+        name: 'Drive to Port Calloway & Home',
+        position: [22.2, 1.0, -11.5],
+        radius: 2.6,
+        room: 'exterior',
+        opens: { room: 'town', action: 'drive_from_stadium' },
       },
     ],
   },
@@ -174,10 +222,13 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
       {
         id: 'seat_desk',
         name: 'Sit at the Desk',
-        position: [-9.25, 0, 6.5], // the lounge chair is deep: its seat sits 0.35 m behind its middle
+        position: [-9.83, 0, 6.5], // The cushion is in front of the swivel base, facing -X.
         radius: 0.9,
         room: 'office',
-        sit: { yaw: -Math.PI / 2, seatY: -0.08 }, // Poly Haven lounge chair, seat ~0.42 m
+        sit: {
+          yaw: -Math.PI / 2, seatY: 0.02, pull: 0.74,
+          backrest: { back: 0.7, height: 1.15, halfWidth: 0.29 },
+        },
       },
       {
         id: 'desk_hub',
@@ -272,7 +323,7 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
         position: [-4.65, 0, 2.88],
         radius: 0.9,
         room: 'boardroom',
-        sit: { yaw: 0, seatY: -0.06 }, // Poly Haven dining chair, seat 0.44 m
+        sit: { yaw: 0, seatY: -0.06, pull: 0.38, backrest: { back: 0.22, height: 0.97, halfWidth: 0.2 } },
       },
       {
         id: 'board_table',
@@ -388,7 +439,8 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
       {
         id: 'seat_dugout',
         name: 'Sit in the Dugout',
-        position: [1.5, -0.6, 27.75],
+        // Sixth cushion, near its front lip so the standing capsule clears the fixed bench.
+        position: [1.8, -0.6, 28.05],
         radius: 0.9,
         room: 'tunnel',
         sit: { yaw: 0, seatY: 0.05 },
@@ -458,9 +510,9 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
       },
       {
         id: 'training_side_door',
-        name: 'Back Inside',
-        position: [18.4, 1.1, -0.75],
-        radius: 1.2,
+        name: 'Players & Staff Entrance · Back Inside',
+        position: [19.0, 1.1, -0.75],
+        radius: 1.8,
         room: 'training',
         opens: { room: 'corridor' },
       },
@@ -486,15 +538,15 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
       {
         id: 'seat_top_table',
         name: 'Sit at the Top Table',
-        position: [-5.55, 0, -10.35],
+        position: [-5.55, 0.26, -10.24],
         radius: 0.9,
         room: 'press',
-        sit: { yaw: 0, seatY: 0.2 }, // 0.26 m stage + dining chair (0.44 m)
+        sit: { yaw: 0, seatY: -0.06, pull: 0.33, backrest: { back: 0.22, height: 0.97, halfWidth: 0.2 } },
       },
       {
         id: 'press_table',
         name: 'Top Table',
-        position: [-5.55, 1.0, -9.8],
+        position: [-5.55, 1.0, -9.58],
         radius: 1.4,
         room: 'press',
         opens: { scene: 'press_conference' },
@@ -518,6 +570,112 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
           normal: [0, 0, -1],
           kind: 'handle',
         },
+      },
+    ],
+  },
+
+  home: {
+    id: 'home',
+    name: "Manager's House",
+    bounds: {
+      min: [-4.4, 0, -3.9],
+      max: [4.4, 2.95, 3.9],
+    },
+    doorPosition: [0.0, 0, 1.8],
+    cameraRail: {
+      position: [0.4, 1.75, 3.1],
+      target: [-0.4, 1.15, -2.0],
+      fov: 56,
+    },
+    hotspots: [
+      {
+        id: 'home_door',
+        name: 'Step Outside · Driveway & Car',
+        position: [0.0, 1.1, 3.65],
+        radius: 1.4,
+        room: 'home',
+        opens: { room: 'town' },
+      },
+      {
+        id: 'home_paper',
+        name: 'Read The Local Gazette · Inbox',
+        position: [1.92, 0.9, -1.15],
+        radius: 1.5,
+        room: 'home',
+        opens: { screen: 'inbox' },
+      },
+      {
+        id: 'home_tv',
+        name: 'Morning Briefing · League Table',
+        position: [-2.05, 1.4, 0.85],
+        radius: 1.6,
+        room: 'home',
+        opens: { screen: 'league' },
+      },
+      {
+        id: 'home_chair',
+        name: 'Relax in Armchair',
+        position: [-0.45, 0, -0.8],
+        radius: 1.2,
+        room: 'home',
+        sit: { yaw: -Math.PI / 2, seatY: 0 },
+      },
+    ],
+  },
+
+  town: {
+    id: 'town',
+    name: 'Port Calloway',
+    bounds: {
+      min: [-80, 0, -38],
+      max: [84, 30, 42],
+    },
+    doorPosition: [-55.4, 0, 39.2],
+    cameraRail: {
+      position: [-62, 3.2, 34],
+      target: [-18, 2.4, 40],
+      fov: 54,
+    },
+    hotspots: [
+      {
+        id: 'town_home_door',
+        name: "Enter Manager's House",
+        position: [-56.2, 1.1, 40.2],
+        radius: 1.9,
+        room: 'town',
+        opens: { room: 'home' },
+      },
+      {
+        id: 'town_pub',
+        name: 'The Anchor & Whistle · Chat with Supporters',
+        position: [-18.2, 1.1, 39.6],
+        radius: 3.4,
+        room: 'town',
+        opens: { action: 'town_pub_chat' },
+      },
+      {
+        id: 'town_club_shop',
+        name: 'High Street Club Shop · Club & Finances',
+        position: [12.0, 1.1, 39.8],
+        radius: 3.2,
+        room: 'town',
+        opens: { screen: 'club' },
+      },
+      {
+        id: 'town_cafe',
+        name: 'The Quay Coffee House · Meet Harbour Scout',
+        position: [37.5, 1.1, 39.5],
+        radius: 3.4,
+        room: 'town',
+        opens: { action: 'town_cafe_scout', screen: 'transfers' },
+      },
+      {
+        id: 'town_stadium_gate',
+        name: 'The Lanternworks · Security Gatehouse',
+        position: [77.8, 1.2, 0.0],
+        radius: 4.5,
+        room: 'town',
+        opens: { room: 'exterior' },
       },
     ],
   },
@@ -679,6 +837,12 @@ export function buildRoomMesh(roomId: RoomId): THREE.Group {
   }
   if (roomId === 'exterior' || roomId === 'training') {
     group.userData.model = new GroundsModel(group);
+  }
+  if (roomId === 'home') {
+    group.userData.model = new HomeModel(group);
+  }
+  if (roomId === 'town') {
+    group.userData.model = new TownModel(group);
   }
 
   if (roomId === 'office') {

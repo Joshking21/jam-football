@@ -210,12 +210,12 @@ for k, c in enumerate([(0.1, 0.1, 0.12), (0.7, 0.1, 0.1), (0.1, 0.2, 0.7)]):
     cyl('marker', P(SBX - 1.2 + k * 0.14, Z0 + 0.11, 1.6 - SBH / 2 - 0.035), 0.01, 0.13, mat(f'Marker{k}', c, rough=0.4), axis='X')
 
 # ------------------------------------------------------------------------------------------------ the briefing board on its stand
-BBX, BBZ, BBR = 6.6, 3.4, 145  # turned to face the middle of the U
+BBX, BBZ, BBR = 6.6, 3.4, 35  # normal (-0.57, +0.82) toward the middle of the U
 BW, BH = 1.6, 1.15
 r = math.radians(BBR)
 fx, fz = math.cos(r + math.pi / 2), math.sin(r + math.pi / 2)  # its facing (toward the room's middle)
 B('brief_board_frame', BBX, BBZ, 1.45, BW + 0.08, 0.04, BH + 0.08, M['steel'], rz=BBR, bevel=0.008)
-bp = plane('screen_brief_board', P(BBX + fx * 0.025, BBZ + fz * 0.025, 1.45), BW, BH, M['board'], rot=(90, 0, -BBR + 180))
+plane('screen_brief_board', P(BBX + fx * 0.025, BBZ + fz * 0.025, 1.45), BW, BH, M['board'], rot=(90, 0, -BBR))
 for s in (-1, 1):
     lx, lz = BBX + math.cos(r) * s * 0.75, BBZ + math.sin(r) * s * 0.75
     cyl('stand_leg', P(lx, lz, 0.45), 0.018, 0.9, M['steel'], v=10)

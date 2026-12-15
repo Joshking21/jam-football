@@ -362,6 +362,7 @@ _sf_masters = {}
 SF_CARS = {
     'saba_v12': (4.5, 1), 'cheetah': (4.6, 1), 'jdm_sport': (4.6, 1), 'roadster': (3.9, 1),
     'thunderbolt': (4.5, 1), 'asti_stradale': (3.9, 1), 'lct_truck': (6.3, 1),
+    'compact_07': (3.9, 1), 'kiri_10': (4.5, 1), 'shvan_92': (4.8, 1),
 }
 
 
@@ -412,6 +413,13 @@ def _sf_master(slug):
     o.data.transform(Matrix.Scale(k, 4) @ Matrix.Rotation(turn, 4, 'Z')
                      @ Matrix.Translation(Vector((-(x0 + x1) / 2, -(y0 + y1) / 2, -z0))))
     o.data.update()
+    tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
+    if tris > 4500:
+        md = o.modifiers.new('dec', 'DECIMATE')
+        md.ratio = 4500 / tris
+        md.use_collapse_triangulate = True
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.modifier_apply(modifier=md.name)
     for m in list(bpy.data.materials):  # drop this car's duplicates of shared materials (only those: the build
         if m.name not in mats_before and m.users == 0:  # script's own materials may not be used yet)
             bpy.data.materials.remove(m)

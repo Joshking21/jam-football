@@ -15,10 +15,14 @@ for (const d of readdirSync(tmpdir())) {
 }
 const prof = mkdtempSync(join(tmpdir(), 'cap-'));
 const port = 9300 + Math.floor(Math.random() * 500);
+// CAPTURE_GPU=1: the real graphics card (D3D11) instead of SwiftShader, which can't finish the club's shader warm-up.
+const gl = process.env.CAPTURE_GPU
+  ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']
+  : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const edge = spawn(EDGE, [
-  '--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+  '--headless=new', ...gl,
   '--no-first-run', `--user-data-dir=${prof}`, `--remote-debugging-port=${port}`, `--window-size=${w},${h}`, 'about:blank',
-]);
+], { stdio: 'ignore' }); // Edge's helper processes would hold piped output open and keep this script alive
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let targets;
 for (let i = 0; i < 50; i++) {
@@ -46,8 +50,13 @@ if (js) {
   console.log('eval:', JSON.stringify(r.result?.result?.value ?? r.result));
   await sleep(2500);
 }
-const shot = await send('Page.captureScreenshot', { format: 'png' });
-writeFileSync(out, Buffer.from(shot.result.data, 'base64'));
+// A busy GPU can fail a capture: report why and try again.
+let shot;
+for (let i = 0; i < 3 && !shot?.result?.data; i++) {
+  shot = await Promise.race([send('Page.captureScreenshot', { format: 'png' }), sleep(30000).then(() => ({ error: 'timed out' }))]);
+  if (!shot?.result?.data) { console.log('capture failed:', JSON.stringify(shot?.error ?? shot)); await sleep(2000); }
+}
+if (shot?.result?.data) writeFileSync(out, Buffer.from(shot.result.data, 'base64'));
 if (js2) {
   const r2 = await send('Runtime.evaluate', { expression: js2, awaitPromise: true, returnByValue: true });
   console.log('eval2:', JSON.stringify(r2.result?.result?.value ?? r2.result));
@@ -61,3 +70,4 @@ await Promise.race([exited, sleep(5000)]);
 for (let i = 0; i < 10; i++) {
   try { rmSync(prof, { recursive: true, force: true }); break; } catch { await sleep(500); }
 }
+process.exit(0);

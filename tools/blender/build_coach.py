@@ -191,9 +191,9 @@ def sit_pose(t, lean=0.0, arms=1.0):
     world_rot('RightArm', (0, 1, 0), -8 - 2 * a)
     world_rot('LeftForeArm', (1, 0, 0), -10 + (SIT_SIGN * 55 + 10) * a)
     world_rot('RightForeArm', (1, 0, 0), -10 + (SIT_SIGN * 55 + 10) * a)
-    world_rot('Spine', (1, 0, 0), -SIT_SIGN * 4 * t + SIT_SIGN * lean)
-    world_rot('Spine1', (1, 0, 0), -SIT_SIGN * 2 * t + SIT_SIGN * lean * 0.6)
-    world_rot('Neck', (1, 0, 0), -SIT_SIGN * lean * 0.4)
+    world_rot('Spine', (1, 0, 0), -SIT_SIGN * (4 * t + lean))
+    world_rot('Spine1', (1, 0, 0), -SIT_SIGN * (2 * t + lean * 0.6))
+    world_rot('Neck', (1, 0, 0), SIT_SIGN * lean * 0.4)
 
 
 # 6c. SitDown and StandUp (24 frames, 0.8 s at 30 fps): lean forward over the knees, hands to the armrests, lower

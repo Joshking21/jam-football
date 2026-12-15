@@ -9,7 +9,9 @@ export type RoomId =
   | 'dressing'
   | 'tunnel'
   | 'training'
-  | 'press';
+  | 'press'
+  | 'home'
+  | 'town';
 
 export type TimeOfDayBeat =
   | 'monday_morning'
@@ -51,7 +53,13 @@ export interface Hotspot {
    * A chair the coach can sit in (E): his feet go to `position` (its y is the floor there), he faces `yaw` (radians, as the walk's facing:
    * atan2(dx, dz)), and `seatY` is the seat's height above a normal chair's 0.5 m (a stage, a high stool).
    */
-  sit?: { yaw: number; seatY?: number };
+  sit?: {
+    yaw: number;
+    seatY?: number;
+    /** Travel away from the desk and the near top corner of the backrest relative to the cushion (metres). */
+    pull?: number;
+    backrest?: { back: number; height: number; halfWidth: number };
+  };
 }
 
 export interface CameraRail {

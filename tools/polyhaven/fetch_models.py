@@ -21,8 +21,12 @@ SLUGS += [
     'Chandelier_02', 'modern_wooden_cabinet',  # boardroom
     'painted_wooden_bench', 'wall_clock', 'fire_alarm', 'WetFloorSign_01',  # corridor (+ dressing clock)
     'plastic_crate_01',  # dressing room
-    'street_lamp_01', 'metal_trash_can', 'fire_hydrant', 'utility_box_01', 'security_camera_01',  # grounds
-    'exterior_aircon_unit', 'wooden_picnic_table', 'shrub_03', 'shrub_04', 'concrete_road_barrier', 'covered_car',
+    'street_lamp_01', 'street_lamp_02', 'metal_trash_can', 'fire_hydrant', 'utility_box_01', 'security_camera_01',  # grounds
+    'exterior_aircon_unit', 'wooden_picnic_table', 'shrub_03', 'shrub_04', 'concrete_road_barrier', 'concrete_road_barrier_02', 'covered_car',
+    # Manager's House + Port Calloway Miniature Town (Pub, Harbour Cafe, High Street)
+    'sofa_03', 'modern_coffee_table_01', 'wooden_bookshelf_worn', 'book_encyclopedia_set_01',
+    'mantel_clock_01', 'vintage_electric_kettle', 'modern_ceiling_lamp_01',
+    'outdoor_table_chair_set_01', 'wine_barrel_01', 'planter_box_01', 'CoffeeCart_01', 'industrial_wall_lamp',
 ]
 
 

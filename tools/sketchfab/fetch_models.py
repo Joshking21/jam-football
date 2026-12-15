@@ -26,6 +26,10 @@ MODELS = {
     'thunderbolt': '25a4ff2002834ec1b4441c57ecd7ca9f',
     'asti_stradale': '97b15b067111443ebe05840137b49c65',
     'lct_truck': '663a0953c038434a918cb85725c88ffa',
+    # Everyday staff & manager cars (same artist, CC-BY 4.0) — retires all boxy procedural cars.
+    'compact_07': '25c6874d173a4f6ca63e150bbd505686',
+    'kiri_10': '7fd6e15785fa4aa9bfd6e31eb7c97ba6',
+    'shvan_92': '09d718c9cf72401b8534d265a06a803f',
 }
 
 

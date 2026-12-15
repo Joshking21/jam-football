@@ -14,7 +14,7 @@
       "bytes": 160375
     },
     "models/boardroom/boardroom.glb": {
-      "bytes": 5045212
+      "bytes": 5896400
     },
     "models/club/bench.glb": {
       "bytes": 1816
@@ -38,25 +38,37 @@
       "bytes": 1485084
     },
     "models/corridor/corridor.glb": {
-      "bytes": 6147600
+      "bytes": 11460244
     },
     "models/dressing/dressing.glb": {
-      "bytes": 4818200
+      "bytes": 7206476
     },
     "models/grounds/grounds.glb": {
-      "bytes": 6985996
+      "bytes": 14008540
+    },
+    "models/grounds/team_bus.glb": {
+      "bytes": 221340
     },
     "models/manager.glb": {
       "bytes": 206816
     },
     "models/office/office.glb": {
-      "bytes": 6541100
+      "bytes": 8436792
     },
     "models/player.glb": {
       "bytes": 219048
     },
     "models/press/press.glb": {
-      "bytes": 4497820
+      "bytes": 4956056
+    },
+    "models/town/home.glb": {
+      "bytes": 4033424
+    },
+    "models/town/manager_car.glb": {
+      "bytes": 940588
+    },
+    "models/town/town.glb": {
+      "bytes": 10147028
     },
     "models/tunnel/tunnel.glb": {
       "bytes": 2038772
