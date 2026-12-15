@@ -204,6 +204,8 @@ export const useStore = create<AppState>((set, get) => {
         state = advance(state); // BoardMeeting -> Preseason
         state = advance(state); // Preseason -> PreMatch MD 1
         while (state.matchday < 8 || state.phase !== 'PreMatch') {
+          // Settle any discipline incident so the week can move on.
+          if (state.activeIncident && !state.activeIncident.resolved) state.activeIncident.resolved = true;
           state = advance(state);
           if (state.phase === 'SeasonEnd') break;
         }
