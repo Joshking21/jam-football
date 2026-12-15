@@ -1,309 +1,403 @@
 {
-  "_about": "Scout's notes (REVIEW-M5 R7). A note = optional firstLook line + the strength line for his best relevant attribute + the weakness line for his worst + sometimes a personality line. Groups and relevant attributes are in src/ui/screens/scoutNote.ts. Tokens: {foot} = left / right / either. Voice: a scout talking to the manager in a car park. Plain words, one real detail, no adjectives doing the work.",
+  "_about": "Scout's notes (REVIEW-M5 R7). A note = optional firstLook line + the strength line for his best relevant attribute + the weakness line for his worst + sometimes a personality line. Groups and relevant attributes are in src/ui/screens/scoutNote.ts. Tokens: {foot} = left / right / either; write it as 'his {foot} foot' so a two-footed player reads 'either foot'. Weakness lines follow any group's strength line, so keep them position-neutral. Voice: a scout talking to the manager in a car park. Plain words, one real detail, no adjectives doing the work.",
   "firstLook": [
-    "Only seen him the once, so take this with a pinch of salt.",
-    "One game, from the far end. First impressions only.",
-    "Caught him on a wet Tuesday. Early days."
+    "Only seen him once, from the far end, and he didn't get much of the ball.",
+    "One match so far. Get me another look before you spend anything.",
+    "Watched forty minutes before the fog came in. First impressions only.",
+    "Saw him in a pre-season friendly. Nobody was really trying."
   ],
   "strength": {
     "GK": {
       "reflexes": [
-        "Quick hands. Stopped two from six yards when I watched and made neither look hard.",
-        "Reacts before the striker's finished the swing. Point-blank stuff is his."
+        "Fast hands. Two saves from six yards when I watched, and the second was off a deflection.",
+        "Gets down quicker than a keeper his size should. Close-range stuff is his.",
+        "Saved one with his trailing leg after he'd gone the wrong way. That's reactions, not luck."
       ],
       "handling": [
-        "Holds everything. You don't see the ball bounce off him into the six-yard box.",
-        "Catches what other keepers parry. Saves you a lot of second balls."
+        "Holds what he gets to. Nothing dropped in the six-yard box all game.",
+        "Catches shots other keepers would parry. That's a lot of second balls you won't face.",
+        "Clean hands. Even the skidders on a wet pitch, he gets his body behind them."
       ],
       "oneOnOnes": [
-        "Stays big and stays up when a forward is through. Makes them pick the shot.",
-        "Good at the one-on-ones. Comes out quick and narrows the angle."
+        "Stays on his feet when a forward is through. Makes them decide, and they usually decide wrong.",
+        "Comes off his line quickly and spreads himself. Their striker had two clean runs at him and scored neither.",
+        "Waits, waits, then goes. Very hard to chip."
       ],
       "aerialCommand": [
-        "Owns his box at corners. Shouts, comes, punches clear.",
-        "Takes crosses at the highest point. Defenders like playing in front of him."
+        "Comes for corners and gets there. His centre-halves stop looking over their shoulders.",
+        "Takes crosses at full stretch, in traffic. You can hear him shouting from the stand.",
+        "Claims everything in his six-yard box. They stopped putting it in there after the break."
       ],
       "passing": [
-        "Kicks it to feet, both sides. Your full-backs will thank him.",
-        "Starts attacks. Rolls it out quick and picks the free man."
+        "Kicks it to feet. Found the full-back on halfway three times from goal kicks.",
+        "Quick to roll it out. Two of their attacks started with him before the press was set.",
+        "Good with his {foot} foot. You could play out from the back with him."
       ],
       "composure": [
-        "Doesn't panic with the ball at his feet, even with a striker on him.",
-        "Same face at 0-0 and 0-2. Calm keeper."
+        "Took a touch round their striker on his own line and didn't look bothered.",
+        "Doesn't change at 0-2. Same routine, same voice.",
+        "Let one through his legs early and the rest of his game was spotless."
       ]
     },
     "CB": {
       "tackling": [
-        "Wins it clean. Times his tackles and doesn't need to go to ground.",
-        "Hard to get past one-on-one. Gets a foot in and comes away with it."
+        "Times his tackles. Didn't go to ground once and still came away with it.",
+        "Hard to get round. Their winger tried him four times and got past once.",
+        "Nicks it off toes instead of going through the man. Referees like him."
       ],
       "heading": [
-        "Wins his headers, both boxes. Good for three or four goals from corners.",
-        "Attacks the ball in the air. Long balls into him come straight back."
+        "Wins the first ball, in both boxes. Expect three or four a season from corners.",
+        "Attacks long balls and sends them back further than they came.",
+        "Won every header I counted in the first half. Stopped counting after that."
       ],
       "strength": [
-        "Strong. Forwards bounce off him and stop trying after half an hour.",
-        "Big, and uses it. Pins his man and doesn't get shoved off the ball."
+        "Strong. Their number nine was bouncing off him by the half-hour.",
+        "Pins his man and doesn't get moved.",
+        "Big frame, and he knows how to use it. Shoulder to shoulder he won't lose many."
       ],
       "positioning": [
-        "Reads it early. He's usually standing where the pass is going.",
-        "Doesn't need to be quick because he's never in the wrong place."
+        "Reads it early. Most of his work is done before the pass is played.",
+        "Doesn't do much running because he's already where the ball is going.",
+        "Keeps the line tidy and talks his full-backs into position."
       ],
       "pace": [
-        "Quick for a centre-half. Will let you play a high line.",
-        "Can cover the space behind. Recovery pace gets him out of trouble."
+        "Quick for a centre-half. You could play a higher line with him in it.",
+        "Won two foot races I'd have bet against. Covers the space behind his full-back.",
+        "Turns and recovers well. Balls over the top don't worry him."
       ],
       "passing": [
-        "Passes it forward from the back, and through the lines when it's on.",
-        "Comfortable bringing it out and finding the midfield."
+        "Steps into midfield with it and plays forward. Found the striker's feet from forty yards with his {foot} foot.",
+        "Breaks the first line with his passing. Their press had to drop off him.",
+        "Plays it into midfield instead of going sideways to the full-back."
       ],
       "composure": [
-        "Calm on the ball under a press. Won't hoof it when he doesn't need to.",
-        "Never flustered. Picks his moment to clear and his moment to play."
+        "Calm under a press. Plays out when he can and clears it when he can't.",
+        "Never rushed. Waited for their striker to commit, then rolled it past him.",
+        "Same at 1-0 up with five to go as he is at kick-off."
       ]
     },
     "FB": {
       "pace": [
-        "Quick both ways. Overlaps and still gets back.",
-        "Real pace. Wingers don't get in behind him often."
+        "Quick both ways. Overlaps and is back in position before the winger's turned.",
+        "Their winger had pace and he still won the foot race twice.",
+        "Real speed. Gets to the byline from deep."
       ],
       "crossing": [
-        "Good delivery from wide, early or from the byline. Hits the near post when he wants to.",
-        "Crosses with his {foot} foot and finds a head, not the keeper."
+        "Picks the near post or the far post on purpose. Early or from the byline.",
+        "Crosses with his {foot} foot and finds a head, not the goalkeeper.",
+        "Whips it in hard and low. Strikers only need a touch."
       ],
       "tackling": [
-        "Defends first. Wingers have a bad afternoon against him.",
-        "Gets tight and wins it. Doesn't dive in."
+        "Defends first. Their winger was looking for the other flank by half-time.",
+        "Gets tight early and wins it. Doesn't dive in.",
+        "Good standing tackle. Took it off their winger in the box twice without a foul."
       ],
       "stamina": [
-        "Up and down for ninety minutes. Still overlapping at the end.",
-        "Engine on him. Last man running at full-time."
+        "Still overlapping in the ninetieth minute. Their winger wasn't.",
+        "Goes up and down the line all game and doesn't fade.",
+        "Got forward eleven times in the second half by my count."
       ],
       "positioning": [
-        "Tucks in at the right time. Keeps the back four tidy.",
-        "Knows when to go and when to stay. Rarely caught upfield."
+        "Tucks in at the right time. The back four stays compact with him in it.",
+        "Knows when to go and when to stay. Wasn't caught upfield once.",
+        "Holds the line on his side. Played their winger offside three times."
       ],
       "dribbling": [
-        "Will carry it up the line himself and beat a man.",
-        "Takes people on from full-back. Useful when the winger's marked."
+        "Carries it up the line himself and takes a man on.",
+        "Beats a player from full-back, which gives you an outlet when the winger's marked.",
+        "Comfortable dribbling out of his own half when he's pressed."
       ],
       "workRate": [
-        "Works hard for the side. Tracks his man all the way back.",
-        "Never stops. Coaches will love him."
+        "Tracks his man all the way into his own box.",
+        "Covered for his centre-half twice without anyone telling him.",
+        "Never switches off. Back in shape every time they lost it."
       ]
     },
     "DM": {
       "tackling": [
-        "Wins the ball back in the middle and gives it simple.",
-        "Breaks it up. Plenty of tackles, not many fouls."
+        "Wins it back in the middle and gives it simple.",
+        "Breaks play up. Plenty of tackles, very few fouls.",
+        "Slides in when he has to and comes away with it."
       ],
       "positioning": [
-        "Sits in front of the back four and fills every gap.",
-        "Always in the passing lane. Picks off a lot without having to tackle."
+        "Sits in front of the back four and fills the gaps before anyone's spotted them.",
+        "Stands in passing lanes. Picks off a lot without having to tackle.",
+        "Never far from the ball and never out of position. Hard to do both."
       ],
       "passing": [
         "Gets it and moves it on. Sets the tempo from deep.",
-        "Switches play well. Finds the full-back on the far side."
+        "Switches play well. Finds the far full-back with his {foot} foot.",
+        "Short and sharp. Almost every pass went where he meant it."
       ],
       "workRate": [
-        "Covers ground. Does the running for whoever plays beside him.",
-        "Doesn't stop working. Snaps at people all afternoon."
+        "Covers for whoever plays next to him. Does their running and his own.",
+        "Follows their number ten everywhere. Got under his skin by the break.",
+        "Never stands still when they've got it."
       ],
       "strength": [
         "Strong in the middle. Hard to knock off it.",
-        "Physical. Wins his duels and lets people know."
+        "Wins his duels and lets people know about it.",
+        "Holds off two at a time when he's shielding it."
       ],
       "decisions": [
-        "Makes good choices. Knows when to keep it and when to clear it.",
-        "Never forces it. Plays what's on."
+        "Knows when to keep it and when to clear it.",
+        "Never forces it. Plays what's on, and that's usually right.",
+        "Picks his moment to step up and press. Rarely caught out."
       ]
     },
     "CM": {
       "passing": [
-        "Moves it quickly and keeps it. Plays a forward pass when there is one.",
-        "Good range. Finds the winger forty yards away with his {foot} foot."
+        "Moves it quickly and keeps it. Plays forward when it's on.",
+        "Hit the winger forty yards away with his {foot} foot, twice, on the run.",
+        "Doesn't waste it. Lost the ball twice all game."
       ],
       "stamina": [
-        "Box to box for ninety minutes. Still arriving late in the second half.",
-        "Runs all day. You won't need to take him off."
+        "Box to box for ninety minutes. Still arriving in the area late on.",
+        "Never looks tired. You won't need to take him off.",
+        "Covered as much ground in the last ten minutes as the first ten."
       ],
       "workRate": [
-        "Puts a shift in, both ways. The kind the others play for.",
-        "Presses, covers, gets back. Never hides."
+        "Puts the shift in both ways. The others follow him.",
+        "Presses, covers, gets back. Doesn't hide when it's going against them.",
+        "First to close down when they lose it."
       ],
       "decisions": [
-        "Plays the right pass far more often than not. Doesn't waste the ball.",
-        "Clever. Sees the next pass before he's got this one."
+        "Plays the right pass far more often than not.",
+        "Thinks a pass ahead. Knows where it's going before it reaches him.",
+        "Picks his moments to break forward. Doesn't leave holes behind him."
       ],
       "longShots": [
         "Will score you a few from outside the box with his {foot} foot.",
-        "Shoots from distance and hits the target."
+        "Shoots from distance and hits the target. Their keeper had to save two from twenty-five yards.",
+        "Clean strike on him. Gets it up and down from range."
       ],
       "firstTouch": [
-        "Takes it in his stride under pressure. First touch sets him up.",
-        "Lovely first touch. Gets out of tight spots."
+        "Takes it in his stride under pressure. The touch sets him up for the next thing.",
+        "Kills a long ball dead. Gets out of tight corners.",
+        "Takes it on the half-turn and is already moving."
       ],
       "tackling": [
-        "Wins it back for a midfielder who likes to get forward.",
-        "Gets stuck in. Not afraid of a challenge."
+        "Wins it back, then gets forward himself.",
+        "Gets stuck in. Not afraid of a challenge.",
+        "Times a tackle well for a passer. Breaks up more than you'd expect."
       ]
     },
     "AM": {
       "passing": [
         "Sees the pass between the lines and has the touch to play it.",
-        "Plays the last ball. Your strikers will get chances."
+        "Plays the last ball. Your strikers will get chances off him.",
+        "Slips it through on the angle. Their back four were turning all game."
       ],
       "dribbling": [
-        "Gets past people in tight areas. Draws two and finds the spare.",
-        "Beats his man and turns the defence."
+        "Gets past people in tight areas. Draws two and finds the spare man.",
+        "Beats his man and turns the defence.",
+        "Low centre of gravity, quick feet. Very hard to get the ball off."
       ],
       "firstTouch": [
-        "Receives on the half-turn. Hard to press because he's already facing forward.",
-        "Takes it under pressure, between the lines, and keeps going."
+        "Receives on the half-turn. Hard to press because he's already facing goal.",
+        "Takes it under pressure, between the lines, and keeps going.",
+        "Takes the sting out of anything. Even the bad passes stick to him."
       ],
       "decisions": [
         "Knows when to shoot, when to pass and when to keep it.",
-        "Clever footballer. Rarely gives it away cheaply."
+        "Gives it away cheaply about once a game. For his position, that's good.",
+        "Picks the right option nearly every time. Doesn't show off."
       ],
       "longShots": [
         "Shoots from the edge of the box and scores a few.",
-        "Dangerous from twenty-five yards with his {foot} foot."
+        "Dangerous from twenty-five yards with his {foot} foot.",
+        "Shoots the second he gets a yard. Keepers have to be ready."
       ],
       "offTheBall": [
-        "Finds space around the box. Arrives late and unmarked.",
-        "Drifts into the gaps. Defenders lose him."
+        "Finds space around the box and arrives late, unmarked.",
+        "Drifts into the gaps behind their midfield. Defenders lose him.",
+        "Moves when the ball's moving, not after. Makes himself an easy pass."
       ],
       "composure": [
         "Calm in front of goal. Doesn't snatch at chances.",
-        "Doesn't rush it. Waits for the keeper to go first."
+        "Waits for the keeper to go first.",
+        "Had three around him and didn't flinch. Kept it and found the run."
       ]
     },
     "WIDE": {
       "pace": [
         "Very quick. Give him space behind and he's gone.",
-        "Raw pace. Full-backs drop off him and give him room."
+        "Their full-back dropped five yards off him all game just to keep up.",
+        "Explosive over ten yards. Gets to the ball before the defender has moved."
       ],
       "dribbling": [
         "Takes his man on every time and wins more than he loses.",
-        "Direct. Goes at defenders and gets fouled a lot."
+        "Goes at defenders and wins free kicks in good areas.",
+        "Beats people inside and outside. You can't show him one way."
       ],
       "crossing": [
-        "Good delivery. Whips it in early with his {foot} foot.",
-        "Crosses for heads, not hopes. Picks out the run."
+        "Whips it in early with his {foot} foot.",
+        "Crosses for heads. Picks out the run instead of just hitting the area.",
+        "Gets to the byline and cuts it back. Simple, and it works."
       ],
       "finishing": [
         "Comes inside and scores. Wants to shoot.",
-        "Finishes like a striker from wide. Gets you ten a season."
+        "Finishes like a striker from wide. Could get you ten a season.",
+        "Doesn't waste it when he cuts in. Hit the far corner twice."
       ],
       "workRate": [
-        "Tracks back. Your full-back won't be left alone.",
-        "Works for the team. Presses from the front and gets back."
+        "Tracks back. Your full-back won't be left two against one.",
+        "Presses from the front and gets back.",
+        "Defends his side properly, which a lot of wingers won't."
       ],
       "firstTouch": [
         "Kills it dead on the touchline and is away.",
-        "Good first touch on the run. Doesn't need to slow down."
+        "Good first touch on the run. Doesn't need to slow down.",
+        "Brought a fifty-yard switch down in one touch and kept going."
       ]
     },
     "ST": {
       "finishing": [
-        "Scores. Doesn't need many chances and doesn't need a big backlift.",
-        "Hits the target. Finishes with either foot when he has to."
+        "Scores. Doesn't need many chances or a big backlift.",
+        "Hit the target with every shot I saw. Three of them went in.",
+        "Picks the corner, not the keeper."
       ],
       "offTheBall": [
-        "Gets away from his marker in the box. Always on the move.",
-        "Clever runs. Gets across the near post before the defender reacts."
+        "Gets away from his marker in the box. Always moving.",
+        "Across the near post before the defender reacts.",
+        "Pulls wide to make room, then darts back in. Centre-halves hate it."
       ],
       "heading": [
         "Good in the air. Crosses are worth putting in for him.",
-        "Wins headers in the box and scores a few with his head."
+        "Wins headers in the box and scores a few with his head.",
+        "Times his jump well. Beats taller defenders."
       ],
       "pace": [
         "Runs in behind. Defenders drop deep because of him.",
-        "Quick. Ball over the top and he's through."
+        "Quick. Ball over the top and he's through.",
+        "Gets the first yard and keeps it. Their back line daren't step up."
       ],
       "strength": [
-        "Holds it up. Back to goal, he keeps it till help arrives.",
-        "Strong. Bullies centre-halves and wins free kicks."
+        "Holds it up. Back to goal, he keeps it until help arrives.",
+        "Bullies centre-halves and wins free kicks.",
+        "Shields it well. Very hard to get round him."
       ],
       "composure": [
         "Calm one-on-one. Takes the extra touch and slots it.",
-        "Doesn't panic in front of goal. Picks his spot."
+        "Doesn't panic in front of goal. Picks his spot.",
+        "Missed a sitter early and buried the next one. Doesn't dwell."
       ],
       "firstTouch": [
         "Good first touch in the box. Sets himself and shoots.",
-        "Takes it down under pressure. Links play well."
+        "Takes it down under pressure and links play.",
+        "Controls anything thrown at him. His lay-offs are clean."
       ]
     }
   },
   "weakness": {
-    "reflexes": ["Slow to react to close-range shots, though."],
-    "handling": ["Spills a few, though. Have someone follow in."],
-    "oneOnOnes": ["Goes down too early when a striker's through, though."],
+    "reflexes": [
+      "Slow to react to close-range shots, though.",
+      "Worry is the quick stuff. Anything from inside the box beats him."
+    ],
+    "handling": [
+      "Spills a few. Have someone follow in.",
+      "Parries into the middle too often. Keep a defender on rebounds."
+    ],
+    "oneOnOnes": [
+      "Goes down too early when someone's through.",
+      "Against that, he's poor one-on-one. Commits too soon."
+    ],
     "aerialCommand": [
-      "Stays on his line for crosses, though. Your centre-halves will have to deal with them."
+      "Stays on his line for crosses, so your centre-halves will be busy.",
+      "Doesn't come for crosses. Sides will aim for his six-yard box."
     ],
     "passing": [
-      "His passing lets him down. Gives it away when he tries to be clever.",
-      "Doesn't pass forward much. Plays it safe."
+      "His passing lets him down. Gives it away when he tries something.",
+      "Doesn't pass forward much. Sideways and back.",
+      "Problem is the ball. It goes astray under pressure."
     ],
     "composure": [
-      "Can get rattled. Watch him if the crowd gets on him.",
-      "Snatches at it when it matters."
+      "Can get rattled. If the crowd starts on him, he goes.",
+      "Snatches at it when it matters.",
+      "Nerves show late in games. Rushed two decisions in the last ten minutes."
     ],
     "tackling": [
-      "Doesn't win many tackles, though. Don't ask him to defend.",
-      "Dives in. You'll see yellow cards."
+      "Doesn't win many tackles. Don't ask him to defend.",
+      "Dives in. You'll see yellow cards.",
+      "Tackling is poor. Gets done by a dropped shoulder."
     ],
-    "heading": ["Not much in the air, though. Long balls will be a problem.", "Avoids headers."],
-    "strength": ["Lightweight. Gets knocked off it.", "Gets bullied by big forwards."],
+    "heading": [
+      "Not much in the air. Long balls will be a problem.",
+      "Avoids headers. Turns his back on them."
+    ],
+    "strength": ["Lightweight. Gets knocked off it.", "Gets pushed around by bigger opponents."],
     "positioning": [
-      "Wanders out of position. You'll need someone to cover.",
-      "Switches off and gets caught ball-watching."
+      "Wanders out of position. Somebody will have to cover.",
+      "Switches off and gets caught watching the ball."
     ],
     "pace": [
-      "Not quick, though. Don't leave him one-on-one in space.",
-      "Lacks pace. A quick forward will give him a hard afternoon."
+      "Not quick. Don't leave him one-on-one in space.",
+      "Lacks pace. A quick opponent will give him a hard afternoon."
     ],
-    "crossing": ["His crossing is poor, though. Most go behind or into the first man."],
-    "stamina": ["Fades after an hour. Plan to take him off.", "Blows up in the second half."],
-    "dribbling": ["Won't beat a man, though. Needs the pass on."],
+    "crossing": [
+      "Crossing is poor. Most go behind or hit the first man.",
+      "Final ball from wide isn't there."
+    ],
+    "stamina": ["Fades after an hour. Plan to take him off.", "Legs went in the second half."],
+    "dribbling": [
+      "Won't beat a man. Needs the pass on.",
+      "Doesn't carry it. Gets caught in possession when he tries."
+    ],
     "workRate": [
-      "Doesn't track back much. Somebody else will be doing his running.",
+      "Doesn't track back much. Someone else will be doing his running.",
       "Picks and chooses when to work."
     ],
     "decisions": [
-      "Decision-making is off. Shoots when he should pass and the other way round.",
-      "Forces it. Tries the killer ball when the simple one is on."
+      "Decision-making is off. Shoots when he should pass and passes when he should shoot.",
+      "Forces it. Goes for the killer ball when the simple one's on."
     ],
-    "longShots": ["Doesn't threaten from distance."],
+    "longShots": [
+      "Doesn't threaten from distance.",
+      "Shooting from range is wild. Most end up in the stand."
+    ],
     "firstTouch": [
-      "First touch is heavy, though. Gives defenders a chance.",
+      "First touch is heavy. Gives defenders a chance.",
       "Touch lets him down under pressure."
     ],
     "finishing": [
-      "Doesn't finish his chances, though. Misses more than he should.",
-      "Wasteful in front of goal."
+      "Doesn't finish his chances. Misses more than he scores.",
+      "Wasteful in front of goal. Had three good chances and scored none."
     ],
-    "offTheBall": ["Static without the ball. Needs it to feet."]
+    "offTheBall": [
+      "Static without the ball. Needs it to feet.",
+      "Doesn't make runs. Stands and waits for it."
+    ]
   },
   "personality": {
     "Professional": [
-      "Good lad. First in, last out.",
-      "No trouble off the pitch. Looks after himself."
+      "Looks after himself. Stays behind after training.",
+      "No trouble off the pitch. Turns up on time and does what's asked.",
+      "Takes coaching well. The staff say he listens."
     ],
     "Ambitious": [
-      "Wants to play at the top. He'll want to know where you finish.",
-      "Hungry. Says he wants to win things."
+      "Wants to play higher up. He'll ask where you expect to finish.",
+      "Talks about winning things. Wants a club that does.",
+      "Won't sit on a bench for long without asking why."
     ],
-    "Leader": ["Talks all game. Organises the others.", "Captain material. People listen to him."],
-    "Relaxed": ["Easy-going. Some say too easy-going.", "Laid-back lad. Doesn't do extra."],
+    "Leader": [
+      "Talks the whole game. Organises the players around him.",
+      "The others listen to him, and he's not even captain.",
+      "Takes charge when it goes against them."
+    ],
+    "Relaxed": [
+      "Easy-going. Some coaches would say too easy-going.",
+      "Laid back. Doesn't do extra unless he's asked.",
+      "Doesn't get worked up, good or bad."
+    ],
     "Temperamental": [
-      "Has a temper. Booked for dissent twice when I watched.",
-      "Moody. Good when he's happy."
+      "Has a temper. Booked for dissent when I watched.",
+      "Moody. Good when he's happy, hard work when he's not.",
+      "Argues with referees. Gets into scraps."
     ],
     "Loyal": [
       "Loyal to his club. Won't push for a move.",
-      "Settled where he is. It'll take a good offer."
+      "Settled where he is. It'll take a good offer.",
+      "Grew up there and wants to stay. Don't expect him to force anything."
     ]
   }
 }

@@ -92,5 +92,9 @@ export function composeScoutNote(player: Player, knowledgePct: number): string {
     if (pers) parts.push(pers);
   }
   if (parts.length === 0) return 'Solid. Nothing stands out either way.';
-  return parts.join(' ').replace(/\{foot\}/g, foot);
+  // A two-footed player reads "either foot", not "his either foot".
+  const text = parts.join(' ');
+  return (
+    player.foot === 'Both' ? text.replace(/his \{foot\} foot/g, 'either foot') : text
+  ).replace(/\{foot\}/g, foot);
 }
