@@ -267,6 +267,8 @@ a {
 
 /* Next match card dominant graphic */
 .next-match-card {
+  /* The Hub sits on the desk tablet, so size the banner from the card, not the window. */
+  container: nextmatch / inline-size;
   position: relative;
   background: var(--surface);
   border-radius: var(--radius-s);
@@ -349,10 +351,11 @@ a {
 }
 
 .side-team-name {
-  font: 700 clamp(26px, 3.8vw, 44px) / 0.92 var(--font-head);
+  font: 700 clamp(22px, 4.6cqi, 44px) / 0.92 var(--font-head);
   text-transform: uppercase;
   letter-spacing: 0.02em;
   margin: 2px 0 0;
+  overflow-wrap: break-word;
 }
 
 .side-team-sub {
@@ -400,6 +403,71 @@ a {
   font-size: 12px;
   color: var(--text-faint);
   margin-top: 2px;
+}
+
+/* Narrow card (the desk tablet): kick-off info on its own row above the two clubs. */
+@container nextmatch (max-width: 640px) {
+  .vs-banner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    row-gap: 14px;
+    padding: 18px 28px;
+  }
+
+  .mid-match-info {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 4px 12px;
+  }
+
+  .mid-kickoff {
+    font-size: 30px;
+  }
+}
+
+/* Scouting: three columns need about 1470px. On the desk tablet (often 650-1100px) the card index
+   and the scout's report share the width and the window/budget rail sits below them. */
+.scout-screen {
+  container: scouting / inline-size;
+}
+
+.scout-grid {
+  grid-template-columns: minmax(0, 480px) minmax(0, 1fr) minmax(0, 340px);
+  overflow: hidden;
+}
+
+@container scouting (max-width: 1300px) {
+  .scout-grid {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    grid-template-rows: 100% auto;
+    overflow-y: auto;
+  }
+
+  .scout-grid > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Hub mini table: club codes when the column is too narrow for names. */
+.mini-table {
+  container-type: inline-size;
+}
+
+.mini-table .mt-code {
+  display: none;
+}
+
+@container (max-width: 250px) {
+  .mini-table .mt-name {
+    display: none;
+  }
+
+  .mini-table .mt-code {
+    display: inline;
+  }
 }
 
 .form-strip {
@@ -805,6 +873,8 @@ a {
   margin-top: clamp(16px, 2.6vh, 32px);
   display: flex;
   flex-direction: column;
+  /* Keeps the N/L/S/C key badges next to their labels on wide screens. */
+  max-width: 360px;
 }
 .title__row {
   position: relative;

@@ -329,6 +329,7 @@ export const TransfersScreen: React.FC = () => {
 
   return (
     <div
+      className="scout-screen"
       style={{
         width: '100%',
         height: '100%',
@@ -341,15 +342,15 @@ export const TransfersScreen: React.FC = () => {
         boxSizing: 'border-box',
       }}
     >
+      {/* Columns and overflow live in global.css (.scout-grid) so they can follow the tablet's width. */}
       <div
+        className="scout-grid"
         style={{
           display: 'grid',
-          gridTemplateColumns: '480px minmax(560px, 1fr) 340px',
           gap: 22,
           padding: '16px 22px',
           height: '100%',
           boxSizing: 'border-box',
-          overflow: 'hidden',
         }}
       >
         {/* ======================================================== */}

@@ -13,6 +13,7 @@ import { Modal } from '../components/Modal';
 import { TelestratorPitch } from '../components/TelestratorPitch';
 import { DisciplineIncidentModal } from '../components/DisciplineIncidentModal';
 import { RushBackModal } from '../components/RushBackModal';
+import { KICKOFF_TIME } from '../kickoffTimes';
 import {
   Calendar,
   Cloud,
@@ -126,13 +127,19 @@ export const HubScreen: React.FC = () => {
     isHome
       ? 'come to ' + userClub.stadium.name
       : 'host ' + userClub.name + ' at ' + oppClub.stadium.name
-  } for Matchday ${gameState.matchday}. ${userClub.city} sit ${userRank}${
+  } for Matchday ${targetMD}. ${userClub.city} sit ${userRank}${
     userRank === 1 ? 'st' : userRank === 2 ? 'nd' : userRank === 3 ? 'rd' : 'th'
   } with ${userRow?.pts ?? 0} points, seeking a signature performance on air.`;
 
+  const firstKickoff =
+    gameState.fixtures
+      .filter((f) => f.matchday === targetMD)
+      .map((f) => KICKOFF_TIME[f.kickoff])
+      .sort()[0] ?? KICKOFF_TIME.Afternoon;
+
   // Ticker items without repeating on-screen panels (REVIEW Minor)
   const tickerItems = [
-    `Meridian League · Matchday ${gameState.matchday} fixtures kick off Saturday 15:00`,
+    `Meridian League · Matchday ${targetMD} kicks off Saturday at ${firstKickoff}`,
     `Injury Report: Veldmoor Town goalkeeper Ruud Brandt sidelined for three weeks with shoulder strain`,
     `Transfer Rumour: Corvallen Wanderers tracking Northgate Albion winger Ola Sandvik`,
     `Broadcast: Live cameras stationed at ${isHome ? userClub.stadium.name : oppClub.stadium.name} for ${userClub.name} vs ${oppClub.name}`,
@@ -199,9 +206,7 @@ export const HubScreen: React.FC = () => {
             {/* Header tab */}
             <div className="nx-tab">
               <span className="nx-tab-badge">Next match</span>
-              <span className="nx-tab-meta">
-                Matchday {gameState.matchday} of 18 · Meridian League
-              </span>
+              <span className="nx-tab-meta">Matchday {targetMD} of 18 · Meridian League</span>
             </div>
 
             {/* Matchup Body with Skewed Kit Slabs */}
@@ -249,14 +254,8 @@ export const HubScreen: React.FC = () => {
 
               {/* Middle Kickoff & Venue Info */}
               <div className="mid-match-info">
-                <div className="mid-day">SATURDAY · MD {gameState.matchday}</div>
-                <div className="mid-kickoff">
-                  {nextFixture?.kickoff === 'Afternoon'
-                    ? '15:00'
-                    : nextFixture?.kickoff === 'Evening'
-                      ? '17:30'
-                      : '19:45'}
-                </div>
+                <div className="mid-day">SATURDAY · MD {targetMD}</div>
+                <div className="mid-kickoff">{KICKOFF_TIME[nextFixture?.kickoff ?? 'Night']}</div>
                 <div className="mid-venue">{homeClub.stadium.name}</div>
                 <div className="mid-weather">
                   {weatherIcon}
@@ -353,14 +352,17 @@ export const HubScreen: React.FC = () => {
                 </button>
               }
             >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+              <div
+                className="mini-table"
+                style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}
+              >
                 <div
                   className="broadcast-label"
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: '24px 14px minmax(0, 1fr) 28px 36px 32px',
+                    gridTemplateColumns: '18px 10px minmax(30px, 1fr) 20px 30px 28px',
                     alignItems: 'center',
-                    gap: '6px',
+                    gap: '4px',
                     padding: '0 6px 6px',
                     borderBottom: '1px solid var(--border)',
                     color: 'var(--text-faint)',
@@ -386,9 +388,9 @@ export const HubScreen: React.FC = () => {
                       key={row.clubId}
                       style={{
                         display: 'grid',
-                        gridTemplateColumns: '24px 14px minmax(0, 1fr) 28px 36px 32px',
+                        gridTemplateColumns: '18px 10px minmax(30px, 1fr) 20px 30px 28px',
                         alignItems: 'center',
-                        gap: '6px',
+                        gap: '4px',
                         padding: '6px 6px',
                         borderRadius: 'var(--radius-s)',
                         backgroundColor: isUser ? 'rgba(255, 91, 53, 0.12)' : 'transparent',
@@ -431,7 +433,10 @@ export const HubScreen: React.FC = () => {
                           color: isUser ? 'var(--text)' : 'var(--text-dim)',
                         }}
                       >
-                        {club.shortName}
+                        <span className="mt-name">{club.shortName}</span>
+                        <span className="mt-code" title={club.name}>
+                          {club.code}
+                        </span>
                       </span>
 
                       <span
@@ -480,7 +485,7 @@ export const HubScreen: React.FC = () => {
               <div className="newspaper-masthead">
                 <span>The Saltmere Echo</span>
                 <span style={{ fontSize: '11px', textTransform: 'none', color: '#555' }}>
-                  Matchday {gameState.matchday} Edition
+                  Matchday {targetMD} Edition
                 </span>
               </div>
 
@@ -528,7 +533,7 @@ export const HubScreen: React.FC = () => {
                     {isHome ? userClub.stadium.name : oppClub.stadium.name}
                   </div>
                   <div style={{ fontSize: '12px', marginTop: '4px', color: '#444' }}>
-                    Matchday {gameState.matchday} Focus · {userClub.name} vs {oppClub.name}
+                    Matchday {targetMD} Focus · {userClub.name} vs {oppClub.name}
                   </div>
                 </div>
               </div>

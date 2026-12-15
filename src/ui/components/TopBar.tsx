@@ -351,7 +351,8 @@ export const TopBar: React.FC = () => {
           onMouseLeave={() => hideSoon()}
           style={{
             position: 'fixed',
-            top: 14,
+            // Below the score bug (top 16 + 38 high), so the standing and money stay readable.
+            top: 62,
             left: '50%',
             zIndex: 71,
             display: 'flex',
@@ -362,7 +363,7 @@ export const TopBar: React.FC = () => {
             border: '1px solid rgba(255, 255, 255, 0.12)',
             borderRadius: 8,
             boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5)',
-            transform: `translate(-50%, ${peek ? '0' : 'calc(-100% - 20px)'})`,
+            transform: `translate(-50%, ${peek ? '0' : 'calc(-100% - 80px)'})`,
             transition: 'transform var(--dur-med, 240ms) var(--ease-snap, ease)',
             pointerEvents: peek ? 'auto' : 'none',
           }}

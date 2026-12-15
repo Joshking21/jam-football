@@ -4830,7 +4830,7 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
                           textAlign: 'center',
                         }}
                       >
-                        Reset to Auto Jobs (§13.20.1)
+                        Reset to Auto Jobs
                       </button>
                     </div>
                   )}
@@ -5584,9 +5584,7 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
                         fontSize: '11.5px',
                       }}
                     >
-                      <div style={{ fontWeight: 700, marginBottom: '2px' }}>
-                        Specialist Takers (§13.20.3)
-                      </div>
+                      <div style={{ fontWeight: 700, marginBottom: '2px' }}>Specialist Takers</div>
 
                       {/* Left Corner */}
                       <div

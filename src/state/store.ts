@@ -205,6 +205,8 @@ export const useStore = create<AppState>((set, get) => {
         state = advance(state); // BoardMeeting -> Preseason
         state = advance(state); // Preseason -> PreMatch MD 1
         while (state.matchday < 8 || state.phase !== 'PreMatch') {
+          // Settle any discipline incident so the week can move on.
+          if (state.activeIncident && !state.activeIncident.resolved) state.activeIncident.resolved = true;
           state = advance(state);
           if (state.phase === 'SeasonEnd') break;
         }
@@ -1371,10 +1373,21 @@ export const useStore = create<AppState>((set, get) => {
             const benchCandidates = userClub.tactics.bench
               .map((id) => next.players[id])
               .filter(
-                (bp): bp is Player => bp != null && bp.injury === null && bp.suspendedMatches === 0,
+                (bp): bp is Player =>
+                  bp != null &&
+                  bp.injury === null &&
+                  bp.suspendedMatches === 0 &&
+                  bp.condition >= BALANCE.condition.selectionMinimum &&
+                  // Slot 0 needs a keeper; an outfield slot must never get one.
+                  (slot === 0
+                    ? bp.positions.some((pos) => pos.pos === 'GK')
+                    : bp.positions[0]?.pos !== 'GK'),
               );
             if (benchCandidates.length > 0) {
-              const bestBench = benchCandidates[0]!;
+              const samePos = benchCandidates.find(
+                (bp) => bp.positions[0]?.pos === p.positions[0]?.pos,
+              );
+              const bestBench = samePos ?? benchCandidates[0]!;
               userClub.tactics.lineup[slot] = bestBench.id;
               userClub.tactics.bench = userClub.tactics.bench.filter((id) => id !== bestBench.id);
               userClub.tactics.bench.push(p.id);

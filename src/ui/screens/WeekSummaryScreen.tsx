@@ -406,7 +406,8 @@ export const WeekSummaryScreen: React.FC = () => {
                       }}
                     >
                       <strong style={{ color: 'var(--loss)' }}>{p.knownAs ?? p.lastName}:</strong>{' '}
-                      {p.injury?.kind} ({p.injury?.matchdaysOut} matchdays remaining)
+                      {p.injury?.kind} ({p.injury?.matchdaysOut}{' '}
+                      {p.injury?.matchdaysOut === 1 ? 'matchday' : 'matchdays'} remaining)
                     </div>
                   ))
                 )}

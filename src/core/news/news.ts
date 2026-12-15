@@ -148,7 +148,8 @@ export function generateMatchNews(
     stadium: homeClub.stadium.name,
   };
 
-  const headline = replaceTokens(picked.headline, tokens);
+  // Templates are written in capitals, so names go in the same way.
+  const headline = replaceTokens(picked.headline, tokens).toUpperCase();
   const body = `${replaceTokens(picked.sub, tokens)} ${replaceTokens(picked.body, tokens)}`;
 
   return {
@@ -198,7 +199,8 @@ export function generateTransferNews(
     manager: toClub.managerName || 'The manager',
   };
 
-  const headline = replaceTokens(picked.headline, tokens);
+  // Templates are written in capitals, so names go in the same way.
+  const headline = replaceTokens(picked.headline, tokens).toUpperCase();
   const body = `${replaceTokens(picked.sub, tokens)} ${replaceTokens(picked.body, tokens)}`;
 
   return {
