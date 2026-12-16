@@ -16,7 +16,7 @@ import sys
 from PIL import Image, ImageFilter
 
 FANS = ['fan-dad', 'fan-woman30', 'fan-oldboy', 'fan-kid', 'fan-lad', 'fan-woman50']
-POSES = ['knees', 'folded', 'lean', 'chin', 'clapA', 'clapB', 'point', 'head', 'up']
+POSES = ['knees', 'folded', 'lean', 'chin', 'clapA', 'clapB', 'point', 'head', 'up', 'sIdle', 'sClapA', 'sClapB', 'sUp']
 CELL_W, CELL_H = 128, 256
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / 'public' / 'assets' / 'images' / 'crowd'
@@ -87,7 +87,9 @@ def main(bake):
     rgb = Image.composite(rgb, bleed, a.point(lambda v: 255 if v > 0 else 0))
     rgb.putalpha(a)
     OUT.mkdir(parents=True, exist_ok=True)
-    rgb.save(OUT / 'people.png', optimize=True)
+    # 256 colours, no dither: a third of the bytes (the fans are a few pixels tall on screen; the build is near its
+    # 50 MiB cap). The mask stays exact.
+    rgb.quantize(256, method=Image.FASTOCTREE, dither=Image.NONE).save(OUT / 'people.png', optimize=True)
     mask.save(OUT / 'mask.png', optimize=True)
     print(OUT / 'people.png', (OUT / 'people.png').stat().st_size, OUT / 'mask.png', (OUT / 'mask.png').stat().st_size)
 

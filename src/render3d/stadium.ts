@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Club } from '../core/types';
 import { QualityPreset } from './types';
 import { createSafeCanvas } from './canvasHelper';
+import { createStandDetail } from './standDetail';
 import {
   STANDS,
   StandDef,
@@ -18,11 +19,14 @@ import {
   hash01,
   SEAT_PITCH,
   readableColor,
+  inVomitory,
 } from './standLayout';
 
 export interface StadiumBundle {
   group: THREE.Group;
   floodlightPositions: THREE.Vector3[];
+  /** The away end's scoreboard (redrawn only when something changes). */
+  setScore: (home: number, away: number, minute: number) => void;
   dispose: () => void;
 }
 
@@ -189,6 +193,8 @@ export function createStadium(
 
   const tmp = new THREE.Vector3();
   const geoms: THREE.BufferGeometry[] = [];
+  // Vomitories, rails, roof steelwork, exits, hospitality boxes, gantry, scoreboard, rooftops, lamp grids.
+  const detail = createStandDetail(homeClub, awayClub, quality, concreteMat, lampMat, fill);
   const fasciaMats: THREE.MeshStandardMaterial[] = [];
 
   /**
@@ -233,6 +239,7 @@ export function createStadium(
         const x = -half + (i + 0.5) * SEAT_PITCH;
         if (isAisle(s, x)) continue;
         if (notch && Math.abs(x) < notch.halfWidth && y1 < notch.height) continue;
+        if (inVomitory(s, x, r, 0.3)) continue;
         const c = Math.min(cells - 1, Math.floor((x + half) / cell));
         // Seen from the pitch the stand's right is local -x: the lettering reads left to right from there.
         const lettered = letters?.[(s.rows - 1 - r) * cells + (cells - 1 - c)];
@@ -266,6 +273,9 @@ export function createStadium(
   const buildStand = (s: StandDef, sIdx: number) => {
     const positions: number[] = [];
     const colors: number[] = [];
+    // Steps cut away by a vomitory are kept as zero-area triangles, so the vertex count (and the baked AO, which is
+    // matched to it vertex for vertex) never changes.
+    let collapse = false;
     const quad = (
       a: THREE.Vector3,
       b: THREE.Vector3,
@@ -274,7 +284,7 @@ export function createStadium(
       col: THREE.Color,
     ) => {
       // Wound so faces point up (treads) and toward the pitch (risers), i.e. toward the camera.
-      for (const v of [a, c, b, a, d, c]) {
+      for (const v of collapse ? [a, a, a, a, a, a] : [a, c, b, a, d, c]) {
         positions.push(v.x, v.y, v.z);
         colors.push(col.r, col.g, col.b);
       }
@@ -326,6 +336,7 @@ export function createStadium(
         const xb = xa + cell;
         const col = row[c];
         if (col === undefined) continue;
+        collapse = inVomitory(s, (xa + xb) / 2, r) !== null;
         const seatBelow = prev?.[c] ?? null;
         // Riser: concrete; above it the seat backs of the row in front (painted, when there are no real seats).
         if (seatBelow) {
@@ -346,6 +357,7 @@ export function createStadium(
       }
       prev = row;
     }
+    collapse = false;
     if (realSeats) buildSeats(s, sIdx, letters, cells, cell, notch);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -455,8 +467,18 @@ export function createStadium(
       geoms.push(fascia);
       // The far stand's fascia carries the ground's name, facing the pitch (and the TV camera).
       let faceMat: THREE.Material = fasciaMat;
-      if (s.key === 'far') {
-        const tex = fasciaTexture(homeClub.stadium?.name ?? homeClub.name, home1, home2, s.length + 1);
+      // The ground's name on the main stand; the ends carry their own names (the home end after the nickname).
+      const city = homeClub.city.trim().split(/\s+/).pop() ?? homeClub.shortName;
+      const standName =
+        s.key === 'far'
+          ? (homeClub.stadium?.name ?? homeClub.name)
+          : s.key === 'left'
+            ? `${homeClub.nickname} End`
+            : s.key === 'right'
+              ? `${city} Road End`
+              : null;
+      if (standName) {
+        const tex = fasciaTexture(standName, home1, home2, s.length + 1);
         if (tex) {
           const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.1 });
           fasciaMats.push(m);
@@ -501,7 +523,10 @@ export function createStadium(
   };
 
   STANDS.forEach((st, i) => {
-    if (!opts.omitStands?.includes(st.key)) buildStand(st, i);
+    if (opts.omitStands?.includes(st.key)) return;
+    buildStand(st, i);
+    const top = standTop(st);
+    detail.addStand(st, st.roof ? top + 5.5 : null, standDepth(st) + 3, opts.notch?.stand === st.key ? opts.notch : undefined);
   });
 
   // Corner blocks close the gaps between the stands (offices, lit windows).
@@ -509,9 +534,16 @@ export function createStadium(
   const corner = new THREE.BoxGeometry(17, cornerH, 20);
   const windows = new THREE.BoxGeometry(17.05, 1.1, 20.05);
   geoms.push(corner, windows);
+  // Office floors on every face: windows, some lit (more at night), a plinth with doors, a club-colour band.
+  const cornerMats = (() => {
+    const faceX = cornerFaceMaterial(20, cornerH, 1, home1, fill);
+    const faceZ = cornerFaceMaterial(17, cornerH, 2, home1, fill);
+    return [faceX, faceX, concreteMat, concreteMat, faceZ, faceZ];
+  })();
   [-1, 1].forEach((sx) =>
     [-1, 1].forEach((sz) => {
-      const m = new THREE.Mesh(corner, concreteMat);
+      detail.addCornerRoof(sx * 65.5, sz * 48, 17, 20, cornerH, new THREE.Vector2(sx * 58.2, sz * 38.8));
+      const m = new THREE.Mesh(corner, cornerMats);
       m.position.set(sx * 65.5, cornerH / 2, sz * 48);
       m.receiveShadow = quality !== 'Low';
       group.add(m);
@@ -532,19 +564,27 @@ export function createStadium(
   const headGeom = new THREE.BoxGeometry(7, 4.2, 1.0);
   const faceGeom = new THREE.PlaneGeometry(6.4, 3.6);
   geoms.push(poleGeom, headGeom, faceGeom);
+  // The head's face is the dark grille the lamps sit in (standDetail adds the lamps, lit).
+  const grilleMat = new THREE.MeshStandardMaterial({ color: 0x1d2025, roughness: 0.6, metalness: 0.4 });
+  const headMatrices: THREE.Matrix4[] = [];
   floodlightPositions.forEach((pos) => {
     const pole = new THREE.Mesh(poleGeom, steelMat);
-    pole.position.set(pos.x, 21, pos.z);
+    // The pole stops under the head (it used to run up through the lamps), set back behind it.
+    pole.scale.y = 39.4 / 42;
+    pole.position.set(pos.x * 1.012, 39.4 / 2, pos.z * 1.012);
     pole.castShadow = quality === 'High';
     group.add(pole);
     const head = new THREE.Mesh(headGeom, steelMat);
     head.position.copy(pos);
     head.lookAt(tmp.set(0, 0, 0));
-    const face = new THREE.Mesh(faceGeom, lampMat);
+    const face = new THREE.Mesh(faceGeom, grilleMat);
     face.position.set(0, 0, 0.51);
     head.add(face);
     group.add(head);
+    head.updateMatrix();
+    headMatrices.push(head.matrix.clone());
   });
+  detail.addFloodlightHeads(headMatrices);
 
   // Perimeter advertising boards (1 m high, 4 m outside the lines).
   const adCanvas = createAdBoardCanvas();
@@ -621,10 +661,20 @@ export function createStadium(
   apronMesh.receiveShadow = quality !== 'Low';
   group.add(apronMesh);
 
+  detail.finish(group, geoms);
+
   return {
     group,
     floodlightPositions,
+    setScore: detail.setScore,
     dispose: () => {
+      detail.dispose();
+      grilleMat.dispose();
+      cornerMats.forEach((m) => {
+        if (m === concreteMat) return;
+        (m.userData.ownTextures as THREE.Texture[] | undefined)?.forEach((t) => t.dispose());
+        m.dispose();
+      });
       [
         standMat,
         concreteMat,
@@ -784,3 +834,102 @@ function createAdBoardCanvas(): HTMLCanvasElement {
 }
 
 export { treadY };
+
+/**
+ * A corner building's face: office floors (3.2 m) of windows, some lit, over a darker plinth with double doors and a
+ * band in the club's colour. Lit windows glow through the emissive map, more at night.
+ */
+function cornerFaceMaterial(wM: number, hM: number, seed: number, club: THREE.Color, fill: number): THREE.MeshStandardMaterial {
+  const ppm = 24;
+  const W = Math.round(wM * ppm);
+  const H = Math.round(hM * ppm);
+  const c = createSafeCanvas(W, H);
+  const e = createSafeCanvas(W, H);
+  const g = c.getContext('2d');
+  const ge = e.getContext('2d');
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
+  if (!g || !ge) return mat;
+  ge.fillStyle = '#000';
+  ge.fillRect(0, 0, W, H);
+  g.fillStyle = '#8b857b';
+  g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 900; i++) {
+    const v = 120 + Math.floor(hash01(i, seed, 91) * 40);
+    g.fillStyle = `rgba(${v},${v - 3},${v - 9},0.22)`;
+    g.fillRect(hash01(i, seed, 92) * W, hash01(i, seed, 93) * H, 3, 3);
+  }
+  const y = (m: number) => H - m * ppm; // metres up -> canvas y
+  // Plinth: dark brick-red base with two pairs of doors and a canopy.
+  g.fillStyle = '#4a3b34';
+  g.fillRect(0, y(3.6), W, 3.6 * ppm);
+  for (const dx of [0.3, 0.7]) {
+    const x0 = W * dx - 1.1 * ppm;
+    g.fillStyle = '#1c2026';
+    g.fillRect(x0, y(2.4), 2.2 * ppm, 2.4 * ppm);
+    g.fillStyle = '#9aa4ad';
+    g.fillRect(x0 + 1.1 * ppm - 1, y(2.4), 2, 2.4 * ppm);
+    ge.fillStyle = '#3a3226';
+    ge.fillRect(x0, y(2.4), 2.2 * ppm, 2.4 * ppm);
+    g.fillStyle = '#2a2d33';
+    g.fillRect(x0 - 0.4 * ppm, y(2.75), 3.0 * ppm, 0.25 * ppm);
+  }
+  g.fillStyle = `#${club.getHexString()}`;
+  g.fillRect(0, y(3.9), W, 0.3 * ppm);
+  // Office floors.
+  const bayW = 2.0;
+  const bays = Math.floor(wM / bayW);
+  const pad = (wM - bays * bayW) / 2;
+  for (let f = 0, base = 4.2; base + 2.6 < hM - 0.6; f++, base += 3.2) {
+    g.fillStyle = 'rgba(60,56,50,0.55)';
+    g.fillRect(0, y(base) - 2, W, 3); // floor line
+    for (let b = 0; b < bays; b++) {
+      const x0 = (pad + b * bayW + 0.25) * ppm;
+      const ww = (bayW - 0.5) * ppm;
+      const y0 = y(base + 2.6);
+      const hh = 1.75 * ppm;
+      const lit = hash01(b, f, seed * 13 + 7) < 0.4;
+      if (lit) {
+        const warm = g.createLinearGradient(0, y0, 0, y0 + hh);
+        warm.addColorStop(0, '#fff0c8');
+        warm.addColorStop(1, '#d9b980');
+        g.fillStyle = warm;
+        ge.fillStyle = hash01(b, f, seed + 3) < 0.5 ? '#ffe2a8' : '#f4d090';
+        ge.fillRect(x0, y0, ww, hh);
+      } else {
+        const glass = g.createLinearGradient(0, y0, 0, y0 + hh);
+        glass.addColorStop(0, '#5d6b7a');
+        glass.addColorStop(1, '#262d36');
+        g.fillStyle = glass;
+      }
+      g.fillRect(x0, y0, ww, hh);
+      // Frame and a mullion; a blind in some.
+      g.fillStyle = '#2b2e33';
+      g.fillRect(x0, y0, ww, 2);
+      g.fillRect(x0, y0 + hh - 3, ww, 3);
+      g.fillRect(x0 + ww / 2 - 1, y0, 2, hh);
+      if (hash01(b, f, seed + 5) < 0.25) {
+        g.fillStyle = 'rgba(220,214,200,0.85)';
+        g.fillRect(x0, y0, ww, hh * 0.4);
+        ge.fillStyle = '#000';
+        ge.fillRect(x0, y0, ww, hh * 0.4);
+      }
+      // Sill.
+      g.fillStyle = '#a49e94';
+      g.fillRect(x0 - 2, y0 + hh, ww + 4, 3);
+    }
+  }
+  // Coping.
+  g.fillStyle = '#5a5650';
+  g.fillRect(0, 0, W, 0.35 * ppm);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  const em = new THREE.CanvasTexture(e);
+  em.colorSpace = THREE.SRGBColorSpace;
+  mat.map = map;
+  mat.emissiveMap = em;
+  mat.emissive = new THREE.Color(0xffffff);
+  mat.emissiveIntensity = 0.12 + fill * 3.2;
+  mat.userData.ownTextures = [map, em];
+  return mat;
+}

@@ -9,7 +9,7 @@ import { Club, Side } from '../core/types';
 import { QualityPreset } from './types';
 import { createSafeCanvas } from './canvasHelper';
 import { assetUrl } from '../assets/registry';
-import { STANDS, treadY, standToWorld, isAwayBlock, hash01, isAisle, SEAT_PITCH, readableColor, type StandDef } from './standLayout';
+import { STANDS, treadY, standToWorld, isAwayBlock, hash01, isAisle, SEAT_PITCH, readableColor, inVomitory, type StandDef } from './standLayout';
 
 export interface CrowdBundle {
   group: THREE.Group;
@@ -31,10 +31,13 @@ const VARIANTS = 8;
 
 /** The baked sheet (public/assets/images/crowd/people.png): one row per fan, one column per pose. */
 const FANS = 6;
-const POSES = 9;
-const P = { knees: 0, folded: 1, lean: 2, appeal: 3, clapA: 4, clapB: 5, point: 6, head: 7, up: 8 } as const;
+const POSES = 13;
+// Seated poses, then the standing ones (the end stands: tools/blender/build_crowd_sheet.py).
+const P = { knees: 0, folded: 1, lean: 2, appeal: 3, clapA: 4, clapB: 5, point: 6, head: 7, up: 8, sIdle: 9, sClapA: 10, sClapB: 11, sUp: 12 } as const;
 /** A seated fan's feet are this far below the seat (the tread they sit on). */
 const SEAT_DROP = 0.45;
+/** A standing fan stands this far in front of the seat (clear of the pan), toward the pitch. */
+const STAND_FWD = 0.3;
 
 export type CrowdMood = 'calm' | 'tense' | 'nearMiss' | 'appeal' | 'applause';
 const MOOD: Record<CrowdMood, number> = { calm: 0, tense: 1, nearMiss: 2, appeal: 3, applause: 4 };
@@ -178,7 +181,7 @@ export function createCrowd(
   const lowCap = 2000;
 
   // Collect candidate seats.
-  const seats: { pos: THREE.Vector3; yaw: number; away: boolean; phase: number }[] = [];
+  const seats: { pos: THREE.Vector3; yaw: number; away: boolean; phase: number; stand: boolean }[] = [];
   const tmp = new THREE.Vector3();
   STANDS.forEach((s, sIdx) => {
     if (opts.omitStands?.includes(s.key)) return;
@@ -190,13 +193,17 @@ export function createCrowd(
         const x = -s.length / 2 + (i + 0.5) * spacing;
         if (isAisle(s, x)) continue;
         if (notch && Math.abs(x) < notch.halfWidth && treadY(s, r) < notch.height) continue;
+        if (inVomitory(s, x, r, 0.3)) continue;
         const z = r * s.rowDepth + s.rowDepth * 0.55;
         standToWorld(s, x, treadY(s, r), z, tmp);
+        const away = isAwayBlock(s, x);
         seats.push({
           pos: tmp.clone(),
           yaw: s.yaw + Math.PI,
-          away: isAwayBlock(s, x),
+          away,
           phase: hash01(sIdx, r, i),
+          // The ends stand: the home end (left) almost to a fan, the away supporters in their block of the right.
+          stand: (s.key === 'left' && hash01(sIdx, r, i + 977) < 0.86) || (away && hash01(sIdx, r, i + 977) < 0.92),
         });
       }
     }
@@ -230,6 +237,7 @@ export function createCrowd(
         '#include <common>',
         `#include <common>
         attribute float aPhase;
+        attribute float aStand;
         attribute float aTeam;
         attribute float aVar;
         attribute vec3 aShirt;
@@ -267,6 +275,13 @@ export function createCrowd(
           else pose = r2 < 0.82 ? clap : ${P.up}.0; // applause
         }
         if (cheering > 0.5) pose = ${P.up}.0;
+        if (aStand > 0.5) {
+          // On their feet: the standing version of whatever they're doing.
+          pose = pose == ${P.clapA}.0 ? ${P.sClapA}.0 : pose == ${P.clapB}.0 ? ${P.sClapB}.0 : pose == ${P.up}.0 ? ${P.sUp}.0 : ${P.sIdle}.0;
+          // Now and then the home end claps in time, together (7 s in every 41), when nothing else is going on.
+          float chant = step(fract(uTime / 41.0), 7.0 / 41.0) * step(aTeam, 1.5) * step(mood, 0.5) * (1.0 - cheering);
+          if (chant > 0.5 && aPhase > 0.12) pose = ${P.sClapA}.0 + step(0.5, fract(uTime * 2.1));
+        }
         float flip = step(0.5, h1(aPhase * 41.3));
         float u = mix(uv.x, 1.0 - uv.x, flip * uReal);
         float fan = mod(aVar, ${FANS}.0);
@@ -283,9 +298,11 @@ export function createCrowd(
         // The baked fans: a 1 x 2 m frame, feet one step down (legs below the tread they sit on).
         // The drawn ones: 0.5 x 1 m, waist up.
         transformed.xy *= mix(vec2(0.5, 1.0), vec2(1.0, 2.0), uReal);
-        transformed.y += mix(-0.08, -${SEAT_DROP}, uReal);
+        transformed.y += mix(-0.08, -${SEAT_DROP} * (1.0 - aStand), uReal);
+        transformed.z += ${STAND_FWD} * aStand * uReal;
         float ph = aPhase * 6.2831;
         transformed.y += sin(uTime * 1.7 + ph) * mix(0.03, 0.012, uReal);
+        transformed.x += sin(uTime * 0.9 + ph * 1.7) * 0.03 * aStand * uReal; // weight from foot to foot
         transformed.x += sin(uTime * 0.6 + ph * 1.3) * 0.015 * uReal;
         transformed.y += cheering * abs(sin(uTime * 10.5 + ph)) * 0.38 * uJump;
         transformed.x += cheering * sin(uTime * 7.0 + ph) * 0.05;`,
@@ -315,7 +332,7 @@ export function createCrowd(
         totalEmissiveRadiance += diffuseColor.rgb * uFill;`,
       );
   };
-  mat.customProgramCacheKey = () => 'crowd-people-v2';
+  mat.customProgramCacheKey = () => 'crowd-people-v3';
 
   // The baked fans (tools/blender/build_crowd_sheet.py + tools/content/crowd_sheet.py) replace the drawn sheet when
   // they arrive; until then (or if they never do) the drawn crowd stands in.
@@ -348,6 +365,7 @@ export function createCrowd(
   mesh.frustumCulled = false;
   const n = Math.max(1, count);
   const phases = new Float32Array(n);
+  const stands = new Float32Array(n);
   const teams = new Float32Array(n);
   const vars = new Float32Array(n);
   const shirts = new Float32Array(n * 3);
@@ -394,10 +412,12 @@ export function createCrowd(
     shirts.set([shirt.r * k, shirt.g * k, shirt.b * k], i * 3);
     scarves.set([scarf.r, scarf.g, scarf.b], i * 3);
     phases[i] = seat.phase;
+    stands[i] = seat.stand ? 1 : 0;
     teams[i] = team;
     vars[i] = Math.floor(hash01(i, 17, 4) * 24); // mod 8 (drawn) or mod 6 (baked) in the shader
   });
   geom.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phases, 1));
+  geom.setAttribute('aStand', new THREE.InstancedBufferAttribute(stands, 1));
   geom.setAttribute('aTeam', new THREE.InstancedBufferAttribute(teams, 1));
   geom.setAttribute('aVar', new THREE.InstancedBufferAttribute(vars, 1));
   geom.setAttribute('aShirt', new THREE.InstancedBufferAttribute(shirts, 3));

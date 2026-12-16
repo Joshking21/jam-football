@@ -524,6 +524,11 @@ export class MatchScene {
     this.cameras.setReplay(on, attackingGoalX);
   }
 
+  /** The away end's scoreboard: the score and the match minute. */
+  public setScoreboard(home: number, away: number, minute: number) {
+    this.stadium.setScore(home, away, minute);
+  }
+
   public updatePlayback(pt: number, event: MatchEvent | null, half: 1 | 2) {
     this.currentPt = pt;
     this.currentEvent = event;

@@ -119,6 +119,52 @@ export function isAisle(s: StandDef, x: number): boolean {
   return m < AISLE_WIDTH && x > -s.length / 2 + 4 && x < s.length / 2 - 4;
 }
 
+/** The stadium's seat-colour cell along a row (stadium.ts paints and collapses the steps cell by cell). */
+export const STAND_CELL = 1.15;
+
+/**
+ * A vomitory: a tunnel mouth cut into the seating deck halfway up, where supporters come up from the concourse. The
+ * steps are cut away over `rows` rows between `xa` and `xb` (snapped to whole cells); a landing at row `row0 - 1`'s
+ * level runs back to a dark opening under row `row0 + rows`, walled either side.
+ */
+export interface Vomitory {
+  xa: number;
+  xb: number;
+  row0: number;
+  rows: number;
+}
+
+const VOM_CACHE = new Map<string, Vomitory[]>();
+
+/** The stand's vomitories: in every other seating block between the aisles, 42% of the way up the rake. */
+export function vomitories(s: StandDef): Vomitory[] {
+  const hit = VOM_CACHE.get(s.key);
+  if (hit) return hit;
+  const out: Vomitory[] = [];
+  const half = s.length / 2;
+  const cells = Math.floor(s.length / STAND_CELL);
+  const row0 = Math.floor(s.rows * 0.42);
+  for (let k = 1; ; k += 2) {
+    const xc = -half + AISLE_EVERY / 2 + AISLE_WIDTH / 2 + AISLE_EVERY / 2 + k * AISLE_EVERY - AISLE_EVERY;
+    if (xc > half - 8) break;
+    if (xc < -half + 8) continue;
+    const c0 = Math.round((xc + half) / STAND_CELL - 1.5);
+    if (c0 < 0 || c0 + 3 > cells) continue;
+    const xa = -half + c0 * STAND_CELL;
+    out.push({ xa, xb: xa + 3 * STAND_CELL, row0, rows: 5 });
+  }
+  VOM_CACHE.set(s.key, out);
+  return out;
+}
+
+/** Whether a place at `x` in row `r` is cut away by a vomitory (with `pad` metres round it for its walls). */
+export function inVomitory(s: StandDef, x: number, r: number, pad = 0): Vomitory | null {
+  for (const v of vomitories(s)) {
+    if (r >= v.row0 && r < v.row0 + v.rows && x > v.xa - pad && x < v.xb + pad) return v;
+  }
+  return null;
+}
+
 /** Deterministic hash → [0, 1). */
 export function hash01(a: number, b: number, c = 0): number {
   let h =

@@ -683,6 +683,7 @@ export const MatchScreen: React.FC = () => {
             : 52.5,
       );
       scene.updatePlayback(state.pt, state.currentEvent, state.half);
+      scene.setScoreboard(state.score.home, state.score.away, Math.floor(state.pt / 60));
 
       // Update name tags visibility (SPEC §14, M1)
       const ballCarrierId = state.currentEvent?.playerId ?? null;

@@ -1,6 +1,6 @@
 """Bake the stadium crowd sprite sheet from the Meshy fans (SPEC 14.2 crowd; stadium pass, 15 Dec).
 
-Each fan (tests-ai/M-<fan>/<fan>_rigged.glb) is posed seated (hands on knees) and seated with arms up (a goal),
+Each fan (tests-ai/M-<fan>/<fan>_rigged.glb) is posed seated (nine poses) and standing (four, for the end stands),
 then rendered from the pitch, orthographic, slightly from above, on a transparent background. Two renders a cell:
   - lit (EEVEE): what the crowd shows
   - albedo (Workbench, flat texture): used only to find the marker colours (red = shirt/coat, yellow = scarf/hat)
@@ -138,10 +138,51 @@ def p_up(pb, seed):  # a goal: arms thrown up in a V
     world_rot(pb, 'Head', (X, -F * 10))
 
 
+def stand_base(pb, seed, lean=0.0):
+    """On their feet in the end stands: weight a touch on one leg, knees soft."""
+    reset(pb)
+    w = 1 if seed % 2 else -1
+    world_rot(pb, 'Hips', (Y, w * 2.5))
+    for side, sgn in (('Left', 1), ('Right', -1)):
+        world_rot(pb, f'{side}UpLeg', (Z, sgn * 3), (X, F * 4))
+        world_rot(pb, f'{side}Leg', (X, -F * 6))
+    world_rot(pb, 'Spine', (X, -F * lean * 0.6), (Y, -w * 1.5))
+    world_rot(pb, 'Spine1', (X, -F * lean * 0.4))
+
+
+def p_s_idle(pb, seed):  # standing, watching: arms down, hands together in front or at the sides
+    stand_base(pb, seed, 4)
+    if seed % 3 == 0:
+        set_arm(pb, 'Left', 50, 18, 55, 40)
+        set_arm(pb, 'Right', 50, 18, 55, 40)
+    else:
+        set_arm(pb, 'Left', 52, 4, 12)
+        set_arm(pb, 'Right', 52, 4, 12)
+    world_rot(pb, 'Head', (Z, (seed % 3 - 1) * 6))
+
+
+def p_s_clap(pb, seed, apart=False):  # standing, clapping high in front of the face
+    stand_base(pb, seed, 2)
+    inward = 28 if apart else 46
+    set_arm(pb, 'Left', 20, 60, 70, inward)
+    set_arm(pb, 'Right', 20, 60, 70, inward)
+    world_rot(pb, 'Head', (X, -F * 6))
+
+
+def p_s_up(pb, seed):  # standing, arms thrown up: a goal, or the end singing
+    stand_base(pb, seed, -4)
+    set_arm(pb, 'Left', -118, 10, 0)
+    world_rot(pb, 'LeftForeArm', (Y, -12))
+    set_arm(pb, 'Right', -118, 10, 0)
+    world_rot(pb, 'RightForeArm', (Y, 12))
+    world_rot(pb, 'Head', (X, -F * 14))
+
+
 POSES = [
     ('knees', p_knees), ('folded', p_folded), ('lean', p_lean), ('chin', p_chin),
     ('clapA', p_clap), ('clapB', lambda pb, s: p_clap(pb, s, True)), ('point', p_point),
     ('head', p_head), ('up', p_up),
+    ('sIdle', p_s_idle), ('sClapA', p_s_clap), ('sClapB', lambda pb, s: p_s_clap(pb, s, True)), ('sUp', p_s_up),
 ]
 ONLY = os.environ.get('POSES')
 if ONLY:
