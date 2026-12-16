@@ -1,0 +1,571 @@
+{
+  "meta": {
+    "scene": "match-cam-broadcast",
+    "size": "1280x720",
+    "quality": "low",
+    "mode": "headless-gpu",
+    "timestamp": "2026-12-16T02:53:34.043Z",
+    "machine": {
+      "cpu": "Intel(R) Core(TM) i5-6300U CPU @ 2.40GHz (2 cores / 4 threads)",
+      "gpu": "Intel(R) HD Graphics 520 (Driver 27.20.100.8854)",
+      "ramGiB": 7.88,
+      "edgeVersion": "159.0.4402.55"
+    },
+    "glRenderer": "ANGLE (Intel, Intel(R) HD Graphics 520 (0x00001916) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "report": {
+    "probeId": "__TOUCHLINE_PERF_PROBE_V1__",
+    "url": "http://127.0.0.1:5173/?screen=match&tutorial=off&perf=1",
+    "viewport": {
+      "width": 1280,
+      "height": 720,
+      "dpr": 1
+    },
+    "activeScene": "match",
+    "rendererPixelRatio": 1,
+    "drawingBuffer": {
+      "width": 1280,
+      "height": 720
+    },
+    "durationMs": 20023,
+    "frameCount": 1175,
+    "fpsMedian": 59.88,
+    "fpsMean": 58.68,
+    "onePercentLowFps": 29.94,
+    "frameTimeMs": {
+      "p50": 16.7,
+      "p95": 17.1,
+      "p99": 33.4,
+      "max": 34.4,
+      "min": 15.7,
+      "mean": 17.02
+    },
+    "hitchesOver33Count": 19,
+    "hitchesOver50Count": 0,
+    "hitches": [
+      {
+        "tMs": 3767,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 210,
+        "triangles": 168128
+      },
+      {
+        "tMs": 4517,
+        "dtMs": 33.5,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 261,
+        "triangles": 189854
+      },
+      {
+        "tMs": 10867,
+        "dtMs": 33.8,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 238,
+        "triangles": 184996
+      },
+      {
+        "tMs": 11000,
+        "dtMs": 34.4,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 238,
+        "triangles": 184992
+      },
+      {
+        "tMs": 11200,
+        "dtMs": 33.7,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 246,
+        "triangles": 190788
+      },
+      {
+        "tMs": 11333,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 262,
+        "triangles": 202542
+      },
+      {
+        "tMs": 11516,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 262,
+        "triangles": 202530
+      },
+      {
+        "tMs": 11566,
+        "dtMs": 33.7,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 264,
+        "triangles": 206554
+      },
+      {
+        "tMs": 11966,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 266,
+        "triangles": 202662
+      },
+      {
+        "tMs": 13232,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 274,
+        "triangles": 208528
+      },
+      {
+        "tMs": 14066,
+        "dtMs": 33.7,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 289,
+        "triangles": 224175
+      },
+      {
+        "tMs": 14116,
+        "dtMs": 33.8,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 289,
+        "triangles": 224175
+      },
+      {
+        "tMs": 14166,
+        "dtMs": 33.7,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 289,
+        "triangles": 224171
+      },
+      {
+        "tMs": 14349,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 285,
+        "triangles": 221886
+      },
+      {
+        "tMs": 14432,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 283,
+        "triangles": 220596
+      },
+      {
+        "tMs": 14516,
+        "dtMs": 33.5,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 287,
+        "triangles": 223471
+      },
+      {
+        "tMs": 14632,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 289,
+        "triangles": 224167
+      },
+      {
+        "tMs": 15032,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 287,
+        "triangles": 223339
+      },
+      {
+        "tMs": 18799,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": null,
+        "pos": null,
+        "nearestDoor": null,
+        "programsBefore": 28,
+        "programsAfter": 28,
+        "programsDelta": 0,
+        "calls": 274,
+        "triangles": 208556
+      }
+    ],
+    "rendererSummary": {
+      "calls": {
+        "median": 261,
+        "max": 289
+      },
+      "triangles": {
+        "median": 190034,
+        "max": 224171
+      },
+      "passes": {
+        "median": 3,
+        "max": 3
+      },
+      "geometries": {
+        "max": 467
+      },
+      "textures": {
+        "max": 273
+      },
+      "programs": {
+        "start": 28,
+        "end": 28,
+        "max": 28,
+        "delta": 0
+      }
+    },
+    "heapSummary": {
+      "available": true,
+      "startMB": 281.67,
+      "endMB": 285.82,
+      "peakMB": 301.92,
+      "deltaMB": 4.15
+    },
+    "samples": [
+      {
+        "tMs": 0,
+        "calls": 271,
+        "triangles": 206963,
+        "passes": 1,
+        "geometries": 466,
+        "textures": 271,
+        "programs": 28,
+        "heapUsedMB": 281.67,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 1001,
+        "calls": 243,
+        "triangles": 186285,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 271,
+        "programs": 28,
+        "heapUsedMB": 276.92,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 2001,
+        "calls": 246,
+        "triangles": 179358,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 271,
+        "programs": 28,
+        "heapUsedMB": 296.79,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 3017,
+        "calls": 246,
+        "triangles": 179358,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 271,
+        "programs": 28,
+        "heapUsedMB": 291.41,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 4034,
+        "calls": 216,
+        "triangles": 173708,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 271,
+        "programs": 28,
+        "heapUsedMB": 285.13,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 5034,
+        "calls": 263,
+        "triangles": 190034,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 271,
+        "programs": 28,
+        "heapUsedMB": 278.63,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 6050,
+        "calls": 261,
+        "triangles": 184114,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 271,
+        "programs": 28,
+        "heapUsedMB": 298.82,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 7067,
+        "calls": 273,
+        "triangles": 190030,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 271,
+        "programs": 28,
+        "heapUsedMB": 294.5,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 8083,
+        "calls": 158,
+        "triangles": 142896,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 271,
+        "programs": 28,
+        "heapUsedMB": 288.97,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 9083,
+        "calls": 240,
+        "triangles": 194557,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 271,
+        "programs": 28,
+        "heapUsedMB": 284.24,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 10100,
+        "calls": 233,
+        "triangles": 177815,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 272,
+        "programs": 28,
+        "heapUsedMB": 280.86,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 11117,
+        "calls": 242,
+        "triangles": 187315,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 272,
+        "programs": 28,
+        "heapUsedMB": 301.92,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 12133,
+        "calls": 266,
+        "triangles": 202658,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 272,
+        "programs": 28,
+        "heapUsedMB": 290.88,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 13149,
+        "calls": 275,
+        "triangles": 208560,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 272,
+        "programs": 28,
+        "heapUsedMB": 288.51,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 14166,
+        "calls": 289,
+        "triangles": 224171,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 272,
+        "programs": 28,
+        "heapUsedMB": 282.44,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 15166,
+        "calls": 288,
+        "triangles": 223363,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 272,
+        "programs": 28,
+        "heapUsedMB": 277.46,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 16182,
+        "calls": 260,
+        "triangles": 198038,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 272,
+        "programs": 28,
+        "heapUsedMB": 300.72,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 17199,
+        "calls": 271,
+        "triangles": 215392,
+        "passes": 3,
+        "geometries": 466,
+        "textures": 272,
+        "programs": 28,
+        "heapUsedMB": 298.3,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 18215,
+        "calls": 276,
+        "triangles": 208592,
+        "passes": 3,
+        "geometries": 467,
+        "textures": 273,
+        "programs": 28,
+        "heapUsedMB": 296.08,
+        "room": null,
+        "pos": null
+      },
+      {
+        "tMs": 19215,
+        "calls": 271,
+        "triangles": 208440,
+        "passes": 3,
+        "geometries": 467,
+        "textures": 273,
+        "programs": 28,
+        "heapUsedMB": 293.5,
+        "room": null,
+        "pos": null
+      }
+    ],
+    "markers": []
+  }
+}
