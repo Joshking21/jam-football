@@ -14,6 +14,7 @@ import { createGoals, type GoalsBundle } from '../render3d/goals';
 import { createCrowd, type CrowdBundle } from '../render3d/crowd';
 import { TunnelCover } from './tunnelCover';
 import { createDugouts, type DugoutsBundle } from '../render3d/dugouts';
+import { createTunnelLineup, type TunnelLineup } from './tunnelLineup';
 
 /** The match stadium is laid out round the centre spot; in the club world the centre spot is here (pitch level). */
 export const PITCH_CENTRE = new THREE.Vector3(10.5, -0.6, 63);
@@ -71,6 +72,8 @@ export class TunnelModel extends GlbRoomModel {
     full: boolean;
   } | null = null;
   private opponent: Club | null = null;
+  /** Matchday: both teams lined up in the tunnel before kick-off. */
+  private lineup: TunnelLineup | null = null;
   private sun: THREE.DirectionalLight | null = null;
 
   constructor(group: THREE.Group) {
@@ -168,6 +171,8 @@ export class TunnelModel extends GlbRoomModel {
       this.ground.goals.dispose();
       this.ground.crowd?.dispose();
       this.ground.dugouts.dispose();
+      this.lineup?.dispose();
+      this.lineup = null;
       this.floods.forEach((f) => this.group.remove(f, f.target));
       this.floods = [];
     }
@@ -197,6 +202,10 @@ export class TunnelModel extends GlbRoomModel {
     group.add(crowd.group);
     this.group.add(group);
     this.ground = { group, stadium, pitch, goals, crowd, dugouts, full };
+    if (full) {
+      this.lineup = createTunnelLineup(club, this.opponent, (x, z) => this.floorAt(x, z));
+      this.group.add(this.lineup.group);
+    }
     this.groundVersion++;
     // Floodlights: a spot from each pylon head onto the centre spot (on at night).
     for (const head of stadium.floodlightPositions) {
@@ -216,6 +225,14 @@ export class TunnelModel extends GlbRoomModel {
   public override update(dt: number, beat: TimeOfDayBeat) {
     super.update(dt, beat);
     this.ground?.crowd?.update(dt);
+    this.lineup?.update(dt);
+  }
+
+  /** The tunnel floor's height at (x, z): it slopes down 0.6 m to the pitch. */
+  private floorAt(x: number, z: number): number {
+    const ray = new THREE.Raycaster(new THREE.Vector3(x, 1.2, z), new THREE.Vector3(0, -1, 0), 0, 3);
+    const hits = this.model ? ray.intersectObject(this.model, true).filter((h) => (h.object as THREE.Mesh).visible) : [];
+    return hits[0]?.point.y ?? -0.6 * THREE.MathUtils.clamp((z - 1.5) / 24.5, 0, 1);
   }
 
   protected override applyBeat(beat: TimeOfDayBeat, force = false) {

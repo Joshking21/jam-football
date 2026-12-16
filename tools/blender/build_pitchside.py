@@ -197,6 +197,34 @@ def c_grounds_watch(pb, t):  # hands together, the groundsman watches his pitch 
     arms_clasped(pb)  # his rig folds arms up to the shoulders
 
 
+
+# The players in the tunnel line-up before kick-off (club walk, matchday). Their A-pose is wider than the staff's:
+# the staff's hang crosses their hands in front of the shorts, so they hang less far, by the thighs.
+HANG = {'down': 30}  # the stocky rig's arms start further forward and in: he hangs less again (set per role below)
+
+
+def player_hang(pb, swing=0.0):
+    set_arm(pb, 'Left', HANG['down'], 3 + swing, 10)
+    set_arm(pb, 'Right', HANG['down'], 3 - swing, 10)
+
+
+def c_player_wait(pb, t):  # still, facing the pitch, weight shifting, the odd look along the line
+    stand(pb, sway=wave(t) * 1.2, breath=wave(t * 4) * 1.6, look=wave(t) * 10 + wave(t * 3) * 4, nod=-2)
+    player_hang(pb, wave(t * 2) * 2)
+
+
+def c_player_loose(pb, t):  # shaking the arms out, rolling the weight foot to foot
+    stand(pb, sway=wave(t * 2) * 2.2, breath=wave(t * 4) * 2.0, look=wave(t) * 18, nod=wave(t * 2) * 4)
+    player_hang(pb, wave(t * 8) * 9)
+    world_rot(pb, 'LeftForeArm', (X, F * (8 + 6 * wave(t * 8))))
+    world_rot(pb, 'RightForeArm', (X, F * (8 - 6 * wave(t * 8))))
+
+
+def c_player_clap(pb, t):  # geeing the line up: claps at the chest, a look back down the tunnel
+    stand(pb, sway=wave(t) * 1.5, breath=wave(t * 4) * 2.0, look=wave(t) * 30, lean=3)
+    clap_arms(pb, 0.5 + 0.5 * wave(t * 6))
+
+
 ROLES = {
     # role: (Meshy source, [(clip, fn, seconds)], extra)
     'steward': ('staff-steward', [('Watch', c_steward_watch, 9.0), ('Easy', c_steward_easy, 7.0)], {}),
@@ -208,6 +236,12 @@ ROLES = {
                                   ('Clap', c_coach_clap, 2.0)], {}),
     'manager': ('staff-suit-man', [('Watch', c_manager_watch, 9.0), ('Clap', c_coach_clap, 2.0)], {}),
     'groundsman': ('staff-groundsman', [('Watch', c_grounds_watch, 10.0)], {}),
+    'player_slim': ('player-slim', [('Wait', c_player_wait, 9.0), ('Loose', c_player_loose, 4.0),
+                                    ('Clap', c_player_clap, 3.0)], {}),
+    'player_stocky': ('player-stocky', [('Wait', c_player_wait, 10.0), ('Loose', c_player_loose, 4.0),
+                                        ('Clap', c_player_clap, 3.0)], {}),
+    'player_keeper': ('player-keeper', [('Wait', c_player_wait, 9.0), ('Loose', c_player_loose, 4.0),
+                                        ('Clap', c_player_clap, 3.0)], {}),
 }
 # Static props (no rig): Meshy source, triangle budget, real height in metres.
 PROPS = {
@@ -359,6 +393,7 @@ for role in SEL:
         build_prop(role)
         continue
     src, clips, extra = ROLES[role]
+    HANG['down'] = 18 if role == 'player_stocky' else 30
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS
     objs = import_glb(os.path.join(MESHY, f'M-{src}', f'{src}_rigged.glb'))

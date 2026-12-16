@@ -8,6 +8,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { cloneModelScene } from './modelLoader';
 import type { PlayerSteeringState } from './choreographer';
 import type { RagdollSegment } from '../physics/ragdoll';
+import { fixHairShell, hairVolumes, patchLookMaterial, showsHairShell, type PlayerLook } from './playerLook';
 
 export interface RigKit {
   shirt: string;
@@ -20,6 +21,8 @@ export interface RigKit {
   hair: string;
   boots?: string;
   number?: number;
+  /** Height, build, hair, tattoos, tape (players only). */
+  look?: PlayerLook;
 }
 
 export interface RigInput {
@@ -243,6 +246,7 @@ export class PlayerRig {
         default:
           m = shirtMaterial(kit);
       }
+      if (kit.look) patchLookMaterial(m, name, kit.look);
       made.set(name, m);
       this.materials.push(m);
       return m;
@@ -255,7 +259,29 @@ export class PlayerRig {
       mesh.material = make(base);
       mesh.castShadow = castShadow;
       mesh.receiveShadow = false;
+      if (base === 'Hair') fixHairShell(mesh.geometry);
+      if (base === 'Hair' && kit.look && !showsHairShell(kit.look.hairStyle)) mesh.visible = false;
     });
+    if (kit.look) this.addHairVolumes(kit.look, castShadow);
+  }
+
+  /** Curls, afro, bun or ponytail: plain meshes riding the Head bone. */
+  private addHairVolumes(look: PlayerLook, castShadow: boolean) {
+    const parts = hairVolumes(look.hairStyle);
+    if (!parts.length) return;
+    const mat = new THREE.MeshStandardMaterial({ color: look.hair, roughness: 0.95 });
+    this.materials.push(mat);
+    this.root.updateMatrixWorld(true);
+    for (const part of parts) {
+      const mesh = new THREE.Mesh(part.geo, mat);
+      mesh.name = 'HairVolume';
+      mesh.position.copy(part.pos);
+      if (part.rotX) mesh.rotation.x = part.rotX;
+      mesh.castShadow = castShadow;
+      this.root.add(mesh);
+      mesh.updateMatrixWorld(true);
+      this.bones.Head.attach(mesh);
+    }
   }
 
   private addNumber(kit: RigKit) {
@@ -285,7 +311,7 @@ export class PlayerRig {
     this.materials.push(mat);
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), mat);
     // On the back (-Z) of the chest, attached to Spine1 so it moves with the torso.
-    plane.position.set(0, 1.25, -0.122);
+    plane.position.set(0, 1.25, -0.122 * (kit.look?.build[1] ?? 1) - 0.002);
     plane.rotation.y = Math.PI;
     this.root.add(plane);
     this.root.updateMatrixWorld(true);

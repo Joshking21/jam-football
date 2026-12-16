@@ -7,6 +7,7 @@ import { createSafeCanvas } from './canvasHelper';
 import { resolveMatchKits, ResolvedKit } from '../core/match/kits';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { PlayerRig } from './playerRig';
+import { lookForPlayer } from './playerLook';
 
 export interface PlayersBundle {
   group: THREE.Group;
@@ -38,6 +39,9 @@ export function upgradePlayersToRigs(
       for (const m of [v.torso, v.head, v.hair, v.leftLeg, v.rightLeg, v.leftArm, v.rightArm]) {
         m.visible = false;
       }
+      // The stand-in's shorts (not kept on the visual) would sit round the rig's hips like a skirt.
+      const shorts = v.group.getObjectByName('FigureShorts');
+      if (shorts) shorts.visible = false;
       v.group.rotation.z = 0;
       v.group.position.y = 0;
       n++;
@@ -98,8 +102,11 @@ export function createPlayers(
       ? Math.abs(hashString(player.id + 'hair')) % RENDER_CONFIG.hairColors.length
       : 0;
 
-    const skinColor = new THREE.Color(RENDER_CONFIG.skinTones[skinToneIdx]);
-    const hairColor = new THREE.Color(RENDER_CONFIG.hairColors[hairColorIdx]);
+    // Players get a full look (height, build, hair, ink, tape); officials stay plain.
+    const look = player ? lookForPlayer(player, isGK, resolvedKit.shirt) : undefined;
+    const skinColor = new THREE.Color(look?.skin ?? RENDER_CONFIG.skinTones[skinToneIdx]);
+    const hairColor = new THREE.Color(look?.hair ?? RENDER_CONFIG.hairColors[hairColorIdx]);
+    if (look) pGroup.scale.setScalar(look.height);
 
     const skinMaterial = new THREE.MeshStandardMaterial({
       color: skinColor,
@@ -173,6 +180,7 @@ export function createPlayers(
     const shortsGeom = new THREE.CylinderGeometry(0.2, 0.18, 0.22, 12);
     shortsGeom.translate(0, 0.75, 0);
     const shorts = new THREE.Mesh(shortsGeom, shortsMaterial);
+    shorts.name = 'FigureShorts';
     shorts.castShadow = quality !== 'Low';
     pGroup.add(shorts);
 
@@ -289,6 +297,7 @@ export function createPlayers(
         skin: '#' + skinColor.getHexString(),
         hair: '#' + hairColor.getHexString(),
         number: player ? num : undefined,
+        look,
       },
       footed: player?.foot ?? 'Right',
     };

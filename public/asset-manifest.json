@@ -5,7 +5,7 @@
       "bytes": 172752
     },
     "bake/stadium_ao.json": {
-      "bytes": 4417
+      "bytes": 4737
     },
     "images/crowd/mask.png": {
       "bytes": 20752
@@ -84,6 +84,15 @@
     },
     "models/pitchside/physiobag.glb": {
       "bytes": 65396
+    },
+    "models/pitchside/player_keeper.glb": {
+      "bytes": 335996
+    },
+    "models/pitchside/player_slim.glb": {
+      "bytes": 326260
+    },
+    "models/pitchside/player_stocky.glb": {
+      "bytes": 367644
     },
     "models/pitchside/steward.glb": {
       "bytes": 246140

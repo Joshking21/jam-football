@@ -110,11 +110,22 @@ export interface PitchsideBundle {
   dispose: () => void;
 }
 
-function tintMaterial(src: THREE.Material, red: THREE.Color | null, yellow: THREE.Color | null): THREE.Material {
+/**
+ * `yellowFrom`: where the yellow hue band starts (linear-light hue). The staff's lemon hi-vis sits at 0.12+; the
+ * Meshy players' golden shorts sit at 0.085-0.1, with skin below 0.06.
+ */
+export function tintMaterial(
+  src: THREE.Material,
+  red: THREE.Color | null,
+  yellow: THREE.Color | null,
+  yellowFrom = 0.1,
+  /** Players: fabric yellows are far more saturated than skin, so gate on that and keep folds in shadow too. */
+  deep = false,
+): THREE.Material {
   const m = (src as THREE.MeshStandardMaterial).clone();
   const uRed = { value: red ?? new THREE.Color(1, 0, 0) };
   const uYel = { value: yellow ?? new THREE.Color(1, 1, 0) };
-  const flags = `${red ? 1 : 0}${yellow ? 1 : 0}`;
+  const flags = `${red ? 1 : 0}${yellow ? 1 : 0}-${yellowFrom}-${deep ? 1 : 0}`;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uRed = uRed;
     sh.uniforms.uYel = uYel;
@@ -141,7 +152,7 @@ vec3 psHsv(vec3 c) {
   float sat = smoothstep(0.42, 0.6, h.y) * smoothstep(0.08, 0.18, h.z);
   ${red ? `float kr = sat * max(1.0 - smoothstep(0.02, 0.045, h.x), smoothstep(0.93, 0.955, h.x));
   diffuseColor.rgb = mix(diffuseColor.rgb, uRed * clamp(h.z / 0.6, 0.0, 1.5), kr);` : ''}
-  ${yellow ? `float ky = sat * smoothstep(0.10, 0.12, h.x) * (1.0 - smoothstep(0.18, 0.2, h.x));
+  ${yellow ? `float ky = ${deep ? 'smoothstep(0.66, 0.76, h.y) * smoothstep(0.015, 0.04, h.z)' : 'sat'} * smoothstep(${yellowFrom.toFixed(3)}, ${(yellowFrom + 0.02).toFixed(3)}, h.x) * (1.0 - smoothstep(0.18, 0.2, h.x));
   diffuseColor.rgb = mix(diffuseColor.rgb, uYel * clamp(h.z / 0.75, 0.0, 1.5), ky);` : ''}
 }`,
       );
