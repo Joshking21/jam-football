@@ -288,16 +288,19 @@ export function createStadium(
     g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     g.computeVertexNormals();
     geoms.push(g);
+    const standGroup = new THREE.Group();
+    standGroup.name = `stand_${s.key}`;
+    group.add(standGroup);
     const mesh = new THREE.Mesh(g, standMat);
     mesh.receiveShadow = quality !== 'Low';
-    group.add(mesh);
+    standGroup.add(mesh);
 
     const depth = standDepth(s);
     const top = standTop(s);
     const place = (mesh: THREE.Mesh, x: number, y: number, z: number) => {
       standToWorld(s, x, y, z, mesh.position);
       mesh.rotation.y = s.yaw;
-      group.add(mesh);
+      standGroup.add(mesh);
     };
 
     // Front wall with a club-colour fascia and a thin trim line (either side of a notch, if there is one).
@@ -349,7 +352,7 @@ export function createStadium(
       // Shape lies in its XY plane: map shape x → stand z, shape y → height, extrude → stand x.
       standToWorld(s, side * (s.length / 2) + (side > 0 ? 0 : 0.4), 0, 0, m.position);
       m.rotation.set(0, s.yaw - Math.PI / 2, 0);
-      group.add(m);
+      standGroup.add(m);
     });
 
     if (s.roof) {
@@ -405,18 +408,21 @@ export function createStadium(
           standToWorld(s, x, roofY - 0.24, depth * (row === 0 ? 0.3 : 0.7), tmp);
           lamps.setMatrixAt(row * perRow + i, lm.compose(tmp, lq, one));
         }
-      group.add(lamps);
+      standGroup.add(lamps);
       const strip = new THREE.BoxGeometry(s.length - 2, 0.12, 0.12);
       geoms.push(strip);
       place(new THREE.Mesh(strip, stripMat), 0, roofY - 0.25, depth - overhang + 0.4);
-      // Roof trusses along the back.
+      // Roof trusses along the back (instanced: 1 draw call per stand instead of 8-10).
       const trussCount = Math.round(s.length / 14);
       const truss = new THREE.CylinderGeometry(0.18, 0.18, roofY, 8);
       geoms.push(truss);
+      const trusses = new THREE.InstancedMesh(truss, steelMat, trussCount + 1);
       for (let i = 0; i <= trussCount; i++) {
         const x = -s.length / 2 + (i / trussCount) * s.length;
-        place(new THREE.Mesh(truss, steelMat), x, roofY / 2, depth + 0.6);
+        standToWorld(s, x, roofY / 2, depth + 0.6, tmp);
+        trusses.setMatrixAt(i, lm.compose(tmp, lq, one));
       }
+      standGroup.add(trusses);
     }
   };
 
@@ -425,6 +431,9 @@ export function createStadium(
   });
 
   // Corner blocks close the gaps between the stands (offices, lit windows).
+  const cornersGroup = new THREE.Group();
+  cornersGroup.name = 'stadium_corners';
+  group.add(cornersGroup);
   const cornerH = 13.5;
   const corner = new THREE.BoxGeometry(17, cornerH, 20);
   const windows = new THREE.BoxGeometry(17.05, 1.1, 20.05);
@@ -434,14 +443,17 @@ export function createStadium(
       const m = new THREE.Mesh(corner, concreteMat);
       m.position.set(sx * 65.5, cornerH / 2, sz * 48);
       m.receiveShadow = quality !== 'Low';
-      group.add(m);
+      cornersGroup.add(m);
       const w = new THREE.Mesh(windows, windowMat);
       w.position.set(sx * 65.5, cornerH - 3.5, sz * 48);
-      group.add(w);
+      cornersGroup.add(w);
     }),
   );
 
   // Floodlight pylons on the corner blocks (SPEC §14.2).
+  const pylonsGroup = new THREE.Group();
+  pylonsGroup.name = 'stadium_pylons';
+  group.add(pylonsGroup);
   const floodlightPositions: THREE.Vector3[] = [
     new THREE.Vector3(-62, 42, -42),
     new THREE.Vector3(62, 42, -42),
@@ -456,14 +468,14 @@ export function createStadium(
     const pole = new THREE.Mesh(poleGeom, steelMat);
     pole.position.set(pos.x, 21, pos.z);
     pole.castShadow = quality === 'High';
-    group.add(pole);
+    pylonsGroup.add(pole);
     const head = new THREE.Mesh(headGeom, steelMat);
     head.position.copy(pos);
     head.lookAt(tmp.set(0, 0, 0));
     const face = new THREE.Mesh(faceGeom, lampMat);
     face.position.set(0, 0, 0.51);
     head.add(face);
-    group.add(head);
+    pylonsGroup.add(head);
   });
 
   // Perimeter advertising boards (1 m high, 4 m outside the lines).

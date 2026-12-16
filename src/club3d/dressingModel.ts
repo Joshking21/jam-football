@@ -1,12 +1,118 @@
 // The home dressing room (docs/design/dressing-room/room/README.md): dressing.glb from tools/blender/build_dressing.py,
 // built in world coordinates (x 0..8, z 1.5..11.5). One locker per squad member: the game writes each player's
 // surname on the plate and his number on the shirt; lockers beyond the squad stand empty.
+//
+// Performance: all 30 locker nameplates share one atlas CanvasTexture + 1 merged draw call, all 30 shirt numbers
+// share one transparent atlas CanvasTexture + 1 merged draw call, and all active locker shirts merge by material
+// into 2 draw calls (turning ~180 per-locker draws and 60 CanvasTextures into 4 draws + 2 textures).
 import * as THREE from 'three';
 import { GlbRoomModel, clubColors } from './roomModel';
 import { TacticsBoard } from './surfaces/TacticsBoard';
 import type { GameState, Player } from '../core/types';
 
 const LOCKERS = 30;
+const PLATE_COLS = 3;
+const PLATE_ROWS = 10;
+const PLATE_CW = 256;
+const PLATE_CH = 64;
+
+const NUM_COLS = 6;
+const NUM_ROWS = 5;
+const NUM_CW = 128;
+const NUM_CH = 128;
+
+/** Merge a list of meshes into one BufferGeometry in `root`'s local space, optionally remapping UVs to an atlas cell. */
+function buildMergedGeometry(
+  root: THREE.Object3D,
+  entries: {
+    mesh: THREE.Mesh;
+    uvCell?: { col: number; row: number; cols: number; rows: number };
+  }[],
+): THREE.BufferGeometry | null {
+  if (!entries.length) return null;
+  root.updateMatrixWorld(true);
+  const invRoot = root.matrixWorld.clone().invert();
+  const mat4 = new THREE.Matrix4();
+  const normMat = new THREE.Matrix3();
+  const v = new THREE.Vector3();
+  const n = new THREE.Vector3();
+
+  let totalVerts = 0;
+  let totalIdx = 0;
+  for (const { mesh } of entries) {
+    const pos = mesh.geometry.getAttribute('position');
+    if (!pos) continue;
+    totalVerts += pos.count;
+    totalIdx += mesh.geometry.index ? mesh.geometry.index.count : pos.count;
+  }
+  if (!totalVerts) return null;
+
+  const positions = new Float32Array(totalVerts * 3);
+  const normals = new Float32Array(totalVerts * 3);
+  const uvs = new Float32Array(totalVerts * 2);
+  const indices = new Uint32Array(totalIdx);
+
+  let vOff = 0;
+  let iOff = 0;
+  for (const { mesh, uvCell } of entries) {
+    mesh.updateMatrixWorld(true);
+    const geom = mesh.geometry;
+    const pos = geom.getAttribute('position');
+    if (!pos) continue;
+    const norm = geom.getAttribute('normal');
+    const uv = geom.getAttribute('uv');
+
+    mat4.multiplyMatrices(invRoot, mesh.matrixWorld);
+    normMat.getNormalMatrix(mat4);
+
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(mat4);
+      positions[(vOff + i) * 3] = v.x;
+      positions[(vOff + i) * 3 + 1] = v.y;
+      positions[(vOff + i) * 3 + 2] = v.z;
+
+      if (norm) {
+        n.fromBufferAttribute(norm, i).applyMatrix3(normMat).normalize();
+      } else {
+        n.set(0, 1, 0);
+      }
+      normals[(vOff + i) * 3] = n.x;
+      normals[(vOff + i) * 3 + 1] = n.y;
+      normals[(vOff + i) * 3 + 2] = n.z;
+
+      const u0 = uv ? uv.getX(i) : 0;
+      const v0 = uv ? uv.getY(i) : 0;
+      if (uvCell) {
+        uvs[(vOff + i) * 2] = (uvCell.col + u0) / uvCell.cols;
+        uvs[(vOff + i) * 2 + 1] = (uvCell.row + v0) / uvCell.rows;
+      } else {
+        uvs[(vOff + i) * 2] = u0;
+        uvs[(vOff + i) * 2 + 1] = v0;
+      }
+    }
+
+    if (geom.index) {
+      for (let i = 0; i < geom.index.count; i++) {
+        indices[iOff + i] = geom.index.getX(i) + vOff;
+      }
+      iOff += geom.index.count;
+    } else {
+      for (let i = 0; i < pos.count; i++) {
+        indices[iOff + i] = vOff + i;
+      }
+      iOff += pos.count;
+    }
+    vOff += pos.count;
+  }
+
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  merged.setIndex(new THREE.BufferAttribute(indices, 1));
+  merged.computeBoundingSphere();
+  return merged;
+}
 
 export class DressingModel extends GlbRoomModel {
   private squad: Player[] = [];
@@ -14,6 +120,21 @@ export class DressingModel extends GlbRoomModel {
   private canvases = new Map<string, { canvas: HTMLCanvasElement; tex: THREE.CanvasTexture }>();
   private tacticsBoard: TacticsBoard | null = null;
   private gameState: GameState | null = null;
+
+  // Batched locker overlays (1 draw call for all 30 plates, 1 for all 30 numbers, <=2 for all active shirts).
+  private plateAtlas: {
+    canvas: HTMLCanvasElement;
+    tex: THREE.CanvasTexture;
+    mesh: THREE.Mesh;
+  } | null = null;
+  private numAtlas: {
+    canvas: HTMLCanvasElement;
+    tex: THREE.CanvasTexture;
+    mesh: THREE.Mesh;
+  } | null = null;
+  private shirtMeshesByLocker: THREE.Mesh[][] = [];
+  private mergedShirtMeshes: THREE.Mesh[] = [];
+  private mergedShirtCount = -1;
 
   constructor(group: THREE.Group) {
     super(group, {
@@ -68,8 +189,144 @@ export class DressingModel extends GlbRoomModel {
   }
 
   protected override onLoaded() {
+    this.buildLockerBatches();
     this.applyLivePieces();
     this.applyBoard();
+  }
+
+  /** Build the shared plate & number atlas meshes and index shirt meshes once on load. */
+  private buildLockerBatches() {
+    if (!this.model || typeof document === 'undefined') return;
+
+    const plateEntries: {
+      mesh: THREE.Mesh;
+      uvCell: { col: number; row: number; cols: number; rows: number };
+    }[] = [];
+    const numEntries: {
+      mesh: THREE.Mesh;
+      uvCell: { col: number; row: number; cols: number; rows: number };
+    }[] = [];
+
+    this.shirtMeshesByLocker = Array.from({ length: LOCKERS }, () => []);
+
+    for (let i = 0; i < LOCKERS; i++) {
+      const plate = this.byName.get(`live_plate_${i}`) as THREE.Mesh | undefined;
+      if (plate?.isMesh) {
+        plateEntries.push({
+          mesh: plate,
+          uvCell: {
+            col: i % PLATE_COLS,
+            row: Math.floor(i / PLATE_COLS),
+            cols: PLATE_COLS,
+            rows: PLATE_ROWS,
+          },
+        });
+        plate.visible = false;
+      }
+      const num = this.byName.get(`live_number_${i}`) as THREE.Mesh | undefined;
+      if (num?.isMesh) {
+        numEntries.push({
+          mesh: num,
+          uvCell: {
+            col: i % NUM_COLS,
+            row: Math.floor(i / NUM_COLS),
+            cols: NUM_COLS,
+            rows: NUM_ROWS,
+          },
+        });
+        num.visible = false;
+      }
+      for (const [name, o] of this.byName) {
+        if (
+          (name === `live_shirt_${i}` || name.startsWith(`live_shirt_${i}_`)) &&
+          (o as THREE.Mesh).isMesh
+        ) {
+          this.shirtMeshesByLocker[i]!.push(o as THREE.Mesh);
+          o.visible = false;
+        }
+      }
+    }
+
+    const plateGeo = buildMergedGeometry(this.group, plateEntries);
+    if (plateGeo) {
+      const canvas = document.createElement('canvas');
+      canvas.width = PLATE_COLS * PLATE_CW;
+      canvas.height = PLATE_ROWS * PLATE_CH;
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.flipY = false;
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: 0.55,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(plateGeo, mat);
+      mesh.name = 'live_plate_merged';
+      mesh.castShadow = false;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      this.plateAtlas = { canvas, tex, mesh };
+    }
+
+    const numGeo = buildMergedGeometry(this.group, numEntries);
+    if (numGeo) {
+      const canvas = document.createElement('canvas');
+      canvas.width = NUM_COLS * NUM_CW;
+      canvas.height = NUM_ROWS * NUM_CH;
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.flipY = false;
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: 0.55,
+        transparent: true,
+        alphaTest: 0.3,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(numGeo, mat);
+      mesh.name = 'live_number_merged';
+      mesh.castShadow = false;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      this.numAtlas = { canvas, tex, mesh };
+    }
+  }
+
+  /** Merge all active locker shirt meshes by material (<=2 draw calls instead of ~120). */
+  private rebuildMergedShirts(count: number) {
+    if (count === this.mergedShirtCount) return;
+    this.mergedShirtCount = count;
+    for (const m of this.mergedShirtMeshes) {
+      this.group.remove(m);
+      m.geometry.dispose();
+    }
+    this.mergedShirtMeshes = [];
+
+    const byMat = new Map<THREE.Material, { mesh: THREE.Mesh }[]>();
+    for (let i = 0; i < count; i++) {
+      for (const sm of this.shirtMeshesByLocker[i] ?? []) {
+        const mat = Array.isArray(sm.material) ? sm.material[0] : sm.material;
+        if (!mat) continue;
+        let list = byMat.get(mat);
+        if (!list) {
+          list = [];
+          byMat.set(mat, list);
+        }
+        list.push({ mesh: sm });
+      }
+    }
+
+    let idx = 0;
+    for (const [mat, list] of byMat) {
+      const geo = buildMergedGeometry(this.group, list);
+      if (!geo) continue;
+      const merged = new THREE.Mesh(geo, mat);
+      merged.name = `live_shirt_merged_${idx++}`;
+      merged.castShadow = false;
+      merged.receiveShadow = true;
+      this.group.add(merged);
+      this.mergedShirtMeshes.push(merged);
+    }
   }
 
   private applyBoard() {
@@ -118,39 +375,60 @@ export class DressingModel extends GlbRoomModel {
   private applyLivePieces() {
     if (!this.model) return;
     const club = clubColors();
-    for (let i = 0; i < LOCKERS; i++) {
-      const p = this.squad[i];
-      const used = !!p;
-      for (const [name, o] of this.byName)
-        if (name === `live_shirt_${i}` || name.startsWith(`live_shirt_${i}_`)) o.visible = used;
-      this.paint(`live_plate_${i}`, 512, 96, (ctx, w, h) => {
+
+    // 1. Repaint all 30 locker nameplates into the single atlas canvas.
+    if (this.plateAtlas) {
+      const ctx = this.plateAtlas.canvas.getContext('2d');
+      if (ctx) {
         ctx.fillStyle = '#dcd5c2';
-        ctx.fillRect(0, 0, w, h);
-        if (!p) return;
+        ctx.fillRect(0, 0, this.plateAtlas.canvas.width, this.plateAtlas.canvas.height);
         ctx.fillStyle = '#1b1c20';
-        ctx.font = `700 ${Math.round(h * 0.62)}px 'Barlow Condensed', sans-serif`;
+        ctx.font = `700 ${Math.round(PLATE_CH * 0.62)}px 'Barlow Condensed', sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(p.lastName.toUpperCase(), w / 2, h / 2 + 2, w * 0.92);
-      });
-      const num = this.byName.get(`live_number_${i}`);
-      if (num) num.visible = used;
-      if (used)
-        this.paint(
-          `live_number_${i}`,
-          256,
-          256,
-          (ctx, w, h) => {
-            ctx.clearRect(0, 0, w, h);
-            ctx.fillStyle = club.secondary;
-            ctx.font = `700 ${Math.round(h * 0.82)}px 'Barlow Condensed', sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(String(p.squadNumber ?? i + 1), w / 2, h / 2 + 6);
-          },
-          true,
-        );
+        for (let i = 0; i < LOCKERS; i++) {
+          const p = this.squad[i];
+          if (!p) continue;
+          const col = i % PLATE_COLS;
+          const row = Math.floor(i / PLATE_COLS);
+          ctx.fillText(
+            p.lastName.toUpperCase(),
+            col * PLATE_CW + PLATE_CW / 2,
+            row * PLATE_CH + PLATE_CH / 2 + 2,
+            PLATE_CW * 0.92,
+          );
+        }
+        this.plateAtlas.tex.needsUpdate = true;
+      }
     }
+
+    // 2. Repaint all active squad numbers into the single transparent atlas canvas.
+    if (this.numAtlas) {
+      const ctx = this.numAtlas.canvas.getContext('2d');
+      if (ctx) {
+        ctx.clearRect(0, 0, this.numAtlas.canvas.width, this.numAtlas.canvas.height);
+        ctx.fillStyle = club.secondary;
+        ctx.font = `700 ${Math.round(NUM_CH * 0.78)}px 'Barlow Condensed', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < LOCKERS; i++) {
+          const p = this.squad[i];
+          if (!p) continue;
+          const col = i % NUM_COLS;
+          const row = Math.floor(i / NUM_COLS);
+          ctx.fillText(
+            String(p.squadNumber ?? i + 1),
+            col * NUM_CW + NUM_CW / 2,
+            row * NUM_CH + NUM_CH / 2 + 3,
+          );
+        }
+        this.numAtlas.tex.needsUpdate = true;
+      }
+    }
+
+    // 3. Merge active locker shirts (rebuilt only when squad count changes).
+    this.rebuildMergedShirts(this.squad.length);
+
     // After a win the music comes out; after a defeat nobody touches the oranges.
     const speaker = this.byName.get('live_speaker');
     if (speaker) speaker.visible = this.lastResult === 'W';
