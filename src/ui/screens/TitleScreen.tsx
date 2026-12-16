@@ -226,7 +226,7 @@ export const TitleScreen: React.FC = () => {
           ))}
         </nav>
 
-        {(import.meta as { env?: { DEV?: boolean } }).env?.DEV && (
+        {import.meta.env.DEV && (
           <button className="title__dev" onClick={() => setScreen('devGallery')}>
             Dev asset gallery
           </button>

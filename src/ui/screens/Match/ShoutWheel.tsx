@@ -97,97 +97,153 @@ export const ShoutWheel: React.FC<WheelProps> = ({
   }, [open, onClose, onPick, concentrateAllowed]);
 
   if (!open) return null;
-  const R = 190;
+
+  const renderCard = (idx: number) => {
+    const s = SHOUTS[idx]!;
+    const disabled = s.id === 'concentrate' && !concentrateAllowed;
+    const heard = lastEnd[s.id] !== undefined && pt - (lastEnd[s.id] ?? 0) < 900;
+    const isActive = active?.id === s.id && pt < active.endPt;
+    return (
+      <button
+        key={s.id}
+        type="button"
+        className="shout-wheel__card"
+        data-shout-card={idx + 1}
+        disabled={disabled}
+        onClick={() => onPick(s.id)}
+        style={{
+          textAlign: 'left',
+          padding: '11px 13px',
+          background: isActive ? '#F2B705' : 'rgba(16,20,28,0.96)',
+          color: isActive ? '#111' : '#fff',
+          border: isActive ? '1px solid #F2B705' : '1px solid rgba(255,255,255,0.14)',
+          borderRadius: 5,
+          cursor: disabled ? 'not-allowed' : 'pointer',
+          opacity: disabled ? 0.45 : 1,
+          boxShadow: '0 6px 18px rgba(0,0,0,0.4)',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'flex-start',
+          minWidth: 0,
+        }}
+      >
+        <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
+          <span style={{ fontFamily: 'var(--font-head)', fontWeight: 700, opacity: 0.6 }}>
+            {idx + 1}
+          </span>
+          <span style={{ fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 16 }}>
+            {s.words}
+          </span>
+        </div>
+        <div style={{ fontSize: 12, marginTop: 4, lineHeight: 1.35 }}>
+          <span style={{ color: isActive ? '#1d4d1d' : '#7ED38E' }}>+ </span>
+          {s.gain}
+        </div>
+        <div style={{ fontSize: 12, marginTop: 3, lineHeight: 1.35, opacity: 0.85 }}>
+          <span style={{ color: isActive ? '#6b1d1d' : '#F28B82' }}>− </span>
+          {heard ? 'Heard it already: half the effect. ' : ''}
+          {s.cost}
+        </div>
+      </button>
+    );
+  };
+
+  // Clockwise 7-card ring around the central Shout hub:
+  // Top row:    [1]   [2]   [3]
+  // Middle row: [7]  SHOUT  [4]
+  // Bottom row:    [6]   [5]
   return (
     <div
       role="dialog"
       aria-label="Touchline shouts"
       onClick={onClose}
-      style={{ position: 'absolute', inset: 0, background: 'rgba(5,8,12,0.55)', zIndex: 40 }}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        background: 'rgba(5,8,12,0.62)',
+        zIndex: 80,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 'clamp(14px, 2.5vh, 28px) clamp(14px, 2.5vw, 32px)',
+        overflowY: 'auto',
+      }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{ position: 'absolute', left: '50%', top: '50%', width: 0, height: 0 }}
+        style={{
+          width: 'min(940px, 100%)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'clamp(10px, 1.5vh, 16px)',
+        }}
       >
+        {/* Top row: 1, 2, 3 */}
         <div
           style={{
-            position: 'absolute',
-            left: -70,
-            top: -26,
-            width: 140,
-            textAlign: 'center',
-            fontFamily: 'var(--font-head)',
-            fontWeight: 700,
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            color: '#fff',
-            fontSize: 13,
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            gap: 'clamp(10px, 1.4vw, 18px)',
+            alignItems: 'stretch',
           }}
         >
-          Shout
+          {renderCard(0)}
+          {renderCard(1)}
+          {renderCard(2)}
+        </div>
+
+        {/* Middle row: 7, Center Shout Hub, 4 */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            gap: 'clamp(10px, 1.4vw, 18px)',
+            alignItems: 'center',
+          }}
+        >
+          {renderCard(6)}
           <div
             style={{
-              fontFamily: 'var(--font-body)',
-              fontWeight: 400,
-              letterSpacing: 0,
-              textTransform: 'none',
-              fontSize: 11,
-              opacity: 0.7,
-              marginTop: 4,
+              textAlign: 'center',
+              padding: '12px 10px',
+              fontFamily: 'var(--font-head)',
+              fontWeight: 700,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              color: '#fff',
+              fontSize: 15,
             }}
           >
-            1–7 or click · Esc closes
-          </div>
-        </div>
-        {SHOUTS.map((s, i) => {
-          const a = -Math.PI / 2 + (i / SHOUTS.length) * Math.PI * 2;
-          const x = Math.cos(a) * R;
-          const y = Math.sin(a) * R * 0.78;
-          const disabled = s.id === 'concentrate' && !concentrateAllowed;
-          const heard = lastEnd[s.id] !== undefined && pt - (lastEnd[s.id] ?? 0) < 900;
-          const isActive = active?.id === s.id && pt < active.endPt;
-          return (
-            <button
-              key={s.id}
-              disabled={disabled}
-              onClick={() => onPick(s.id)}
+            Shout
+            <div
               style={{
-                position: 'absolute',
-                left: x - 120,
-                top: y - 44,
-                width: 240,
-                minHeight: 88,
-                textAlign: 'left',
-                padding: '10px 12px',
-                background: isActive ? '#F2B705' : 'rgba(16,20,28,0.96)',
-                color: isActive ? '#111' : '#fff',
-                border: '1px solid rgba(255,255,255,0.14)',
-                borderRadius: 4,
-                cursor: disabled ? 'not-allowed' : 'pointer',
-                opacity: disabled ? 0.45 : 1,
-                boxShadow: '0 6px 18px rgba(0,0,0,0.4)',
+                fontFamily: 'var(--font-body)',
+                fontWeight: 400,
+                letterSpacing: 0,
+                textTransform: 'none',
+                fontSize: 12,
+                opacity: 0.75,
+                marginTop: 4,
               }}
             >
-              <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
-                <span style={{ fontFamily: 'var(--font-head)', fontWeight: 700, opacity: 0.6 }}>
-                  {i + 1}
-                </span>
-                <span style={{ fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 16 }}>
-                  {s.words}
-                </span>
-              </div>
-              <div style={{ fontSize: 12, marginTop: 4, lineHeight: 1.35 }}>
-                <span style={{ color: isActive ? '#1d4d1d' : '#7ED38E' }}>+ </span>
-                {s.gain}
-              </div>
-              <div style={{ fontSize: 12, marginTop: 2, lineHeight: 1.35, opacity: 0.85 }}>
-                <span style={{ color: isActive ? '#6b1d1d' : '#F28B82' }}>− </span>
-                {heard ? 'Heard it already: half the effect. ' : ''}
-                {s.cost}
-              </div>
-            </button>
-          );
-        })}
+              1–7 or click · Esc closes
+            </div>
+          </div>
+          {renderCard(3)}
+        </div>
+
+        {/* Bottom row: 6, 5 centered symmetrically */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
+            gap: 'clamp(10px, 1.4vw, 18px)',
+            alignItems: 'stretch',
+          }}
+        >
+          <div style={{ gridColumn: '2 / span 2', display: 'grid' }}>{renderCard(5)}</div>
+          <div style={{ gridColumn: '4 / span 2', display: 'grid' }}>{renderCard(4)}</div>
+        </div>
       </div>
     </div>
   );

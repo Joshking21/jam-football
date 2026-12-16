@@ -418,3 +418,46 @@ REVIEW REQUESTED: M4 (third pass)
   - Café scout `window.status` check (`src/club3d/townModel.ts` -> `!!this.gs?.window`)
 - **Non-3D items handled by Claude Duet on `duet/playtest-fixes` (left untouched on `main` for Claude's merge):**
   - Warm-up scare GK swap (`5aee17e`), keeping played match result (`1061c90`), Full-Time standings/MOTM/minutes (`554dd0e`), Hub next-match/mini-table layout (`f7242ab`), kick-off time alignment (`8ba4d12`), pluralization (`4089f6e`), SPEC label removal (`e1b0dc1`), Scout's report desk fit (`de3b1b5`), Tab menu topbar clearance (`e3da504`), New-Game projected XI labels (`062ac10`), tutorial tip 2 (`4a3ddcd`), live match stats sync (`d5c52c4`), title menu badges (`d31b404`), headline casing (`04d5df4`), `?state=md8` shortcut (`70c512e`). Note: `CreditsModal.tsx` claims audit (#4) & hiding dev gallery link on Title (#11) remain for Claude Duet's non-3D pass.
+
+## 2026-12-16 · Polish Job 1: Accurate credits and DEV-only asset gallery link (`gemini/polish`)
+- Changed: src/vite-env.d.ts, src/config/constants.ts, src/ui/screens/CreditsModal.tsx, src/ui/screens/TitleScreen.tsx, docs/PROGRESS.md
+- Ran:
+  - `npx tsc --noEmit`: PASS (0 errors)
+  - Visual check (`tools/.cache/visual/polish_job1_credits.jpg`): PASS (Dev link shown in DEV, Playfair Display removed, ElevenLabs reads "Sound (in progress)", fal.ai credits only the shipped office window views, Meshy credits 3D people, Poly Haven CC0 credited, all 10 Daniel Zhabotinsky CC-BY 4.0 vehicle titles & Sketchfab links listed from `tools/blender/sf_models/*/license.txt`).
+- Notes:
+  - Added `src/vite-env.d.ts` (`vite/client`) so `TitleScreen.tsx` uses static `import.meta.env.DEV` (stripped cleanly by Vite in production builds while keeping `devGallery` active in dev).
+
+## 2026-12-16 · Polish Job 2: Readable perimeter ad boards (`gemini/polish`)
+- Changed: src/render3d/stadium.ts, docs/screens/polish/adboards-{before,after}-{broadcast,reverse,east,west}.jpg, docs/PROGRESS.md
+- Ran:
+  - `npx vitest run tests/render3d/render3d.test.ts`: PASS (8/8 tests)
+  - Before/after visual check across 4 cameras (`docs/screens/polish/adboards-{before,after}-{broadcast,reverse,east,west}.jpg`): PASS.
+- Root cause of gibberish:
+  1. `createAdBoardCanvas()` drew 12 long sponsor names at `bold 40px` into 170.6 px slots (`2048 / 12`) with no `maxWidth` and no `ctx.clip()`, so adjacent names bled 80+ px on top of each other (e.g., `"RAURA WANYX MOTHELIOZEBHYR"`).
+  2. Each `170.6 x 128` canvas slot (`1.33:1`) was stretched onto a `6 m x 1 m` 3D panel (`6:1`), distorting every glyph ~4.5x horizontally.
+  3. Fractional repeat (`len / 72` -> `1.569` / `1.056`) sliced panels mid-word at board ends, and the canvas was never redrawn after `Barlow Condensed` finished loading.
+- Fix (strictly scoped to `SPONSORS`, ad board mesh block, and `createAdBoardCanvas()`):
+  - Replaced with 8 short local-business names (<= 2 words) on a `4096 x 96` canvas (`512 x 96` = `5.33:1` matching `5.4 m x 1.0 m` panels) with per-panel `ctx.clip()` + `maxWidth`, exact integer panel repeats (`Math.round(len / 5.4) / SPONSORS.length`), dark housing on top/end faces, and `document.fonts.ready` redraw.
+
+## 2026-12-16 · Polish Job 3: Responsive non-overlapping Shout menu (`gemini/polish`)
+- Changed: src/ui/screens/Match/ShoutWheel.tsx, docs/screens/polish/shout-{1024x768,1280x720,1920x1080}.jpg, docs/PROGRESS.md
+- Ran:
+  - Live browser geometry & visual check across `1024x768`, `1280x720`, and `1920x1080` (`docs/screens/polish/shout-*.jpg`): PASS (`count: 7`, `overlaps: []`, `outOfBounds: []` at all 3 sizes after live viewport resize).
+- Notes:
+  - Replaced fixed-radius (`R = 190`, 240 px wide) absolute card placement with a responsive clockwise 3-row CSS grid ring around the center `SHOUT` hub (`[1,2,3]` / `[7, SHOUT, 4]` / `[6,5]`), keeping the existing styling and `1-7`/`Y`/`Esc` keyboard controls.
+  - Raised dialog `zIndex` from `40` to `80` after visual review caught the Time-Lapse radar overlay covering Card #3 at `1024x768`.
+
+## 2026-12-16 · Polish Job 4: OpenGame packaging config & local check (`gemini/polish`)
+- Changed: opengame.json, docs/PROGRESS.md
+- Ran:
+  - `npx tsc --noEmit`: PASS (0 errors)
+  - `npx vitest run`: PASS (**58/58 test files, 395/395 tests passed**)
+  - `npm run build` (and inside `opengame check --build`): PASS (`Dev asset gallery` verified absent from `dist/assets/*.js`: 0 matches)
+  - `opengame check --build --json` (`opengame 0.13.28`, prep only — **no deploy**): `ok: true`, 0 blockers in 145 files (`81,557,579 bytes` / `78 MB` uncompressed).
+- Full `opengame check --build` findings & notices:
+  - **Finding 1 — `size-warn` (inconclusive/heuristic):** `78 MB uncompressed.` Within the limit; notes to check that under 50 MB is needed before the first playable frame (left for Claude).
+  - **Finding 2 — `missing-ref` (inconclusive/heuristic):** `31 referenced files are not in the folder.` Sampled by CLI: `assets/images/people/journalist_1.webp`, `journalist_2.webp`, `journalist_3.webp`, `assets/ambience/office_rain.mp3`, `assets/sfx/whistle_short.mp3`, `whistle_long.mp3`, `kick_1.mp3`, `kick_2.mp3`, `post.mp3`, `net.mp3` (missing audio/portrait refs with procedural fallbacks — left for Claude).
+  - **Notice 1 — `engine-modal-dialog`:** Calls browser modal dialog (`confirm()` in `src/ui/screens/LoadGameModal.tsx:92` and `window.confirm()` in `src/ui/screens/SettingsModal.tsx:67`), which the OpenGame iframe disallows; flagged to replace with in-game confirmation panels.
+  - **Notice 2 — `external-hosts`:** Names 3 external hosts (`sketchfab.com`, `creativecommons.org`, `reactjs.org`) from Credits links / React internals; zero runtime network fetches.
+  - **Notice 3 — `platform-engine`:** Built with Three.js r171 and React; single-thread static browser export goes to review playtest.
+  - **Notice 4 — `platform-account`:** OpenGame account integration is optional; players keep local progress without signing in.

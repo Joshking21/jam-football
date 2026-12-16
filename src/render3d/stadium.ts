@@ -25,18 +25,14 @@ export interface StadiumBundle {
 }
 
 const SPONSORS = [
-  'Halcyon Air',
-  'Brightline Telecom',
-  'Vanguard Steel',
-  'Nordic Energy',
-  'Kestrel Logistics',
-  'Cobalt Dynamics',
-  'Solas Solar',
-  'Apex Rail',
-  'Aura Water',
-  'Onyx Motors',
-  'Helios Bio',
-  'Zephyr Freight',
+  'Harbour Brew',
+  'Calloway Docks',
+  'Redcliff Motors',
+  'Marsh Timber',
+  'Old Quay Inn',
+  'Northsea Rail',
+  'Bayside Coaches',
+  'Tidewater Tools',
 ];
 
 /** Share of seats taken (painted crowd). The animated crowd sits on top of these. */
@@ -374,11 +370,19 @@ export function createStadium(
   adTexture.colorSpace = THREE.SRGBColorSpace;
   adTexture.wrapS = THREE.RepeatWrapping;
   adTexture.wrapT = THREE.ClampToEdgeWrapping;
-  const adMats: THREE.MeshStandardMaterial[] = [];
+  adTexture.anisotropy = quality === 'Low' ? 1 : 8;
+  const adHousingMat = new THREE.MeshStandardMaterial({ color: 0x11151c, roughness: 0.75 });
+  const adMats: THREE.MeshStandardMaterial[] = [adHousingMat];
+  const adTextures: THREE.CanvasTexture[] = [adTexture];
+  const SLOT_METRES = 5.4; // matches 512x96 canvas panel aspect (5.33:1) so letters are never stretched
   const createAdStrip = (len: number, pos: THREE.Vector3, rotY: number) => {
+    const slots = Math.max(1, Math.round(len / SLOT_METRES));
     const tex = adTexture.clone();
+    tex.anisotropy = adTexture.anisotropy;
     tex.needsUpdate = true;
-    tex.repeat.set(len / 72, 1); // each sponsor gets 6 m of board
+    // Exact integer count of whole sponsor panels so no name is ever cut in half at a board edge.
+    tex.repeat.set(slots / SPONSORS.length, 1);
+    adTextures.push(tex);
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
       emissiveMap: tex,
@@ -389,7 +393,15 @@ export function createStadium(
     adMats.push(mat);
     const geom = new THREE.BoxGeometry(len, 1.0, 0.15);
     geoms.push(geom);
-    const mesh = new THREE.Mesh(geom, mat);
+    // Display LED texture on pitch-facing (+Z) and reverse (-Z) faces only; dark housing on cap/ends.
+    const mesh = new THREE.Mesh(geom, [
+      adHousingMat,
+      adHousingMat,
+      adHousingMat,
+      adHousingMat,
+      mat,
+      mat,
+    ]);
     mesh.position.copy(pos);
     mesh.position.y = 0.5;
     mesh.rotation.y = rotY;
@@ -408,6 +420,14 @@ export function createStadium(
   }
   createAdStrip(76, new THREE.Vector3(56.5, 0, 0), -Math.PI / 2);
   createAdStrip(76, new THREE.Vector3(-56.5, 0, 0), Math.PI / 2);
+
+  // Redraw boards once web fonts ("Barlow Condensed") finish loading so text never stays on fallback font.
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    void document.fonts.ready.then(() => {
+      paintAdBoardCanvas(adCanvas);
+      for (const t of adTextures) t.needsUpdate = true;
+    });
+  }
 
   // Surround: a dark apron between the boards and the stands so nothing floats.
   const apron = new THREE.PlaneGeometry(150, 110);
@@ -532,24 +552,49 @@ function fasciaTexture(name: string, primary: THREE.Color, secondary: THREE.Colo
   return tex;
 }
 
-function createAdBoardCanvas(): HTMLCanvasElement {
-  const canvas = createSafeCanvas(2048, 128);
+const AD_PALETTES: [string, string, string][] = [
+  ['#132238', '#f2b705', '#f8fafc'],
+  ['#1f2d24', '#86efac', '#f8fafc'],
+  ['#2e1a1f', '#fca5a5', '#f8fafc'],
+  ['#1e293b', '#38bdf8', '#f8fafc'],
+  ['#2a2117', '#fbbf24', '#f8fafc'],
+  ['#1a2536', '#e2e8f0', '#f8fafc'],
+  ['#231c32', '#c4b5fd', '#f8fafc'],
+  ['#172a2a', '#5eead4', '#f8fafc'],
+];
+
+function paintAdBoardCanvas(canvas: HTMLCanvasElement): void {
   const ctx = canvas.getContext('2d');
-  if (!ctx) return canvas;
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const blockWidth = canvas.width / SPONSORS.length;
-  ctx.font = 'bold 40px "Barlow Condensed", sans-serif';
+  if (!ctx) return;
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.fillStyle = '#0b111c';
+  ctx.fillRect(0, 0, w, h);
+  const blockWidth = w / SPONSORS.length;
+  ctx.font = '700 50px "Barlow Condensed", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   SPONSORS.forEach((sponsor, i) => {
     const x = i * blockWidth;
-    const hue = (i * 35) % 360;
-    ctx.fillStyle = `hsl(${hue}, 45%, 18%)`;
-    ctx.fillRect(x + 2, 4, blockWidth - 4, canvas.height - 8);
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillText(sponsor.toUpperCase(), x + blockWidth / 2, canvas.height / 2 + 2);
+    const [bg, accent, fg] = AD_PALETTES[i % AD_PALETTES.length]!;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x + 4, 4, blockWidth - 8, h - 8);
+    ctx.clip();
+    ctx.fillStyle = bg;
+    ctx.fillRect(x + 4, 4, blockWidth - 8, h - 8);
+    ctx.fillStyle = accent;
+    ctx.fillRect(x + 4, h - 10, blockWidth - 8, 6);
+    ctx.fillStyle = fg;
+    ctx.fillText(sponsor.toUpperCase(), x + blockWidth / 2, h / 2 - 1, blockWidth - 56);
+    ctx.restore();
   });
+}
+
+function createAdBoardCanvas(): HTMLCanvasElement {
+  // 4096 x 96 -> 8 panels of 512 x 96 (5.33:1), matching the 5.4 m x 1.0 m 3D board panels cleanly.
+  const canvas = createSafeCanvas(4096, 96);
+  paintAdBoardCanvas(canvas);
   return canvas;
 }
 
