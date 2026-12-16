@@ -10,17 +10,33 @@
 // accumulates even on a bone a clip doesn't key.
 import * as THREE from 'three';
 
-export const LOCO_CLIPS = new Set(['Idle', 'Walk', 'Run']);
+export const LOCO_CLIPS = new Set(['Idle', 'Walk', 'QuickWalk', 'Run']);
+/** Motion-capture gestures (Meshy library) he plays now and then while standing: one at a time, over the Idle. */
+export const GESTURE_CLIPS = new Set(['LookAround', 'ScratchHead', 'HandOnHip', 'RubHands', 'TalkOpen', 'Listen', 'Agree']);
+/** Gestures for anywhere without a list of its own (PersonMotion.fidgets). */
+export const DEFAULT_FIDGETS = ['LookAround', 'HandOnHip', 'ScratchHead', 'RubHands'];
 
-/** Ground speed of an in-place locomotion clip (m/s): how fast the planted foot slides back, median over the cycle. */
+/** Gait of an in-place locomotion clip: ground speed (m/s, how fast the planted foot slides back, median), how many
+ * stride cycles the clip holds, and where in a cycle (0..1) the left foot comes down, so clips can be kept in step. */
+export interface Gait {
+  speed: number;
+  cycles: number;
+  phase0: number;
+}
+
 export function measureClipSpeed(root: THREE.Object3D, clip: THREE.AnimationClip): number {
+  return measureGait(root, clip).speed;
+}
+
+export function measureGait(root: THREE.Object3D, clip: THREE.AnimationClip): Gait {
   const left = root.getObjectByName('LeftFoot');
   const right = root.getObjectByName('RightFoot');
-  if (!left || !right) return 0;
+  if (!left || !right) return { speed: 0, cycles: 1, phase0: 0 };
   const mixer = new THREE.AnimationMixer(root);
   const action = mixer.clipAction(clip);
   action.play();
-  const n = 60;
+  const n = 120;
+  const downs: number[] = [];
   const dt = clip.duration / n;
   const l = new THREE.Vector3();
   const r = new THREE.Vector3();
@@ -33,6 +49,7 @@ export function measureClipSpeed(root: THREE.Object3D, clip: THREE.AnimationClip
     left.getWorldPosition(l);
     right.getWorldPosition(r);
     const leftDown = l.y < r.y;
+    if (prev && leftDown && !prev.leftDown) downs.push(i / n);
     const p = (leftDown ? l : r).clone();
     if (prev && prev.leftDown === leftDown) speeds.push(Math.hypot(p.x - prev.p.x, p.z - prev.p.z) / dt);
     prev = { leftDown, p };
@@ -40,7 +57,9 @@ export function measureClipSpeed(root: THREE.Object3D, clip: THREE.AnimationClip
   action.stop();
   mixer.uncacheRoot(root);
   speeds.sort((a, b) => a - b);
-  return speeds[speeds.length >> 1] ?? 0;
+  const cycles = Math.max(1, downs.length);
+  const phase0 = ((downs[0] ?? 0) * cycles) % 1;
+  return { speed: speeds[speeds.length >> 1] ?? 0, cycles, phase0 };
 }
 
 const DEG = Math.PI / 180;
@@ -64,8 +83,12 @@ const smoothstep = (a: number, b: number, x: number) => {
 export class PersonMotion {
   private bones = new Map<LayerBone, { bone: THREE.Object3D; saved: THREE.Quaternion }>();
   private actions: Map<string, THREE.AnimationAction>;
-  private walkSpeed: number;
-  private runSpeed: number;
+  private gaits = new Map<string, Gait>();
+  /** Gestures he may play while standing here (ClubScene sets them per room). Empty: none. */
+  public fidgets: string[] = DEFAULT_FIDGETS;
+  private gest: { name: string; action: THREE.AnimationAction; w: number } | null = null;
+  private gestWait = 5 + Math.random() * 5;
+  private lastGest = '';
   /** True while Idle/Walk/Run are blended by speed; false while a one-off clip (Sit, SitDown, StandUp) holds him. */
   private loco = true;
   private locoW = 1;
@@ -97,11 +120,21 @@ export class PersonMotion {
       const bone = model.getObjectByName(name);
       if (bone) this.bones.set(name, { bone, saved: bone.quaternion.clone() });
     }
-    const clip = (n: string) => clips.find((c) => c.name === n);
-    const walk = clip('Walk');
-    const run = clip('Run');
-    this.walkSpeed = (walk && measureClipSpeed(model, walk)) || 1.45;
-    this.runSpeed = (run && measureClipSpeed(model, run)) || 3.5;
+    const fallback: Record<string, number> = { Walk: 1.45, QuickWalk: 2.2, Run: 3.1 };
+    for (const n of ['Walk', 'QuickWalk', 'Run']) {
+      const c = clips.find((k) => k.name === n);
+      if (!c) continue;
+      const g = measureGait(model, c);
+      if (!g.speed) g.speed = fallback[n] ?? 1.45;
+      this.gaits.set(n, g);
+    }
+    for (const n of GESTURE_CLIPS) {
+      const a = actions.get(n);
+      if (!a) continue;
+      a.setLoop(THREE.LoopOnce, 1);
+      a.clampWhenFinished = false;
+      a.timeScale = 1;
+    }
     for (const n of LOCO_CLIPS) {
       const a = actions.get(n);
       if (!a) continue;
@@ -132,6 +165,10 @@ export class PersonMotion {
   public leaveLoco(fade = 0.25) {
     if (!this.loco) return;
     this.loco = false;
+    if (this.gest) {
+      this.gest.action.fadeOut(fade);
+      this.gest = null;
+    }
     for (const n of LOCO_CLIPS) {
       const a = this.actions.get(n);
       if (a?.isRunning()) a.fadeOut(fade);
@@ -177,34 +214,107 @@ export class PersonMotion {
     // Short shuffling steps during a pivot.
     const s = Math.max(this.speed, Math.min(0.34, Math.abs(this.yawRate) * 0.09));
     const moving = smoothstep(0.08, 0.6, s);
-    const running = smoothstep(2.1, 3.2, s);
-    const idle = this.actions.get('Idle');
-    const walk = this.actions.get('Walk');
-    const run = this.actions.get('Run');
-    idle?.setEffectiveWeight((1 - moving) * this.locoW);
-    walk?.setEffectiveWeight(moving * (1 - running) * this.locoW);
-    run?.setEffectiveWeight(moving * running * this.locoW);
-    if (walk && run) {
-      // One cycle rate for both, from the blended stride, so they stay in step.
-      const stride = THREE.MathUtils.lerp(this.walkSpeed * walk.getClip().duration, this.runSpeed * run.getClip().duration, running);
-      const cyclesPerSec = Math.max(0.55, Math.min(2.2, Math.max(s, 0.4) / stride));
-      walk.timeScale = cyclesPerSec * walk.getClip().duration;
-      run.timeScale = cyclesPerSec * run.getClip().duration;
-      // Keep the lighter clip on the heavier one's phase (both start with the left foot swinging forward).
-      const lead = running > 0.5 ? run : walk;
-      const follow = lead === run ? walk : run;
-      const phase = lead.time / lead.getClip().duration;
-      follow.time = (phase - Math.floor(phase)) * follow.getClip().duration;
-    } else if (walk) {
-      walk.timeScale = Math.max(0.5, Math.min(1.6, Math.max(s, 0.4) / this.walkSpeed));
+    const hasQuick = this.gaits.has('QuickWalk');
+    // Walk up to a stroll, QuickWalk for a brisk walk (his own pace between rooms), Run only when asked to hurry.
+    const quick = hasQuick ? smoothstep(1.6, 1.95, s) : 0;
+    const running = smoothstep(2.5, 3.2, s);
+    const g = this.updateGesture(dt, s);
+    const keep = (1 - g) * this.locoW;
+    const weights: [string, number][] = [
+      ['Walk', moving * (1 - quick) * (1 - running)],
+      ['QuickWalk', moving * quick * (1 - running)],
+      ['Run', moving * running],
+    ];
+    this.actions.get('Idle')?.setEffectiveWeight((1 - moving) * keep);
+    // One cycle rate for all, from the blended stride, and all on one phase, so the blend never crosses his feet.
+    let stride = 0;
+    let wsum = 0;
+    for (const [n, w] of weights) {
+      const a = this.actions.get(n);
+      const gait = this.gaits.get(n);
+      if (!a || !gait) continue;
+      a.setEffectiveWeight(w * keep);
+      stride += (w + 1e-4) * gait.speed * (a.getClip().duration / gait.cycles);
+      wsum += w + 1e-4;
     }
+    if (wsum > 0) {
+      stride /= wsum;
+      const cyclesPerSec = Math.max(0.55, Math.min(2.4, Math.max(s, 0.4) / stride));
+      // The heaviest clip leads; the others are put on its step (each clip's own left-foot-down point lined up).
+      let lead: { a: THREE.AnimationAction; g: Gait; w: number } | null = null;
+      for (const [n, w] of weights) {
+        const a = this.actions.get(n);
+        const gait = this.gaits.get(n);
+        if (!a || !gait) continue;
+        a.timeScale = (cyclesPerSec * a.getClip().duration) / gait.cycles;
+        if (!lead || w > lead.w) lead = { a, g: gait, w };
+      }
+      if (lead) {
+        const lc = ((lead.a.time / lead.a.getClip().duration) * lead.g.cycles) % 1;
+        const step = (lc - lead.g.phase0 + 1) % 1;
+        for (const [n] of weights) {
+          const a = this.actions.get(n);
+          const gait = this.gaits.get(n);
+          if (!a || !gait || a === lead.a) continue;
+          a.time = (((step + gait.phase0) % 1) / gait.cycles) * a.getClip().duration;
+        }
+      }
+    }
+  }
+
+  /** A gesture now and then while he stands: wait, play one through, ease back to the Idle. Returns its weight. */
+  private updateGesture(dt: number, s: number): number {
+    const still = s < 0.06 && !this.seated && !this.grip;
+    const cur = this.gest;
+    if (cur) {
+      const a = cur.action;
+      const left = a.getClip().duration - a.time;
+      const hurry = s > 0.15;
+      const ending = hurry || left < 0.8 || !a.enabled;
+      cur.w = ending ? Math.max(0, cur.w - dt / (hurry ? 0.25 : 0.8)) : Math.min(1, cur.w + dt / 0.6);
+      a.setEffectiveWeight(cur.w * this.locoW);
+      if (ending && cur.w <= 0) {
+        a.stop();
+        this.gest = null;
+        this.gestWait = 7 + Math.random() * 9;
+      }
+      return cur.w;
+    }
+    if (!still) {
+      this.gestWait = Math.max(this.gestWait, 3);
+      return 0;
+    }
+    this.gestWait -= dt;
+    if (this.gestWait > 0) return 0;
+    const pool = this.fidgets.filter((n) => n !== this.lastGest && this.actions.has(n));
+    if (!pool.length) {
+      this.gestWait = 5;
+      return 0;
+    }
+    const name = pool[Math.floor(Math.random() * pool.length)] ?? pool[0]!;
+    const action = this.actions.get(name)!;
+    action.reset();
+    action.setLoop(THREE.LoopOnce, 1);
+    action.timeScale = 1;
+    action.setEffectiveWeight(0);
+    action.play();
+    this.gest = { name, action, w: 0 };
+    this.lastGest = name;
+    return 0;
+  }
+
+  /** The gesture playing now (for tests and the dev bench), or null. */
+  public get gesture(): string | null {
+    return this.gest?.name ?? null;
   }
 
   /** After the mixer: remember the clip pose, then lay the life on top. */
   public afterMixer(dt: number) {
     for (const b of this.bones.values()) b.saved.copy(b.bone.quaternion);
     const s = this.speed;
-    const still = (1 - smoothstep(0.05, 0.5, s)) * (this.seated ? 0 : 1);
+    // A gesture carries its own head and hips: the layer's glances and sway step back while it plays.
+    const gw = this.gest?.w ?? 0;
+    const still = (1 - smoothstep(0.05, 0.5, s)) * (this.seated ? 0 : 1) * (1 - gw);
 
     // Breathing: ~13 a minute at rest, ~30 after a jog, deeper too. Inhale lifts the chest and shoulders.
     const rate = THREE.MathUtils.lerp(0.22, 0.5, this.exertion);

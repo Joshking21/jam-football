@@ -4,6 +4,8 @@ API per docs.meshy.ai (checked 27 Nov 2026).
   python tools/meshy/image3d.py balance
   python tools/meshy/image3d.py model tests-ai/C1-coach-base/coach-base_s21.png coach --tris 15000
   python tools/meshy/image3d.py rig coach --height 1.80          # uses the image-to-3D task saved by 'model'
+  python tools/meshy/image3d.py animate coach 336,36,315 gestures  # library actions (3 credits each, max 10) on the
+                                                                   # saved rig, one GLB with a clip per action
 """
 import argparse
 import base64
@@ -57,7 +59,7 @@ def out_dir(name):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["balance", "model", "rig"])
+    ap.add_argument("cmd", choices=["balance", "model", "rig", "animate"])
     ap.add_argument("args", nargs="*")
     ap.add_argument("--tris", type=int, default=15000)
     ap.add_argument("--height", type=float, default=1.8)
@@ -122,10 +124,25 @@ if __name__ == "__main__":
                 download(url, d / f"{name}_{k.replace('_glb_url', '')}.glb")
         print(f"  saved rig to {d.relative_to(ROOT)}")
 
+    if a.cmd == "animate":
+        name, ids, tag = a.args[0], [int(x) for x in a.args[1].split(",")], a.args[2]
+        d = out_dir(name)
+        rig_id = json.loads((d / "rig.task.json").read_text())["id"]
+        body = {"rig_task_id": rig_id, "action_ids": ids, "post_process": {"operation_type": "change_fps", "fps": 30}}
+        st, data = http("POST", f"{API}/animations", H(key), body, timeout=300)
+        if st not in (200, 202):
+            raise SystemExit(f"animation error {st}: {data[:300]!r}")
+        aid = json.loads(data)["result"]
+        print(f"  animation task {aid}")
+        res = poll(key, "animations", aid)
+        (d / f"anim_{tag}.task.json").write_text(json.dumps(res, indent=2))
+        download(res["result"]["animation_glb_url"], d / f"{name}_{tag}.glb")
+        print(f"  saved {name}_{tag}.glb (consumed {res.get('consumed_credits')})")
+
     after = balance(key)
     print(f"balance: {after} credits (spent {before - after})")
     dl = pathlib.Path.home() / "Downloads"
-    for p in out_dir(a.args[-1] if a.cmd == "rig" else a.args[1]).glob("thumb*.png"):
+    for p in ([] if a.cmd == "animate" else out_dir(a.args[-1] if a.cmd == "rig" else a.args[1]).glob("thumb*.png")):
         try:
             shutil.copy(p, dl / f"touchline-meshy-{p.parent.name}-{p.name}")
         except OSError as e:  # a preview open in another app; not worth failing the run

@@ -5,6 +5,8 @@ drift: the room code moves him), Run arm swing capped (a suit jacket balloons pa
 Idle with the arms settled, textures down to 1024 px JPEG.
 
   blender -b --factory-startup -P tools/blender/build_coach.py -- tests-ai/M-coach public/assets/models/coach.glb
+Then, in this order: node tools/compress/anim_slim.mjs <glb> <glb>; node tools/compress/meshopt_models.mjs <glb>;
+node tools/compress/share_textures.mjs <glb> (meshopt pulls shared textures back in, so share last).
 """
 import bpy
 import math
@@ -53,6 +55,28 @@ for name, fname in (('Walk', 'coach_walking.glb'), ('Run', 'coach_running.glb'))
     for o in new:
         bpy.data.objects.remove(o, do_unlink=True)
 
+# 2b. Gestures from Meshy's motion-capture library (tools/meshy/image3d.py animate coach ... gestures; 3 credits
+# each), one file with a clip per action. Played by motion.ts: fidgets while he stands, room gestures, and QuickWalk
+# between Walk and Run.
+GESTURES = {
+    'Long_Breathe_and_Look_Around': 'LookAround', 'Confused_Scratch': 'ScratchHead', 'Hand_on_Hip_Gesture': 'HandOnHip',
+    'Scheming_Hand_Rub': 'RubHands', 'Talk_with_Hands_Open': 'TalkOpen', 'Listening_Gesture': 'Listen',
+    'Agree_Gesture': 'Agree', 'Quick_Walk': 'QuickWalk',
+}
+gfile = src_dir / 'coach_gestures.glb'
+if gfile.exists():
+    had = set(bpy.data.actions)
+    new = import_glb(gfile)
+    for act in [a for a in bpy.data.actions if a not in had]:
+        if act.name in GESTURES:
+            act.name = GESTURES[act.name]
+            act.use_fake_user = True
+            actions[act.name] = act
+        else:
+            bpy.data.actions.remove(act)
+    for o in new:
+        bpy.data.objects.remove(o, do_unlink=True)
+
 
 def all_fcurves(act):
     """Blender 5 layered actions keep F-curves in layers > strips > channelbags; older ones in act.fcurves."""
@@ -85,6 +109,22 @@ def fcurves(act, bone, prop):
 
 
 # 4. In place: flatten Hips horizontal travel (the channel that drifts), keep the vertical bob.
+# Standing gestures that step away (Agree ~23 cm, ScratchHead ~14 cm over ~12 s) have the drift taken out evenly,
+# so he ends where he started (the feet slide ~2 cm/s, too slow to see) and the hand-back to Idle doesn't snap.
+for act in actions.values():
+    if act.name not in GESTURES.values() or act.name == 'QuickWalk':
+        continue
+    for fc in fcurves(act, 'Hips', 'location'):
+        ks = fc.keyframe_points
+        if len(ks) < 2:
+            continue
+        f0, v0 = ks[0].co
+        f1, v1 = ks[-1].co
+        for k in ks:
+            d = (v1 - v0) * (k.co[0] - f0) / (f1 - f0)
+            k.co[1] -= d
+            k.handle_left[1] -= d
+            k.handle_right[1] -= d
 for act in actions.values():
     for fc in fcurves(act, 'Hips', 'location'):
         vals = [k.co[1] for k in fc.keyframe_points]
@@ -443,7 +483,7 @@ arm.animation_data.action = None
 for b in pb:
     b.rotation_quaternion = (1, 0, 0, 0)
     b.location = (0, 0, 0)
-for name in ('Idle', 'Walk', 'Run', 'Sit', 'SitDown', 'StandUp'):
+for name in ('Idle', 'Walk', 'Run', 'Sit', 'SitDown', 'StandUp') + tuple(n for n in GESTURES.values() if n in actions):
     tr = arm.animation_data.nla_tracks.new()
     tr.name = name
     tr.strips.new(name, int(actions[name].frame_range[0]), actions[name])

@@ -12,6 +12,7 @@ import { CoachWalkController, WALK_PACE, RUN_PACE } from './walk';
 import { LookAroundController } from './lookAround';
 import { PeopleManager } from './people';
 import { StaffPeople } from './staffPeople';
+import { DEFAULT_FIDGETS } from './motion';
 import { clubColors } from './roomModel';
 import { TimeOfDayController } from './timeOfDay';
 import { TalkSceneManager } from './talkScenes';
@@ -80,6 +81,15 @@ export const TITLE_FLY_SECONDS = 1.8;
 const ROOM_FOLLOW_FOV = 58;
 /** Free-walk paces (m/s), matched to his clips (walk.ts): a brisk walk, and a jog with Shift. */
 const FREE_WALK = WALK_PACE;
+/** What the coach does with himself while he stands in a room (motion.ts gestures, one now and then). */
+const ROOM_FIDGETS: Partial<Record<RoomId, string[]>> = {
+  dressing: ['TalkOpen', 'HandOnHip', 'RubHands', 'Agree', 'LookAround'],
+  office: ['ScratchHead', 'RubHands', 'LookAround', 'HandOnHip'],
+  boardroom: ['Listen', 'Agree', 'RubHands'],
+  press: ['Listen', 'Agree', 'TalkOpen'],
+  tunnel: ['RubHands', 'LookAround', 'HandOnHip'],
+  training: ['HandOnHip', 'TalkOpen', 'LookAround', 'Agree'],
+};
 const FREE_RUN = RUN_PACE;
 
 /** A door: how long his hand takes to reach the handle (he stands still), then how long it rides the leaf. */
@@ -2409,6 +2419,8 @@ export class ClubScene {
       this.lookAroundController.update(dt, this.camera, headPositions);
       if (this.exteriorNightActive) this.titleLook?.update(dt);
     }
+    const coachMotion = this.coachPerson?.motion;
+    if (coachMotion) coachMotion.fidgets = ROOM_FIDGETS[this.currentRoomId] ?? DEFAULT_FIDGETS;
     this.peopleManager.update(dt, null, null);
     if (this.staff) {
       const shown = new Set<RoomId>([this.currentRoomId, ...this.shownRooms]);

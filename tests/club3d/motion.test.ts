@@ -104,4 +104,34 @@ describe('motion: legs matched to his speed', () => {
     }
     expect(Math.max(...seen) - Math.min(...seen)).toBeGreaterThan(0.005);
   });
+
+  it('plays a gesture now and then while he stands, and drops it when he moves off', () => {
+    const root = new THREE.Group();
+    const model = rig();
+    root.add(model);
+    const clips = [new THREE.AnimationClip('Idle', 3, []), cycle('Walk', 1, 1.45), new THREE.AnimationClip('HandOnHip', 4, [])];
+    const mixer = new THREE.AnimationMixer(model);
+    const actions = new Map(clips.map((c) => [c.name, mixer.clipAction(c)]));
+    const m = new PersonMotion(root, model, actions, clips);
+    m.fidgets = ['HandOnHip'];
+    const step = (speed: number) => {
+      root.position.z += speed / 60;
+      m.update(1 / 60);
+      m.beforeMixer();
+      mixer.update(1 / 60);
+      m.afterMixer(1 / 60);
+    };
+    let seen = false;
+    for (let i = 0; i < 25 * 60 && !seen; i++) {
+      step(0);
+      seen = m.gesture === 'HandOnHip';
+    }
+    expect(seen).toBe(true);
+    for (let i = 0; i < 40; i++) step(0); // into it
+    expect(actions.get('HandOnHip')!.getEffectiveWeight()).toBeGreaterThan(0.5);
+    expect(actions.get('Idle')!.getEffectiveWeight()).toBeLessThan(0.5);
+    for (let i = 0; i < 40; i++) step(1.5); // he walks off: it is gone within a fraction of a second
+    expect(m.gesture).toBeNull();
+    expect(actions.get('Walk')!.getEffectiveWeight()).toBeGreaterThan(0.9);
+  });
 });

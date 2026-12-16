@@ -6,10 +6,12 @@ import type { Point3D, RoomId } from './types';
 import { NAV_GRAPH, findNavPath, getPathLength, ROOM_KEY_NODES } from './nav';
 
 /**
- * Paces (m/s), matched to the coach's clips (measured with tools/dev/clip_stride.mjs: Walk 1.45, Run 3.5) so his
- * feet don't skate: short walks at a brisk walk, long ones a jog, never a sprint.
+ * Paces (m/s), matched to the coach's clips (motion.ts measures each clip's stride and sets the cadence) so his
+ * feet don't skate: short walks at a walk, long ones at a brisk walk (the QuickWalk clip). He only runs when the
+ * player holds Shift: a manager doesn't jog down his own corridor.
  */
 export const WALK_PACE = 1.75;
+export const BRISK_PACE = 2.0;
 export const RUN_PACE = 3.4; // a manager's jog in a suit; the Run clip's stride is 3.1 m/s, so the cadence stays natural
 /** He gets going and pulls up like a person (m/s²), not at full pace from the first frame. */
 export const WALK_ACCEL = 3.5;
@@ -67,7 +69,7 @@ export function walkRoute(from: Point3D, fromRoom: RoomId, toRoom: RoomId, toNod
 }
 
 export function walkPace(length: number): number {
-  return Math.min(RUN_PACE, Math.max(WALK_PACE, length / WALK_AIM_SECONDS));
+  return Math.min(BRISK_PACE, Math.max(WALK_PACE, length / WALK_AIM_SECONDS));
 }
 
 /** The point `dist` metres along the walk's path. */

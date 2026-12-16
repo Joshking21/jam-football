@@ -12,7 +12,7 @@ import {
   DOORWAYS,
   NO_CLIP,
 } from '../../src/club3d/building';
-import { CoachWalkController, walkRoute, walkPace, RUN_PACE, WALK_PACE } from '../../src/club3d/walk';
+import { CoachWalkController, walkRoute, walkPace, BRISK_PACE, WALK_PACE } from '../../src/club3d/walk';
 import { ROOM_DEFINITIONS } from '../../src/club3d/rooms';
 
 describe('building: which room he is in', () => {
@@ -108,8 +108,8 @@ describe('walk: he walks from where he stands', () => {
     expect(route[route.length - 1]).toEqual([4, 0, 6.5]);
   });
 
-  it('a long route is a jog, never a sprint', () => {
-    expect(walkPace(40)).toBe(RUN_PACE);
+  it('a long route is a brisk walk, never a run', () => {
+    expect(walkPace(40)).toBe(BRISK_PACE);
     expect(walkPace(2)).toBe(WALK_PACE);
   });
 
