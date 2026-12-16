@@ -1017,6 +1017,8 @@ export class ClubScene {
     if (this.isFocused) {
       this.exitFrom = this.currentPose();
       this.exitLerp = 0;
+    } else if (this.coachPerson) {
+      this.coachPerson.group.visible = true;
     }
     this.focusTarget = null;
     this.focusHotspot = null;
@@ -1024,7 +1026,7 @@ export class ClubScene {
     this.focusLerp = 0;
     this.setTableSettled(false);
     this.onSurfaceInfo?.(null);
-    if (this.coachPerson) this.coachPerson.group.visible = true;
+    if (!this.exitFrom && this.coachPerson) this.coachPerson.group.visible = true;
     if (this.onFocusChange) this.onFocusChange(false, null);
   }
 
@@ -1510,6 +1512,7 @@ export class ClubScene {
     }
     this.setClip(view);
     const tunnel = this.loadedRooms.get('tunnel')?.userData.model as TunnelModel | undefined;
+    tunnel?.setCoachZ(p.z);
     tunnel?.showGround(
       this.currentRoomId === 'tunnel' ||
         view === 'tunnel' ||
@@ -2356,9 +2359,10 @@ export class ClubScene {
         (g.userData.model as RoomModelLike | undefined)?.update?.(dt, beat);
     }
 
-    // Grass blades round him when he is out on grass (the pitch from the tunnel, the grounds, training).
+    // Grass blades round him when he is out on grass (pitch near tunnel mouth z > 19, grounds, training).
+    const coachZ = this.coachPerson?.group.position.z ?? 0;
     const onGrass =
-      this.currentRoomId === 'tunnel' ||
+      (this.currentRoomId === 'tunnel' && coachZ > 19) ||
       this.currentRoomId === 'exterior' ||
       this.currentRoomId === 'training';
     this.grass.mesh.visible = onGrass && !!this.coachPerson && !this.title;
@@ -2535,8 +2539,8 @@ export class ClubScene {
     } else if (this.isDriving && this.currentRoomId === 'town' && tm) {
       tm.car.updateCamera(this.camera, dt, false);
     } else if (tablePose && this.focusFrom) {
-      // Table mode: ease from the starting shot onto the pose that lays the board on the screen (0.8 s)
-      this.focusLerp = Math.min(this.focusLerp + dt / 0.8, 1);
+      // Table/surface mode: ease cleanly from the follow shot onto the exact surface pose (0.52 s).
+      this.focusLerp = Math.min(this.focusLerp + dt / 0.52, 1);
       const t = easeInOut(this.focusLerp);
       this.camera.position.lerpVectors(this.focusFrom.position, tablePose.position, t);
       this.camera.quaternion.slerpQuaternions(this.focusFrom.quaternion, tablePose.quaternion, t);
@@ -2546,16 +2550,25 @@ export class ClubScene {
     } else if (this.isSurfaceFocus()) {
       // Waiting a frame for the panel to report where it sits; hold the shot.
     } else if (this.isFocused && this.focusTarget) {
-      // Smoothly animate camera to the focus position
-      this.focusLerp = Math.min(this.focusLerp + dt * 2.5, 1);
-      const t = 1 - Math.pow(1 - this.focusLerp, 3); // ease-out cubic
+      // Framerate-independent ease onto the authored station shot (0.48 s).
+      this.focusLerp = Math.min(this.focusLerp + dt / 0.48, 1);
+      const t = easeInOut(this.focusLerp);
 
       const targetPos = new THREE.Vector3(...this.focusTarget.position);
       const targetLook = new THREE.Vector3(...this.focusTarget.target);
+      const targetQuat = new THREE.Quaternion().setFromRotationMatrix(
+        new THREE.Matrix4().lookAt(targetPos, targetLook, this.camera.up),
+      );
 
-      this.camera.position.lerp(targetPos, t * 0.12 + 0.02);
-      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, this.focusTarget.fov, t * 0.1);
-      this.camera.lookAt(targetLook);
+      if (this.focusFrom) {
+        this.camera.position.lerpVectors(this.focusFrom.position, targetPos, t);
+        this.camera.quaternion.slerpQuaternions(this.focusFrom.quaternion, targetQuat, t);
+        this.camera.fov = THREE.MathUtils.lerp(this.focusFrom.fov, this.focusTarget.fov, t);
+      } else {
+        this.camera.position.copy(targetPos);
+        this.camera.quaternion.copy(targetQuat);
+        this.camera.fov = this.focusTarget.fov;
+      }
       this.camera.updateProjectionMatrix();
       // A screen with no surface mesh yet shows once the shot has settled (centred panel).
       if (this.focusHotspot?.surfaceId && this.focusLerp >= 1) this.setTableSettled(true);
@@ -2603,16 +2616,24 @@ export class ClubScene {
       this.snapFollow = false;
       this.camera.lookAt(coachPos.clone().add(new THREE.Vector3(0, 1.25, 0)));
       if (this.exitFrom && this.exitLerp < 1) {
-        // Leaving a focus shot: blend out over 0.6 s instead of snapping to the follow camera
-        this.exitLerp = Math.min(this.exitLerp + dt / 0.6, 1);
+        // Leaving a focus shot: blend back to the follow camera over 0.42 s and reveal coach once clear of his head.
+        this.exitLerp = Math.min(this.exitLerp + dt / 0.42, 1);
         const t = easeInOut(this.exitLerp);
+        if (this.exitLerp >= 0.28 && this.coachPerson && !this.coachPerson.group.visible) {
+          this.coachPerson.group.visible = true;
+        }
         const followPos = camTarget.clone();
         const followQuat = this.camera.quaternion.clone();
         this.camera.position.lerpVectors(this.exitFrom.position, followPos, t);
         this.camera.quaternion.slerpQuaternions(this.exitFrom.quaternion, followQuat, t);
         this.camera.fov = THREE.MathUtils.lerp(this.exitFrom.fov, ROOM_FOLLOW_FOV, t);
-        if (this.exitLerp >= 1) this.exitFrom = null;
+        if (this.exitLerp >= 1) {
+          this.exitFrom = null;
+          if (this.coachPerson) this.coachPerson.group.visible = true;
+        }
       } else {
+        if (this.coachPerson && !this.coachPerson.group.visible)
+          this.coachPerson.group.visible = true;
         this.camera.fov = ROOM_FOLLOW_FOV;
       }
       this.camera.updateProjectionMatrix();

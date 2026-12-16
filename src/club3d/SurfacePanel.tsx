@@ -44,7 +44,14 @@ interface Props {
   onExit: () => void;
 }
 
-export const SurfacePanel: React.FC<Props> = ({ screen, aspect, laid, settled, onRect, onExit }) => {
+export const SurfacePanel: React.FC<Props> = ({
+  screen,
+  aspect,
+  laid,
+  settled,
+  onRect,
+  onExit,
+}) => {
   const ref = useRef<HTMLDivElement>(null);
   const Screen = SCREENS[screen];
 
@@ -77,7 +84,14 @@ export const SurfacePanel: React.FC<Props> = ({ screen, aspect, laid, settled, o
   if (!Screen) return null;
   // On the desk the screens are the coach's tablet: wider margins let its bezel and the desk round it show, and the
   // glass gets the room's light (the user, 5 Dec: "blend with the desk... look authentic").
-  const tablet = SCREEN_SURFACES[screen]?.surfaceId === 'screen_desk' && laid;
+  const surfaceId = SCREEN_SURFACES[screen]?.surfaceId;
+  const tablet = surfaceId === 'screen_desk' && laid;
+  const wallTv = surfaceId === 'screen_tv' && laid;
+  const boardSurface =
+    (surfaceId === 'screen_squad_board' ||
+      surfaceId === 'screen_brief_board' ||
+      surfaceId === 'screen_week_board') &&
+    laid;
   const top = tablet ? `calc(${TOP}px + 3.5vh)` : `${TOP}px`;
   const side = tablet ? `max(${SIDE}px, 7vw)` : `${SIDE}px`;
   const bottom = tablet ? `calc(${BOTTOM}px + 2.5vh)` : `${BOTTOM}px`;
@@ -85,13 +99,22 @@ export const SurfacePanel: React.FC<Props> = ({ screen, aspect, laid, settled, o
 
   return (
     <div
+      onClick={(e) => {
+        // Clicking the live 3D room margin outside the screen steps smoothly back into free roam.
+        if (settled && e.target === e.currentTarget) onExit();
+      }}
       style={{
         position: 'fixed',
-        inset: `${top} ${side} ${bottom}`,
+        inset: 0,
+        padding: `${top} ${side} ${bottom}`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        pointerEvents: 'none',
+        pointerEvents: settled ? 'auto' : 'none',
+        background: settled
+          ? 'radial-gradient(ellipse 72% 72% at 50% 50%, rgba(5, 8, 14, 0) 48%, rgba(5, 8, 14, 0.36) 100%)'
+          : 'none',
+        transition: 'background 240ms ease',
         zIndex: 50,
       }}
     >
@@ -112,11 +135,12 @@ export const SurfacePanel: React.FC<Props> = ({ screen, aspect, laid, settled, o
           boxShadow: tablet
             ? 'none'
             : laid
-              ? '0 0 0 1px rgba(255,255,255,0.06), 0 0 24px rgba(0,0,0,0.35)'
-              : '0 0 0 1px rgba(255,255,255,0.1), 0 18px 48px rgba(0,0,0,0.6)',
+              ? '0 0 0 1px rgba(255,255,255,0.08), 0 0 28px rgba(0,0,0,0.4)'
+              : '0 0 0 1px rgba(255,255,255,0.12), 0 20px 52px rgba(0,0,0,0.62)',
           opacity: settled ? 1 : 0,
-          transform: settled ? 'none' : 'translateY(6px)',
-          transition: 'opacity 220ms ease, transform 220ms ease',
+          transform: settled ? 'scale(1) translateY(0)' : 'scale(0.985) translateY(5px)',
+          transition:
+            'opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
           pointerEvents: settled ? 'auto' : 'none',
         }}
       >
@@ -143,13 +167,45 @@ export const SurfacePanel: React.FC<Props> = ({ screen, aspect, laid, settled, o
             }}
           />
         )}
+        {wallTv && (
+          // Subtle anti-glare glass reflection across the wall TV screen.
+          <div
+            aria-hidden
+            style={{
+              position: 'absolute',
+              inset: 0,
+              pointerEvents: 'none',
+              borderRadius: 'inherit',
+              background:
+                'linear-gradient(125deg, rgba(220,235,255,0.055) 0%, rgba(220,235,255,0.015) 26%, rgba(220,235,255,0) 44%)',
+              boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.5), inset 0 0 18px rgba(0,0,0,0.24)',
+              zIndex: 5,
+            }}
+          />
+        )}
+        {boardSurface && (
+          // Overhead room light wash on wall briefing / squad / training boards.
+          <div
+            aria-hidden
+            style={{
+              position: 'absolute',
+              inset: 0,
+              pointerEvents: 'none',
+              borderRadius: 'inherit',
+              background:
+                'linear-gradient(180deg, rgba(255,248,232,0.045) 0%, rgba(255,248,232,0) 24%, rgba(0,0,0,0.08) 100%)',
+              boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.35)',
+              zIndex: 5,
+            }}
+          />
+        )}
       </div>
       <button
         type="button"
         onClick={onExit}
         style={{
           position: 'absolute',
-          bottom: `-${BOTTOM - 18}px`,
+          bottom: 18,
           left: '50%',
           transform: 'translateX(-50%)',
           pointerEvents: settled ? 'auto' : 'none',

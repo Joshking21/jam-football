@@ -51,7 +51,8 @@ export const Modal: React.FC<ModalProps> = ({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: 'rgba(0, 0, 0, 0.6)',
+        background:
+          'radial-gradient(circle at center, rgba(6, 10, 18, 0.5) 0%, rgba(4, 7, 13, 0.72) 100%)',
         padding: '24px',
       }}
       onClick={(e) => {
