@@ -10,7 +10,7 @@ import { NAV_GRAPH, findNavPath, getPathLength, ROOM_KEY_NODES } from './nav';
  * feet don't skate: short walks at a brisk walk, long ones a jog, never a sprint.
  */
 export const WALK_PACE = 1.75;
-export const RUN_PACE = 4.0;
+export const RUN_PACE = 3.4; // a manager's jog in a suit; the Run clip's stride is 3.1 m/s, so the cadence stays natural
 /** He gets going and pulls up like a person (m/s²), not at full pace from the first frame. */
 export const WALK_ACCEL = 3.5;
 export const WALK_DECEL = 3.0;

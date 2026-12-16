@@ -214,8 +214,9 @@ export class PersonMotion {
     // Bent a touch at the waist when blown, hands-on-hips style recovery read.
     const blown = this.exertion * still;
 
-    // Weight shift while standing: hips sway slowly side to side, the chest counters so the head stays level.
-    const sway = Math.sin(this.time * 0.85) * 0.6 + Math.sin(this.time * 0.37 + 1.3) * 0.4;
+    // Weight shift while standing: the Idle clip carries the real one (weight on one leg, moving across every ~6 s,
+    // feet planted); this only keeps the hips from ever being dead still. The chest counters so the head stays level.
+    const sway = (Math.sin(this.time * 0.85) * 0.6 + Math.sin(this.time * 0.37 + 1.3) * 0.4) * 0.35;
 
     // Glances: every few seconds while standing (or seated), he looks somewhere else for a moment.
     const g = this.glance;
