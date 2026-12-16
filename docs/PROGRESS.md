@@ -472,3 +472,17 @@ REVIEW REQUESTED: M4 (third pass)
   - Focuses the Cancel button (`"Keep it"` by default) on open, restores previous focus on close, traps `Tab`/`Shift+Tab`, and intercepts `Escape` in capture phase (`stopImmediatePropagation`) so parent modals stay open.
   - Guards async `onConfirm` against double-click with a ref + pending button state, closes on completion, keeps the panel open with an inline error banner on rejection, and supports optional `requireText` typed confirmation (e.g., `DELETE`).
   - Upgraded `Button.tsx` to `React.forwardRef` so `ConfirmPanel` focuses the Cancel button directly.
+
+## 2026-12-16 · Confirm Panels Job 2: LoadGameModal confirmation flows (`gemini/confirm-panels`)
+- Changed: src/state/saves.ts, src/ui/screens/LoadGameModal.tsx, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --check src/state/saves.ts src/ui/screens/LoadGameModal.tsx`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+- Notes:
+  - Added shared `parseSaveFile`, `buildSaveMeta`, `formatSaveDate`, `getSaveSlotLabel`, and `INVALID_SAVE_FILE_MESSAGE` (`"That file isn't a Touchline save."`) in `src/state/saves.ts`, updating `importSaveFromFile` to return human-readable slot labels and errors.
+  - Replaced `confirm()` in `LoadGameModal.tsx` with `ConfirmPanel` across all four flows:
+    - **Delete:** `tone="danger"`, title uses slot label (`"Delete Save Slot 2?"`), body shows club, manager, MD, and saved date, toast uses slot label.
+    - **Overwrite:** `tone="danger"` when saving into a populated slot (`"Overwrite Save Slot 1?"`), showing both existing and incoming save metadata; empty slots save immediately.
+    - **Load over running career:** `tone="neutral"` (`"Load <club>, MD <n>?"` / `"Anything since your last save is lost."`) when `gameState` is active and slot differs from the last synced slot; loads straight away on Title Screen.
+    - **Import:** validates via `parseSaveFile`, clears the file input value immediately so re-picking the same file works, and lets the player choose Save Slot 1 / 2 / 3 inside the panel (showing filled slot metadata and warning on overwrite).
+  - Guarded `LoadGameModal`'s `Escape` and backdrop handlers so an open `ConfirmPanel` takes `Esc` first without closing the saves modal.

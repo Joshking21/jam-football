@@ -1,6 +1,7 @@
 // Implements SPEC §11.23, §20.1–20.4 Save & Load Game Modal
 import React, { useEffect, useState, useRef } from 'react';
 import { useStore } from '@/state/store';
+import { GameState } from '@/core/types';
 import {
   SaveMeta,
   SaveSlotKey,
@@ -10,9 +11,72 @@ import {
   deleteSaveSlot,
   exportSaveToFile,
   importSaveFromFile,
+  parseSaveFile,
+  buildSaveMeta,
+  formatSaveDate,
+  getSaveSlotLabel,
 } from '@/state/saves';
 import { applyClubTheme } from '@/config/clubThemes';
+import { ConfirmPanel } from '@/ui/components/ConfirmPanel';
 import { FolderOpen, Download, Upload, Trash2, Save, Play, X } from 'lucide-react';
+
+type ManualSlotKey = Exclude<SaveSlotKey, 'autosave'>;
+
+const SLOTS: { key: SaveSlotKey; label: string }[] = [
+  { key: 'autosave', label: 'Autosave' },
+  { key: 'slot-1', label: 'Save Slot 1' },
+  { key: 'slot-2', label: 'Save Slot 2' },
+  { key: 'slot-3', label: 'Save Slot 3' },
+];
+
+const MANUAL_SLOTS: { key: ManualSlotKey; label: string }[] = [
+  { key: 'slot-1', label: 'Save Slot 1' },
+  { key: 'slot-2', label: 'Save Slot 2' },
+  { key: 'slot-3', label: 'Save Slot 3' },
+];
+
+type PendingConfirm =
+  | { kind: 'delete'; slot: SaveSlotKey; label: string; meta: SaveMeta }
+  | { kind: 'overwrite'; slot: ManualSlotKey; label: string; existing: SaveMeta }
+  | { kind: 'load'; slot: SaveSlotKey; label: string; meta: SaveMeta }
+  | { kind: 'import'; file: File; incoming: SaveMeta; targetSlot: ManualSlotKey };
+
+const SlotMetaCard: React.FC<{ heading?: string; meta: SaveMeta; tone?: 'default' | 'danger' }> = ({
+  heading,
+  meta,
+  tone = 'default',
+}) => (
+  <div
+    style={{
+      padding: '10px 12px',
+      borderRadius: '6px',
+      backgroundColor: tone === 'danger' ? 'rgba(229, 62, 62, 0.08)' : '#0B111F',
+      border: `1px solid ${tone === 'danger' ? 'rgba(229, 62, 62, 0.35)' : '#1E293B'}`,
+      marginTop: '8px',
+    }}
+  >
+    {heading && (
+      <div
+        style={{
+          fontSize: '11px',
+          fontWeight: 700,
+          textTransform: 'uppercase',
+          letterSpacing: '0.06em',
+          color: tone === 'danger' ? '#FEB2B2' : '#8E9AA8',
+          marginBottom: '4px',
+        }}
+      >
+        {heading}
+      </div>
+    )}
+    <div style={{ color: '#F3F6FB', fontWeight: 600, fontSize: '14px' }}>
+      {meta.clubName} · MD {meta.matchday}
+    </div>
+    <div style={{ color: '#8E9AA8', fontSize: '12px', marginTop: '2px' }}>
+      Manager {meta.managerName} · {formatSaveDate(meta.savedAt)}
+    </div>
+  </div>
+);
 
 export const LoadGameModal: React.FC = () => {
   const isLoadGameOpen = useStore((state) => state.isLoadGameOpen);
@@ -21,9 +85,12 @@ export const LoadGameModal: React.FC = () => {
   const setGameState = useStore((state) => state.setGameState);
   const setScreen = useStore((state) => state.setScreen);
   const showToast = useStore((state) => state.showToast);
+  const checkAutosave = useStore((state) => state.checkAutosave);
 
   const [saves, setSaves] = useState<Record<string, SaveMeta>>({});
   const [loadingSlot, setLoadingSlot] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
+  const lastSyncedRef = useRef<{ slot: SaveSlotKey; state: GameState } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const refreshSaves = async () => {
@@ -38,62 +105,99 @@ export const LoadGameModal: React.FC = () => {
   useEffect(() => {
     if (isLoadGameOpen) {
       refreshSaves();
+    } else {
+      setPendingConfirm(null);
     }
+  }, [isLoadGameOpen]);
+
+  useEffect(() => {
+    if (!isLoadGameOpen) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.defaultPrevented && !pendingConfirm) {
         closeLoadGame();
       }
     };
-    if (isLoadGameOpen) {
-      window.addEventListener('keydown', handleKey);
-      return () => window.removeEventListener('keydown', handleKey);
-    }
-  }, [isLoadGameOpen, closeLoadGame]);
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isLoadGameOpen, closeLoadGame, pendingConfirm]);
 
   if (!isLoadGameOpen) return null;
 
-  const handleLoad = async (slot: string) => {
+  const executeLoad = async (slot: SaveSlotKey) => {
+    const label = getSaveSlotLabel(slot);
     setLoadingSlot(slot);
     try {
       const loaded = await loadGame(slot);
       if (loaded) {
+        lastSyncedRef.current = { slot, state: loaded };
         setGameState(loaded);
         applyClubTheme(loaded.userClubId);
-        showToast(`Loaded ${saves[slot]?.clubName ?? slot}!`, 'success');
+        showToast(`Loaded ${saves[slot]?.clubName ?? label}.`, 'success');
+        setPendingConfirm(null);
         closeLoadGame();
         setScreen(
           loaded.phase === 'Preseason' ? 'hub' : loaded.phase === 'PreMatch' ? 'preMatch' : 'hub',
         );
         if (loaded.lastLocation) {
-          window.dispatchEvent(new CustomEvent('club3d:restore-location', { detail: loaded.lastLocation }));
+          window.dispatchEvent(
+            new CustomEvent('club3d:restore-location', { detail: loaded.lastLocation }),
+          );
         }
       } else {
-        showToast('Failed to load save file.', 'error');
+        throw new Error(`Could not load ${label}.`);
       }
-    } catch (err: any) {
-      showToast(err?.message || 'Error loading save', 'error');
     } finally {
       setLoadingSlot(null);
     }
   };
 
-  const handleSaveToSlot = async (slot: SaveSlotKey) => {
-    if (!gameState) return;
+  const handleLoad = async (slot: SaveSlotKey) => {
+    const meta = saves[slot];
+    const label = getSaveSlotLabel(slot);
+    const isCurrentUnchanged =
+      lastSyncedRef.current?.slot === slot && lastSyncedRef.current?.state === gameState;
+
+    if (gameState && meta && !isCurrentUnchanged) {
+      setPendingConfirm({ kind: 'load', slot, label, meta });
+      return;
+    }
+
     try {
-      await saveGame(slot, gameState);
-      showToast(`Game saved to ${slot}!`, 'success');
-      await refreshSaves();
+      await executeLoad(slot);
+    } catch (err: any) {
+      showToast(err?.message || 'Error loading save.', 'error');
+    }
+  };
+
+  const executeSave = async (slot: ManualSlotKey) => {
+    if (!gameState) return;
+    const label = getSaveSlotLabel(slot);
+    await saveGame(slot, gameState);
+    lastSyncedRef.current = { slot, state: gameState };
+    showToast(`Saved to ${label}.`, 'success');
+    setPendingConfirm(null);
+    await refreshSaves();
+  };
+
+  const handleSaveToSlot = async (slot: ManualSlotKey) => {
+    if (!gameState) return;
+    const existing = saves[slot];
+    const label = getSaveSlotLabel(slot);
+    if (existing) {
+      setPendingConfirm({ kind: 'overwrite', slot, label, existing });
+      return;
+    }
+    try {
+      await executeSave(slot);
     } catch {
       showToast('Failed to save game.', 'error');
     }
   };
 
-  const handleDelete = async (slot: string) => {
-    if (confirm(`Are you sure you want to delete ${slot}?`)) {
-      await deleteSaveSlot(slot);
-      showToast(`Deleted ${slot}`, 'info');
-      await refreshSaves();
-    }
+  const handleDelete = (slot: SaveSlotKey) => {
+    const meta = saves[slot];
+    if (!meta) return;
+    setPendingConfirm({ kind: 'delete', slot, label: getSaveSlotLabel(slot), meta });
   };
 
   const handleExport = async (slot: string) => {
@@ -107,30 +211,246 @@ export const LoadGameModal: React.FC = () => {
 
   const handleFileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const res = await importSaveFromFile(file, 'slot-1');
-    if (res.success && res.state) {
-      showToast(res.message, 'success');
-      setGameState(res.state);
-      applyClubTheme(res.state.userClubId);
-      await refreshSaves();
-      closeLoadGame();
-      setScreen('hub');
-      if (res.state.lastLocation) {
-        window.dispatchEvent(new CustomEvent('club3d:restore-location', { detail: res.state.lastLocation }));
-      }
-    } else {
-      showToast(res.message, 'error');
-    }
     if (fileInputRef.current) fileInputRef.current.value = '';
+    if (!file) return;
+
+    const parsed = await parseSaveFile(file);
+    if (!parsed.success || !parsed.meta) {
+      showToast(parsed.message, 'error');
+      return;
+    }
+
+    setPendingConfirm({
+      kind: 'import',
+      file,
+      incoming: parsed.meta,
+      targetSlot: 'slot-1',
+    });
   };
 
-  const slots: { key: SaveSlotKey; label: string }[] = [
-    { key: 'autosave', label: 'Autosave' },
-    { key: 'slot-1', label: 'Save Slot 1' },
-    { key: 'slot-2', label: 'Save Slot 2' },
-    { key: 'slot-3', label: 'Save Slot 3' },
-  ];
+  const renderConfirmPanel = () => {
+    if (!pendingConfirm) return null;
+
+    if (pendingConfirm.kind === 'delete') {
+      const { slot, label, meta } = pendingConfirm;
+      return (
+        <ConfirmPanel
+          open
+          tone="danger"
+          title={`Delete ${label}?`}
+          confirmLabel="Delete save"
+          cancelLabel="Keep it"
+          body={
+            <div>
+              <div>This permanently removes {label} from this browser.</div>
+              <SlotMetaCard heading="Save to delete" meta={meta} tone="danger" />
+            </div>
+          }
+          onCancel={() => setPendingConfirm(null)}
+          onConfirm={async () => {
+            await deleteSaveSlot(slot);
+            if (lastSyncedRef.current?.slot === slot) {
+              lastSyncedRef.current = null;
+            }
+            if (slot === 'autosave') {
+              await checkAutosave();
+            }
+            showToast(`Deleted ${label}.`, 'info');
+            setPendingConfirm(null);
+            await refreshSaves();
+          }}
+        />
+      );
+    }
+
+    if (pendingConfirm.kind === 'overwrite') {
+      const { slot, label, existing } = pendingConfirm;
+      const incomingMeta = gameState ? buildSaveMeta(gameState) : null;
+      return (
+        <ConfirmPanel
+          open
+          tone="danger"
+          title={`Overwrite ${label}?`}
+          confirmLabel="Overwrite save"
+          cancelLabel="Keep it"
+          body={
+            <div>
+              <div>Saving here replaces the career currently stored in {label}.</div>
+              <SlotMetaCard heading={`Currently in ${label}`} meta={existing} tone="danger" />
+              {incomingMeta && (
+                <SlotMetaCard heading="Replacing with" meta={incomingMeta} tone="default" />
+              )}
+            </div>
+          }
+          onCancel={() => setPendingConfirm(null)}
+          onConfirm={async () => {
+            await executeSave(slot);
+          }}
+        />
+      );
+    }
+
+    if (pendingConfirm.kind === 'load') {
+      const { slot, label, meta } = pendingConfirm;
+      return (
+        <ConfirmPanel
+          open
+          tone="neutral"
+          title={`Load ${meta.clubName}, MD ${meta.matchday}?`}
+          confirmLabel="Load save"
+          cancelLabel="Keep it"
+          body={
+            <div>
+              <div>Anything since your last save is lost.</div>
+              <SlotMetaCard heading={label} meta={meta} tone="default" />
+            </div>
+          }
+          onCancel={() => setPendingConfirm(null)}
+          onConfirm={async () => {
+            await executeLoad(slot);
+          }}
+        />
+      );
+    }
+
+    // Import confirmation with target slot picker
+    const { file, incoming, targetSlot } = pendingConfirm;
+    const chosenLabel = getSaveSlotLabel(targetSlot);
+    const existingTarget = saves[targetSlot];
+
+    return (
+      <ConfirmPanel
+        open
+        tone={existingTarget ? 'danger' : 'neutral'}
+        title={existingTarget ? `Overwrite ${chosenLabel}?` : 'Import save file'}
+        confirmLabel={existingTarget ? 'Overwrite & import' : 'Import save'}
+        cancelLabel="Keep it"
+        body={
+          <div>
+            <div>Pick a slot for this imported career:</div>
+            <SlotMetaCard heading="Incoming save" meta={incoming} tone="default" />
+
+            <div
+              role="radiogroup"
+              aria-label="Target save slot"
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+                marginTop: '12px',
+              }}
+            >
+              {MANUAL_SLOTS.map((s) => {
+                const slotMeta = saves[s.key];
+                const selected = targetSlot === s.key;
+                return (
+                  <button
+                    key={s.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    data-testid={`import-slot-${s.key}`}
+                    onClick={() =>
+                      setPendingConfirm({
+                        kind: 'import',
+                        file,
+                        incoming,
+                        targetSlot: s.key,
+                      })
+                    }
+                    style={{
+                      textAlign: 'left',
+                      padding: '9px 12px',
+                      borderRadius: '6px',
+                      backgroundColor: selected ? 'rgba(0, 229, 143, 0.12)' : '#0B111F',
+                      border: `1px solid ${selected ? '#00E58F' : '#1E293B'}`,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '2px',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontFamily: 'var(--font-head, "Barlow Condensed", sans-serif)',
+                          fontSize: '15px',
+                          fontWeight: 700,
+                          letterSpacing: '0.04em',
+                          color: '#F3F6FB',
+                        }}
+                      >
+                        {s.label}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          color: slotMeta ? '#FEB2B2' : '#00E58F',
+                        }}
+                      >
+                        {slotMeta ? 'Filled' : 'Empty'}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#8E9AA8' }}>
+                      {slotMeta
+                        ? `${slotMeta.clubName} · MD ${slotMeta.matchday} · Manager ${slotMeta.managerName} · ${formatSaveDate(slotMeta.savedAt)}`
+                        : 'Empty slot'}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {existingTarget && (
+              <div style={{ color: '#FEB2B2', fontSize: '12px', marginTop: '10px' }}>
+                Importing into {chosenLabel} overwrites {existingTarget.clubName}, MD{' '}
+                {existingTarget.matchday}.
+              </div>
+            )}
+            {gameState && (
+              <div style={{ color: '#8E9AA8', fontSize: '12px', marginTop: '6px' }}>
+                This also loads the imported career; anything since your last save is lost.
+              </div>
+            )}
+          </div>
+        }
+        onCancel={() => setPendingConfirm(null)}
+        onConfirm={async () => {
+          const res = await importSaveFromFile(file, targetSlot);
+          if (!res.success || !res.state) {
+            throw new Error(res.message);
+          }
+          lastSyncedRef.current = { slot: targetSlot, state: res.state };
+          showToast(res.message, 'success');
+          setGameState(res.state);
+          applyClubTheme(res.state.userClubId);
+          setPendingConfirm(null);
+          await refreshSaves();
+          closeLoadGame();
+          setScreen(
+            res.state.phase === 'Preseason'
+              ? 'hub'
+              : res.state.phase === 'PreMatch'
+                ? 'preMatch'
+                : 'hub',
+          );
+          if (res.state.lastLocation) {
+            window.dispatchEvent(
+              new CustomEvent('club3d:restore-location', { detail: res.state.lastLocation }),
+            );
+          }
+        }}
+      />
+    );
+  };
 
   return (
     <div
@@ -143,16 +463,21 @@ export const LoadGameModal: React.FC = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
+        padding: '16px',
         userSelect: 'none',
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) closeLoadGame();
+        if (e.target === e.currentTarget && !pendingConfirm) closeLoadGame();
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Career Saves and Load"
         style={{
-          width: '90%',
+          width: '100%',
           maxWidth: '680px',
+          maxHeight: '90vh',
           background: '#0D1424',
           border: '1px solid #1E293B',
           borderRadius: '12px',
@@ -191,6 +516,7 @@ export const LoadGameModal: React.FC = () => {
           </div>
           <button
             onClick={closeLoadGame}
+            aria-label="Close saves modal"
             style={{
               background: 'transparent',
               border: 'none',
@@ -204,13 +530,22 @@ export const LoadGameModal: React.FC = () => {
         </div>
 
         {/* Slot List */}
-        <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {slots.map((s) => {
+        <div
+          style={{
+            padding: '24px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '14px',
+            overflowY: 'auto',
+          }}
+        >
+          {SLOTS.map((s) => {
             const meta = saves[s.key];
             const isPopulated = Boolean(meta);
             return (
               <div
                 key={s.key}
+                data-testid={`save-row-${s.key}`}
                 style={{
                   background: isPopulated ? '#141D30' : '#0B111F',
                   border: isPopulated ? '1px solid #283750' : '1px dashed #1E293B',
@@ -219,9 +554,10 @@ export const LoadGameModal: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
+                  gap: '12px',
                 }}
               >
-                <div>
+                <div style={{ minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <span
                       style={{
@@ -250,15 +586,16 @@ export const LoadGameModal: React.FC = () => {
                     )}
                   </div>
                   {meta ? (
-                    <div style={{ color: '#8E9AA8', fontSize: '13px', marginTop: '4px' }}>
+                    <div
+                      style={{
+                        color: '#8E9AA8',
+                        fontSize: '13px',
+                        marginTop: '4px',
+                        overflowWrap: 'anywhere',
+                      }}
+                    >
                       <strong style={{ color: '#D6E0EC' }}>{meta.clubName}</strong> · Manager{' '}
-                      {meta.managerName} ·{' '}
-                      {new Date(meta.savedAt).toLocaleDateString([], {
-                        month: 'short',
-                        day: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
+                      {meta.managerName} · {formatSaveDate(meta.savedAt)}
                     </div>
                   ) : (
                     <div style={{ color: '#56667A', fontSize: '13px', marginTop: '4px' }}>
@@ -267,7 +604,7 @@ export const LoadGameModal: React.FC = () => {
                   )}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                   {isPopulated && (
                     <button
                       onClick={() => handleLoad(s.key)}
@@ -295,7 +632,7 @@ export const LoadGameModal: React.FC = () => {
 
                   {gameState && s.key !== 'autosave' && (
                     <button
-                      onClick={() => handleSaveToSlot(s.key)}
+                      onClick={() => handleSaveToSlot(s.key as ManualSlotKey)}
                       style={{
                         padding: '8px 12px',
                         background: '#1E293B',
@@ -320,6 +657,7 @@ export const LoadGameModal: React.FC = () => {
                     <>
                       <button
                         title="Export JSON"
+                        aria-label={`Export ${s.label}`}
                         onClick={() => handleExport(s.key)}
                         style={{
                           padding: '8px',
@@ -334,7 +672,8 @@ export const LoadGameModal: React.FC = () => {
                       </button>
                       {s.key !== 'autosave' && (
                         <button
-                          title="Delete Slot"
+                          title={`Delete ${s.label}`}
+                          aria-label={`Delete ${s.label}`}
                           onClick={() => handleDelete(s.key)}
                           style={{
                             padding: '8px',
@@ -365,6 +704,7 @@ export const LoadGameModal: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: '12px',
           }}
         >
           <div style={{ color: '#8E9AA8', fontSize: '12px' }}>
@@ -401,6 +741,8 @@ export const LoadGameModal: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {renderConfirmPanel()}
     </div>
   );
 };
