@@ -66,7 +66,8 @@ const BOX_CAR_NODE = /^static_(Chrome|BoardWhite)$/;
 /** The stand's roof and cladding: a dark mass against the floodlit sky. */
 const STAND_MASS = /^(StandRoof|StandCladding)$/;
 /** What the puddles mirror: the lit front of the stand, signs, pub backdrop, and what stands over it. */
-const MIRRORED = /^(Brick|BrickDark|WindowsLit|StoneTrim|ClubPrimary|ClubSecondary|CanopyGlass|GlassDark|StandRoof|StandCladding|PylonSteel|FloodGlow|LampGlow|CoolLedGlow|Bronze|Brass|SteelDark|SignBase|SlateRoof|PubTimber|KioskGreen|FenceGreen|BeaconRed)$/;
+const MIRRORED =
+  /^(Brick|BrickDark|WindowsLit|StoneTrim|ClubPrimary|ClubSecondary|CanopyGlass|GlassDark|StandRoof|StandCladding|PylonSteel|FloodGlow|LampGlow|CoolLedGlow|Bronze|Brass|SteelDark|SignBase|SlateRoof|PubTimber|KioskGreen|FenceGreen|BeaconRed)$/;
 
 /** A small tiling noise (bilinear random grid): clouds, puddles, ripples. */
 function noiseTexture(): THREE.DataTexture {
@@ -182,6 +183,61 @@ interface Fan {
   speed: number;
   /** Seconds before setting off again (after going through the turnstiles). */
   wait: number;
+  /** Walk clip's native pace (m/s) for foot-locked playback speed. */
+  clipPace: number;
+  /** If true, loops seamlessly along the path without disappearing (e.g. patrolling steward). */
+  patrol?: boolean;
+}
+
+interface PlazaStaff {
+  root: THREE.Object3D;
+  mixer: THREE.AnimationMixer;
+}
+
+/** Ground surface height across Front Plaza (y 0.10), tarmac road (y 0.02), and south pavement (y 0.10). */
+function frontGroundY(z: number): number {
+  const s = (a: number, b: number, x: number) => {
+    const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  if (z <= -37.25) return 0.1;
+  if (z < -36.95) return THREE.MathUtils.lerp(0.1, 0.02, s(-37.25, -36.95, z));
+  if (z <= -25.25) return 0.02;
+  if (z < -24.95) return THREE.MathUtils.lerp(0.02, 0.1, s(-25.25, -24.95, z));
+  return 0.1;
+}
+
+/**
+ * Retarget a Walk clip from coach.glb onto any matching 28-joint Meshy skeleton:
+ * keeps all bone quaternion rotations, drops non-Hips translation/scale tracks so each character keeps
+ * its own proportions, and scales Hips vertical bounce proportionally to the target's rest hip height.
+ */
+function retargetWalkClip(
+  sourceClip: THREE.AnimationClip,
+  targetRoot: THREE.Object3D,
+  sourceHipsY: number,
+): THREE.AnimationClip {
+  const targetHips = targetRoot.getObjectByName('Hips');
+  const restX = targetHips ? targetHips.position.x : 0;
+  const restY = targetHips ? targetHips.position.y : sourceHipsY;
+  const restZ = targetHips ? targetHips.position.z : 0;
+  const ratio = sourceHipsY > 0.01 ? restY / sourceHipsY : 1;
+
+  const tracks: THREE.KeyframeTrack[] = [];
+  for (const track of sourceClip.tracks) {
+    if (track.name.endsWith('.quaternion')) {
+      tracks.push(track.clone());
+    } else if (track.name === 'Hips.position' && track instanceof THREE.VectorKeyframeTrack) {
+      const vals = new Float32Array(track.values.length);
+      for (let i = 0; i < track.values.length; i += 3) {
+        vals[i] = restX + track.values[i]! * ratio;
+        vals[i + 1] = track.values[i + 1]! * ratio;
+        vals[i + 2] = restZ + track.values[i + 2]! * ratio;
+      }
+      tracks.push(new THREE.VectorKeyframeTrack(track.name, Float32Array.from(track.times), vals));
+    }
+  }
+  return new THREE.AnimationClip(`${sourceClip.name}_retargeted`, sourceClip.duration, tracks);
 }
 
 interface Gull {
@@ -217,6 +273,7 @@ export class TitleLook {
   private t = 0;
   private undo: (() => void)[] = [];
   private fans: Fan[] = [];
+  private staff: PlazaStaff[] = [];
   private gulls: Gull[] = [];
   private gullWait = 3;
   private enabled = false;
@@ -252,12 +309,20 @@ export class TitleLook {
     this.scene.add(this.root);
 
     // The banks' directions from where the shot stands.
-    BANKS.forEach((b, i) => this.skyUniforms.uBankDir.value[i]!.set(b.x - viewFrom.x, 0, b.z - viewFrom.z).normalize());
+    BANKS.forEach((b, i) =>
+      this.skyUniforms.uBankDir.value[i]!.set(b.x - viewFrom.x, 0, b.z - viewFrom.z).normalize(),
+    );
     this.skyUniforms.uBankOn.value = [0, 0, 0, 0];
 
     // Moonlight and a little cold fill; the lamps and windows do the rest.
     const { sun, ambient } = this.lights;
-    const was = { sc: sun.color.clone(), si: sun.intensity, sp: sun.position.clone(), ac: ambient.color.clone(), ai: ambient.intensity };
+    const was = {
+      sc: sun.color.clone(),
+      si: sun.intensity,
+      sp: sun.position.clone(),
+      ac: ambient.color.clone(),
+      ai: ambient.intensity,
+    };
     sun.color.set('#7d92c6');
     sun.intensity = 0.32;
     sun.position.set(-40, 60, 40);
@@ -347,6 +412,8 @@ export class TitleLook {
     this.reflector = null;
     this.fans.forEach((f) => f.mixer.stopAllAction());
     this.fans = [];
+    this.staff.forEach((s) => s.mixer.stopAllAction());
+    this.staff = [];
     this.gulls = [];
   }
 
@@ -360,14 +427,23 @@ export class TitleLook {
     const on = this.skyUniforms.uBankOn.value;
     for (let i = 0; i < 4; i++) {
       const s = t - BANK_AT[i]!;
-      on[i] = s < 0 ? 0 : s < 0.35 ? (Math.sin(s * 90) > -0.2 ? 0.35 + s * 1.2 : 0.08) : Math.min(1, 0.75 + (s - 0.35) * 0.5);
+      on[i] =
+        s < 0
+          ? 0
+          : s < 0.35
+            ? Math.sin(s * 90) > -0.2
+              ? 0.35 + s * 1.2
+              : 0.08
+            : Math.min(1, 0.75 + (s - 0.35) * 0.5);
     }
     if (this.reflector) this.reflectorInv.copy(this.reflector.matrixWorld).invert();
     this.wet.uReflMatrix.value.multiplyMatrices(
-      (this.reflector?.material as THREE.ShaderMaterial | undefined)?.uniforms.textureMatrix!.value ?? new THREE.Matrix4(),
+      (this.reflector?.material as THREE.ShaderMaterial | undefined)?.uniforms.textureMatrix!
+        .value ?? new THREE.Matrix4(),
       this.reflectorInv,
     );
     this.updateFans(dt);
+    for (const s of this.staff) s.mixer.update(dt);
     this.updateGulls(dt);
   }
 
@@ -381,7 +457,10 @@ export class TitleLook {
       Object.assign(shader.uniforms, w);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vWetWorld;')
-        .replace('#include <project_vertex>', '#include <project_vertex>\nvWetWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        .replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\nvWetWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+        );
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
@@ -428,7 +507,10 @@ export class TitleLook {
     m.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vWinWorld;')
-        .replace('#include <project_vertex>', '#include <project_vertex>\nvWinWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        .replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\nvWinWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+        );
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
@@ -459,7 +541,12 @@ export class TitleLook {
   private buildReflector() {
     const w = Math.max(64, Math.round(window.innerWidth / 3));
     const h = Math.max(64, Math.round(window.innerHeight / 3));
-    const r = new Reflector(new THREE.PlaneGeometry(116, 48), { textureWidth: w, textureHeight: h, multisample: 0, clipBias: 0.002 });
+    const r = new Reflector(new THREE.PlaneGeometry(116, 48), {
+      textureWidth: w,
+      textureHeight: h,
+      multisample: 0,
+      clipBias: 0.002,
+    });
     r.rotation.x = -Math.PI / 2;
     r.position.set(4, 0.004, -22);
     r.renderOrder = -1000; // drawn first: the ground then reads this frame's mirror
@@ -475,13 +562,22 @@ export class TitleLook {
 
   /** Soft light round the windows, the lamp heads and the doors. */
   private buildGlows() {
-    const card = (n: number, color: string, strength: number, place: (i: number, m: THREE.Object3D) => number) => {
+    const card = (
+      n: number,
+      color: string,
+      strength: number,
+      place: (i: number, m: THREE.Object3D) => number,
+    ) => {
       const geo = new THREE.PlaneGeometry(1, 1);
       const bright = new Float32Array(n);
       const mat = new THREE.ShaderMaterial({
         vertexShader: GLOW_VERT,
         fragmentShader: GLOW_FRAG,
-        uniforms: { uGlow: { value: this.glowTex }, uColor: { value: new THREE.Color(color) }, uStrength: { value: strength } },
+        uniforms: {
+          uGlow: { value: this.glowTex },
+          uColor: { value: new THREE.Color(color) },
+          uStrength: { value: strength },
+        },
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
@@ -505,7 +601,7 @@ export class TitleLook {
     const wins: [number, number][] = [];
     for (const y of WINDOW_ROWS) for (const x of xs) wins.push([x, y]);
     let s = 99;
-    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     card(wins.length, '#ffb460', 0.3, (i, o) => {
       const [x, y] = wins[i]!;
       o.position.set(x, y, FZ - 0.12);
@@ -552,11 +648,16 @@ export class TitleLook {
       transparent: true,
     });
     const disc = new THREE.Mesh(new THREE.CircleGeometry(0.92, 48), mat);
-    disc.position.set(ENTRANCE_X, 13.30, FZ - 0.42);
+    disc.position.set(ENTRANCE_X, 13.3, FZ - 0.42);
     disc.rotation.y = Math.PI;
     disc.layers.enable(REFLECT);
     this.root.add(disc);
-    const svg = generateCrestSvg(club.code, club.primary, club.secondary, CLUB_EMBLEMS[club.id] || 'anchor');
+    const svg = generateCrestSvg(
+      club.code,
+      club.primary,
+      club.secondary,
+      CLUB_EMBLEMS[club.id] || 'anchor',
+    );
     const img = new Image();
     img.onload = () => {
       g.drawImage(img, 64, 52, 384, 408);
@@ -566,77 +667,221 @@ export class TitleLook {
   }
 
   /**
-   * Fans on their way in: from the far end of the car park, along the aisles and the west footpath, to the turnstiles
-   * (build_grounds.py: aisles at z -13.5 and -28.5, the footpath at x -19.3, turnstiles x -16..-8 at the facade).
+   * Matchnight supporters, club staff, and mascot arriving across the Front Plaza: uses the full cast of rigged
+   * Meshy characters (supporters in varied coats with untouched skin, stewards, groundsman, coaches, ballboy,
+   * photographer, and club mascot) on obstacle-free paths that follow the road-to-plaza curb height cleanly.
    */
-  private async buildFans(club: TitleClub) {
-    // The coach's model (already loaded for the club): a real figure, in coats of their own and club scarves.
-    const gltf = await loadModelAsset('models/coach.glb');
-    if (!gltf || !this.enabled) return;
-    const walk = gltf.animations.find((a) => a.name === 'Walk');
-    const V = (x: number, z: number) => new THREE.Vector3(x, 0.08, z);
-    // Fans streaming from the cobbled front street and corner pub across the Yorkstone plaza to Gates A1-A8.
-    const routes: THREE.Vector3[][] = [
-      [V(-46, -30.5), V(-41.4, -26.0), V(-41.4, -13.0)],
-      [V(-42, -33.5), V(-39.0, -25.0), V(-39.0, -13.0)],
-      [V(-26, -38.0), V(-34.2, -26.5), V(-36.6, -13.0)],
-      [V(-21, -38.2), V(-29.5, -26.0), V(-34.2, -13.0)],
-      [V(-12, -32.0), V(-29.0, -24.0), V(-31.8, -13.0)],
-      [V(4, -31.5), V(-16.0, -26.0), V(-29.4, -18.0), V(-29.4, -13.0)],
-      [V(11, -28.0), V(-12.0, -22.5), V(-27.0, -16.5), V(-27.0, -13.0)],
-      [V(-4, -21.0), V(-18.0, -17.5), V(-24.6, -13.0)],
-      [V(-36, -37.5), V(-33.5, -24.5), V(-34.2, -13.0)],
-    ];
-    // Tints over the suit's texture: darker, browner, greyer coats.
-    const coats = ['#6b6f78', '#8a7564', '#4a4f58', '#9a9aa0', '#7a6252', '#5d6a80', '#6e7d70'];
-    routes.forEach((path, i) => {
-      const root = cloneModelScene(gltf);
+  private async buildFans(_club: TitleClub) {
+    const [
+      coachGltf,
+      stewardGltf,
+      groundsmanGltf,
+      pitchCoachGltf,
+      pitchMgrGltf,
+      ballboyGltf,
+      photoGltf,
+      mascotGltf,
+    ] = await Promise.all([
+      loadModelAsset('models/coach.glb'),
+      loadModelAsset('models/pitchside/steward.glb'),
+      loadModelAsset('models/pitchside/groundsman.glb'),
+      loadModelAsset('models/pitchside/coach.glb'),
+      loadModelAsset('models/pitchside/manager.glb'),
+      loadModelAsset('models/pitchside/ballboy.glb'),
+      loadModelAsset('models/pitchside/photographer.glb'),
+      loadModelAsset('models/pitchside/mascot.glb'),
+    ]);
+    if (!this.enabled) return;
+
+    const coachWalk = coachGltf?.animations.find((a) => a.name === 'Walk') ?? null;
+    const sourceHipsY = coachGltf?.scene.getObjectByName('Hips')?.position.y ?? 0.996;
+    const V = (x: number, z: number) => new THREE.Vector3(x, frontGroundY(z), z);
+
+    const prepMesh = (root: THREE.Object3D) => {
       root.traverse((o) => {
         const m = o as THREE.Mesh;
         if (!m.isMesh) return;
         m.castShadow = false;
         m.frustumCulled = false;
-        const mat = (m.material as THREE.MeshStandardMaterial).clone();
-        mat.color.set(coats[i % coats.length]!);
-        m.material = mat;
         m.layers.enable(REFLECT);
       });
+    };
+
+    type WalkerSpec = {
+      gltf: typeof coachGltf;
+      retarget: boolean;
+      path: THREE.Vector3[];
+      speed: number;
+      clipPace: number;
+      patrol?: boolean;
+    };
+
+    // Every route uses only real 28-joint Meshy characters, crosses the bollard line (z = -24.75) strictly at
+    // clear bollard midpoints (-38.0, -35.3, -26.9, -24.1, -17.8, -14.2, -10.2), and stays well clear of the
+    // metal bins (-31.2, -23.8), statue + benches (x -28.4..-18.6, z -22.4..-16.6), street lamps, and kiosk.
+    const walkers: WalkerSpec[] = [
+      {
+        // Club Coach (pitchside/coach.glb) -> Gate A2
+        gltf: pitchCoachGltf ?? coachGltf,
+        retarget: true,
+        path: [V(-47.0, -33.5), V(-38.0, -29.0), V(-38.0, -22.5), V(-39.0, -12.6)],
+        speed: 1.32,
+        clipPace: 1.45,
+      },
+      {
+        // Overcoat Manager / VIP (pitchside/manager.glb) -> Gate A3
+        gltf: pitchMgrGltf ?? coachGltf,
+        retarget: true,
+        path: [V(-46.0, -30.0), V(-35.3, -27.0), V(-35.3, -21.5), V(-36.6, -12.6)],
+        speed: 1.3,
+        clipPace: 1.45,
+      },
+      {
+        // Young Fan / Ballboy in red tracksuit (pitchside/ballboy.glb) from south pavement -> Gate A4
+        gltf: ballboyGltf ?? coachGltf,
+        retarget: true,
+        path: [V(-36.0, -38.4), V(-35.3, -31.5), V(-35.3, -23.0), V(-34.2, -12.6)],
+        speed: 1.42,
+        clipPace: 1.45,
+      },
+      {
+        // Groundsman (pitchside/groundsman.glb) crossing well east of the bins -> Gate A5
+        gltf: groundsmanGltf ?? coachGltf,
+        retarget: true,
+        path: [V(-26.5, -38.4), V(-26.9, -29.5), V(-26.9, -23.3), V(-30.0, -21.6), V(-31.8, -12.6)],
+        speed: 1.35,
+        clipPace: 1.45,
+      },
+      {
+        // Smart-suited club director / guest (untinted coach.glb) -> Gate A6
+        gltf: coachGltf,
+        retarget: false,
+        path: [V(-19.5, -38.4), V(-24.1, -30.5), V(-24.1, -23.3), V(-29.6, -21.8), V(-29.4, -12.6)],
+        speed: 1.28,
+        clipPace: 1.45,
+      },
+      {
+        // Staff / Manager (pitchside/manager.glb) -> Main Entrance
+        gltf: pitchMgrGltf ?? coachGltf,
+        retarget: true,
+        path: [V(-12.0, -33.0), V(-17.8, -27.5), V(-17.8, -21.0), V(-17.2, -13.0)],
+        speed: 1.3,
+        clipPace: 1.45,
+      },
+      {
+        // Coaching Staff (pitchside/coach.glb) -> Main Entrance
+        gltf: pitchCoachGltf ?? coachGltf,
+        retarget: true,
+        path: [V(-4.0, -31.0), V(-14.2, -26.8), V(-14.2, -19.5), V(-15.0, -13.0)],
+        speed: 1.36,
+        clipPace: 1.45,
+      },
+      {
+        // Young Supporter / Ballboy looping south of Programme Kiosk -> Main Entrance
+        gltf: ballboyGltf ?? coachGltf,
+        retarget: true,
+        path: [V(2.0, -29.0), V(-10.2, -26.5), V(-10.2, -23.2), V(-14.2, -21.5), V(-14.8, -13.0)],
+        speed: 1.4,
+        clipPace: 1.45,
+      },
+      {
+        // Patrolling Hi-Vis Steward walking steadily along Gates A1-A6 concourse
+        gltf: stewardGltf ?? coachGltf,
+        retarget: true,
+        path: [V(-38.5, -15.4), V(-26.0, -15.4), V(-38.5, -15.4)],
+        speed: 1.18,
+        clipPace: 1.45,
+        patrol: true,
+      },
+    ];
+
+    walkers.forEach((spec, i) => {
+      if (!spec.gltf) return;
+      const root = cloneModelScene(spec.gltf);
+      prepMesh(root);
       root.updateMatrixWorld(true);
-      // A scarf in the club's colours for most of them, knotted at the neck.
-      if (i % 3 !== 2) {
-        const neck = root.getObjectByName('Neck');
-        if (neck) {
-          const scarf = new THREE.Mesh(
-            new THREE.BoxGeometry(0.3, 0.1, 0.26),
-            new THREE.MeshStandardMaterial({ color: i % 2 ? club.secondary : club.primary, roughness: 0.9 }),
-          );
-          const tail = new THREE.Mesh(
-            new THREE.BoxGeometry(0.09, 0.34, 0.03),
-            new THREE.MeshStandardMaterial({ color: i % 2 ? club.primary : club.secondary, roughness: 0.9 }),
-          );
-          // Placed in metres round the neck, then handed to the bone keeping where they are (the rig has its own scale).
-          const at = neck.getWorldPosition(new THREE.Vector3());
-          scarf.position.set(at.x, at.y - 0.04, at.z + 0.01);
-          tail.position.set(at.x + 0.07, at.y - 0.22, at.z + 0.12);
-          root.add(scarf, tail);
-          neck.attach(scarf);
-          neck.attach(tail);
-          scarf.layers.enable(REFLECT);
-          tail.layers.enable(REFLECT);
-        }
-      }
+
       const mixer = new THREE.AnimationMixer(root);
-      if (walk) {
-        const a = mixer.clipAction(walk);
-        a.play();
-        a.time = (i * 0.37) % walk.duration;
+      let clip: THREE.AnimationClip | null = null;
+      if (spec.retarget && coachWalk) {
+        clip = retargetWalkClip(coachWalk, root, sourceHipsY);
+      } else {
+        clip = spec.gltf.animations.find((a) => a.name === 'Walk') ?? coachWalk;
       }
+      if (clip) {
+        const act = mixer.clipAction(clip);
+        act.play();
+        act.time = (i * 0.37) % Math.max(0.1, clip.duration);
+      }
+
       let length = 0;
-      for (let k = 1; k < path.length; k++) length += path[k]!.distanceTo(path[k - 1]!);
-      const fan: Fan = { root, mixer, path, at: (i / routes.length) * length * 0.9, length, speed: 1.25 + (i % 4) * 0.08, wait: 0 };
+      for (let k = 1; k < spec.path.length; k++)
+        length += spec.path[k]!.distanceTo(spec.path[k - 1]!);
+      const fan: Fan = {
+        root,
+        mixer,
+        path: spec.path,
+        at: (i / walkers.length) * length * 0.85,
+        length,
+        speed: spec.speed,
+        wait: 0,
+        clipPace: spec.clipPace,
+        patrol: spec.patrol,
+      };
       this.root.add(root);
       this.fans.push(fan);
     });
+
+    // Live animated stationary staff & mascot on the plaza (using their own native Meshy clips)
+    const stationarySpecs: Array<{
+      gltf: typeof coachGltf;
+      clipNames: string[];
+      pos: [number, number, number];
+      yaw: number;
+    }> = [
+      {
+        // Steward standing welcome duty beside the Main Entrance (well separated from the patrolling steward)
+        gltf: stewardGltf,
+        clipNames: ['Watch', 'Easy'],
+        pos: [-13.4, 0.1, -14.2],
+        yaw: -2.65,
+      },
+      {
+        // Matchnight photographer crouching near the statue island capturing arrivals
+        gltf: photoGltf,
+        clipNames: ['Shoot', 'Rest'],
+        pos: [-18.2, 0.1, -23.0],
+        yaw: -0.95,
+      },
+      {
+        // Club mascot waving warmly to arriving supporters beside the statue
+        gltf: mascotGltf,
+        clipNames: ['Wave', 'Clap'],
+        pos: [-22.0, 0.1, -15.6],
+        yaw: -2.55,
+      },
+    ];
+
+    stationarySpecs.forEach((s, i) => {
+      if (!s.gltf) return;
+      const root = cloneModelScene(s.gltf);
+      prepMesh(root);
+      root.position.set(...s.pos);
+      root.rotation.y = s.yaw;
+      root.updateMatrixWorld(true);
+      const mixer = new THREE.AnimationMixer(root);
+      const clip =
+        s.clipNames.map((n) => s.gltf!.animations.find((a) => a.name === n)).find(Boolean) ??
+        s.gltf.animations[0];
+      if (clip) {
+        const act = mixer.clipAction(clip);
+        act.play();
+        act.time = (i * 0.5) % Math.max(0.1, clip.duration);
+      }
+      this.root.add(root);
+      this.staff.push({ root, mixer });
+    });
+
     this.updateFans(0);
   }
 
@@ -649,14 +894,18 @@ export class TitleLook {
       }
       f.at += f.speed * dt;
       if (f.at >= f.length) {
-        // Through the turnstiles; another one sets off from the car park a little later.
-        f.at = 0;
-        f.wait = 2 + Math.random() * 5;
-        f.root.visible = false;
-        continue;
+        if (f.patrol) {
+          f.at -= f.length;
+        } else {
+          // Through the turnstiles; another supporter sets off from the street shortly after.
+          f.at = 0;
+          f.wait = 2 + Math.random() * 4;
+          f.root.visible = false;
+          continue;
+        }
       }
       f.root.visible = true;
-      f.mixer.update(dt * (f.speed / 1.45)); // the clip's own pace (walk.ts)
+      f.mixer.update(dt * (f.speed / f.clipPace));
       let d = f.at;
       for (let k = 1; k < f.path.length; k++) {
         const a = f.path[k - 1]!;
@@ -664,6 +913,7 @@ export class TitleLook {
         const seg = a.distanceTo(b);
         if (d <= seg) {
           f.root.position.lerpVectors(a, b, d / seg);
+          f.root.position.y = frontGroundY(f.root.position.z);
           const yaw = Math.atan2(b.x - a.x, b.z - a.z);
           let dy = yaw - f.root.rotation.y;
           dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -684,7 +934,8 @@ export class TitleLook {
       const dir = Math.random() < 0.5 ? 1 : -1;
       const y = 21 + Math.random() * 7;
       const z = -2 + Math.random() * 10;
-      for (let k = 0; k < n; k++) this.gulls.push(this.makeGull(dir, y + k * 1.4, z + k * 2.5, k * 0.9));
+      for (let k = 0; k < n; k++)
+        this.gulls.push(this.makeGull(dir, y + k * 1.4, z + k * 2.5, k * 0.9));
     }
     for (const g of [...this.gulls]) {
       g.t += dt;
@@ -704,14 +955,31 @@ export class TitleLook {
   }
 
   private makeGull(dir: number, y: number, z: number, delay: number): Gull {
-    const mat = new THREE.MeshStandardMaterial({ color: '#c9ccd2', roughness: 0.9, side: THREE.DoubleSide, emissive: '#3a3d44', emissiveIntensity: 0.4 });
+    const mat = new THREE.MeshStandardMaterial({
+      color: '#c9ccd2',
+      roughness: 0.9,
+      side: THREE.DoubleSide,
+      emissive: '#3a3d44',
+      emissiveIntensity: 0.4,
+    });
     const group = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.32, 3, 6).rotateZ(Math.PI / 2), mat);
+    const body = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.09, 0.32, 3, 6).rotateZ(Math.PI / 2),
+      mat,
+    );
     const wing = () => {
       const pivot = new THREE.Object3D();
-      const shape = new THREE.Shape([new THREE.Vector2(0, -0.08), new THREE.Vector2(0.78, 0.06), new THREE.Vector2(0.3, 0.16), new THREE.Vector2(0, 0.12)]);
+      const shape = new THREE.Shape([
+        new THREE.Vector2(0, -0.08),
+        new THREE.Vector2(0.78, 0.06),
+        new THREE.Vector2(0.3, 0.16),
+        new THREE.Vector2(0, 0.12),
+      ]);
       // Span along +z (across the line of flight, which is x), chord along x.
-      const m = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2).rotateY(-Math.PI / 2), mat);
+      const m = new THREE.Mesh(
+        new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2).rotateY(-Math.PI / 2),
+        mat,
+      );
       pivot.add(m);
       return pivot;
     };
@@ -726,6 +994,14 @@ export class TitleLook {
     this.root.add(group);
     const from = new THREE.Vector3(-dir * 70, y, z);
     const to = new THREE.Vector3(dir * 70, y + (Math.random() - 0.5) * 4, z + 6);
-    return { group, wings: [l, r], from, to, t: -delay, dur: 15 + Math.random() * 5, phase: Math.random() * 6 };
+    return {
+      group,
+      wings: [l, r],
+      from,
+      to,
+      t: -delay,
+      dur: 15 + Math.random() * 5,
+      phase: Math.random() * 6,
+    };
   }
 }

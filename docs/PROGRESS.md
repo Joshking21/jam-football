@@ -647,3 +647,15 @@ REVIEW REQUESTED: M4 (third pass)
 - Notes:
   - Added Section 9 ("After — Final Side-by-Side Before/After Results") and updated OpenGame verdict table to `docs/PERF.md`.
   - Branch `gemini/speed` is ready for Claude's review (no push, no merge).
+
+## 2026-12-16 · Title screen cast & plaza path polish (`gemini/speed`)
+- Changed: src/club3d/titleLook.ts, src/club3d/ClubSpacesCanvas.tsx, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --write src/club3d/titleLook.ts src/club3d/ClubSpacesCanvas.tsx`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/vitest/vitest.mjs run tests/club3d --minWorkers=1 --maxWorkers=2`: PASS (8/8 files, 58/58 tests)
+  - Visual verification (`tools/.cache/title_check_final/{wide-0..4,staff-mascot-0..1,entrance-photo-0..1,retargeted-walk-0..2,pitchside-mgr-walk-0..1}.jpg`): PASS — all 9 walkers + 3 stationary animated staff/mascot render with real rigged Meshy characters, natural retargeted walk cycles, grounded road-to-plaza curb heights, and zero bench/bin/bollard/statue clipping.
+- Notes:
+  - Replaced the 9 dark-tinted bald `coach.glb` clones and boxy `BoxGeometry` scarves in `titleLook.ts` with the full cast of rigged 28-joint Meshy models (`pitchside/coach.glb`, `pitchside/manager.glb`, `pitchside/ballboy.glb`, `pitchside/groundsman.glb`, `pitchside/steward.glb`, `pitchside/photographer.glb`, `pitchside/mascot.glb`, plus 1 untinted `coach.glb`).
+  - Added `retargetWalkClip()` (quaternion-only bone tracks + hip-height-scaled `Hips.position`) so every Meshy pitchside character walks with its own proportions and planted feet, plus `frontGroundY(z)` for smooth road (`0.02 m`) to Yorkstone plaza (`0.10 m`) curb transitions, and re-routed all 9 paths strictly through clear bollard midpoints around the bins, benches, statue island, lamps, and kiosk.
+  - Also enabled `prefetchClub()` during `mode === 'held'` (New Game / Board Meeting) in `ClubSpacesCanvas.tsx` for smoother club-entry progress.

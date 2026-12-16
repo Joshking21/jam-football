@@ -58,9 +58,9 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
   const [loadingGone, setLoadingGone] = useState(false);
   const ready = warmth >= 1;
   useEffect(() => {
-    if (ready) void prefetchClub();
+    if (ready || mode === 'held') void prefetchClub();
     return onClubDownload(setDownload);
-  }, [ready]);
+  }, [ready, mode]);
   useEffect(() => {
     setClubLoading(mode === 'club' && !loadingGone);
     return () => setClubLoading(false);
