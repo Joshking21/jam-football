@@ -630,3 +630,20 @@ REVIEW REQUESTED: M4 (third pass)
 - Notes:
   - Added dev-only (`import.meta.env.DEV` + `?perf=1`) timing spans (`src/dev/perfMark.ts` + `perfProbe.ts` `recordSpan`/`getSpans`) covering download, GLB parse, KTX2 transcode, Rapier WASM + collision build, texture GPU upload, offscreen shader compile/draw, Phase 1 end, title ready, and loading curtain lift; full breakdown recorded in `docs/PERF.md` §8.
   - Deferred club init, Rapier collision builds, and `warmUp()` off the Title screen, moved `prefetchClub()` to sequential 1-worker execution after `title:ready-shown` (or Phase 1 end), capped `KTX2Loader` workers at `min(2, hardwareConcurrency)`, deduplicated shared KTX2 URLs in `modelLoader.ts`, and freed CPU-side `CompressedTexture.mipmaps` after Phase 2 completes (with `evictFreedModelCaches()` on `ClubScene.dispose()`).
+
+## 2026-12-16 · Speed Step 5: Final before/after benchmarks, PERF.md update, and production checks (`gemini/speed`)
+- Changed: docs/perf/after-*.json (73 files), docs/PERF.md, docs/PROGRESS.md
+- Ran:
+  - Full `docs/PERF.md` "After" suite (`1920x1080` and `1280x720`, `Auto -> Low` and `Medium`, plus visible `1.5x`-scaled desktop window runs) saved under `docs/perf/after-*.json`:
+    - **Club `1920x1080 Auto`:** `boardroom` **`55.87 fps`**, `office` `30.12 fps`, `press` `30.21 fps`, `exterior` `29.94 fps`, `training` `30.03 fps`, `exterior-matchday` `29.76 fps`, `corridor-walk` `20.12 fps`, `dressing` `14.93 fps`, `tunnel` `9.60 fps` (2.4x–3.8x faster than baseline across every room except `tunnel`; JS heap halved from `302–322 MB` to `131–165 MB`).
+    - **Club `1280x720 Auto`:** 9/10 rooms locked at **`59.17–59.88 fps`** (`office`, `press`, `boardroom`, `exterior`, `training`, `exterior-matchday` with `0` hitches > 50 ms); `dressing` `30.30 fps` (7.1x faster than baseline `4.26 fps`).
+    - **Club `Visible 1.5x Auto` (`1275x646`):** `office` **`58.48 fps`**, `dressing` **`59.17 fps`**, `exterior` `31.95 fps`, `corridor-walk` `20.58 fps` (5.15x faster than baseline `4.00 fps`).
+    - **Match `1920x1080 Auto`:** `goal` **`55.56 fps`**, `default`/`key`/`ext`/`full`/`broadcast`/`rain` **`29.67–30.30 fps`** (2x faster than `15 fps` baseline; memory **`1,079.1 MB WS / 764.6 MB Priv`** — under 1.2 GiB); **`1280x720 Auto`**: 6/8 scenes at **`57.80–59.52 fps`** (`1,180.2 MB WS / 881.6 MB Priv`).
+    - **Match `Visible 1.5x`:** `default` **`29.94 fps`** on `Auto` (3.5x faster than baseline `8.53 fps`) and **`15.06 fps`** on `Medium` (1.77x faster).
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `npm run build`: PASS (built in 35.33 s)
+  - Production tree-shake grep (`__TOUCHLINE_PERF_PROBE_V1__|startPerfProbe|perfProbe|perfRecordSpan|warmup:cpu-textures-freed|title:ready-shown|loading:curtain-lifted` in `dist/assets/*.js`): PASS (**0 matches**)
+  - `node node_modules/vitest/vitest.mjs run --minWorkers=1 --maxWorkers=2`: PASS (62/62 files, 414/414 tests)
+- Notes:
+  - Added Section 9 ("After — Final Side-by-Side Before/After Results") and updated OpenGame verdict table to `docs/PERF.md`.
+  - Branch `gemini/speed` is ready for Claude's review (no push, no merge).

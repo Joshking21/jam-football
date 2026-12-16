@@ -347,3 +347,70 @@ Measured on this laptop (`Intel Core i5-6300U 2C/4T`, `Intel HD Graphics 520 D3D
 | Cold Direct Hub (`office`, walkable) | 1,374.7 MB (1.34 GiB) | **1,108.1 MB (1.08 GiB)** | 518.2 / 490.1 MB | 582.5 / 512.2 MB | **134.8 MB** |
 
 *Summary against Step 4 goals: Cold `Continue -> club walkable` is now **15.41 s** (warm **6.55 s**), meeting the `<= 20 s` goal, and Cold club-walkable browser memory is **1,093.3 MB WS / 1,097.3 MB Private** (under `1.2 GiB`). Once Phase 2 warms all 7 club rooms in the background, GPU VRAM for all 374 active room textures pushes Edge total memory to **1,317.6 MB WS / 1,399.9 MB Private** cold (still ~89–171 MB above 1.2 GiB total browser footprint, even after freeing 311 CPU-side mipmap buffers which cut JS heap from `274.7 MB` to `130.7 MB`).*
+
+---
+
+## 9. After — Final Side-by-Side Before/After Results (`gemini/speed`)
+
+Measured on the exact same machine (`Intel Core i5-6300U`, `Intel HD Graphics 520`, `7.88 GiB RAM`, Edge `159.0.4402.55`) after Steps 1–4 (`d89ea3b`, `a9069a9`, `fb33b88`, `49d1014`). Default `Auto` now detects Intel HD 520 via `WEBGL_debug_renderer_info` and selects **`Low`** automatically (`"Auto (Low)"`). All raw JSONs are archived in `docs/perf/after-<scene>-<size>-<quality>.json` (73 files).
+
+### 9.1 Club Scenes — Before vs After (`1920x1080` Headless GPU)
+
+| Scene | Before `default` (FPS / p50 / Heap) | After `Medium` (FPS / p50 / Heap) | After `Auto -> Low` (FPS / p50 / Draws / Tris / Heap) | Gain (`default` -> `Auto`) |
+| --- | ---: | ---: | ---: | :---: |
+| `club-office-still` | 11.67 fps / 85.7 ms / 302.3 MB | 10.11 fps / 98.9 ms / 159.0 MB | **30.12 fps** / 33.2 ms / 87 / 53,270 / **143.4 MB** | **2.58×** |
+| `club-office-orbit` | 10.27 fps / 97.4 ms / 295.3 MB | 14.77 fps / 67.7 ms / 159.8 MB | **30.12 fps** / 33.2 ms / 74 / 55,894 / **131.2 MB** | **2.93×** |
+| `club-corridor-walk` | 8.50 fps / 117.7 ms / 302.6 MB | 7.13 fps / 140.2 ms / 166.6 MB | **20.12 fps** / 49.7 ms / 133 (468) / 108,223 / **136.9 MB** | **2.37×** |
+| `club-dressing` | 3.95 fps / 253.0 ms / 301.4 MB | 6.69 fps / 149.4 ms / 162.8 MB | **14.93 fps** / 67.0 ms / 113 (472) / 74,708 / **143.2 MB** | **3.78×** |
+| `club-press` | 9.94 fps / 100.6 ms / 302.0 MB | 14.79 fps / 67.6 ms / 163.0 MB | **30.21 fps** / 33.1 ms / 45 / 61,132 / **138.8 MB** | **3.04×** |
+| `club-boardroom` | 14.99 fps / 66.7 ms / 306.8 MB | 11.75 fps / 85.1 ms / 164.3 MB | **55.87 fps** / 17.9 ms / 42 / 48,678 / **141.1 MB** | **3.73×** |
+| `club-tunnel` | 9.81 fps / 101.9 ms / 307.2 MB | 10.12 fps / 98.8 ms / 166.4 MB | **9.60 fps** / 104.2 ms / 323 / 304,640 / **141.5 MB** | 0.98× |
+| `club-exterior` | 10.06 fps / 99.4 ms / 307.5 MB | 20.33 fps / 49.2 ms / 172.0 MB | **29.94 fps** / 33.4 ms / 77 / 106,020 / **151.3 MB** | **2.98×** |
+| `club-training` | 10.28 fps / 97.3 ms / 320.6 MB | 25.71 fps / 38.9 ms / 184.0 MB | **30.03 fps** / 33.3 ms / 60 / 91,598 / **161.9 MB** | **2.92×** |
+| `club-exterior-matchday` | 9.89 fps / 101.1 ms / 322.5 MB | 20.00 fps / 50.0 ms / 187.6 MB | **29.76 fps** / 33.6 ms / 129 / 510,402 / **165.5 MB** | **3.01×** |
+
+### 9.2 Club Scenes — Before vs After (`1280x720` Headless GPU & Visible `1.5×` Desktop Window)
+
+| Scene | Before `1280x720 default` | After `1280x720 Auto` (FPS / p50 / >50 ms / Heap) | Before `Visible 1.5×` | After `Visible 1.5× Auto` (`buf=1275x646`) |
+| --- | ---: | ---: | ---: | ---: |
+| `club-office-still` | 20.12 fps | **59.88 fps** / 16.7 ms / **0** / 155.1 MB | — | **58.48 fps** / 17.1 ms / 130.4 MB |
+| `club-office-orbit` | 20.04 fps | **59.88 fps** / 16.7 ms / 2 / 155.0 MB | — | — |
+| `club-corridor-walk` | 19.84 fps | **59.17 fps** / 16.9 ms / 106 / 163.7 MB | 4.00 fps | **20.58 fps** / 48.6 ms / 135.5 MB (**5.15×**) |
+| `club-dressing` | 4.26 fps | **30.30 fps** / 33.0 ms / 11 / 169.1 MB (**7.11×**) | — | **59.17 fps** / 16.9 ms / 137.6 MB |
+| `club-press` | 11.66 fps | **59.88 fps** / 16.7 ms / **0** / 159.4 MB (**5.14×**) | — | — |
+| `club-boardroom` | 14.97 fps | **59.88 fps** / 16.7 ms / **0** / 163.1 MB (**4.00×**) | — | — |
+| `club-tunnel` | 10.26 fps | **59.88 fps** / 16.7 ms / 4 / 166.5 MB (**5.84×**) | — | — |
+| `club-exterior` | 11.85 fps | **59.88 fps** / 16.7 ms / **0** / 160.4 MB (**5.05×**) | — | **31.95 fps** / 31.3 ms / 138.5 MB |
+| `club-training` | 11.72 fps | **59.88 fps** / 16.7 ms / **0** / 172.7 MB (**5.11×**) | — | — |
+| `club-exterior-matchday` | 9.96 fps | **59.88 fps** / 16.7 ms / **0** / 183.5 MB (**6.01×**) | — | — |
+
+### 9.3 Match Scenes — Before vs After (`1920x1080`, `1280x720`, & Visible `1.5×`)
+
+| Scene | Before `1080p default` | After `1080p Medium` | After `1080p Auto -> Low` (FPS / p50 / Heap) | After `720p Auto` | Before `Visible 1.5×` | After `Visible 1.5× Auto` / `Medium` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `match-default` | 15.06 fps | 14.97 fps | **30.03 fps** / 33.3 ms / **113.9 MB** | **59.52 fps** | 8.53 fps | **29.94 fps** (**3.51×**) / **15.06 fps** |
+| `match-key` | 15.02 fps | 15.02 fps | **29.94 fps** / 33.4 ms / **72.8 MB** | **59.17 fps** | — | — |
+| `match-ext` | 15.04 fps | 15.02 fps | **30.03 fps** / 33.3 ms / **75.7 MB** | **57.80 fps** | — | — |
+| `match-full` | 19.42 fps | 15.04 fps | **29.94 fps** / 33.4 ms / **79.4 MB** | **59.17 fps** | — | — |
+| `match-broadcast` | 15.11 fps | 14.99 fps | **29.67 fps** / 33.7 ms / **79.9 MB** | **58.82 fps** | — | 14.95 fps / 15.02 fps |
+| `match-tactical` | 14.95 fps | 14.90 fps | **19.92 fps** / 50.2 ms / **84.9 MB** | **30.21 fps** | — | — |
+| `match-rain` | 19.84 fps | 19.96 fps | **30.30 fps** / 33.0 ms / **164.2 MB** | **30.03 fps** | — | — |
+| `match-goal` | 20.00 fps | 19.80 fps | **55.56 fps** / 18.0 ms / **184.8 MB** | **58.48 fps** | — | — |
+
+### 9.4 Memory — Before vs After (`Win32_Process` Edge Footprint & JS Heap)
+
+| Scenario | Before (WS / Private / JS Heap) | After `Auto -> Low` (WS / Private / JS Heap) | Delta |
+| --- | ---: | ---: | :---: |
+| Cold `Continue -> Club walkable` | 1,297.1 MB / 1,960.3 MB / ~302 MB | **1,093.3 MB / 1,097.3 MB / 192.7 MB** | **-204 MB WS / -863 MB Priv** |
+| Cold Club after Phase 2 (all 7 rooms) | 1,443.3 MB / 1,784.5 MB / 302.6 MB | **1,317.6 MB / 1,399.9 MB / 130.7 MB** | **-126 MB WS / -385 MB Priv / -172 MB Heap** |
+| `match-default` (`1920x1080`) | 1,468.9 MB / 1,210.2 MB / 308.8 MB | **1,079.1 MB / 764.6 MB / 113.9 MB** | **-390 MB WS / -446 MB Priv / -195 MB Heap** |
+| `match-default` (`1280x720`) | 1,400.4 MB / 1,164.1 MB / 314.9 MB | **1,180.2 MB / 881.6 MB / 121.1 MB** | **-220 MB WS / -283 MB Priv / -194 MB Heap** |
+
+### 9.5 Updated Verdict Against the OpenGame Limits
+
+| OpenGame Limit | Before Verdict | After Verdict | Measured Numbers (`Intel HD 520`, `Auto -> Low`) |
+| --- | :---: | :---: | --- |
+| **45 fps median at 1920x1080** | **FAIL** | **PARTIAL / FAIL on 1080p HD 520** (**PASS at 720p & visible 1.5× rooms**) | At native `1920x1080` (`dpr=1`), **boardroom (`55.87 fps`)** and **match-goal (`55.56 fps`)** pass; most rooms (`office` `30.12`, `press` `30.21`, `exterior` `29.94`, `training` `30.03`, `exterior-matchday` `29.76`) and match modes (`default`/`key`/`ext`/`full`/`broadcast`/`rain` `29.67–30.30 fps`) sit in D3D11's 2-VSync `33.3 ms` (`30 fps`) bucket due to Intel HD 520 24-EU 1080p PBR fragment throughput (`2.07M` px), while `corridor-walk` (`20.12`), `match-tactical` (`19.92`), `dressing` (`14.93`, 60 individual locker `CanvasTexture` meshes), and `tunnel` (`9.60`, `323` draws / `304k` tris rendering full `MatchGround`) remain below 30 fps. At `1280x720 Auto`, **9/10 club rooms (`59.17–59.88 fps`)** and **6/8 match scenes (`57.80–59.52 fps`)** pass easily; in a real `1.5×`-scaled visible laptop window (`1275x646`), `office` (`58.48 fps`) and `dressing` (`59.17 fps`) pass. |
+| **First frame within 30 s** | **PASS (UI) / FAIL (3D title)** | **PASS** | Cold FCP **0.32 s**, cold 3D title backdrop ready **17.09 s** (down from `90.7 s` — **5.3× faster**), warm 3D title **8.92 s**. |
+| **Playable in 10 s** (Step 4 goal: `<= 20 s` Continue -> walkable) | **FAIL** (`82.0 s` / `91.7 s`) | **PASS (Warm & Step 4 Cold goal)** / **FAIL (Cold 10 s)** | Title menu interactive in **1.98 s** cold / **2.14 s** warm. `Continue -> club walkable`: **15.41 s** cold (meets `<= 20 s` Step 4 goal, down from `82.0 s`) and **6.55 s** warm (meets `<= 10 s` OpenGame limit, down from `91.7 s`). |
+| **1.2 GiB (1,228.8 MiB) peak memory** | **FAIL** (`1.41–1.91 GiB`) | **PASS (Match & Cold Club entry)** / **Borderline after Phase 2** | **PASS:** Cold `Continue -> club walkable` **1,093.3 MB WS / 1,097.3 MB Private** (`1.07 GiB`), `match-default 1080p Auto` **1,079.1 MB WS / 764.6 MB Private** (`1.05 GiB`), `match-default 720p Auto` **1,180.2 MB WS / 881.6 MB Private** (`1.15 GiB`). **Over limit after all 7 Phase 2 rooms warm up:** `1,317.6 MB WS / 1,399.9 MB Private` cold (`1.29–1.37 GiB`, dominated by GPU VRAM for all 374 simultaneous room textures even after freeing 311 CPU mipmaps). |
