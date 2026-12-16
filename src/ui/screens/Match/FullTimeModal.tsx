@@ -10,6 +10,7 @@ import {
   Fixture,
 } from '../../../core/types';
 import { OutOfTownScore } from './AssistantDrawer';
+import { shotMapPoint, shotMapShots } from './shotMap';
 
 interface FullTimeModalProps {
   isOpen: boolean;
@@ -18,6 +19,8 @@ interface FullTimeModalProps {
   matchResult: MatchResult | null;
   userClubId: string;
   fixture?: Fixture;
+  /** The crowd figure the ledger will charge for. */
+  attendance?: number;
   leagueTable?: TableRow[];
   /** Table before this matchday, to show how far the user's club moved. */
   prevTable?: TableRow[];
@@ -40,6 +43,7 @@ export const FullTimeModal: React.FC<FullTimeModalProps> = ({
   matchResult,
   userClubId,
   fixture,
+  attendance,
   leagueTable,
   prevTable,
   players,
@@ -291,7 +295,12 @@ export const FullTimeModal: React.FC<FullTimeModalProps> = ({
             <span>{homeClub.stadium.name}</span>
             <i style={{ width: 4, height: 4, background: '#6F7886', transform: 'rotate(45deg)' }} />
             <span>
-              Att. {(fixture?.result?.attendance ?? homeClub.stadium.capacity).toLocaleString()}
+              Att.{' '}
+              {(
+                attendance ??
+                fixture?.result?.attendance ??
+                homeClub.stadium.capacity
+              ).toLocaleString()}
             </span>
             <i style={{ width: 4, height: 4, background: '#6F7886', transform: 'rotate(45deg)' }} />
             <span>
@@ -1435,7 +1444,7 @@ const ShotMapGraphic: React.FC<{
   homeClub: Club;
   awayClub: Club;
 }> = ({ events, homeColor2 }) => {
-  const shots = events.filter((e) => e.type === 'SHOT' || e.type === 'GOAL');
+  const shots = shotMapShots(events);
 
   return (
     <svg width="100%" height="100%" viewBox="0 0 105 56">
@@ -1458,10 +1467,7 @@ const ShotMapGraphic: React.FC<{
       {shots.map((s, idx) => {
         const isHome = s.side === 'home';
         const isGoal = s.type === 'GOAL';
-        let sx = s.to ? s.to.x : isHome ? 88 : 16;
-        let sy = s.to ? (s.to.y / 68) * 54 + 1 : 28;
-        if (!isHome && sx > 52.5) sx = 105 - sx;
-        if (isHome && sx < 52.5) sx = 105 - sx;
+        const { x: sx, y: sy } = shotMapPoint(s);
         const xg = s.shot?.xg ?? (isGoal ? 0.45 : 0.08);
         const r = 0.9 + xg * 3.6;
         const col = isHome ? homeColor2 : '#E9ECEF';
@@ -1509,7 +1515,7 @@ const XgWormGraphic: React.FC<{
   const maxFinal = Math.max(2.2, homeXg, awayXg);
   const Y = (v: number) => Hh - 16 - (v / maxFinal) * (Hh - 30);
 
-  const shots = events.filter((e) => e.type === 'SHOT' || e.type === 'GOAL');
+  const shots = shotMapShots(events);
   const homeShots = shots.filter((e) => e.side === 'home');
   const awayShots = shots.filter((e) => e.side === 'away');
 

@@ -10,7 +10,12 @@ import {
   PlayerId,
   Player,
 } from '../../core/types';
-import { advance, buildTeamSheet } from '../../core/game/advance';
+import {
+  advance,
+  buildTeamSheet,
+  matchAttendance,
+  simulateAiFixture,
+} from '../../core/game/advance';
 import { deriveSeed } from '../../core/rng';
 import { MatchScene } from '../../render3d/MatchScene';
 import { CameraMode, QualityPreset, TimeSlot } from '../../render3d/types';
@@ -127,6 +132,10 @@ export const MatchScreen: React.FC = () => {
 
   const pending = gameState.pendingMatch;
   const fixture = gameState.fixtures.find((f) => f.id === pending.fixtureId);
+  // One crowd figure for the match cards and the ledger (advance.ts matchAttendance).
+  const matchAtt = fixture
+    ? (fixture.result?.attendance ?? matchAttendance(gameState, fixture).attendance)
+    : undefined;
   if (!fixture) return null;
 
   const homeClub = gameState.clubs[fixture.homeId];
@@ -476,36 +485,36 @@ export const MatchScreen: React.FC = () => {
       .filter((f) => f.matchday === fixture.matchday && f.id !== fixture.id)
       .slice(0, 4);
 
-    const initialScores: OutOfTownScore[] = otherFixtures.map((f) => {
-      const hClub = gameState.clubs[f.homeId]!;
-      const aClub = gameState.clubs[f.awayId]!;
-      const curMinute =
-        captureState === 'fulltime'
-          ? 90
-          : captureState === 'halftime'
-            ? 45
-            : Math.min(90, Math.max(1, Math.floor((playbackRef.current?.pt ?? 0) / 60)));
-      const fixtureSeed = deriveSeed(gameState.seed, 'f-seed', f.id);
-      const finH = f.result?.homeGoals ?? (fixtureSeed % 3);
-      const finA = f.result?.awayGoals ?? ((fixtureSeed * 7) % 3);
-      const curH =
-        curMinute >= 80
-          ? finH
-          : curMinute >= 45
-            ? Math.min(finH, 1)
-            : curMinute >= 20 && finH > 1
-              ? 1
-              : 0;
-      const curA = curMinute >= 80 ? finA : curMinute >= 45 ? Math.min(finA, 1) : 0;
-      return {
-        fixtureId: f.id,
-        homeClub: hClub,
-        awayClub: aClub,
-        homeScore: curH,
-        awayScore: curA,
-        minute: curMinute,
-      };
+    // The other games are the same deterministic results Continue will save (advance.ts), replayed
+    // minute by minute, so half-time and full-time scores always agree (polish review).
+    const otherGoals = otherFixtures.map((f) => {
+      if (f.result) return { f, goals: null as null | { min: number; side: 'home' | 'away' }[] };
+      const res = simulateAiFixture(gameState, f);
+      const goals = res.events
+        .filter((e) => e.type === 'GOAL')
+        .map((e) => ({ min: Math.floor(e.t / 60), side: e.side }));
+      return { f, goals };
     });
+    const scoresAt = (minute: number): OutOfTownScore[] =>
+      otherGoals.map(({ f, goals }) => {
+        const upTo = goals?.filter((g) => g.min < minute || minute >= 90) ?? [];
+        return {
+          fixtureId: f.id,
+          homeClub: gameState.clubs[f.homeId]!,
+          awayClub: gameState.clubs[f.awayId]!,
+          homeScore: goals ? upTo.filter((g) => g.side === 'home').length : f.result!.homeGoals,
+          awayScore: goals ? upTo.filter((g) => g.side === 'away').length : f.result!.awayGoals,
+          minute,
+        };
+      });
+    const startMinute =
+      captureState === 'fulltime'
+        ? 90
+        : captureState === 'halftime'
+          ? 45
+          : Math.min(90, Math.max(1, Math.floor((playbackRef.current?.pt ?? 0) / 60)));
+    let lastScoreMinute = startMinute;
+    const initialScores = scoresAt(startMinute);
     setOutOfTownScores(initialScores);
 
     // F. Main Render & Playback Loop
@@ -707,25 +716,19 @@ export const MatchScreen: React.FC = () => {
       const attackingSide = state.currentEvent?.side ?? userSide;
       matchAudio.updateBall(ballPos.x, ballPos.y, attackingSide, userSide);
 
-      // Update Out of Town Scores progress
-      if (state.pt > 0 && Math.random() < 0.005) {
-        setOutOfTownScores((prev) =>
-          prev.map((s) => {
-            const min = Math.min(90, Math.floor(state.pt / 60));
-            const addGoal = Math.random() < 0.05;
-            return {
-              ...s,
-              minute: min,
-              homeScore: addGoal && Math.random() > 0.5 ? s.homeScore + 1 : s.homeScore,
-              awayScore: addGoal && Math.random() <= 0.5 ? s.awayScore + 1 : s.awayScore,
-            };
-          }),
-        );
+      // Out of town scores follow the clock (one update per match minute).
+      const scoreMinute = Math.min(90, Math.floor(state.pt / 60));
+      if (state.pt > 0 && scoreMinute !== lastScoreMinute) {
+        lastScoreMinute = scoreMinute;
+        setOutOfTownScores(scoresAt(scoreMinute));
       }
 
       // Request next events chunk monotonically so high-speed Time-Lapse never skips a modulo boundary
       if (workerRef.current && state.pt + 240 > requestedUntilT && requestedUntilT < 6000) {
-        requestedUntilT = Math.min(6000, Math.max(requestedUntilT + 300, Math.ceil(state.pt + 420)));
+        requestedUntilT = Math.min(
+          6000,
+          Math.max(requestedUntilT + 300, Math.ceil(state.pt + 420)),
+        );
         workerRef.current.postMessage({
           type: 'need',
           untilT: requestedUntilT,
@@ -1360,6 +1363,7 @@ export const MatchScreen: React.FC = () => {
         events={matchResult?.events}
         userClubId={gameState.userClubId}
         fixture={fixture}
+        attendance={matchAtt}
         players={gameState.players}
         outOfTownScores={outOfTownScores}
         onSecondHalf={handleResumeSecondHalf}
@@ -1407,6 +1411,7 @@ export const MatchScreen: React.FC = () => {
         matchResult={matchResult}
         userClubId={gameState.userClubId}
         fixture={fixture}
+        attendance={matchAtt}
         leagueTable={fullTimeProjection?.table ?? gameState.table}
         prevTable={gameState.table}
         players={gameState.players}
