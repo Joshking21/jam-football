@@ -30,6 +30,7 @@ import { getSaveMeta, loadGame, saveGame, SaveMeta, triggerDebouncedAutosave } f
 import { createNewGame, NewGameOptions } from '@/core/game/newGame';
 import { advance, validateLineup, computeSeasonEnd } from '@/core/game/advance';
 import { pickBestLineup } from '@/core/match/aiManager';
+import { replaceUnavailablePlayers, describeSwaps } from '@/core/game/lineupFix';
 import { applyClubTheme } from '@/config/clubThemes';
 import { TalkContext, TalkTone, TeamTalkResult, applyTeamTalk } from '@/core/player/talks';
 import { applyPressAnswer, PressAnswerResult } from '@/core/game/press';
@@ -109,7 +110,11 @@ export interface AppState {
   openPlayerProfile: (id: PlayerId) => void;
   closeModal: () => void;
   updateSettings: (partial: Partial<GameSettings>) => void;
-  showToast: (message: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
+  showToast: (
+    message: string,
+    type?: 'info' | 'success' | 'warning' | 'error',
+    durationMs?: number,
+  ) => void;
   clearToast: () => void;
   setGameState: (state: GameState | null) => void;
   updateLastLocation: (loc: { room: string; x: number; z: number; yaw: number }) => void;
@@ -197,7 +202,8 @@ export const useStore = create<AppState>((set, get) => {
       });
       applyClubTheme(initialGameState.userClubId);
       // Dev captures: ?tutorial=off starts with Theo's tips already dismissed.
-      if (params.get('tutorial') === 'off') initialGameState.tutorial = { ...initialGameState.tutorial, done: true };
+      if (params.get('tutorial') === 'off')
+        initialGameState.tutorial = { ...initialGameState.tutorial, done: true };
 
       if (params.get('state') === 'md8') {
         // Run real engine simulation through 8 matchdays (SPEC §19.8, REVIEW-M5 R1)
@@ -206,7 +212,8 @@ export const useStore = create<AppState>((set, get) => {
         state = advance(state); // Preseason -> PreMatch MD 1
         while (state.matchday < 8 || state.phase !== 'PreMatch') {
           // Settle any discipline incident so the week can move on.
-          if (state.activeIncident && !state.activeIncident.resolved) state.activeIncident.resolved = true;
+          if (state.activeIncident && !state.activeIncident.resolved)
+            state.activeIncident.resolved = true;
           state = advance(state);
           if (state.phase === 'SeasonEnd') break;
         }
@@ -302,7 +309,7 @@ export const useStore = create<AppState>((set, get) => {
       set({ settings: updated });
     },
 
-    showToast: (message: string, type = 'info') => {
+    showToast: (message: string, type = 'info', durationMs = 4000) => {
       const id = `${Date.now()}-${Math.random()}`;
       set({ toast: { id, message, type } });
       setTimeout(() => {
@@ -310,7 +317,7 @@ export const useStore = create<AppState>((set, get) => {
         if (currentToast && currentToast.id === id) {
           set({ toast: null });
         }
-      }, 4000);
+      }, durationMs);
     },
 
     clearToast: () => set({ toast: null }),
@@ -351,8 +358,25 @@ export const useStore = create<AppState>((set, get) => {
     },
 
     advanceGame: async (action?: any) => {
-      const current = get().gameState;
+      let current = get().gameState;
       if (!current) return false;
+
+      // Kick off never fails silently over an unavailable starter: swap them first.
+      let swapNote: string | null = null;
+      if (current.phase === 'PreMatch') {
+        const club = current.clubs[current.userClubId];
+        if (club) {
+          const fixed = replaceUnavailablePlayers(club.tactics, club.squad, current.players);
+          if (fixed.swaps.length > 0) {
+            current = {
+              ...current,
+              clubs: { ...current.clubs, [club.id]: { ...club, tactics: fixed.tactics } },
+            };
+            set({ gameState: current });
+            swapNote = describeSwaps(fixed.swaps);
+          }
+        }
+      }
 
       try {
         const next = advance(current, action);
@@ -397,9 +421,10 @@ export const useStore = create<AppState>((set, get) => {
         } else {
           set({ gameState: next, screen: nextScreen });
         }
+        if (swapNote) get().showToast(`Lineup change: ${swapNote}`, 'info', 9000);
         return true;
       } catch (err: any) {
-        get().showToast(err.message || 'Cannot advance', 'warning');
+        get().showToast(err.message || 'Cannot advance', 'warning', 9000);
         return false;
       }
     },

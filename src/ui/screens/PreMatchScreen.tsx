@@ -37,6 +37,7 @@ import { Player, TeamInstructions } from '@/core/types';
 import { createDefaultSetPieceTactics } from '@/core/match/setPieces';
 import { advisePreMatch } from '@/core/people/assistant';
 import { createRng, deriveSeed } from '@/core/rng';
+import { replaceUnavailablePlayers, describeSwaps } from '@/core/game/lineupFix';
 
 type PreMatchStep = 0 | 1 | 2 | 3;
 
@@ -71,6 +72,36 @@ export const PreMatchScreen: React.FC = () => {
       : nextFix.homeId
     : (userClub.rivals[0] ?? 'c02');
   const oppClub = gameState.clubs[oppId] ?? Object.values(gameState.clubs)[0]!;
+
+  // Who can't play, and who Kick Off will put in their place (see lineupFix.ts).
+  const pendingSwaps = replaceUnavailablePlayers(
+    userClub.tactics,
+    userClub.squad,
+    gameState.players,
+  ).swaps;
+  const swapNotice =
+    pendingSwaps.length > 0 ? (
+      <div
+        role="status"
+        style={{
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '10px',
+          padding: '12px 16px',
+          marginBottom: '16px',
+          borderRadius: 'var(--radius-m)',
+          border: '1px solid var(--danger)',
+          background: 'rgba(196, 43, 43, 0.14)',
+          color: 'var(--text)',
+          fontSize: '14px',
+        }}
+      >
+        <AlertTriangle size={18} color="var(--danger)" style={{ flexShrink: 0, marginTop: 1 }} />
+        <span>
+          {describeSwaps(pendingSwaps)} Change the XI here if you'd rather pick someone else.
+        </span>
+      </div>
+    ) : null;
 
   const userStarters = userClub.tactics.lineup
     .filter((id): id is string => Boolean(id))
@@ -1063,6 +1094,7 @@ export const PreMatchScreen: React.FC = () => {
           {/* Step 2: Team Selection */}
           {currentStep === 2 && (
             <div>
+              {swapNotice}
               <TacticsScreen />
               <div
                 style={{
@@ -1180,6 +1212,7 @@ export const PreMatchScreen: React.FC = () => {
                   </div>
                 )}
 
+                {swapNotice && <div style={{ marginTop: '20px' }}>{swapNotice}</div>}
                 <div
                   style={{
                     marginTop: '28px',
