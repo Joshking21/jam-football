@@ -222,43 +222,66 @@ export async function importSaveFromFile(
 }
 
 // --- Debounced Autosave (SPEC §20.3) ---
-let autosaveTimer: any = null;
+let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
+let autosaveIdleId: number | null = null;
 let pendingStateForAutosave: GameState | null = null;
+let autosaveGeneration = 0;
+
+/**
+ * Cancel any pending debounced or idle-queued autosave (e.g. before deleting all saves).
+ */
+export function cancelPendingAutosave(): void {
+  autosaveGeneration += 1;
+  if (autosaveTimer !== null) {
+    clearTimeout(autosaveTimer);
+    autosaveTimer = null;
+  }
+  if (
+    autosaveIdleId !== null &&
+    typeof window !== 'undefined' &&
+    typeof (window as any).cancelIdleCallback === 'function'
+  ) {
+    (window as any).cancelIdleCallback(autosaveIdleId);
+  }
+  autosaveIdleId = null;
+  pendingStateForAutosave = null;
+}
 
 export function triggerDebouncedAutosave(state: GameState): void {
   // Never save during a match per SPEC §20.3
   if (state.phase === 'Match') return;
-  pendingStateForAutosave = state;
 
-  if (autosaveTimer) {
-    clearTimeout(autosaveTimer);
-  }
+  cancelPendingAutosave();
+  pendingStateForAutosave = state;
+  const gen = autosaveGeneration;
 
   autosaveTimer = setTimeout(() => {
-    if (pendingStateForAutosave) {
-      const stateToSave = pendingStateForAutosave;
-      pendingStateForAutosave = null;
-      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-        (window as any).requestIdleCallback(
-          () => {
-            saveGame('autosave', stateToSave).catch(() => {});
-          },
-          { timeout: 1000 },
-        );
-      } else {
-        saveGame('autosave', stateToSave).catch(() => {});
-      }
+    autosaveTimer = null;
+    if (gen !== autosaveGeneration || !pendingStateForAutosave) return;
+    const stateToSave = pendingStateForAutosave;
+    pendingStateForAutosave = null;
+
+    if (
+      typeof window !== 'undefined' &&
+      typeof (window as any).requestIdleCallback === 'function'
+    ) {
+      autosaveIdleId = (window as any).requestIdleCallback(
+        () => {
+          autosaveIdleId = null;
+          if (gen !== autosaveGeneration) return;
+          saveGame('autosave', stateToSave).catch(() => {});
+        },
+        { timeout: 1000 },
+      );
+    } else {
+      saveGame('autosave', stateToSave).catch(() => {});
     }
   }, 1000);
 }
 
 export function flushAutosaveNow(state: GameState): void {
   if (state.phase === 'Match') return;
-  if (autosaveTimer) {
-    clearTimeout(autosaveTimer);
-    autosaveTimer = null;
-  }
-  pendingStateForAutosave = null;
+  cancelPendingAutosave();
   saveGame('autosave', state).catch(() => {});
 }
 

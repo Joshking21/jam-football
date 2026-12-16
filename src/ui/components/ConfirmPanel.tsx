@@ -1,4 +1,4 @@
-// Reusable in-game confirmation dialog replacing blocked browser confirm()/alert()/prompt()
+// Reusable in-game confirmation dialog replacing blocked native browser dialogs
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle } from 'lucide-react';

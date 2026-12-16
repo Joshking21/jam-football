@@ -486,3 +486,15 @@ REVIEW REQUESTED: M4 (third pass)
     - **Load over running career:** `tone="neutral"` (`"Load <club>, MD <n>?"` / `"Anything since your last save is lost."`) when `gameState` is active and slot differs from the last synced slot; loads straight away on Title Screen.
     - **Import:** validates via `parseSaveFile`, clears the file input value immediately so re-picking the same file works, and lets the player choose Save Slot 1 / 2 / 3 inside the panel (showing filled slot metadata and warning on overwrite).
   - Guarded `LoadGameModal`'s `Escape` and backdrop handlers so an open `ConfirmPanel` takes `Esc` first without closing the saves modal.
+
+## 2026-12-16 · Confirm Panels Job 3: SettingsModal confirmations & autosave race fix (`gemini/confirm-panels`)
+- Changed: src/state/saves.ts, src/ui/screens/SettingsModal.tsx, src/ui/components/ConfirmPanel.tsx, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --write src/state/saves.ts src/ui/screens/SettingsModal.tsx src/ui/components/ConfirmPanel.tsx`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - Native dialog scan (`\b(confirm|alert|prompt)\(` across `src/`): PASS (0 matches)
+- Notes:
+  - Exported `cancelPendingAutosave()` from `src/state/saves.ts` with generation gating, timer clearing, and `cancelIdleCallback` cleanup so a pending debounced autosave cannot recreate `'autosave'` after deleting all saves.
+  - Replaced `window.confirm()` in `SettingsModal.tsx` with `ConfirmPanel` (`tone="danger"`, `requireText="DELETE"`), listing every filled slot's metadata from `listAllSaves()`, canceling pending autosaves before wiping all slots, refreshing store autosave state, and noting when a career is open: `"Your current career stays open until you quit; it will autosave again as you play."`
+  - Routed `SettingsModal.tsx` file import through `parseSaveFile` + `importSaveFromFile` with consistent `"That file isn't a Touchline save."` error messages, cleared the file input value immediately so re-selecting the same file works, and added a `ConfirmPanel` when importing over a running career.
+  - Cleaned a comment in `ConfirmPanel.tsx` so the native dialog grep returns zero matches across `src/`.

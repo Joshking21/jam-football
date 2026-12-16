@@ -1,13 +1,31 @@
 // Implements SPEC §11.22 Settings Modal
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '@/state/store';
 import { Modal } from '@/ui/components/Modal';
 import { Button } from '@/ui/components/Button';
+import { ConfirmPanel } from '@/ui/components/ConfirmPanel';
 import { Volume2, Gamepad2, Monitor, Eye, Database } from 'lucide-react';
-import { saveGame, loadGame, deleteSaveSlot } from '@/state/saves';
+import {
+  SaveMeta,
+  listAllSaves,
+  deleteSaveSlot,
+  cancelPendingAutosave,
+  parseSaveFile,
+  importSaveFromFile,
+  buildSaveMeta,
+  formatSaveDate,
+  getSaveSlotLabel,
+} from '@/state/saves';
+import { applyClubTheme } from '@/config/clubThemes';
 import { audioEngine } from '@/audio';
 
 type SettingsTab = 'audio' | 'gameplay' | 'graphics' | 'accessibility' | 'data';
+
+const SLOT_ORDER = ['autosave', 'slot-1', 'slot-2', 'slot-3'];
+
+type PendingSettingsConfirm =
+  | { kind: 'deleteAll'; filledSlots: Array<{ slot: string; label: string; meta: SaveMeta }> }
+  | { kind: 'import'; file: File; incoming: SaveMeta };
 
 export const SettingsModal: React.FC = () => {
   const isSettingsOpen = useStore((state) => state.isSettingsOpen);
@@ -16,10 +34,21 @@ export const SettingsModal: React.FC = () => {
   const updateSettings = useStore((state) => state.updateSettings);
   const gameState = useStore((state) => state.gameState);
   const setGameState = useStore((state) => state.setGameState);
+  const screen = useStore((state) => state.screen);
+  const setScreen = useStore((state) => state.setScreen);
   const setKnocksSetting = useStore((state) => state.setKnocksSetting);
   const showToast = useStore((state) => state.showToast);
+  const checkAutosave = useStore((state) => state.checkAutosave);
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('audio');
+  const [pendingConfirm, setPendingConfirm] = useState<PendingSettingsConfirm | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isSettingsOpen) {
+      setPendingConfirm(null);
+    }
+  }, [isSettingsOpen]);
 
   const handleExportSave = () => {
     if (!gameState) {
@@ -40,37 +69,71 @@ export const SettingsModal: React.FC = () => {
     showToast('Save exported successfully.', 'success');
   };
 
-  const handleImportSave = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const executeImport = async (file: File) => {
+    const res = await importSaveFromFile(file, 'autosave');
+    if (!res.success || !res.state) {
+      throw new Error(res.message);
+    }
+    setGameState(res.state);
+    applyClubTheme(res.state.userClubId);
+    await checkAutosave();
+    showToast('Save imported and loaded.', 'success');
+    setPendingConfirm(null);
+    closeSettings();
+    if (screen === 'title') {
+      setScreen(
+        res.state.phase === 'Preseason'
+          ? 'hub'
+          : res.state.phase === 'PreMatch'
+            ? 'preMatch'
+            : 'hub',
+      );
+    }
+    if (res.state.lastLocation) {
+      window.dispatchEvent(
+        new CustomEvent('club3d:restore-location', { detail: res.state.lastLocation }),
+      );
+    }
+  };
+
+  const handleImportSave = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    if (fileInputRef.current) fileInputRef.current.value = '';
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      try {
-        const raw = event.target?.result as string;
-        const imported = JSON.parse(raw);
-        if (!imported.version || !imported.clubs || !imported.userClubId) {
-          throw new Error('Invalid save file structure');
-        }
-        await saveGame('autosave', imported);
-        setGameState(imported);
-        showToast('Save imported and loaded.', 'success');
-        closeSettings();
-      } catch (err) {
-        showToast('Failed to import save: invalid file format.', 'error');
-      }
-    };
-    reader.readAsText(file);
+    const parsed = await parseSaveFile(file);
+    if (!parsed.success || !parsed.meta) {
+      showToast(parsed.message, 'error');
+      return;
+    }
+
+    if (gameState) {
+      setPendingConfirm({ kind: 'import', file, incoming: parsed.meta });
+      return;
+    }
+
+    try {
+      await executeImport(file);
+    } catch (err: any) {
+      showToast(err?.message || "That file isn't a Touchline save.", 'error');
+    }
   };
 
   const handleDeleteSaves = async () => {
-    if (window.confirm('Are you sure you want to delete all local saves? This cannot be undone.')) {
-      await deleteSaveSlot('autosave');
-      await deleteSaveSlot('slot-1');
-      await deleteSaveSlot('slot-2');
-      await deleteSaveSlot('slot-3');
-      showToast('All save slots deleted.', 'info');
-    }
+    const list = await listAllSaves();
+    const sorted = [...list].sort((a, b) => {
+      const ia = SLOT_ORDER.indexOf(a.slot);
+      const ib = SLOT_ORDER.indexOf(b.slot);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+    setPendingConfirm({
+      kind: 'deleteAll',
+      filledSlots: sorted.map((item) => ({
+        slot: item.slot,
+        label: getSaveSlotLabel(item.slot),
+        meta: item.meta,
+      })),
+    });
   };
 
   return (
@@ -345,6 +408,7 @@ export const SettingsModal: React.FC = () => {
                   Upload a previously exported touchline save file to resume playing.
                 </div>
                 <input
+                  ref={fileInputRef}
                   type="file"
                   accept=".json"
                   onChange={handleImportSave}
@@ -374,6 +438,171 @@ export const SettingsModal: React.FC = () => {
           )}
         </div>
       </div>
+
+      {pendingConfirm?.kind === 'deleteAll' && (
+        <ConfirmPanel
+          open
+          tone="danger"
+          title="Delete all local saves?"
+          confirmLabel="Delete all saves"
+          cancelLabel="Keep it"
+          requireText="DELETE"
+          body={
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div>This permanently wipes every saved career stored in this browser.</div>
+              {pendingConfirm.filledSlots.length > 0 ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px',
+                    maxHeight: '180px',
+                    overflowY: 'auto',
+                  }}
+                >
+                  {pendingConfirm.filledSlots.map((item) => (
+                    <div
+                      key={item.slot}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: '6px',
+                        backgroundColor: 'rgba(229, 62, 62, 0.08)',
+                        border: '1px solid rgba(229, 62, 62, 0.3)',
+                      }}
+                    >
+                      <div style={{ color: '#F3F6FB', fontWeight: 600, fontSize: '13px' }}>
+                        {item.label}: {item.meta.clubName} · MD {item.meta.matchday}
+                      </div>
+                      <div style={{ color: '#8E9AA8', fontSize: '12px' }}>
+                        Manager {item.meta.managerName} · {formatSaveDate(item.meta.savedAt)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: '6px',
+                    backgroundColor: '#0B111F',
+                    border: '1px solid #1E293B',
+                    fontSize: '13px',
+                    color: '#8E9AA8',
+                  }}
+                >
+                  No local save slots are currently filled.
+                </div>
+              )}
+              {gameState && (
+                <div style={{ fontSize: '13px', color: '#D6E0EC' }}>
+                  Your current career stays open until you quit; it will autosave again as you play.
+                </div>
+              )}
+            </div>
+          }
+          onCancel={() => setPendingConfirm(null)}
+          onConfirm={async () => {
+            cancelPendingAutosave();
+            const slotsToDelete = new Set<string>([
+              ...SLOT_ORDER,
+              ...pendingConfirm.filledSlots.map((s) => s.slot),
+            ]);
+            for (const slot of slotsToDelete) {
+              await deleteSaveSlot(slot);
+            }
+            cancelPendingAutosave();
+            await checkAutosave();
+            showToast('All local saves deleted.', 'info');
+            setPendingConfirm(null);
+          }}
+        />
+      )}
+
+      {pendingConfirm?.kind === 'import' && (
+        <ConfirmPanel
+          open
+          tone="danger"
+          title={`Load ${pendingConfirm.incoming.clubName}, MD ${pendingConfirm.incoming.matchday}?`}
+          confirmLabel="Import & load"
+          cancelLabel="Keep it"
+          body={
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div>
+                Importing writes to Autosave and replaces your open career. Anything since your last
+                manual save is lost.
+              </div>
+              <div
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: '6px',
+                  backgroundColor: '#0B111F',
+                  border: '1px solid #1E293B',
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em',
+                    color: '#8E9AA8',
+                    marginBottom: '3px',
+                  }}
+                >
+                  Incoming save
+                </div>
+                <div style={{ color: '#F3F6FB', fontWeight: 600, fontSize: '13px' }}>
+                  {pendingConfirm.incoming.clubName} · MD {pendingConfirm.incoming.matchday}
+                </div>
+                <div style={{ color: '#8E9AA8', fontSize: '12px' }}>
+                  Manager {pendingConfirm.incoming.managerName} ·{' '}
+                  {formatSaveDate(pendingConfirm.incoming.savedAt)}
+                </div>
+              </div>
+              {gameState && (
+                <div
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: '6px',
+                    backgroundColor: 'rgba(229, 62, 62, 0.08)',
+                    border: '1px solid rgba(229, 62, 62, 0.3)',
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.06em',
+                      color: '#FEB2B2',
+                      marginBottom: '3px',
+                    }}
+                  >
+                    Replacing open career
+                  </div>
+                  {(() => {
+                    const currentMeta = buildSaveMeta(gameState);
+                    return (
+                      <>
+                        <div style={{ color: '#F3F6FB', fontWeight: 600, fontSize: '13px' }}>
+                          {currentMeta.clubName} · MD {currentMeta.matchday}
+                        </div>
+                        <div style={{ color: '#8E9AA8', fontSize: '12px' }}>
+                          Manager {currentMeta.managerName}
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
+            </div>
+          }
+          onCancel={() => setPendingConfirm(null)}
+          onConfirm={async () => {
+            await executeImport(pendingConfirm.file);
+          }}
+        />
+      )}
     </Modal>
   );
 };
