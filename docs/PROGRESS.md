@@ -461,3 +461,14 @@ REVIEW REQUESTED: M4 (third pass)
   - **Notice 2 — `external-hosts`:** Names 3 external hosts (`sketchfab.com`, `creativecommons.org`, `reactjs.org`) from Credits links / React internals; zero runtime network fetches.
   - **Notice 3 — `platform-engine`:** Built with Three.js r171 and React; single-thread static browser export goes to review playtest.
   - **Notice 4 — `platform-account`:** OpenGame account integration is optional; players keep local progress without signing in.
+
+## 2026-12-16 · Confirm Panels Job 1: Reusable ConfirmPanel component (`gemini/confirm-panels`)
+- Changed: src/ui/components/Button.tsx, src/ui/components/ConfirmPanel.tsx, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/prettier/bin/prettier.cjs --check src/ui/components/ConfirmPanel.tsx src/ui/components/Button.tsx`: PASS
+- Notes:
+  - Created reusable `ConfirmPanel` (`role="alertdialog"`, `aria-modal="true"`, `aria-labelledby`, `aria-describedby`) rendered via portal above both `Modal.tsx` (`zIndex: 1000`) and `LoadGameModal.tsx` (`zIndex: 9999`) at `zIndex: 11000` with a click-blocking dim backdrop.
+  - Focuses the Cancel button (`"Keep it"` by default) on open, restores previous focus on close, traps `Tab`/`Shift+Tab`, and intercepts `Escape` in capture phase (`stopImmediatePropagation`) so parent modals stay open.
+  - Guards async `onConfirm` against double-click with a ref + pending button state, closes on completion, keeps the panel open with an inline error banner on rejection, and supports optional `requireText` typed confirmation (e.g., `DELETE`).
+  - Upgraded `Button.tsx` to `React.forwardRef` so `ConfirmPanel` focuses the Cancel button directly.
