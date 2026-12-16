@@ -61,6 +61,36 @@
     "models/office/office.glb": {
       "bytes": 8436792
     },
+    "models/pitchside/ballboy.glb": {
+      "bytes": 510564
+    },
+    "models/pitchside/coach.glb": {
+      "bytes": 572724
+    },
+    "models/pitchside/groundsman.glb": {
+      "bytes": 572676
+    },
+    "models/pitchside/hamper.glb": {
+      "bytes": 347716
+    },
+    "models/pitchside/manager.glb": {
+      "bytes": 551972
+    },
+    "models/pitchside/mascot.glb": {
+      "bytes": 674684
+    },
+    "models/pitchside/photographer.glb": {
+      "bytes": 576140
+    },
+    "models/pitchside/physiobag.glb": {
+      "bytes": 224232
+    },
+    "models/pitchside/steward.glb": {
+      "bytes": 626756
+    },
+    "models/pitchside/tvcamera.glb": {
+      "bytes": 252492
+    },
     "models/player.glb": {
       "bytes": 219048
     },

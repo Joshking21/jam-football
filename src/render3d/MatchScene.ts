@@ -9,6 +9,7 @@ import { createBall, BallBundle } from './ball';
 import { createPlayers, PlayersBundle, upgradePlayersToRigs } from './players';
 import { loadModelAsset } from './modelLoader';
 import { createCameras, CameraBundle } from './cameras';
+import { createPitchside, PitchsideBundle } from './pitchside';
 import { createLights, LightsBundle } from './lights';
 import { Choreographer, PlayerPaceMap, PlayerSteeringState } from './choreographer';
 import { createPostPipeline, PostPipeline } from './post';
@@ -28,6 +29,7 @@ export class MatchScene {
   public goals: GoalsBundle;
   public stadium: StadiumBundle;
   public crowd: CrowdBundle;
+  public pitchside: PitchsideBundle;
   public ball: BallBundle;
   public players: PlayersBundle;
   public lights: LightsBundle;
@@ -115,7 +117,9 @@ export class MatchScene {
     this.scene.add(this.goals.group);
 
     // 6. Stadium (Stands, Floodlights, Sponsors)
-    this.stadium = createStadium(ctx.homeClub, this.quality, ctx.awayClub);
+    this.stadium = createStadium(ctx.homeClub, this.quality, ctx.awayClub, {
+      nightFill: timeSlot === 'night' ? 0.24 : timeSlot === 'evening' ? 0.14 : 0,
+    });
     this.scene.add(this.stadium.group);
     // Baked AO from Blender, if delivered (§14.10); the stadium renders as before without it.
     void loadStadiumAO(this.stadium.group);
@@ -123,6 +127,9 @@ export class MatchScene {
     // 7. Crowd
     this.crowd = createCrowd(ctx.homeClub, ctx.awayClub, this.quality);
     this.scene.add(this.crowd.group);
+    // 7b. Matchday staff round the pitch (they load in after kick-off).
+    this.pitchside = createPitchside(ctx.homeClub, ctx.awayClub, this.quality);
+    this.scene.add(this.pitchside.group);
 
     // 8. Ball
     this.ball = createBall();
@@ -346,7 +353,10 @@ export class MatchScene {
         bPos.y,
         (this.physics ? this.physics.ballVel : this.choreographer.ballVelocity).length(),
       );
-      if (this.pendingGoalSide) this.crowd.triggerGoal(this.pendingGoalSide);
+      if (this.pendingGoalSide) {
+        this.crowd.triggerGoal(this.pendingGoalSide);
+        this.pitchside.cue(this.pendingGoalSide === 'home' ? 'goalHome' : 'goalAway');
+      }
       this.pendingGoalSide = null;
     }
     this.ballInNet = inNet;
@@ -384,6 +394,7 @@ export class MatchScene {
     // Update scene dynamic parts
     this.goals.update(delta);
     this.crowd.update(delta);
+    this.pitchside.update(delta, bPos);
     this.players.update(delta);
 
     // Falls (§14.12.4): a knocked-down player follows his body's real rotation.
@@ -520,6 +531,7 @@ export class MatchScene {
     const c = this.crowd;
     switch (ev.type) {
       case 'SHOT':
+        this.pitchside.cue(ev.side === 'home' ? 'shotHome' : 'shotAway');
         c.react(ev.side, 'tense', 2.5);
         c.react(other(ev.side), 'tense', 2.5);
         break;
@@ -533,6 +545,7 @@ export class MatchScene {
         c.react(ev.side, 'nearMiss', ev.type === 'POST' ? 4.5 : 3.5);
         break;
       case 'FOUL':
+        this.pitchside.cue(ev.side === 'home' ? 'foulOnAway' : 'foulOnHome');
         c.react(other(ev.side), 'appeal', 3.5);
         c.react(ev.side, 'appeal', 2);
         break;
@@ -549,6 +562,7 @@ export class MatchScene {
         break;
       case 'HALF_TIME':
       case 'FULL_TIME':
+        this.pitchside.cue('whistle');
         c.react('home', 'applause', 6);
         c.react('away', 'applause', 6);
         break;
@@ -600,6 +614,7 @@ export class MatchScene {
     this.goals.dispose();
     this.stadium.dispose();
     this.crowd.dispose();
+    this.pitchside.dispose();
     this.ball.dispose();
     this.players.dispose();
     this.cameras.dispose();

@@ -6,11 +6,12 @@
 import * as THREE from 'three';
 import { assetUrl } from '../assets/registry';
 
-/** The stadium meshes that receive AO, in a fixed order (shared by the exporter and the game). */
+/** The stadium meshes that receive AO, in a fixed order (shared by the exporter and the game). Meshes added
+ *  after the bake (`userData.noAO`, e.g. roof soffits) are skipped so the bake still fits. */
 export function bakeableMeshes(group: THREE.Object3D): THREE.Mesh[] {
   const out: THREE.Mesh[] = [];
   group.traverse((o) => {
-    if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh)) out.push(o);
+    if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && !o.userData.noAO) out.push(o);
   });
   return out;
 }

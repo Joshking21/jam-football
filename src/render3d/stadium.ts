@@ -51,6 +51,11 @@ export interface StadiumOptions {
   notch?: { stand: StandDef['key']; halfWidth: number; height: number; front: number };
   /** Share of seats painted taken: the match default; 0 for an empty ground midweek. */
   occupancy?: number;
+  /**
+   * Under floodlights: light bouncing up off the pitch and the roof's downlights reach the stands, which the
+   * corner floodlights (aimed at the pitch, from above) never light on their own. 0 by day.
+   */
+  nightFill?: number;
 }
 
 export function createStadium(
@@ -60,6 +65,8 @@ export function createStadium(
   opts: StadiumOptions = {},
 ): StadiumBundle {
   const occupancy = opts.occupancy ?? OCCUPANCY;
+  const fill = opts.nightFill ?? 0;
+  const bounce = new THREE.Color(0xffe9cc); // warm: sodium-white lamps off green grass and a full house
   const group = new THREE.Group();
   group.name = 'Stadium';
 
@@ -81,12 +88,40 @@ export function createStadium(
     roughness: 0.88,
     metalness: 0.0,
   });
-  const concreteMat = new THREE.MeshStandardMaterial({ color: concrete, roughness: 0.92 });
+  if (fill > 0) {
+    // The seats glow by their own colour (a lit surface, not a lamp): bounce light is per vertex colour.
+    standMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uStandFill = { value: bounce.clone().multiplyScalar(fill) };
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 uStandFill;')
+        .replace(
+          '#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance += vColor.rgb * uStandFill;\n#endif',
+        );
+    };
+    standMat.customProgramCacheKey = () => 'standFill';
+  }
+  /** A surface's own colour times the bounce light, as emissive (MeshStandardMaterial's emissive is not
+   *  multiplied by the colour, so it's done here). */
+  const lit = (c: THREE.ColorRepresentation, k = 1) =>
+    new THREE.Color(c).multiply(bounce).multiplyScalar(fill * k);
+  const concreteMat = new THREE.MeshStandardMaterial({ color: concrete, roughness: 0.92, emissive: lit(concrete, 0.9) });
   const roofMat = new THREE.MeshStandardMaterial({
     color: 0x2a2d33,
     roughness: 0.7,
     metalness: 0.25,
     side: THREE.DoubleSide,
+  });
+  // The underside of a roof: pale sheeting, lit from below by the pitch and by its own downlights.
+  const soffitColor = new THREE.Color(0x8a8c90);
+  const soffitMat = new THREE.MeshStandardMaterial({ color: soffitColor, roughness: 0.8, emissive: lit(soffitColor, 1.8) });
+  // The rear wall under the roof catches the downlights: paler, and lit more than open concrete.
+  const rearColor = concrete.clone().lerp(new THREE.Color(0x9a958c), 0.35);
+  const rearMat = new THREE.MeshStandardMaterial({ color: rearColor, roughness: 0.9, emissive: lit(rearColor, 1.6) });
+  const downlightMat = new THREE.MeshStandardMaterial({
+    color: 0xfff4e2,
+    emissive: new THREE.Color(0xfff1dc),
+    emissiveIntensity: fill > 0 ? 3.0 : 0.0,
   });
   const fasciaMat = new THREE.MeshStandardMaterial({
     color: home1,
@@ -262,7 +297,7 @@ export function createStadium(
     const backH = s.roof ? roofY : top + 1.4;
     const back = new THREE.BoxGeometry(s.length + 0.6, backH, 0.5);
     geoms.push(back);
-    place(new THREE.Mesh(back, concreteMat), 0, backH / 2, depth + 0.25);
+    place(new THREE.Mesh(back, s.roof ? rearMat : concreteMat), 0, backH / 2, depth + 0.25);
 
     // Gable ends: close the rake's sides.
     [-1, 1].forEach((side) => {
@@ -304,6 +339,27 @@ export function createStadium(
       }
       // Box faces: +x, -x, +y, -y, +z, -z. The pitch side is local -z.
       place(new THREE.Mesh(fascia, [fasciaMat, fasciaMat, fasciaMat, fasciaMat, fasciaMat, faceMat]), 0, roofY - 0.3, depth - overhang);
+      // Soffit under the sheeting, and two rows of downlights over the seats.
+      const soffit = new THREE.PlaneGeometry(s.length + 0.8, overhang - 0.4);
+      soffit.rotateX(Math.PI / 2); // faces down
+      geoms.push(soffit);
+      const soffitMesh = new THREE.Mesh(soffit, soffitMat);
+      soffitMesh.userData.noAO = true;
+      place(soffitMesh, 0, roofY - 0.19, depth - overhang / 2 + 0.1);
+      const lampGeo = new THREE.BoxGeometry(0.9, 0.08, 0.35);
+      geoms.push(lampGeo);
+      const perRow = Math.floor(s.length / 5);
+      const lamps = new THREE.InstancedMesh(lampGeo, downlightMat, perRow * 2);
+      const lm = new THREE.Matrix4();
+      const lq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.yaw);
+      const one = new THREE.Vector3(1, 1, 1);
+      for (let row = 0; row < 2; row++)
+        for (let i = 0; i < perRow; i++) {
+          const x = -s.length / 2 + (i + 0.5) * (s.length / perRow);
+          standToWorld(s, x, roofY - 0.24, depth * (row === 0 ? 0.3 : 0.7), tmp);
+          lamps.setMatrixAt(row * perRow + i, lm.compose(tmp, lq, one));
+        }
+      group.add(lamps);
       const strip = new THREE.BoxGeometry(s.length - 2, 0.12, 0.12);
       geoms.push(strip);
       place(new THREE.Mesh(strip, stripMat), 0, roofY - 0.25, depth - overhang + 0.4);
@@ -433,7 +489,7 @@ export function createStadium(
   const apron = new THREE.PlaneGeometry(150, 110);
   apron.rotateX(-Math.PI / 2);
   geoms.push(apron);
-  const apronMat = new THREE.MeshStandardMaterial({ color: 0x24302a, roughness: 0.95 });
+  const apronMat = new THREE.MeshStandardMaterial({ color: 0x24302a, roughness: 0.95, emissive: lit(0x24302a, 0.6) });
   const apronMesh = new THREE.Mesh(apron, apronMat);
   apronMesh.position.y = -0.02;
   apronMesh.receiveShadow = quality !== 'Low';
@@ -453,6 +509,9 @@ export function createStadium(
         lampMat,
         stripMat,
         windowMat,
+        soffitMat,
+        rearMat,
+        downlightMat,
         apronMat,
       ].forEach((m) => m.dispose());
       [...adMats, ...fasciaMats].forEach((m) => {
