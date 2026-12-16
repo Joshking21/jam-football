@@ -7,6 +7,7 @@
 // Usage: node tools/compress/ktx2_models.mjs [glb ...]   (default: every room model + the coach)
 // The original goes to tools/.cache/models_src/ (gitignored) the first time; later runs start from that copy, so
 // re-running after a Blender rebuild needs the cache entry deleted (or the Blender output copied over it).
+// Then run tools/compress/meshopt_models.mjs and tools/compress/share_textures.mjs (in that order) on the result.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomCollision } from '../../src/club3d/roomCollision';
 
 async function loadGlb(relPath: string) {
@@ -8,6 +9,7 @@ async function loadGlb(relPath: string) {
   const { readFileSync } = await import(fsModule);
   const bytes = readFileSync('public/assets/models/' + relPath);
   const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
   loader.register(() => ({ name: 'KHR_texture_basisu', loadTexture: async () => new THREE.Texture() }));
   vi.stubGlobal('self', globalThis);
   try {
