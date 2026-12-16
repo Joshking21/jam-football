@@ -516,3 +516,13 @@ REVIEW REQUESTED: M4 (third pass)
 - Unverified / notes:
   - Refined `LoadGameModal.tsx` `isCurrentUnchanged` guard to also compare `meta.matchday` and `meta.clubId` against `gameState`, caught during live testing when a modified slot had the same key.
   - Headless Edge live verification aborted `.glb` requests so `ClubSpacesCanvas` booted its procedural room immediately behind the modals (the 3D club assets in the working tree are being compressed by Claude in parallel and were left untouched).
+
+## 2026-12-16 · Perf Job 1: Dev-only performance probe (`gemini/perf`)
+- Changed: src/dev/perfProbe.ts, src/main.tsx, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --write src/dev/perfProbe.ts src/main.tsx`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+- Notes:
+  - Created `src/dev/perfProbe.ts`, dynamically imported from `src/main.tsx` only when `import.meta.env.DEV && ?perf=1` (tree-shaken completely out of production builds).
+  - Exposes `window.__perf` (`reset()`, `mark(label)`, `report()`, `stop()`), reading existing scene globals (`window.__clubScene` / `window.__club3d` and `window.__matchScene`) without adding any globals or edits to game code.
+  - Records every `requestAnimationFrame` delta (median FPS, mean FPS, 1% low, p50/p95/p99/max), hitches over 33 ms and 50 ms with room, coach position, nearest corridor door, and `renderer.info.programs.length` before/after, plus 1 Hz samples of draw calls, triangles (accumulated across multi-pass composers), geometries, textures, programs, and `performance.memory.usedJSHeapSize`.
