@@ -446,3 +446,18 @@ REVIEW REQUESTED: M4 (third pass)
 - Notes:
   - Replaced fixed-radius (`R = 190`, 240 px wide) absolute card placement with a responsive clockwise 3-row CSS grid ring around the center `SHOUT` hub (`[1,2,3]` / `[7, SHOUT, 4]` / `[6,5]`), keeping the existing styling and `1-7`/`Y`/`Esc` keyboard controls.
   - Raised dialog `zIndex` from `40` to `80` after visual review caught the Time-Lapse radar overlay covering Card #3 at `1024x768`.
+
+## 2026-12-16 · Polish Job 4: OpenGame packaging config & local check (`gemini/polish`)
+- Changed: opengame.json, docs/PROGRESS.md
+- Ran:
+  - `npx tsc --noEmit`: PASS (0 errors)
+  - `npx vitest run`: PASS (**58/58 test files, 395/395 tests passed**)
+  - `npm run build` (and inside `opengame check --build`): PASS (`Dev asset gallery` verified absent from `dist/assets/*.js`: 0 matches)
+  - `opengame check --build --json` (`opengame 0.13.28`, prep only — **no deploy**): `ok: true`, 0 blockers in 145 files (`81,557,579 bytes` / `78 MB` uncompressed).
+- Full `opengame check --build` findings & notices:
+  - **Finding 1 — `size-warn` (inconclusive/heuristic):** `78 MB uncompressed.` Within the limit; notes to check that under 50 MB is needed before the first playable frame (left for Claude).
+  - **Finding 2 — `missing-ref` (inconclusive/heuristic):** `31 referenced files are not in the folder.` Sampled by CLI: `assets/images/people/journalist_1.webp`, `journalist_2.webp`, `journalist_3.webp`, `assets/ambience/office_rain.mp3`, `assets/sfx/whistle_short.mp3`, `whistle_long.mp3`, `kick_1.mp3`, `kick_2.mp3`, `post.mp3`, `net.mp3` (missing audio/portrait refs with procedural fallbacks — left for Claude).
+  - **Notice 1 — `engine-modal-dialog`:** Calls browser modal dialog (`confirm()` in `src/ui/screens/LoadGameModal.tsx:92` and `window.confirm()` in `src/ui/screens/SettingsModal.tsx:67`), which the OpenGame iframe disallows; flagged to replace with in-game confirmation panels.
+  - **Notice 2 — `external-hosts`:** Names 3 external hosts (`sketchfab.com`, `creativecommons.org`, `reactjs.org`) from Credits links / React internals; zero runtime network fetches.
+  - **Notice 3 — `platform-engine`:** Built with Three.js r171 and React; single-thread static browser export goes to review playtest.
+  - **Notice 4 — `platform-account`:** OpenGame account integration is optional; players keep local progress without signing in.
