@@ -14,6 +14,7 @@ import { TelestratorPitch } from '../components/TelestratorPitch';
 import { DisciplineIncidentModal } from '../components/DisciplineIncidentModal';
 import { RushBackModal } from '../components/RushBackModal';
 import { KICKOFF_TIME } from '../kickoffTimes';
+import { ordinal } from '../ordinal';
 import {
   Calendar,
   Cloud,
@@ -232,7 +233,7 @@ export const HubScreen: React.FC = () => {
                 />
                 <h2 className="side-team-name">{homeClub.name}</h2>
                 <div className="side-team-sub">
-                  <b>{homeRank}th Place</b> · {homeRow?.pts ?? 0} pts
+                  <b>{ordinal(homeRank)} Place</b> · {homeRow?.pts ?? 0} pts
                   {isHome && (
                     <span style={{ color: 'var(--accent-text)', marginLeft: '6px' }}>
                       · Your club
@@ -274,7 +275,7 @@ export const HubScreen: React.FC = () => {
                 />
                 <h2 className="side-team-name">{awayClub.name}</h2>
                 <div className="side-team-sub">
-                  <b>{awayRank}th Place</b> · {awayRow?.pts ?? 0} pts
+                  <b>{ordinal(awayRank)} Place</b> · {awayRow?.pts ?? 0} pts
                   {!isHome && (
                     <span style={{ color: 'var(--accent-text)', marginLeft: '6px' }}>
                       · Your club

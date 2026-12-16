@@ -8,12 +8,11 @@ import { Crest } from '@/ui/components/Crest';
 import { loadGame } from '@/state/saves';
 import type { GameState } from '@/core/types';
 import { KICKOFF_TIME } from '@/ui/kickoffTimes';
+import { ordinal } from '@/ui/ordinal';
 import { onTitleReady, titleFlyIn, titleEnter, setVeil } from '@/club3d/titleLink';
 
 const TAGLINE = 'A season in the dugout';
 
-const ordinal = (n: number) =>
-  n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
 
 function savedAgo(iso: string): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
