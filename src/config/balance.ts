@@ -1539,7 +1539,7 @@ export const RENDER_CONFIG = {
       lineRes: 2048,
     },
     Medium: {
-      pixelRatio: 1.5,
+      pixelRatio: 1,
       shadows: true,
       shadowMapSize: 1024,
       msaa: true,
@@ -1548,7 +1548,7 @@ export const RENDER_CONFIG = {
       lineRes: 4096,
     },
     High: {
-      pixelRatio: 2,
+      pixelRatio: 1,
       shadows: true,
       shadowMapSize: 2048,
       msaa: true,

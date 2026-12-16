@@ -271,8 +271,8 @@ export class ClubScene {
     // 2. Renderer
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     initTextureSupport(this.renderer);
+    this.renderer.setPixelRatio(1);
     this.renderer.setSize(container.clientWidth, container.clientHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     // Rooms seen through a doorway are cut at the shared wall (building.ts).
@@ -2026,6 +2026,7 @@ export class ClubScene {
     const h = this.container.clientHeight;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.renderer.setPixelRatio(1);
     this.renderer.setSize(w, h);
   };
 

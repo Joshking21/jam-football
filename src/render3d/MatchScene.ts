@@ -84,7 +84,7 @@ export class MatchScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, qualityCfg.pixelRatio));
+    this.renderer.setPixelRatio(Math.min(1, qualityCfg.pixelRatio));
     this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
 
     if (qualityCfg.shadows) {
@@ -475,6 +475,7 @@ export class MatchScene {
     const width = this.container.clientWidth;
     const height = this.container.clientHeight;
     this.cameras.handleResize(width, height);
+    this.renderer.setPixelRatio(1);
     this.renderer.setSize(width, height);
     this.postPipeline?.setSize(width, height);
   };

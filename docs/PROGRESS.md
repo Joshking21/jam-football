@@ -548,3 +548,16 @@ REVIEW REQUESTED: M4 (third pass)
   - Remaining `club-*-low` rooms beyond `office-still` and `office-orbit`: `ClubScene` does not read `settings.quality` (identical `87` draws / `53,270` tris confirmed on `office`), and additional `club-*-low` Edge launches timed out during synchronous `warmUp()` under `1.75 GiB` free system RAM.
   - Corridor walk tunnel turnaround & return leg: multi-second shader-compile freezes consumed most of the 30 s capture window, reaching `x = 0.86` (3 doors) at `1080p`, `x = 7.14` (4 doors) at `720p`, and `x = -9.59` (1 door) visible.
   - Windows Edge process memory on `match-default` (`default` quality) and visible runs: PowerShell process filter returned empty on the initial `match-default default` run (JS heap was still recorded via `performance.memory`, and Edge process memory was captured on `match-default low` at both resolutions).
+
+## 2026-12-16 · Speed Step 1: Cap pixel ratio at 1 and verify MSAA (`gemini/speed`)
+- Changed: src/club3d/ClubScene.ts, src/render3d/MatchScene.ts, src/config/balance.ts, docs/screens/perf/step1/*.png, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/vitest/vitest.mjs run --minWorkers=1 --maxWorkers=2`: PASS (61/61 files, 408/408 tests)
+  - Visual comparison (`docs/screens/perf/step1/{office,corridor,match}-{before,after}.png` + all 8 baseline room captures via `CAPTURE_GPU=1 node tools/dev/capture.mjs`): PASS — identical look, crisp edges, zero aliasing regression.
+  - Measurements (`1920x1080`, `default` quality, Intel HD 520):
+    - Headless (`dpr=1/1`): office `5.00 fps` (during Phase 2 background compile, `progs 74->83`), corridor `9.87 fps` (`p50=101.3 ms`, `max=679.4 ms` down from `4,949.5 ms`), match broadcast `14.95 fps` (`p50=66.9 ms`).
+    - Visible desktop window (`dpr=1.5/1`, `1275x646` drawing buffer vs `1912x969` before): corridor **`20.04 fps`** (up from `4.00 fps`, `p50 249.8 -> 49.9 ms`, `max 1,416.3 -> 517.3 ms`), match broadcast **`14.97 fps`** (up from `8.53 fps`, `p50 117.2 -> 66.8 ms`).
+- Notes:
+  - Capped `setPixelRatio(1)` on `ClubScene` and `MatchScene` (constructor + resize handlers) and in `RENDER_CONFIG.quality.{Medium,High}.pixelRatio` while keeping full-window CSS canvas sizing.
+  - Verified `src/render3d/post.ts` `createPostPipeline()` returns `null` (native WebGL MSAA only on Medium/High, off on Low; no double-AA).
