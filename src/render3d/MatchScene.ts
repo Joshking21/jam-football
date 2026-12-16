@@ -115,7 +115,9 @@ export class MatchScene {
     this.scene.add(this.goals.group);
 
     // 6. Stadium (Stands, Floodlights, Sponsors)
-    this.stadium = createStadium(ctx.homeClub, this.quality, ctx.awayClub);
+    this.stadium = createStadium(ctx.homeClub, this.quality, ctx.awayClub, {
+      nightFill: timeSlot === 'night' ? 0.24 : timeSlot === 'evening' ? 0.14 : 0,
+    });
     this.scene.add(this.stadium.group);
     // Baked AO from Blender, if delivered (§14.10); the stadium renders as before without it.
     void loadStadiumAO(this.stadium.group);
