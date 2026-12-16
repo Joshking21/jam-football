@@ -461,3 +461,58 @@ REVIEW REQUESTED: M4 (third pass)
   - **Notice 2 — `external-hosts`:** Names 3 external hosts (`sketchfab.com`, `creativecommons.org`, `reactjs.org`) from Credits links / React internals; zero runtime network fetches.
   - **Notice 3 — `platform-engine`:** Built with Three.js r171 and React; single-thread static browser export goes to review playtest.
   - **Notice 4 — `platform-account`:** OpenGame account integration is optional; players keep local progress without signing in.
+
+## 2026-12-16 · Confirm Panels Job 1: Reusable ConfirmPanel component (`gemini/confirm-panels`)
+- Changed: src/ui/components/Button.tsx, src/ui/components/ConfirmPanel.tsx, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/prettier/bin/prettier.cjs --check src/ui/components/ConfirmPanel.tsx src/ui/components/Button.tsx`: PASS
+- Notes:
+  - Created reusable `ConfirmPanel` (`role="alertdialog"`, `aria-modal="true"`, `aria-labelledby`, `aria-describedby`) rendered via portal above both `Modal.tsx` (`zIndex: 1000`) and `LoadGameModal.tsx` (`zIndex: 9999`) at `zIndex: 11000` with a click-blocking dim backdrop.
+  - Focuses the Cancel button (`"Keep it"` by default) on open, restores previous focus on close, traps `Tab`/`Shift+Tab`, and intercepts `Escape` in capture phase (`stopImmediatePropagation`) so parent modals stay open.
+  - Guards async `onConfirm` against double-click with a ref + pending button state, closes on completion, keeps the panel open with an inline error banner on rejection, and supports optional `requireText` typed confirmation (e.g., `DELETE`).
+  - Upgraded `Button.tsx` to `React.forwardRef` so `ConfirmPanel` focuses the Cancel button directly.
+
+## 2026-12-16 · Confirm Panels Job 2: LoadGameModal confirmation flows (`gemini/confirm-panels`)
+- Changed: src/state/saves.ts, src/ui/screens/LoadGameModal.tsx, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --check src/state/saves.ts src/ui/screens/LoadGameModal.tsx`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+- Notes:
+  - Added shared `parseSaveFile`, `buildSaveMeta`, `formatSaveDate`, `getSaveSlotLabel`, and `INVALID_SAVE_FILE_MESSAGE` (`"That file isn't a Touchline save."`) in `src/state/saves.ts`, updating `importSaveFromFile` to return human-readable slot labels and errors.
+  - Replaced `confirm()` in `LoadGameModal.tsx` with `ConfirmPanel` across all four flows:
+    - **Delete:** `tone="danger"`, title uses slot label (`"Delete Save Slot 2?"`), body shows club, manager, MD, and saved date, toast uses slot label.
+    - **Overwrite:** `tone="danger"` when saving into a populated slot (`"Overwrite Save Slot 1?"`), showing both existing and incoming save metadata; empty slots save immediately.
+    - **Load over running career:** `tone="neutral"` (`"Load <club>, MD <n>?"` / `"Anything since your last save is lost."`) when `gameState` is active and slot differs from the last synced slot; loads straight away on Title Screen.
+    - **Import:** validates via `parseSaveFile`, clears the file input value immediately so re-picking the same file works, and lets the player choose Save Slot 1 / 2 / 3 inside the panel (showing filled slot metadata and warning on overwrite).
+  - Guarded `LoadGameModal`'s `Escape` and backdrop handlers so an open `ConfirmPanel` takes `Esc` first without closing the saves modal.
+
+## 2026-12-16 · Confirm Panels Job 3: SettingsModal confirmations & autosave race fix (`gemini/confirm-panels`)
+- Changed: src/state/saves.ts, src/ui/screens/SettingsModal.tsx, src/ui/components/ConfirmPanel.tsx, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --write src/state/saves.ts src/ui/screens/SettingsModal.tsx src/ui/components/ConfirmPanel.tsx`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - Native dialog scan (`\b(confirm|alert|prompt)\(` across `src/`): PASS (0 matches)
+- Notes:
+  - Exported `cancelPendingAutosave()` from `src/state/saves.ts` with generation gating, timer clearing, and `cancelIdleCallback` cleanup so a pending debounced autosave cannot recreate `'autosave'` after deleting all saves.
+  - Replaced `window.confirm()` in `SettingsModal.tsx` with `ConfirmPanel` (`tone="danger"`, `requireText="DELETE"`), listing every filled slot's metadata from `listAllSaves()`, canceling pending autosaves before wiping all slots, refreshing store autosave state, and noting when a career is open: `"Your current career stays open until you quit; it will autosave again as you play."`
+  - Routed `SettingsModal.tsx` file import through `parseSaveFile` + `importSaveFromFile` with consistent `"That file isn't a Touchline save."` error messages, cleared the file input value immediately so re-selecting the same file works, and added a `ConfirmPanel` when importing over a running career.
+  - Cleaned a comment in `ConfirmPanel.tsx` so the native dialog grep returns zero matches across `src/`.
+
+## 2026-12-16 · Confirm Panels Job 4: Unit tests, live verification & OpenGame check (`gemini/confirm-panels`)
+- Changed: src/ui/screens/LoadGameModal.tsx, tests/ui/confirmPanel.test.tsx, tests/state/saves.test.ts, docs/screens/confirm/{delete,overwrite,load,import,delete-all}-{1024x768,1280x720,1920x1080}.jpg, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --check src/ui/screens/LoadGameModal.tsx tests/ui/confirmPanel.test.tsx tests/state/saves.test.ts`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/vitest/vitest.mjs run`: PASS (**61/61 test files, 407/407 tests passed**, +2 files / +11 tests)
+  - Native dialog grep (`\b(confirm|alert|prompt)\(` across `src/`): PASS (**0 matches**)
+  - Live headless Edge verification (`tools/.cache/capture_confirm.mjs`) against dev server (`http://127.0.0.1:5173`) at `1024x768`, `1280x720`, and `1920x1080`, from Title Screen and inside a career (`?screen=hub&state=md8&tutorial=off`): PASS (0 page errors, 0 native dialogs, 0 overlaps/overflows; verified delete, overwrite, load over running career, import with slot picker & bad-file error toast `"That file isn't a Touchline save."`, delete all with `DELETE` input gate + running-career note + IndexedDB wipe, Title Screen direct load without confirm, plus `Esc` parent isolation, `Tab`/`Shift+Tab` wrap, `Enter` on focused Cancel, and dim-backdrop click; all 15 JPEGs visually inspected in `docs/screens/confirm/`).
+  - `npx opengame check --build --json` (prep only — **no deploy**): PASS (`ok: true`, notices: `external-hosts, platform-engine, platform-account`; **`engine-modal-dialog` notice is gone**).
+- Commits on `gemini/confirm-panels`:
+  - Job 1: `0a75208` — `feat(ui): add reusable in-game ConfirmPanel component`
+  - Job 2: `129bd7a` — `feat(ui): replace native confirm and wire ConfirmPanel flows in LoadGameModal`
+  - Job 3: `1d78690` — `feat(ui): wire SettingsModal confirm panels and cancelPendingAutosave race fix`
+  - Job 4: (this commit) — `test(ui): add ConfirmPanel and saves tests with live multi-size captures`
+- Unverified / notes:
+  - Refined `LoadGameModal.tsx` `isCurrentUnchanged` guard to also compare `meta.matchday` and `meta.clubId` against `gameState`, caught during live testing when a modified slot had the same key.
+  - Headless Edge live verification aborted `.glb` requests so `ClubSpacesCanvas` booted its procedural room immediately behind the modals (the 3D club assets in the working tree are being compressed by Claude in parallel and were left untouched).

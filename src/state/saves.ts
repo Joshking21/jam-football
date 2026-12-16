@@ -60,18 +60,46 @@ export interface SavePayload {
 
 export type SaveSlotKey = 'slot-1' | 'slot-2' | 'slot-3' | 'autosave';
 
+export const INVALID_SAVE_FILE_MESSAGE = "That file isn't a Touchline save.";
+
+export const SAVE_SLOT_LABELS: Record<SaveSlotKey, string> = {
+  autosave: 'Autosave',
+  'slot-1': 'Save Slot 1',
+  'slot-2': 'Save Slot 2',
+  'slot-3': 'Save Slot 3',
+};
+
+export function getSaveSlotLabel(slot: string): string {
+  return (SAVE_SLOT_LABELS as Record<string, string>)[slot] ?? slot;
+}
+
+export function buildSaveMeta(state: GameState, savedAt = new Date().toISOString()): SaveMeta {
+  const userClub = state.clubs[state.userClubId];
+  return {
+    clubId: state.userClubId,
+    clubName: userClub ? userClub.name : state.userClubId,
+    matchday: state.matchday,
+    managerName: state.managerName,
+    savedAt,
+    version: SAVE_VERSION,
+  };
+}
+
+export function formatSaveDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'Unknown date';
+  return d.toLocaleDateString([], {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export async function saveGame(slot: SaveSlotKey, state: GameState): Promise<void> {
   if (!savesStore) return;
-  const userClub = state.clubs[state.userClubId];
   const payload: SavePayload = {
-    meta: {
-      clubId: state.userClubId,
-      clubName: userClub ? userClub.name : state.userClubId,
-      matchday: state.matchday,
-      managerName: state.managerName,
-      savedAt: new Date().toISOString(),
-      version: SAVE_VERSION,
-    },
+    meta: buildSaveMeta(state),
     state,
   };
   await set(slot, payload, savesStore);
@@ -129,64 +157,131 @@ export async function exportSaveToFile(slot: SaveSlotKey | string): Promise<bool
 }
 
 /**
+ * Parse and validate a user-selected JSON save file without writing to storage.
+ */
+export async function parseSaveFile(
+  file: File,
+): Promise<{ success: boolean; message: string; state?: GameState; meta?: SaveMeta }> {
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (!data || typeof data !== 'object') {
+      return { success: false, message: INVALID_SAVE_FILE_MESSAGE };
+    }
+    const state = (data.state ?? data) as GameState;
+    if (
+      !state ||
+      typeof state !== 'object' ||
+      typeof state.userClubId !== 'string' ||
+      !state.userClubId ||
+      typeof state.version !== 'number' ||
+      !state.clubs ||
+      typeof state.clubs !== 'object' ||
+      !state.clubs[state.userClubId] ||
+      !state.players ||
+      typeof state.players !== 'object'
+    ) {
+      return { success: false, message: INVALID_SAVE_FILE_MESSAGE };
+    }
+    const rawMeta = data.meta as Partial<SaveMeta> | undefined;
+    const meta: SaveMeta =
+      rawMeta && typeof rawMeta.clubName === 'string' && typeof rawMeta.matchday === 'number'
+        ? {
+            clubId: rawMeta.clubId || state.userClubId,
+            clubName: rawMeta.clubName,
+            matchday: rawMeta.matchday,
+            managerName: rawMeta.managerName || state.managerName || 'Manager',
+            savedAt: rawMeta.savedAt || new Date().toISOString(),
+            version: typeof rawMeta.version === 'number' ? rawMeta.version : SAVE_VERSION,
+          }
+        : buildSaveMeta(state);
+    return { success: true, message: 'Valid save file.', state, meta };
+  } catch {
+    return { success: false, message: INVALID_SAVE_FILE_MESSAGE };
+  }
+}
+
+/**
  * Import save from a user-selected JSON File (SPEC §20.4)
  */
 export async function importSaveFromFile(
   file: File,
   targetSlot: SaveSlotKey = 'slot-1',
-): Promise<{ success: boolean; message: string; state?: GameState }> {
-  try {
-    const text = await file.text();
-    const data = JSON.parse(text);
-    const state: GameState = data.state ?? data;
-    if (!state.userClubId || !state.version || !state.clubs || !state.players) {
-      return { success: false, message: 'Invalid save file format.' };
-    }
-    await saveGame(targetSlot, state);
-    return { success: true, message: `Save imported into ${targetSlot}`, state };
-  } catch (err: any) {
-    return { success: false, message: err?.message || 'Failed to parse JSON file.' };
+): Promise<{ success: boolean; message: string; state?: GameState; meta?: SaveMeta }> {
+  const parsed = await parseSaveFile(file);
+  if (!parsed.success || !parsed.state) {
+    return { success: false, message: parsed.message };
   }
+  await saveGame(targetSlot, parsed.state);
+  return {
+    success: true,
+    message: `Save imported into ${getSaveSlotLabel(targetSlot)}.`,
+    state: parsed.state,
+    meta: parsed.meta,
+  };
 }
 
 // --- Debounced Autosave (SPEC §20.3) ---
-let autosaveTimer: any = null;
+let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
+let autosaveIdleId: number | null = null;
 let pendingStateForAutosave: GameState | null = null;
+let autosaveGeneration = 0;
+
+/**
+ * Cancel any pending debounced or idle-queued autosave (e.g. before deleting all saves).
+ */
+export function cancelPendingAutosave(): void {
+  autosaveGeneration += 1;
+  if (autosaveTimer !== null) {
+    clearTimeout(autosaveTimer);
+    autosaveTimer = null;
+  }
+  if (
+    autosaveIdleId !== null &&
+    typeof window !== 'undefined' &&
+    typeof (window as any).cancelIdleCallback === 'function'
+  ) {
+    (window as any).cancelIdleCallback(autosaveIdleId);
+  }
+  autosaveIdleId = null;
+  pendingStateForAutosave = null;
+}
 
 export function triggerDebouncedAutosave(state: GameState): void {
   // Never save during a match per SPEC §20.3
   if (state.phase === 'Match') return;
-  pendingStateForAutosave = state;
 
-  if (autosaveTimer) {
-    clearTimeout(autosaveTimer);
-  }
+  cancelPendingAutosave();
+  pendingStateForAutosave = state;
+  const gen = autosaveGeneration;
 
   autosaveTimer = setTimeout(() => {
-    if (pendingStateForAutosave) {
-      const stateToSave = pendingStateForAutosave;
-      pendingStateForAutosave = null;
-      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-        (window as any).requestIdleCallback(
-          () => {
-            saveGame('autosave', stateToSave).catch(() => {});
-          },
-          { timeout: 1000 },
-        );
-      } else {
-        saveGame('autosave', stateToSave).catch(() => {});
-      }
+    autosaveTimer = null;
+    if (gen !== autosaveGeneration || !pendingStateForAutosave) return;
+    const stateToSave = pendingStateForAutosave;
+    pendingStateForAutosave = null;
+
+    if (
+      typeof window !== 'undefined' &&
+      typeof (window as any).requestIdleCallback === 'function'
+    ) {
+      autosaveIdleId = (window as any).requestIdleCallback(
+        () => {
+          autosaveIdleId = null;
+          if (gen !== autosaveGeneration) return;
+          saveGame('autosave', stateToSave).catch(() => {});
+        },
+        { timeout: 1000 },
+      );
+    } else {
+      saveGame('autosave', stateToSave).catch(() => {});
     }
   }, 1000);
 }
 
 export function flushAutosaveNow(state: GameState): void {
   if (state.phase === 'Match') return;
-  if (autosaveTimer) {
-    clearTimeout(autosaveTimer);
-    autosaveTimer = null;
-  }
-  pendingStateForAutosave = null;
+  cancelPendingAutosave();
   saveGame('autosave', state).catch(() => {});
 }
 
