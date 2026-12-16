@@ -10,6 +10,7 @@ import { createPlayers, PlayersBundle, upgradePlayersToRigs } from './players';
 import { loadModelAsset } from './modelLoader';
 import { createCameras, CameraBundle } from './cameras';
 import { createPitchside, PitchsideBundle } from './pitchside';
+import { createDugouts, type DugoutsBundle } from './dugouts';
 import { createLights, LightsBundle } from './lights';
 import { Choreographer, PlayerPaceMap, PlayerSteeringState } from './choreographer';
 import { createPostPipeline, PostPipeline } from './post';
@@ -30,6 +31,7 @@ export class MatchScene {
   public stadium: StadiumBundle;
   public crowd: CrowdBundle;
   public pitchside: PitchsideBundle;
+  private dugouts: DugoutsBundle;
   public ball: BallBundle;
   public players: PlayersBundle;
   public lights: LightsBundle;
@@ -130,6 +132,9 @@ export class MatchScene {
     // 7b. Matchday staff round the pitch (they load in after kick-off).
     this.pitchside = createPitchside(ctx.homeClub, ctx.awayClub, this.quality);
     this.scene.add(this.pitchside.group);
+    // 7c. The dugouts and technical areas, where the managers stand.
+    this.dugouts = createDugouts(ctx.homeClub, ctx.awayClub, this.quality);
+    this.scene.add(this.dugouts.group);
 
     // 8. Ball
     this.ball = createBall();
@@ -615,6 +620,7 @@ export class MatchScene {
     this.stadium.dispose();
     this.crowd.dispose();
     this.pitchside.dispose();
+    this.dugouts.dispose();
     this.ball.dispose();
     this.players.dispose();
     this.cameras.dispose();

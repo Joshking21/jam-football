@@ -12,6 +12,8 @@ import { createStadium, type StadiumBundle } from '../render3d/stadium';
 import { createPitch, type PitchMeshBundle } from '../render3d/pitch';
 import { createGoals, type GoalsBundle } from '../render3d/goals';
 import { createCrowd, type CrowdBundle } from '../render3d/crowd';
+import { TunnelCover } from './tunnelCover';
+import { createDugouts, type DugoutsBundle } from '../render3d/dugouts';
 
 /** The match stadium is laid out round the centre spot; in the club world the centre spot is here (pitch level). */
 export const PITCH_CENTRE = new THREE.Vector3(10.5, -0.6, 63);
@@ -24,10 +26,39 @@ export const SKY: Record<TimeOfDayBeat, string> = {
   matchday: '#0d1424',
 };
 
+/** The model's own concertina hoops and dugout glass and seats (tools/blender/build_tunnel.py), by material. */
+const OLD_PARTS = /^(Concertina|DugoutGlass|DugoutSeat)$/;
+/** Where the model's old dugouts' concrete back walls stand (world): 6 x 2 m at x 10.5 +- 9, z 27.6. */
+const OLD_DUGOUT_BACKS = [-9, 9].map(
+  (dx) => new THREE.Box3(new THREE.Vector3(10.5 + dx - 3.1, -0.7, 27.45), new THREE.Vector3(10.5 + dx + 3.1, 1.5, 27.75)),
+);
+
+/** Drop the triangles of a mesh that lie wholly inside any of the boxes (world space). */
+function cutOut(mesh: THREE.Mesh, boxes: THREE.Box3[]) {
+  const g = mesh.geometry as THREE.BufferGeometry;
+  const pos = g.getAttribute('position');
+  if (!pos || !g.index) return;
+  mesh.updateWorldMatrix(true, false);
+  const inside = new Uint8Array(pos.count);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+    inside[i] = boxes.some((b) => b.containsPoint(v)) ? 1 : 0;
+  }
+  const src = g.index.array;
+  const keep: number[] = [];
+  for (let t = 0; t < src.length; t += 3) {
+    const a = src[t]!, b = src[t + 1]!, c = src[t + 2]!;
+    if (!(inside[a] && inside[b] && inside[c])) keep.push(a, b, c);
+  }
+  if (keep.length !== src.length) g.setIndex(keep);
+}
+
 export class TunnelModel extends GlbRoomModel {
   private founded = 1884;
   private floods: THREE.SpotLight[] = [];
   private club: Club | null = null;
+  private cover: TunnelCover | null = null;
   /** Counts ground (re)builds: the club's collisions for the tunnel are rebuilt when it changes (the pitch is solid). */
   public groundVersion = 0;
   private ground: {
@@ -36,6 +67,7 @@ export class TunnelModel extends GlbRoomModel {
     pitch: PitchMeshBundle;
     goals: GoalsBundle;
     crowd: CrowdBundle | null;
+    dugouts: DugoutsBundle;
     full: boolean;
   } | null = null;
   private opponent: Club | null = null;
@@ -80,6 +112,7 @@ export class TunnelModel extends GlbRoomModel {
     const changed = (club && club.id !== this.club?.id) || (this.ground?.full && opp?.id !== this.opponent?.id);
     if (club) this.club = club;
     this.opponent = opp;
+    this.paintCover();
     this.drawPlate();
     if (changed && this.model) this.buildGround();
   }
@@ -91,6 +124,19 @@ export class TunnelModel extends GlbRoomModel {
     this.sun.position.set(PITCH_CENTRE.x - 60, 80, PITCH_CENTRE.z - 90);
     this.sun.target.position.copy(PITCH_CENTRE);
     this.group.add(this.sun, this.sun.target);
+    // The pull-out cover at the mouth replaces the model's bare hoops (too low to walk under, and no fabric), and the
+    // match's dugouts replace its plain ones. The model's meshes are merged by material (room_kit.merge_static), so
+    // they go by material, and the old dugouts' back walls (part of the concrete) are cut out by place.
+    this.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const name = (m.material as THREE.Material).name;
+      if (OLD_PARTS.test(name)) m.visible = false;
+      else if (name === 'Concrete') cutOut(m, OLD_DUGOUT_BACKS);
+    });
+    this.cover = new TunnelCover();
+    this.group.add(this.cover.group);
+    this.paintCover();
     this.buildGround();
     this.drawPlate();
   }
@@ -121,6 +167,7 @@ export class TunnelModel extends GlbRoomModel {
       this.ground.pitch.dispose();
       this.ground.goals.dispose();
       this.ground.crowd?.dispose();
+      this.ground.dugouts.dispose();
       this.floods.forEach((f) => this.group.remove(f, f.target));
       this.floods = [];
     }
@@ -138,7 +185,9 @@ export class TunnelModel extends GlbRoomModel {
     const pitch = createPitch('dry', 'Low');
     pitch.mesh.receiveShadow = true;
     const goals = createGoals();
-    group.add(stadium.group, pitch.mesh, goals.group);
+    // The match's dugouts and technical areas (the model's own plain dugouts are hidden on load).
+    const dugouts = createDugouts(club, this.opponent, 'Low', -36.75);
+    group.add(stadium.group, pitch.mesh, goals.group, dugouts.group);
     // Matchday: the crowd is in (the match's own supporters, the away end in the visitors' colours). Built every
     // day and hidden when the ground is empty, so the warm-up builds its shader (no freeze when matchday comes).
     const crowd: CrowdBundle = createCrowd(club, this.opponent ?? club, 'Low', {
@@ -147,7 +196,7 @@ export class TunnelModel extends GlbRoomModel {
     crowd.group.visible = full;
     group.add(crowd.group);
     this.group.add(group);
-    this.ground = { group, stadium, pitch, goals, crowd, full };
+    this.ground = { group, stadium, pitch, goals, crowd, dugouts, full };
     this.groundVersion++;
     // Floodlights: a spot from each pylon head onto the centre spot (on at night).
     for (const head of stadium.floodlightPositions) {
@@ -183,6 +232,10 @@ export class TunnelModel extends GlbRoomModel {
       this.sun.intensity = dn === 'night' ? 0.25 : beat === 'wednesday_afternoon' ? 2.8 : 2.0;
       this.sun.color.set(dn === 'night' ? '#8fa6d8' : beat === 'wednesday_afternoon' ? '#ffd7a8' : '#f2f4ff');
     }
+  }
+
+  private paintCover() {
+    if (this.cover && this.club) this.cover.setColours(this.club.colors.primary, this.club.colors.secondary);
   }
 
   /** The touch plate carries the club's founding year, engraved. */

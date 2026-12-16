@@ -63,8 +63,9 @@ const PROPS: { kind: PropKind; x: number; z: number; face: [number, number] }[] 
   { kind: 'tvcamera', x: 55.4, z: -4.6, face: [0, -2] },
   { kind: 'tvcamera', x: -55.4, z: 4.6, face: [0, 2] },
   { kind: 'tvcamera', x: 0, z: 36.6, face: [0, 0] },
-  { kind: 'physiobag', x: -10.2, z: -37.1, face: [-10, 0] },
-  { kind: 'hamper', x: -12.4, z: -37.2, face: [-12, 0] },
+  // Beside the home dugout (render3d/dugouts.ts: x -12.5..-5.5, z -37.75..-36), in its technical area.
+  { kind: 'physiobag', x: -13.1, z: -36.3, face: [-13, 0] },
+  { kind: 'hamper', x: -14.0, z: -36.9, face: [-14, 0] },
 ];
 
 /** Idle clips each role drifts between, and the reaction clips the game can ask for. */
