@@ -41,6 +41,7 @@ export class GrassField {
     // The stadium pitch's own texture (lines, stripes): its blades take their colour from the ground under them.
     uGroundMap: { value: null as THREE.Texture | null },
     uGroundRect: { value: new THREE.Vector4(0, 0, -1, -1) },
+    uBladeWidth: { value: 0.075 },
   };
   private side: number;
 
@@ -48,6 +49,8 @@ export class GrassField {
   constructor(areas: GrassArea[], side = 230) {
     this.side = side;
     this.uniforms.uCell.value = (this.uniforms.uRadius.value * 2) / side;
+    // Widen blades slightly on lower densities so grass stays lush with far fewer triangles.
+    this.uniforms.uBladeWidth.value = 0.075 * THREE.MathUtils.clamp(230 / side, 1, 1.5);
     areas.slice(0, MAX_AREAS).forEach((a, i) => {
       this.uniforms.uRects.value[i]!.set(a.x0, a.z0, a.x1, a.z1);
       this.uniforms.uInfo.value[i]!.set(a.y, a.height, a.stripe, a.lines ? 1 : 0);
@@ -89,7 +92,11 @@ export class GrassField {
     // The shader moves everything; the bounds only need to be big enough never to be culled.
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
 
-    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, side: THREE.DoubleSide });
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.95,
+      side: THREE.DoubleSide,
+    });
     mat.userData.noClip = true;
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.uniforms);
@@ -110,6 +117,7 @@ export class GrassField {
           uniform float uStripeX0[${MAX_AREAS}];
           uniform sampler2D uGroundMap;
           uniform vec4 uGroundRect;
+          uniform float uBladeWidth;
           varying float vT;
           varying float vShade;
           varying vec3 vGround;
@@ -162,7 +170,7 @@ export class GrassField {
           vec2 perp = vec2(-dir.y, dir.x);
           float t = aBlade.z;
           vec3 transformed = vec3(base.x, y, base.y);
-          transformed.xz += perp * aBlade.w * hgt * 0.075;
+          transformed.xz += perp * aBlade.w * hgt * uBladeWidth;
           float gust = sin(uTime * 1.6 + base.x * 0.31 + base.y * 0.23) * 0.5 + 0.5;
           gust *= 0.6 + 0.4 * sin(uTime * 0.37 + base.x * 0.05);
           vec2 lean = dir * aBlade.y + uWind * gust * 0.45;
@@ -221,7 +229,10 @@ export class GrassField {
     u.uTime.value += dt;
     u.uCenter.value.copy(at);
     const cell = u.uCell.value;
-    u.uOrigin.value.set(Math.floor(at.x / cell) - this.side / 2, Math.floor(at.z / cell) - this.side / 2);
+    u.uOrigin.value.set(
+      Math.floor(at.x / cell) - this.side / 2,
+      Math.floor(at.z / cell) - this.side / 2,
+    );
   }
 
   /** Colour the blades inside `rect` (world x0, z0, x1, z1) from `map` laid flat over it (the stadium pitch). */
@@ -251,8 +262,28 @@ export const CLUB_GRASS: GrassArea[] = [
   // Stadium: the 115 x 78 m grass round the 105 x 68 pitch, centred on (10.5, 63), 12 stripes (render3d/pitch.ts).
   { x0: -47, x1: 68, z0: 27.2, z1: 102, y: -0.6, height: 0.045, stripe: 115 / 12, stripeX0: -47 },
   // Training pitches (tools/blender/build_grounds.py: 90 x 60 m each, 12 stripes).
-  { x0: 30, x1: 120, z0: -105, z1: -45, y: 0.005, height: 0.05, stripe: 7.5, stripeX0: 30, lines: true },
-  { x0: 30, x1: 120, z0: -171, z1: -111, y: 0.005, height: 0.05, stripe: 7.5, stripeX0: 30, lines: true },
+  {
+    x0: 30,
+    x1: 120,
+    z0: -105,
+    z1: -45,
+    y: 0.005,
+    height: 0.05,
+    stripe: 7.5,
+    stripeX0: 30,
+    lines: true,
+  },
+  {
+    x0: 30,
+    x1: 120,
+    z0: -171,
+    z1: -111,
+    y: 0.005,
+    height: 0.05,
+    stripe: 7.5,
+    stripeX0: 30,
+    lines: true,
+  },
   // The rough inside the training ground's fence.
   { x0: 24, x1: 132, z0: -180, z1: -42, y: -0.01, height: 0.07, stripe: 0 }, // ankle-deep at most
 ];

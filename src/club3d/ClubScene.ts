@@ -40,7 +40,8 @@ import {
   corridorClip,
   roomClip,
 } from './building';
-import { LightPool } from './lightPool';
+import { LightPool, POOL, LOW_POOL } from './lightPool';
+import type { QualityPreset } from '../render3d/types';
 import { SKY, type TunnelModel } from './tunnelModel';
 import type { GroundsModel } from './groundsModel';
 import type { HomeModel } from './homeModel';
@@ -86,6 +87,7 @@ const DOOR_PUSH_S = 0.55;
 
 export class ClubScene {
   private container: HTMLElement;
+  public readonly quality: QualityPreset;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private renderer: THREE.WebGLRenderer;
@@ -251,15 +253,17 @@ export class ClubScene {
   /** The next follow-camera frame jumps to its spot instead of easing there (after the fly-in). */
   private snapFollow = false;
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, quality: QualityPreset = 'Medium') {
     this.container = container;
+    this.quality = quality;
+    const isLow = quality === 'Low';
 
     // 1. Three.js Scene & Camera
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x070b14);
     this.scene.fog = noFog();
-    this.lightPool = new LightPool(this.scene);
-    this.grass = new GrassField(CLUB_GRASS);
+    this.lightPool = new LightPool(this.scene, isLow ? LOW_POOL : POOL);
+    this.grass = new GrassField(CLUB_GRASS, isLow ? 80 : 230);
     this.scene.add(this.grass.mesh);
 
     const initialDef = ROOM_DEFINITIONS.office;
@@ -273,12 +277,14 @@ export class ClubScene {
     this.camera.lookAt(new THREE.Vector3(...initialDef.cameraRail.target));
 
     // 2. Renderer
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    this.renderer = new THREE.WebGLRenderer({ antialias: !isLow, alpha: false });
     initTextureSupport(this.renderer);
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(container.clientWidth, container.clientHeight);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.enabled = !isLow;
+    if (!isLow) {
+      this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    }
     // Rooms seen through a doorway are cut at the shared wall (building.ts).
     this.renderer.localClippingEnabled = true;
     container.appendChild(this.renderer.domElement);
@@ -287,9 +293,11 @@ export class ClubScene {
     const sun = new THREE.DirectionalLight(0xe6f0fa, 1.1);
     this.sun = sun;
     sun.position.set(-10, 15, 10);
-    sun.castShadow = true;
-    sun.shadow.mapSize.width = 1024;
-    sun.shadow.mapSize.height = 1024;
+    sun.castShadow = !isLow;
+    if (!isLow) {
+      sun.shadow.mapSize.width = 1024;
+      sun.shadow.mapSize.height = 1024;
+    }
     this.scene.add(sun);
 
     const ambient = new THREE.AmbientLight(0x90afcf, 0.4);

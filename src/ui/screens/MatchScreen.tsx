@@ -13,6 +13,7 @@ import {
 import { advance, buildTeamSheet } from '../../core/game/advance';
 import { deriveSeed } from '../../core/rng';
 import { MatchScene } from '../../render3d/MatchScene';
+import { resolveQuality } from '../../render3d/quality';
 import { CameraMode, QualityPreset, TimeSlot } from '../../render3d/types';
 import { MatchPlayback, PlaybackMode, PlaybackState } from './Match/playback';
 import { ScoreboardBug } from './Match/ScoreboardBug';
@@ -307,7 +308,7 @@ export const MatchScreen: React.FC = () => {
         ? new URLSearchParams(window.location.search).get('state')
         : null;
 
-    const quality: QualityPreset = settings.quality === 'Auto' ? 'Medium' : settings.quality;
+    const quality: QualityPreset = resolveQuality(settings.quality);
     const timeSlot: TimeSlot =
       captureState === 'afternoon'
         ? 'afternoon'
@@ -486,8 +487,8 @@ export const MatchScreen: React.FC = () => {
             ? 45
             : Math.min(90, Math.max(1, Math.floor((playbackRef.current?.pt ?? 0) / 60)));
       const fixtureSeed = deriveSeed(gameState.seed, 'f-seed', f.id);
-      const finH = f.result?.homeGoals ?? (fixtureSeed % 3);
-      const finA = f.result?.awayGoals ?? ((fixtureSeed * 7) % 3);
+      const finH = f.result?.homeGoals ?? fixtureSeed % 3;
+      const finA = f.result?.awayGoals ?? (fixtureSeed * 7) % 3;
       const curH =
         curMinute >= 80
           ? finH
@@ -725,7 +726,10 @@ export const MatchScreen: React.FC = () => {
 
       // Request next events chunk monotonically so high-speed Time-Lapse never skips a modulo boundary
       if (workerRef.current && state.pt + 240 > requestedUntilT && requestedUntilT < 6000) {
-        requestedUntilT = Math.min(6000, Math.max(requestedUntilT + 300, Math.ceil(state.pt + 420)));
+        requestedUntilT = Math.min(
+          6000,
+          Math.max(requestedUntilT + 300, Math.ceil(state.pt + 420)),
+        );
         workerRef.current.postMessage({
           type: 'need',
           untilT: requestedUntilT,

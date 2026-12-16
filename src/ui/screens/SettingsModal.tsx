@@ -18,6 +18,7 @@ import {
 } from '@/state/saves';
 import { applyClubTheme } from '@/config/clubThemes';
 import { audioEngine } from '@/audio';
+import { formatAutoQualityLabel } from '@/render3d/quality';
 
 type SettingsTab = 'audio' | 'gameplay' | 'graphics' | 'accessibility' | 'data';
 
@@ -322,7 +323,7 @@ export const SettingsModal: React.FC = () => {
                 >
                   Visual Quality Preset
                 </label>
-                <div style={{ display: 'flex', gap: '8px' }}>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   {(['Auto', 'Low', 'Medium', 'High'] as const).map((q) => (
                     <button
                       key={q}
@@ -336,10 +337,21 @@ export const SettingsModal: React.FC = () => {
                         fontSize: '13px',
                       }}
                     >
-                      {q}
+                      {q === 'Auto' ? formatAutoQualityLabel() : q}
                     </button>
                   ))}
                 </div>
+                <p
+                  style={{
+                    marginTop: '8px',
+                    fontSize: '12px',
+                    color: 'var(--text-dim)',
+                    lineHeight: 1.4,
+                  }}
+                >
+                  Auto picks Low on integrated or mobile GPUs and Medium on dedicated GPUs. Quality
+                  changes apply next time the scene loads.
+                </p>
               </div>
 
               <ToggleRow

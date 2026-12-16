@@ -583,3 +583,30 @@ REVIEW REQUESTED: M4 (third pass)
   - Reduced `LightPool` `POOL` from `{ point: 8, spot: 5, rect: 2 }` to `{ point: 4, spot: 2, rect: 0 }` (fixed for the session, zero mid-game shader recompiles) and added `LOW_POOL = { point: 3, spot: 1, rect: 0 }` for Step 3.
   - Folded `RectAreaLight` fixtures into wide soft `SpotLight` candidates with area-based candela scaling when `rect === 0`, removing costly LTC fragment shader evaluation on every club pixel while keeping the office window wash intact.
   - Switched `THREE.PCFSoftShadowMap` to `THREE.PCFShadowMap` in both `ClubScene` and `MatchScene`, and disabled `castShadow` on static room architecture (`officeModel.ts`, `roomModel.ts`), alpha-tested foliage (`groundsModel.ts`), and static stadium roof/ad boards (`stadium.ts`), keeping dynamic casters (coach, NPCs, bus, cars, players, ball, goals) intact.
+
+## 2026-12-16 · Speed Step 3: Make Low work everywhere and add Auto GPU detection (`gemini/speed`)
+- Changed: src/render3d/quality.ts, src/club3d/grassField.ts, src/club3d/ClubScene.ts, src/club3d/ClubSpacesCanvas.tsx, src/ui/screens/MatchScreen.tsx, src/ui/screens/SettingsModal.tsx, tests/render3d/quality.test.ts, docs/screens/perf/step3/*.png, docs/DECISIONS.md, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --write ...`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/vitest/vitest.mjs run --minWorkers=1 --maxWorkers=2`: PASS (62/62 files, 414/414 tests; includes 6 new GPU-detection tests in `tests/render3d/quality.test.ts`)
+  - Visual comparison (`docs/screens/perf/step3/{office,boardroom,corridor,dressing,press,tunnel,exterior,training,match}-{before,after}.png` + `settings-graphics.png`): PASS — all 9 scenes confirm `Auto -> Low` on Intel HD 520 with preserved lighting mood and edges; Settings → Graphics displays `"Auto (Low)"` with helper note and zero clipping.
+  - Measurements (`1920x1080`, `Auto` = `Low`, headless GPU on Intel HD 520):
+    - `club-office`: **`29.94 fps`** (`p50=33.4 ms`, `p95=50.0 ms`, `draws=87`, `tris=53,270`, up `4.5x` from `6.62 fps`)
+    - `club-corridor` walk: **`20.00 fps`** (`p50=50.0 ms`, `draws=239(max 468)`, `tris=207,964`, up `2.7x` from `7.51 fps`)
+    - `club-dressing`: **`11.99 fps`** (`p50=83.4 ms`, `draws=111(max 474)`, `tris=74,492`, up `3.0x` from `3.95 fps`)
+    - `club-press`: **`30.03 fps`** (`p50=33.3 ms`, `p95=34.4 ms`, `>50ms=1`, `draws=45`, `tris=61,132`, up `3.0x`)
+    - `club-boardroom`: **`30.03 fps`** (`p50=33.3 ms`, `p95=34.8 ms`, `>50ms=0`, `draws=42`, `tris=48,678`, up `3.0x`)
+    - `club-tunnel`: **`7.50 fps`** (`p50=133.3 ms`, `draws=323`, `tris=304,640` down from `583,640`)
+    - `club-exterior`: **`30.03 fps`** (`p50=33.3 ms`, `draws=77`, `tris=106,020` down from `245,520`, up `3.0x`)
+    - `club-training`: **`30.03 fps`** (`p50=33.3 ms`, `draws=60`, `tris=91,598` down from `231,098`, up `3.0x`)
+    - `club-exterior-matchday`: **`20.16 fps`** (`p50=49.6 ms`, `draws=126`, `tris=464,880`)
+    - `match-broadcast`: **`29.94 fps`** (`p50=33.4 ms`, `draws=195`, `tris=150,869`, up `2.0x` from `14.95 fps`)
+    - `match-key`: **`29.76 fps`** (`p50=33.6 ms`, `draws=274`, `tris=201,546`)
+    - `match-ext`: **`29.94 fps`** (`p50=33.4 ms`, `draws=228`, `tris=184,836`)
+    - `match-full`: **`29.94 fps`** (`p50=33.4 ms`, `draws=245`, `tris=172,356`)
+    - `match-rain`: **`29.94 fps`** (`p50=33.4 ms`, `draws=246`, `tris=179,348`)
+- Notes:
+  - Added `src/render3d/quality.ts` (`detectAutoQuality`, `detectGpuRenderer`, `resolveQuality`, `formatAutoQualityLabel`) probing `WEBGL_debug_renderer_info` once and mapping integrated Intel (HD/UHD/Iris), Mali, Adreno, software renderers, or missing GPU info to `Low` and dedicated GPUs / Apple Silicon to `Medium`.
+  - Wired `ClubScene` to accept `quality: QualityPreset`: `Low` disables MSAA and shadows, uses `LOW_POOL = { point: 3, spot: 1, rect: 0 }`, and cuts `GrassField` grid from `230` (`158,700` tris) to `80` (`19,200` tris, slightly wider blades so grass stays lush).
+  - Why none hit `45+ fps` at native `1920x1080` (`dpr=1`) on Intel HD 520: at `2.07M` pixels on a 24-EU 2015 iGPU, PBR fragment shading takes `~18–28 ms`, quantizing into D3D11's 2-VSync (`33.3 ms` = `30.0 fps`) bucket (`boardroom` has `p50=33.3 ms, max=36.7 ms, 0` frames over 50 ms); `dressing` (`11.99 fps`) is draw-call bound by 60 individual locker plate/number `CanvasTexture` meshes (`111` draws, `474` with corridor open); `tunnel` (`7.50 fps`) renders the entire `MatchGround` stadium + tunnel + corridor simultaneously (`323` draws, `304,640` tris).

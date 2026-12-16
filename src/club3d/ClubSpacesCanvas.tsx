@@ -12,6 +12,7 @@ import { setTitleScene, setTitleReady } from './titleLink';
 import type { TitleClub } from './titleLook';
 import { CLUBS_DATA } from '../core/world/clubs.data';
 import { ENABLE_TOWN_DRIVING } from '../config/constants';
+import { resolveQuality } from '../render3d/quality';
 
 /**
  * title: the backdrop of the title menu (ClubScene.startTitle). held: kept alive but not drawn under a full-screen 2D
@@ -72,7 +73,8 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
   useEffect(() => {
     if (!containerRef.current) return;
 
-    const scene = new ClubScene(containerRef.current);
+    const quality = resolveQuality(useStore.getState().settings.quality);
+    const scene = new ClubScene(containerRef.current, quality);
     sceneRef.current = scene;
     scene.setFreeRoam(true);
     // Dev captures inspect the scene (tools/dev/capture.mjs).
@@ -97,7 +99,6 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
     scene.setOnLocationChange((loc) => useStore.getState().updateLastLocation(loc));
 
     scene.setOnTableSettled(setTableSettled);
-
 
     scene.setOnFocusChange((focused, hotspot) => {
       setFocusedHotspot(focused ? hotspot : null);
@@ -130,13 +131,18 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
     if (!scene) return;
     if (mode === 'title' && !scene.isTitle()) {
       setTitleScene({ flyIn: () => scene.titleFlyIn(), enter: () => scene.endTitle() });
-      void scene.startTitle(!!useStore.getState().settings?.reduceMotion, titleClub()).then((ok) => {
-        if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) console.warn('[title] grounds in:', ok, sceneRef.current === scene);
-        // Two frames drawn (its shaders built) before the menu fades it in.
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => sceneRef.current === scene && scene.isTitle() && setTitleReady(true)),
-        );
-      });
+      void scene
+        .startTitle(!!useStore.getState().settings?.reduceMotion, titleClub())
+        .then((ok) => {
+          if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV)
+            console.warn('[title] grounds in:', ok, sceneRef.current === scene);
+          // Two frames drawn (its shaders built) before the menu fades it in.
+          requestAnimationFrame(() =>
+            requestAnimationFrame(
+              () => sceneRef.current === scene && scene.isTitle() && setTitleReady(true),
+            ),
+          );
+        });
     }
     if (mode !== 'title' && scene.isTitle()) {
       scene.endTitle();
@@ -163,7 +169,9 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
       if (isSurfaceScreen(s)) sceneRef.current?.openScreen(s, true);
     };
     const restore = (e: Event) => {
-      const loc = (e as CustomEvent).detail as { room: string; x: number; z: number; yaw: number } | undefined;
+      const loc = (e as CustomEvent).detail as
+        | { room: string; x: number; z: number; yaw: number }
+        | undefined;
       if (sceneRef.current && loc) sceneRef.current.restoreLocation(loc);
     };
     window.addEventListener('club3d:reopen', reopen);
@@ -284,11 +292,24 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
       )}
 
       {mode === 'club' && !loadingGone && (
-        <div className={`club-loading${ready ? ' is-done' : ''}`} aria-busy={!ready} role="progressbar"
-          aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((ready ? 1 : Math.max(warmth, 0.35 * download + 0.65 * warmth)) * 100)}>
+        <div
+          className={`club-loading${ready ? ' is-done' : ''}`}
+          aria-busy={!ready}
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(
+            (ready ? 1 : Math.max(warmth, 0.35 * download + 0.65 * warmth)) * 100,
+          )}
+        >
           <div className="club-loading__logo">TOUCHLINE</div>
           <div className="club-loading__track">
-            <div className="club-loading__bar" style={{ transform: `scaleX(${ready ? 1 : Math.max(warmth, 0.35 * download + 0.65 * warmth)})` }} />
+            <div
+              className="club-loading__bar"
+              style={{
+                transform: `scaleX(${ready ? 1 : Math.max(warmth, 0.35 * download + 0.65 * warmth)})`,
+              }}
+            />
           </div>
           <div className="club-loading__club">
             {gameState ? gameState.clubs[gameState.userClubId]?.name : ''}
@@ -297,143 +318,171 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
       )}
 
       {/* Interaction HUD: quiet, in the room's own voice (5 Dec, with the top bar: no glowing boxes). */}
-      {mode === 'club' && <div style={{ position: 'fixed', inset: 0, zIndex: 60, pointerEvents: 'none' }}>
-        {prompt && !focusedHotspot && <WorldPrompt text={prompt} />}
-        {stewardLine && !focusedHotspot && (
-          <div
-            style={{
-              position: 'absolute',
-              bottom: '76px',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              background: 'rgba(10, 14, 22, 0.88)',
-              borderLeft: '3px solid var(--club-secondary, #F2B705)',
-              color: '#F3F6FB',
-              padding: '8px 18px',
-              fontFamily: 'Inter, sans-serif',
-              fontSize: '13.5px',
-              letterSpacing: '0.01em',
-              borderRadius: '3px',
-              boxShadow: '0 6px 22px rgba(0, 0, 0, 0.45)',
-            }}
-          >
-            {stewardLine}
-          </div>
-        )}
-
-        {/* Focus mode label (the table has its own way back, under the board) */}
-        {focusedHotspot && !atTable && !surface && (
-          <div className="world-chip" style={{ position: 'absolute', top: 20, left: '50%', transform: 'translateX(-50%)' }}>
-            <span>{focusedHotspot.name}</span>
-            <Keycap k="Esc" />
-            <span style={{ opacity: 0.6 }}>back</span>
-          </div>
-        )}
-
-        {/* Driving HUD: crisp tabular speedometer + minimal key strip when behind the wheel in Port Calloway */}
-        {ENABLE_TOWN_DRIVING && driveHud.driving && !focusedHotspot && (
-          <div
-            style={{
-              position: 'absolute',
-              bottom: '22px',
-              left: '24px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '14px',
-              background: 'rgba(10, 14, 22, 0.86)',
-              borderLeft: '3px solid var(--club-secondary, #F2B705)',
-              color: '#F3F6FB',
-              padding: '9px 16px',
-              borderRadius: '3px',
-              fontFamily: "'Barlow Condensed', sans-serif",
-              boxShadow: '0 6px 22px rgba(0, 0, 0, 0.45)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px', minWidth: '72px' }}>
-              <span style={{ fontSize: '28px', fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
-                {driveHud.speedKmh}
-              </span>
-              <span style={{ fontSize: '12px', opacity: 0.7, letterSpacing: '0.06em' }}>KM/H</span>
-            </div>
-            <div style={{ fontSize: '13px', fontFamily: 'Inter, sans-serif', opacity: 0.85, letterSpacing: '0.01em' }}>
-              W/S Drive · A/D Steer · Space Brake · C {driveHud.hoodCam ? 'Chase' : 'Hood'} · H Horn · E Step Out · Tab Fast Travel
-            </div>
-          </div>
-        )}
-
-        {/* Quiet Fast Travel hint & clickable menu when at Home, in Port Calloway Town, or Stadium Exterior */}
-        {ENABLE_TOWN_DRIVING &&
-          !focusedHotspot &&
-          (driveHud.room === 'home' || driveHud.room === 'town' || driveHud.room === 'exterior') && (
-          <div style={{ position: 'absolute', top: '68px', right: '20px', pointerEvents: 'auto' }}>
-            <button
-              type="button"
-              onClick={() => sceneRef.current?.setFastTravelOpen(!driveHud.fastTravelOpen)}
+      {mode === 'club' && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 60, pointerEvents: 'none' }}>
+          {prompt && !focusedHotspot && <WorldPrompt text={prompt} />}
+          {stewardLine && !focusedHotspot && (
+            <div
               style={{
-                background: 'rgba(10, 14, 22, 0.82)',
-                border: '1px solid rgba(255, 255, 255, 0.16)',
+                position: 'absolute',
+                bottom: '76px',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                background: 'rgba(10, 14, 22, 0.88)',
+                borderLeft: '3px solid var(--club-secondary, #F2B705)',
                 color: '#F3F6FB',
-                padding: '6px 12px',
+                padding: '8px 18px',
+                fontFamily: 'Inter, sans-serif',
+                fontSize: '13.5px',
+                letterSpacing: '0.01em',
                 borderRadius: '3px',
-                fontFamily: "'Barlow Condensed', sans-serif",
-                fontSize: '13px',
-                letterSpacing: '0.06em',
-                cursor: 'pointer',
+                boxShadow: '0 6px 22px rgba(0, 0, 0, 0.45)',
               }}
             >
-              TAB · FAST TRAVEL
-            </button>
-            {driveHud.fastTravelOpen && (
+              {stewardLine}
+            </div>
+          )}
+
+          {/* Focus mode label (the table has its own way back, under the board) */}
+          {focusedHotspot && !atTable && !surface && (
+            <div
+              className="world-chip"
+              style={{ position: 'absolute', top: 20, left: '50%', transform: 'translateX(-50%)' }}
+            >
+              <span>{focusedHotspot.name}</span>
+              <Keycap k="Esc" />
+              <span style={{ opacity: 0.6 }}>back</span>
+            </div>
+          )}
+
+          {/* Driving HUD: crisp tabular speedometer + minimal key strip when behind the wheel in Port Calloway */}
+          {ENABLE_TOWN_DRIVING && driveHud.driving && !focusedHotspot && (
+            <div
+              style={{
+                position: 'absolute',
+                bottom: '22px',
+                left: '24px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '14px',
+                background: 'rgba(10, 14, 22, 0.86)',
+                borderLeft: '3px solid var(--club-secondary, #F2B705)',
+                color: '#F3F6FB',
+                padding: '9px 16px',
+                borderRadius: '3px',
+                fontFamily: "'Barlow Condensed', sans-serif",
+                boxShadow: '0 6px 22px rgba(0, 0, 0, 0.45)',
+              }}
+            >
+              <div
+                style={{ display: 'flex', alignItems: 'baseline', gap: '4px', minWidth: '72px' }}
+              >
+                <span
+                  style={{
+                    fontSize: '28px',
+                    fontWeight: 800,
+                    fontVariantNumeric: 'tabular-nums',
+                    lineHeight: 1,
+                  }}
+                >
+                  {driveHud.speedKmh}
+                </span>
+                <span style={{ fontSize: '12px', opacity: 0.7, letterSpacing: '0.06em' }}>
+                  KM/H
+                </span>
+              </div>
               <div
                 style={{
-                  marginTop: '6px',
-                  background: 'rgba(10, 14, 22, 0.94)',
-                  border: '1px solid rgba(255, 255, 255, 0.16)',
-                  borderRadius: '4px',
-                  padding: '8px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '5px',
-                  minWidth: '210px',
-                  boxShadow: '0 10px 28px rgba(0, 0, 0, 0.55)',
+                  fontSize: '13px',
+                  fontFamily: 'Inter, sans-serif',
+                  opacity: 0.85,
+                  letterSpacing: '0.01em',
                 }}
               >
-                {(
-                  [
-                    ['home', "Manager's House"],
-                    ['stadium', 'The Lanternworks Stadium'],
-                    ['pub', 'The Anchor & Whistle Pub'],
-                    ['shop', 'High Street Club Shop'],
-                    ['cafe', 'The Quay Coffee House'],
-                  ] as const
-                ).map(([dest, label]) => (
-                  <button
-                    key={dest}
-                    type="button"
-                    onClick={() => sceneRef.current?.fastTravel(dest)}
+                W/S Drive · A/D Steer · Space Brake · C {driveHud.hoodCam ? 'Chase' : 'Hood'} · H
+                Horn · E Step Out · Tab Fast Travel
+              </div>
+            </div>
+          )}
+
+          {/* Quiet Fast Travel hint & clickable menu when at Home, in Port Calloway Town, or Stadium Exterior */}
+          {ENABLE_TOWN_DRIVING &&
+            !focusedHotspot &&
+            (driveHud.room === 'home' ||
+              driveHud.room === 'town' ||
+              driveHud.room === 'exterior') && (
+              <div
+                style={{ position: 'absolute', top: '68px', right: '20px', pointerEvents: 'auto' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => sceneRef.current?.setFastTravelOpen(!driveHud.fastTravelOpen)}
+                  style={{
+                    background: 'rgba(10, 14, 22, 0.82)',
+                    border: '1px solid rgba(255, 255, 255, 0.16)',
+                    color: '#F3F6FB',
+                    padding: '6px 12px',
+                    borderRadius: '3px',
+                    fontFamily: "'Barlow Condensed', sans-serif",
+                    fontSize: '13px',
+                    letterSpacing: '0.06em',
+                    cursor: 'pointer',
+                  }}
+                >
+                  TAB · FAST TRAVEL
+                </button>
+                {driveHud.fastTravelOpen && (
+                  <div
                     style={{
-                      textAlign: 'left',
-                      background: 'rgba(255, 255, 255, 0.06)',
-                      border: 'none',
-                      color: '#F3F6FB',
-                      padding: '7px 10px',
-                      borderRadius: '3px',
-                      fontFamily: 'Inter, sans-serif',
-                      fontSize: '13px',
-                      cursor: 'pointer',
+                      marginTop: '6px',
+                      background: 'rgba(10, 14, 22, 0.94)',
+                      border: '1px solid rgba(255, 255, 255, 0.16)',
+                      borderRadius: '4px',
+                      padding: '8px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '5px',
+                      minWidth: '210px',
+                      boxShadow: '0 10px 28px rgba(0, 0, 0, 0.55)',
                     }}
                   >
-                    {label}
-                  </button>
-                ))}
+                    {(
+                      [
+                        ['home', "Manager's House"],
+                        ['stadium', 'The Lanternworks Stadium'],
+                        ['pub', 'The Anchor & Whistle Pub'],
+                        ['shop', 'High Street Club Shop'],
+                        ['cafe', 'The Quay Coffee House'],
+                      ] as const
+                    ).map(([dest, label]) => (
+                      <button
+                        key={dest}
+                        type="button"
+                        onClick={() => sceneRef.current?.fastTravel(dest)}
+                        style={{
+                          textAlign: 'left',
+                          background: 'rgba(255, 255, 255, 0.06)',
+                          border: 'none',
+                          color: '#F3F6FB',
+                          padding: '7px 10px',
+                          borderRadius: '3px',
+                          fontFamily: 'Inter, sans-serif',
+                          fontSize: '13px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        )}
 
-        {/* Controls: shown for the first minute in the club, then faded; H brings them back. */}
-        {!focusedHotspot && !driveHud.driving && <ControlsHint />}
-      </div>}
+          {/* Controls: shown for the first minute in the club, then faded; H brings them back. */}
+          {!focusedHotspot && !driveHud.driving && <ControlsHint />}
+        </div>
+      )}
     </>
   );
 };
@@ -446,7 +495,12 @@ function titleClub(): TitleClub {
   const st = useStore.getState();
   const id = st.autosaveMeta?.clubId ?? 'c01';
   const raw = CLUBS_DATA.find((c) => c.id === id) ?? CLUBS_DATA[0]!;
-  return { id: raw.id, code: raw.code, primary: raw.colors.primary, secondary: raw.colors.secondary };
+  return {
+    id: raw.id,
+    code: raw.code,
+    primary: raw.colors.primary,
+    secondary: raw.colors.secondary,
+  };
 }
 
 /** A key as a small keycap. */
@@ -461,7 +515,10 @@ const WorldPrompt: React.FC<{ text: string }> = ({ text }) => {
   const key = m ? m[1]! : 'E';
   const label = m ? m[2]! : text;
   return (
-    <div className="world-chip world-prompt" style={{ position: 'absolute', bottom: 92, left: '50%', transform: 'translateX(-50%)' }}>
+    <div
+      className="world-chip world-prompt"
+      style={{ position: 'absolute', bottom: 92, left: '50%', transform: 'translateX(-50%)' }}
+    >
       <Keycap k={key === 'W/A/S/D' ? 'WASD' : key} />
       <span>{label}</span>
     </div>
@@ -477,7 +534,13 @@ const ControlsHint: React.FC = () => {
     const t = setTimeout(() => setShown(false), CONTROLS_MS);
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey
+      )
+        return;
       if (e.key === 'h' || e.key === 'H') setShown((v) => !v);
     };
     window.addEventListener('keydown', onKey);
@@ -515,4 +578,3 @@ const ControlsHint: React.FC = () => {
     </div>
   );
 };
-
