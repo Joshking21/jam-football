@@ -8,7 +8,8 @@ import { GlbRoomModel, BEAT_LIGHT, clubColors } from './roomModel';
 import { addWind } from './wind';
 import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
 import { rotateInCharFrame } from './motion';
-import { TrainingDrill } from './trainingDrill';
+import { TrainingDrill, drillForBeat, type DrillKind } from './trainingDrill';
+import type { Player } from '../core/types';
 import { TeamBusController } from './teamBus';
 import { generateCrestSvg, CLUB_EMBLEMS } from '../assets/procedural/crest';
 import type { Club, GameState } from '../core/types';
@@ -58,6 +59,13 @@ export class GroundsModel extends GlbRoomModel {
 
   /** Players in a rondo on the near training pitch (trainingDrill.ts). */
   private drill: TrainingDrill | null = null;
+  private drillKey = '';
+  /** Someone is training right now (Theo goes out to the touchline). */
+  get hasDrill() {
+    return !!this.drill;
+  }
+  private playerGltf: Awaited<ReturnType<typeof loadModelAsset>> = null;
+  private squadFit: Player[] = [];
   /** Executive matchday Team Bus & squad disembark controller (teamBus.ts). */
   public readonly teamBus = new TeamBusController();
 
@@ -229,10 +237,8 @@ export class GroundsModel extends GlbRoomModel {
 
     // 2. Training drill + Bronze Statue from player.glb
     if (playerGltf) {
-      const club = clubColors();
-      this.drill = new TrainingDrill(playerGltf, club.primary, club.secondary);
-      this.group.add(this.drill.group);
-      this.drill.update(1 / 60);
+      this.playerGltf = playerGltf;
+      this.refreshDrill();
       this.buildBronzeStatue(playerGltf);
     }
 
@@ -242,6 +248,30 @@ export class GroundsModel extends GlbRoomModel {
       this.buildAutographPenCrowd(coachGltf);
     }
     this.applyLivePieces();
+  }
+
+  private drillBeat: TimeOfDayBeat | null = null;
+
+  /** Today's session from the week's schedule, played by the fit squad (rebuilt when either changes). */
+  private refreshDrill(beat: TimeOfDayBeat | null = this.beat) {
+    if (!this.playerGltf || !beat) return;
+    this.drillBeat = beat;
+    let kind = drillForBeat(this.club?.trainingPlan, beat);
+    const forced = import.meta.env.DEV ? new URLSearchParams(location.search).get('drill') : null;
+    if (forced) kind = forced as DrillKind;
+    const key = `${kind}|${this.club?.id ?? ''}|${this.squadFit.map((p) => p.id).join(',')}`;
+    if (key === this.drillKey) return;
+    this.drillKey = key;
+    if (this.drill) {
+      this.group.remove(this.drill.group);
+      this.drill.dispose();
+      this.drill = null;
+    }
+    if (kind === 'none' || this.squadFit.length < 6) return;
+    const club = clubColors();
+    this.drill = new TrainingDrill(this.playerGltf, this.squadFit, kind, club.primary, club.secondary);
+    this.group.add(this.drill.group);
+    this.drill.update(1 / 60);
   }
 
   private buildBronzeStatue(gltf: NonNullable<Awaited<ReturnType<typeof loadModelAsset>>>) {
@@ -662,6 +692,7 @@ export class GroundsModel extends GlbRoomModel {
 
   public override update(dt: number, beat: TimeOfDayBeat) {
     super.update(dt, beat);
+    if (beat !== this.drillBeat) this.refreshDrill(beat);
     this.drill?.update(dt);
     const night = BEAT_LIGHT[beat] === 'night';
     this.teamBus.update(dt, night);
@@ -778,6 +809,10 @@ export class GroundsModel extends GlbRoomModel {
     }
     // Show floral wreaths at statue after finishing 1st or completing a trophy-worthy season
     this.trophyWon = gs.phase === 'SeasonEnd';
+    this.squadFit = Object.values(gs.players)
+      .filter((p) => p.clubId === gs.userClubId && !p.injury)
+      .sort((a, b) => (a.squadNumber ?? 99) - (b.squadNumber ?? 99));
+    this.refreshDrill();
     if (this.club) this.teamBus.applyClub(this.club);
     this.drawAllSigns();
     this.applyLivePieces();

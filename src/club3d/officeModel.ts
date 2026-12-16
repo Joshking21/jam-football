@@ -100,7 +100,10 @@ export class OfficeModel {
   }
 
   private async load(): Promise<boolean> {
-    const gltf = await loadModelAsset('models/office/office.glb');
+    const [gltf, catGltf] = await Promise.all([
+      loadModelAsset('models/office/office.glb'),
+      loadModelAsset('models/office/cat.glb'),
+    ]);
     if (!gltf) return false; // the procedural box room stays
     if (!rectAreaReady) {
       RectAreaLightUniformsLib.init();
@@ -116,6 +119,15 @@ export class OfficeModel {
     this.group.add(model);
     this.group.add(this.lights);
     this.model = model;
+    // The Meshy cat (tools/blender/build_pitchside.py 'cat') takes the Blender stand-in's place on the desk.
+    const catSpot = model.getObjectByName('meshy_cat');
+    if (catSpot && catGltf) {
+      for (const c of catSpot.children) c.visible = false;
+      const cat = cloneModelScene(catGltf);
+      cat.name = 'meshy_cat_model';
+      cat.position.set(0.02, -0.004, -0.03);
+      catSpot.add(cat);
+    }
     model.updateMatrixWorld(true);
 
     const club = clubColors();
@@ -597,8 +609,8 @@ export class OfficeModel {
     if (this.phoneLight && this.phoneBlink) this.phoneLight.visible = Math.sin(this.t * 6) > -0.2;
     if (this.cat) {
       // The cat breathes in its sleep.
-      const s = 1 + Math.sin(this.t * 1.6) * 0.025;
-      this.cat.scale.set(1, 1, s);
+      const s = Math.sin(this.t * 1.6);
+      this.cat.scale.set(1, 1 + s * 0.02, 1 + s * 0.012);
     }
   }
 }

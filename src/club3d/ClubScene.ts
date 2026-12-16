@@ -11,6 +11,8 @@ import { ROOM_DEFINITIONS, buildRoomMesh, getRoomForScreen } from './rooms';
 import { CoachWalkController, WALK_PACE, RUN_PACE } from './walk';
 import { LookAroundController } from './lookAround';
 import { PeopleManager } from './people';
+import { StaffPeople } from './staffPeople';
+import { clubColors } from './roomModel';
 import { TimeOfDayController } from './timeOfDay';
 import { TalkSceneManager } from './talkScenes';
 import { SurfaceManager } from './surfaces/SurfaceManager';
@@ -189,6 +191,8 @@ export class ClubScene {
 
   // Free Walking State (§24)
   private coachPerson: any = null;
+  /** Theo, the chairman and CEO, the steward and the groundsman (staffPeople.ts). */
+  private staff: StaffPeople | null = null;
   private currentPrompt: string | null = null;
   private nearestHotspot: any = null;
   private keysDown = {
@@ -1014,6 +1018,20 @@ export class ClubScene {
     const tick = () => this.setWarmth(Math.min(0.999, ++done / steps));
     const breathe = (ms = 0) => new Promise((r) => setTimeout(r, ms));
     const uploaded = new Set<THREE.Texture>();
+    // The club's people download alongside the rooms; their shaders compile before the curtain lifts.
+    const staffReady = (async () => {
+      const staff = new StaffPeople(new THREE.Color(clubColors().primary));
+      await staff.load();
+      if (this.isDisposed) return;
+      this.scene.add(staff.group);
+      staff.group.traverse((o) => (o.visible = true));
+      try {
+        await this.renderer.compileAsync(staff.group, this.camera, this.scene);
+      } catch {
+        /* compiled on first sight instead */
+      }
+      this.staff = staff;
+    })();
 
     const uploadRoom = async (id: RoomId, paced = false) => {
       if (this.isDisposed) return;
@@ -1061,6 +1079,7 @@ export class ClubScene {
         for (const id of first) this.surfaceManager.bindToRoom(this.roomGroup(id));
         this.surfaceManager.bindToRoom(this.roomGroup(this.currentRoomId));
         this.compileRooms(first, true);
+        await staffReady;
         tick();
       }
     } catch (e) {
@@ -2391,6 +2410,12 @@ export class ClubScene {
       if (this.exteriorNightActive) this.titleLook?.update(dt);
     }
     this.peopleManager.update(dt, null, null);
+    if (this.staff) {
+      const shown = new Set<RoomId>([this.currentRoomId, ...this.shownRooms]);
+      if (shown.has('exterior')) shown.add('training'); // the training pitch is in view from outside
+      this.staff.setWanted('theo_training', !!this.groundsModel()?.hasDrill);
+      this.staff.update(dt, shown, this.coachPerson?.group.position ?? null);
+    }
 
     // 2. Render Scene: the pool of lights goes to what the camera sees.
     this.lightPool.update(

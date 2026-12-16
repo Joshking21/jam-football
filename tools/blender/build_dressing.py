@@ -132,6 +132,150 @@ B('drain', 2.2, 10.2, 0.004, 0.3, 0.3, 0.006, M['steel'])
 for k in range(6):
     B('drain_slot', 2.2, 10.08 + k * 0.045, 0.008, 0.24, 0.012, 0.004, M['black'])
 
+
+# ------------------------------------------------------------------------------------------------ the hung shirt
+# One shirt mesh shared by all 30 lockers: a front-view outline (shoulders, drooping short sleeves, slight taper),
+# filled by a constrained triangulation and inflated into a soft two-sided pillow with rounded edges; the lower
+# half drapes in gentle folds. Local axes: x across, z up (0 = top of the hanger), y the thickness (+y = the back,
+# which faces the room). The hanger hides inside except its hook.
+from mathutils import Vector  # noqa: E402
+from mathutils.geometry import delaunay_2d_cdt  # noqa: E402
+
+SHIRT_TOP, SHIRT_T = 1.79, 0.026
+_HALF = [(0.0, -0.045), (0.05, -0.04), (0.075, -0.025), (0.2, -0.07), (0.235, -0.085), (0.3, -0.21), (0.33, -0.27),
+         (0.255, -0.305), (0.225, -0.24), (0.215, -0.32), (0.212, -0.5), (0.222, -0.69), (0.11, -0.7), (0.0, -0.705)]
+_OUT = _HALF + [(-x, y) for x, y in reversed(_HALF[1:-1])]
+
+
+def _resample(pts, step):
+    out = []
+    for k in range(len(pts)):
+        a, b = Vector(pts[k]), Vector(pts[(k + 1) % len(pts)])
+        n = max(1, int((b - a).length / step))
+        out += [tuple(a.lerp(b, t / n)) for t in range(n)]
+    return out
+
+
+def _inside(x, y, poly):
+    c = False
+    for k in range(len(poly)):
+        (x1, y1), (x2, y2) = poly[k], poly[k - 1]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            c = not c
+    return c
+
+
+def _edge_dist(x, y, poly):
+    best = 9.0
+    for k in range(len(poly)):
+        a, b = Vector(poly[k - 1]), Vector(poly[k])
+        ab, ap = b - a, Vector((x, y)) - a
+        t = max(0.0, min(1.0, ap.dot(ab) / max(ab.length_squared, 1e-9)))
+        best = min(best, (ap - ab * t).length)
+    return best
+
+
+def _drape(x, y):
+    """Shared sideways offset (both faces): folds that grow toward the hem, a sag in the sleeves."""
+    k = max(0.0, min(1.0, (-y - 0.34) / 0.3))
+    f = 0.009 * k * k * (math.sin(x * 31 + 0.7) + 0.5 * math.sin(x * 57 + 2.1))
+    if abs(x) > 0.22:
+        f -= 0.012 * min(1.0, (abs(x) - 0.22) / 0.08)  # sleeves droop back toward the locker
+    return f
+
+
+def _shirt_mesh():
+    rim = _resample(_OUT, 0.018)
+    pts = list(rim)
+    g = 0.03
+    yy = -0.7
+    while yy < -0.02:
+        xx = -0.34 + (0.5 * g if int(round(yy / g)) % 2 else 0)
+        while xx < 0.34:
+            if _inside(xx, yy, _OUT) and _edge_dist(xx, yy, _OUT) > 0.6 * g:
+                pts.append((xx, yy))
+            xx += g
+        yy += g
+    n = len(rim)
+    res = delaunay_2d_cdt([Vector(p) for p in pts], [(k, (k + 1) % n) for k in range(n)], [], 0, 1e-6)
+    verts2, tris = res[0], [f for f in res[2] if _inside(sum(res[0][i].x for i in f) / 3, sum(res[0][i].y for i in f) / 3, _OUT)]
+    used = sorted({i for f in tris for i in f})
+    vs, front, back = [], {}, {}
+    for i in used:
+        x, y = verts2[i].x, verts2[i].y
+        d = _edge_dist(x, y, _OUT)
+        t = SHIRT_T * (1 - (1 - min(d / 0.06, 1.0)) ** 2)
+        t *= 1.0 - 0.35 * max(0.0, min(1.0, (abs(x) - 0.2) / 0.1))  # sleeves thinner
+        dr = _drape(x, y)
+        if t < 1e-4:
+            front[i] = back[i] = len(vs)
+            vs.append((x, dr, y))
+        else:
+            back[i] = len(vs)
+            vs.append((x, dr + t, y))
+            front[i] = len(vs)
+            vs.append((x, dr - t * 0.8, y))
+    faces = [(back[a], back[b], back[c]) for a, b, c in tris] + [(front[c], front[b], front[a]) for a, b, c in tris]
+    me = bpy.data.meshes.new('shirt_hung')
+    # Blender local: x across, +y = the room side (the object's turn maps it inward), z up.
+    me.from_pydata(vs, [], faces)
+    me.validate()
+    for poly in me.polygons:
+        poly.use_smooth = True
+    me.materials.append(M['shirt'])
+    tmp = bpy.data.objects.new('tmp_uv', me)
+    K.coll().objects.link(tmp)
+    bpy.context.view_layer.objects.active = tmp
+    tmp.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.uv.cube_project(cube_size=0.5)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.data.objects.remove(tmp, do_unlink=True)
+    return me
+
+
+def _tube(name, pts, r, m, closed=False):
+    cu = bpy.data.curves.new(name, 'CURVE')
+    cu.dimensions = '3D'
+    sp = cu.splines.new('POLY')
+    sp.points.add(len(pts) - 1)
+    for k, q in enumerate(pts):
+        sp.points[k].co = (*q, 1)
+    sp.use_cyclic_u = closed
+    cu.bevel_depth, cu.bevel_resolution, cu.resolution_u = r, 2, 4
+    ob = bpy.data.objects.new('tmp_tube', cu)
+    K.coll().objects.link(ob)
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(ob, do_unlink=True)
+    me.name = name
+    me.materials.append(m)
+    for poly in me.polygons:
+        poly.use_smooth = True
+    return me
+
+
+def _collar_mesh():
+    # A ribbed crew collar: an ellipse round the neck opening, lower at the front (the locker side).
+    pts = []
+    for k in range(28):
+        a = 2 * math.pi * k / 28
+        x, yy = 0.068 * math.cos(a), 0.024 * math.sin(a)  # yy > 0 = room side (back of the shirt)
+        z = -0.03 - (0.022 if yy < 0 else 0.004) * abs(math.sin(a))
+        pts.append((x, yy, z))
+    return _tube('collar', pts, 0.008, M['shirt_trim'], closed=True)
+
+
+def _hanger_mesh():
+    # Hook over the rail, then a wooden shoulder bar inside the shirt (only the hook shows).
+    hook = [(0, 0, -0.045), (0, 0.004, -0.01), (0, 0.011, 0.004)]
+    hook += [(0, 0.011 * math.cos(t), 0.01 + 0.011 * math.sin(t)) for t in [math.pi * 1.25 * k / 10 for k in range(1, 11)]]
+    return _tube('hanger_hook', hook, 0.0025, M['steel'])
+
+
+SHIRT, COLLAR, HANGER = _shirt_mesh(), _collar_mesh(), _hanger_mesh()
+
 # ------------------------------------------------------------------------------------------------ the U: 30 lockers
 LOCKER_H, DEPTH = 2.2, 0.5
 
@@ -165,18 +309,21 @@ def locker_run(start, direction, inward, count, length, first):
         # Name plate (the game writes the name), hook, shirt on a hanger, number on its back (game-drawn).
         px, pz = at(u, DEPTH + 0.012)
         p = plane(f'live_plate_{i}', P(px, pz, 2.07), w * 0.8, 0.12, M['plate'], rot=(90, 0, -rz + 180))
-        hx, hz = at(u, 0.12)
-        cyl('hook', P(hx, hz, 1.78), 0.01, 0.08, M['steel'], v=8)
-        sx, sz = at(u, 0.1)
-        parts = [B(f'live_shirt_{i}', sx, sz, 1.42, 0.44, 0.035, 0.6, M['shirt'], rz=rz, bevel=0.01)]
-        for s in (-1, 1):
-            ox, oz = at(u + s * 0.27, 0.1)
-            sl = B(f'live_shirt_{i}_sleeve', ox, oz, 1.6, 0.18, 0.035, 0.22, M['shirt'], rz=rz, bevel=0.008)
-            sl.rotation_euler.rotate_axis('Y', math.radians(s * 32))
-        cx2, cz2 = at(u, 0.12)
-        B(f'live_shirt_{i}_collar', cx2, cz2, 1.71, 0.12, 0.01, 0.03, M['shirt_trim'], rz=rz)
-        nx, nz = at(u, 0.122)
-        plane(f'live_number_{i}', P(nx, nz, 1.4), 0.26, 0.26, M['number'], rot=(90, 0, -rz + 180))
+        # Rail across the locker; a wooden hanger hooked over it; the shirt hangs from the back (number to the room).
+        rx_, rz_ = at(u, 0.09)
+        B('locker_rail', rx_, rz_, 1.8, w - 0.04, 0.012, 0.012, M['steel'], rz=rz)
+        sx, sz = at(u, 0.09)
+        o = bpy.data.objects.new('hanger', HANGER)
+        K.coll().objects.link(o)
+        o.location = P(sx, sz, SHIRT_TOP)
+        o.rotation_euler = (0, 0, math.radians(-rz))
+        for nm, data in ((f'live_shirt_{i}', SHIRT), (f'live_shirt_{i}_collar', COLLAR)):
+            o = bpy.data.objects.new(nm, data)
+            K.coll().objects.link(o)
+            o.location = P(sx, sz, SHIRT_TOP)
+            o.rotation_euler = (0, 0, math.radians(-rz))
+        nx, nz = at(u, 0.09 + SHIRT_T + 0.004)
+        plane(f'live_number_{i}', P(nx, nz, SHIRT_TOP - 0.3), 0.24, 0.24, M['number'], rot=(90, 0, -rz + 180))
         # Boots under the bench, sometimes a towel on it.
         bc = rnd.choice(BOOTS)
         for s in (-0.07, 0.07):

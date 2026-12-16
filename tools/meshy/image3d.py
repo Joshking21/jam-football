@@ -61,6 +61,7 @@ if __name__ == "__main__":
     ap.add_argument("args", nargs="*")
     ap.add_argument("--tris", type=int, default=15000)
     ap.add_argument("--height", type=float, default=1.8)
+    ap.add_argument("--pose", default="a-pose", help="'' for props and animals (no pose)")
     a = ap.parse_args()
     key = need_key(load_env(), "MESHY_API_KEY")
     before = balance(key)
@@ -78,12 +79,13 @@ if __name__ == "__main__":
             "should_texture": True,
             "enable_pbr": True,
             "texture_resolution": "2k",
-            "pose_mode": "a-pose",
             "should_remesh": True,
             "topology": "triangle",
             "target_polycount": a.tris,
             "target_formats": ["glb"],
         }
+        if a.pose:
+            body["pose_mode"] = a.pose
         st, data = http("POST", f"{API}/image-to-3d", H(key), body, timeout=300)
         if st not in (200, 202):
             raise SystemExit(f"image-to-3d error {st}: {data[:300]!r}")

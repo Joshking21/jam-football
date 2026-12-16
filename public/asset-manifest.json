@@ -47,7 +47,7 @@
       "bytes": 1486184
     },
     "models/dressing/dressing.glb": {
-      "bytes": 1348272
+      "bytes": 1412168
     },
     "models/grounds/grounds.glb": {
       "bytes": 3574784
@@ -58,23 +58,29 @@
     "models/manager.glb": {
       "bytes": 98248
     },
+    "models/office/cat.glb": {
+      "bytes": 276136
+    },
     "models/office/office.glb": {
       "bytes": 1117892
     },
     "models/pitchside/ballboy.glb": {
       "bytes": 214700
     },
+    "models/pitchside/ceo.glb": {
+      "bytes": 323148
+    },
     "models/pitchside/coach.glb": {
       "bytes": 240768
     },
     "models/pitchside/groundsman.glb": {
-      "bytes": 209496
+      "bytes": 357004
     },
     "models/pitchside/hamper.glb": {
       "bytes": 100936
     },
     "models/pitchside/manager.glb": {
-      "bytes": 217992
+      "bytes": 335356
     },
     "models/pitchside/mascot.glb": {
       "bytes": 252576
@@ -95,7 +101,7 @@
       "bytes": 367644
     },
     "models/pitchside/steward.glb": {
-      "bytes": 246140
+      "bytes": 384056
     },
     "models/pitchside/tvcamera.glb": {
       "bytes": 84244

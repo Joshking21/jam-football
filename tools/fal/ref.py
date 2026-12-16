@@ -631,6 +631,69 @@ REFS = {
             "and mud on the base, slightly faded nylon."
         ),
     },
+    # Look target for the dressing-room shirts (Blender build): not a Meshy reference.
+    "look-locker-shirt": {
+        "dir": "P6-stand-ins",
+        "size": [1024, 1024],
+        "seeds": [641],
+        "prompt": (
+            "A real DSLR photograph, not a 3D render, not an illustration. Inside a football club's home dressing "
+            "room, straight-on view at chest height of three open wooden lockers side by side, dark oak dividers, a "
+            "cream name plate above each locker. In each locker a football shirt hangs on a curved wooden coat "
+            "hanger over a thin steel rail, seen from the back: plain deep navy short-sleeved shirt with a gold "
+            "ribbed crew collar and gold cuffs, a big plain gold squad number on the back and no name, the soft "
+            "fabric hanging naturally with gentle folds at the hem, sleeves drooping a little. A pair of football "
+            "boots under the wooden bench below. Soft overhead light, calm and tidy before a match. No logos, no "
+            "badges, no sponsor, no brand names, no readable text."
+        ),
+    },
+    # Meshy reference for the office cat (replaces the Blender stand-in).
+    "prop-cat": {
+        "dir": "P6-stand-ins",
+        "size": [1024, 1024],
+        "seeds": [651],
+        "prompt": (
+            "A real DSLR photograph, not a 3D render, not an illustration. A single subject isolated on a plain "
+            "light grey seamless studio background, soft even lighting, no harsh shadows, three-quarter view from "
+            "slightly above, the whole cat in frame with a margin all round. A plump adult brown tabby cat curled "
+            "up asleep in a loose round ball, head resting on its front paws, eyes closed, tail wrapped round the "
+            "body, short dense fur with clear dark tabby stripes and a white chin. No basket, no blanket, no "
+            "collar, nothing else in the frame."
+        ),
+    },
+    # Meshy reference for the manager's desk (replaces the Blender stand-in). Empty top: the game dresses it.
+    "prop-desk": {
+        "dir": "P6-stand-ins",
+        "size": [1344, 768],
+        "seeds": [661],
+        "prompt": (
+            "A real DSLR product photograph, not a 3D render, not an illustration. A single object isolated on a "
+            "plain light grey seamless studio background, soft even lighting, three-quarter front view from slightly "
+            "above, the whole object in frame with a margin all round, no people, no text, no logos, no brand names. "
+            "An old English partners' desk from a historic football club's manager's office, about 2 metres wide: "
+            "dark worn oak with a deep warm patina, a dark green tooled leather writing inlay set into the top with a "
+            "thin gold border, two solid pedestals each with three drawers and small brass cup handles, a recessed "
+            "kneehole between them, a moulded edge round the top, plinth bases. The top is completely empty and "
+            "clear. Real wear: scuffed corners, rubbed edges, faint rings on the wood."
+        ),
+    },
+    # Look target for the office tactics table (Blender build; its top is the game's live touchscreen).
+    "look-tactics-table": {
+        "dir": "P6-stand-ins",
+        "size": [1344, 768],
+        "seeds": [671],
+        "prompt": (
+            "A real DSLR product photograph, not a 3D render, not an illustration. A single object isolated on a "
+            "plain light grey seamless studio background, soft even lighting, three-quarter front view from slightly "
+            "above, the whole object in frame with a margin all round, no people, no text, no logos, no brand names. "
+            "A football manager's touchscreen tactics table, about 2 metres long and 1.3 metres wide, waist height. "
+            "The top is one big flat glass touchscreen showing a plain green football pitch with white lines, "
+            "framed by a slim black glass bezel and a thin brushed steel edge. The body below is a solid dark "
+            "walnut cabinet with softly rounded corners, a recessed black plinth so it seems to float, a slim "
+            "brushed steel strip running round it under the top, and a narrow shelf on one long side holding a "
+            "few coloured marker magnets. Premium and solid, like a piece of club furniture, not office plastic."
+        ),
+    },
 }
 
 PRICE_PER_IMAGE = 0.025  # fal flux/dev, ~1 megapixel (check the dashboard after)

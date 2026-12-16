@@ -227,15 +227,16 @@ def c_player_clap(pb, t):  # geeing the line up: claps at the chest, a look back
 
 ROLES = {
     # role: (Meshy source, [(clip, fn, seconds)], extra)
-    'steward': ('staff-steward', [('Watch', c_steward_watch, 9.0), ('Easy', c_steward_easy, 7.0)], {}),
+    'steward': ('staff-steward', [('Watch', c_steward_watch, 9.0), ('Easy', c_steward_easy, 7.0)], {'walk': True}),
     'photographer': ('staff-photographer', [('Shoot', c_photo_shoot, 6.0), ('Rest', c_photo_rest, 8.0)],
                      {'camera': 'Shoot'}),
     'ballboy': ('staff-ballboy', [('Sit', c_ballboy_sit, 7.0), ('Clap', c_ballboy_clap, 2.0)], {}),
     'mascot': ('staff-mascot', [('Wave', c_mascot_wave, 4.0), ('Clap', c_mascot_clap, 2.0)], {}),
     'coach': ('staff-tracksuit', [('Watch', c_coach_watch, 8.0), ('Shout', c_coach_shout, 3.0),
                                   ('Clap', c_coach_clap, 2.0)], {}),
-    'manager': ('staff-suit-man', [('Watch', c_manager_watch, 9.0), ('Clap', c_coach_clap, 2.0)], {}),
-    'groundsman': ('staff-groundsman', [('Watch', c_grounds_watch, 10.0)], {}),
+    'manager': ('staff-suit-man', [('Watch', c_manager_watch, 9.0), ('Clap', c_coach_clap, 2.0)], {'walk': True}),
+    'ceo': ('staff-suit-woman', [('Watch', c_manager_watch, 9.0), ('Clap', c_coach_clap, 2.0)], {'walk': True}),
+    'groundsman': ('staff-groundsman', [('Watch', c_grounds_watch, 10.0)], {'walk': True}),
     'player_slim': ('player-slim', [('Wait', c_player_wait, 9.0), ('Loose', c_player_loose, 4.0),
                                     ('Clap', c_player_clap, 3.0)], {}),
     'player_stocky': ('player-stocky', [('Wait', c_player_wait, 10.0), ('Loose', c_player_loose, 4.0),
@@ -248,8 +249,9 @@ PROPS = {
     'tvcamera': ('prop-tvcamera', 4000, 1.9),
     'physiobag': ('prop-physiobag', 2500, 0.42),
     'hamper': ('prop-hamper', 3000, 0.62),
+    'cat': ('prop-cat', 3000, 0.17),  # the office cat, curled up asleep on the desk (built into models/office)
 }
-SEL = argv[1:] or list(ROLES) + list(PROPS)
+SEL = argv[1:] or list(ROLES) + [p for p in PROPS if p != 'cat']
 
 
 def build_prop(name):
@@ -297,6 +299,50 @@ def import_glb(path):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path)
     return [o for o in bpy.data.objects if o not in before]
+
+
+def _fcurves(act):
+    try:
+        if len(act.fcurves):
+            return list(act.fcurves)
+    except AttributeError:
+        pass
+    out = []
+    for layer in act.layers:
+        for strip in layer.strips:
+            for bag in strip.channelbags:
+                out += list(bag.fcurves)
+    return out
+
+
+def import_walk(arm, src):
+    """Meshy's own walk cycle for this rig (the *_walking.glb the rig task returned), in place: the hips' travel
+    is taken out (detrended), the bob and sway kept. The game moves the figure along its path."""
+    before = set(bpy.data.actions)
+    objs = import_glb(os.path.join(MESHY, f'M-{src}', f'{src}_walking.glb'))
+    new = [a for a in bpy.data.actions if a not in before]
+    act = max(new, key=lambda a: len(_fcurves(a)))
+    for o in objs:
+        bpy.data.objects.remove(o, do_unlink=True)
+    for a in new:
+        if a is not act:
+            bpy.data.actions.remove(a)
+    act.name = 'Walk'
+    act.use_fake_user = True
+    for fc in _fcurves(act):
+        fc.data_path = fc.data_path.replace('mixamorig:', '').replace('mixamorig_', '')
+        if fc.data_path.endswith('.location') and '"Hips"' not in fc.data_path:
+            continue
+        if fc.data_path.endswith('"Hips"].location') and len(fc.keyframe_points) > 1:
+            k0, k1 = fc.keyframe_points[0], fc.keyframe_points[-1]
+            (f0, v0), (f1, v1) = k0.co, k1.co
+            for kp in fc.keyframe_points:
+                d = (v1 - v0) * (kp.co[0] - f0) / max(f1 - f0, 1e-6)
+                kp.co[1] -= d
+                kp.handle_left[1] -= d
+                kp.handle_right[1] -= d
+    print('  walk clip', act.frame_range[:], len(_fcurves(act)), 'curves')
+    return act
 
 
 def key_clip(arm, name, fn, seconds):
@@ -431,6 +477,8 @@ for role in SEL:
 
     # 2. Clips.
     acts = {name: key_clip(arm, name, fn, secs) for name, fn, secs in clips}
+    if extra.get('walk'):
+        acts['Walk'] = import_walk(arm, src)
     if PREVIEW:
         os.makedirs(PREVIEW, exist_ok=True)
         arm.animation_data.action = None
@@ -442,7 +490,9 @@ for role in SEL:
     for name, act in acts.items():
         tr = arm.animation_data.nla_tracks.new()
         tr.name = name
-        tr.strips.new(name, 1, act)
+        st = tr.strips.new(name, 1, act)
+        if getattr(act, 'slots', None) and hasattr(st, 'action_slot') and st.action_slot is None:
+            st.action_slot = act.slots[0]
     mesh.name = role
     out = os.path.join(OUT, f'{role}.glb')
     bpy.ops.object.select_all(action='DESELECT')
