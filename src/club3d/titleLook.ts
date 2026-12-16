@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
 import { generateCrestSvg, CLUB_EMBLEMS } from '../assets/procedural/crest';
+import { createContactShadow } from './rigUtil';
 
 /** Objects the puddles mirror (the reflection camera sees only this layer). */
 const REFLECT = 5;
@@ -799,6 +800,7 @@ export class TitleLook {
       if (!spec.gltf) return;
       const root = cloneModelScene(spec.gltf);
       prepMesh(root);
+      root.add(createContactShadow(0.45, 0.45, 0.44, 0.018));
       root.updateMatrixWorld(true);
 
       const mixer = new THREE.AnimationMixer(root);
@@ -866,6 +868,7 @@ export class TitleLook {
       if (!s.gltf) return;
       const root = cloneModelScene(s.gltf);
       prepMesh(root);
+      root.add(createContactShadow(0.45, 0.45, 0.46, 0.018));
       root.position.set(...s.pos);
       root.rotation.y = s.yaw;
       root.updateMatrixWorld(true);

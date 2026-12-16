@@ -9,6 +9,7 @@ import { assetUrl } from '../assets/registry';
 import type { GameState } from '../core/types';
 import type { TimeOfDayBeat } from './types';
 import { addWind } from './wind';
+import { createContactShadow } from './rigUtil';
 
 /** What every room model gives the scene (rooms.ts puts it on group.userData.model). */
 export interface RoomModelLike {
@@ -150,6 +151,27 @@ export class GlbRoomModel implements RoomModelLike {
     if (this.opts.hide) {
       for (const [n, o] of this.byName)
         if (this.opts.hide.test(n) && (o as THREE.Mesh).isMesh) o.visible = false;
+    }
+    // Soft floor AO shadows under movable/featured chairs so rooms stay grounded when dynamic shadows are off on Low.
+    for (const [n, obj] of this.byName) {
+      if (/^(meshy_chair_[a-z0-9]+|live_chair_owner)$/.test(n)) {
+        const box = new THREE.Box3().setFromObject(obj);
+        if (!box.isEmpty()) {
+          const size = box.getSize(new THREE.Vector3());
+          const centre = box.getCenter(new THREE.Vector3());
+          const floorY = Math.max(0, box.min.y) + 0.014;
+          const localCenter = obj.worldToLocal(new THREE.Vector3(centre.x, floorY, centre.z));
+          const sh = createContactShadow(
+            Math.max(0.3, size.x * 0.46),
+            Math.max(0.3, size.z * 0.46),
+            0.34,
+            localCenter.y,
+          );
+          sh.position.x = localCenter.x;
+          sh.position.z = localCenter.z;
+          obj.add(sh);
+        }
+      }
     }
     this.buildLights();
     this.buildWindow();

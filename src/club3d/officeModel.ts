@@ -13,6 +13,7 @@ import type { TimeOfDayBeat } from './types';
 import { Steam } from './steam';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { scaleLights } from './roomModel';
+import { createContactShadow } from './rigUtil';
 
 export const OFFICE_CX = -12;
 export const OFFICE_CZ = 6.5; // 10 x 8 m office (28 Nov): door wall on the corridor at z 1.5
@@ -133,6 +134,27 @@ export class OfficeModel {
       // The room's own door copy (sunk in the floor in the build): the corridor's leaf is the door (building.ts).
       if (/^door(_handle|_panel_\d+)?$/.test(n)) mesh.visible = false;
     });
+
+    // Grounding AO contact shadows under movable chairs so Low mode (no dynamic shadows) still feels planted.
+    for (const [name, obj] of this.byName) {
+      if (/^(meshy_chair_[a-z0-9]+|live_chair_owner)$/.test(name)) {
+        const box = new THREE.Box3().setFromObject(obj);
+        if (!box.isEmpty()) {
+          const size = box.getSize(new THREE.Vector3());
+          const centre = box.getCenter(new THREE.Vector3());
+          const localCenter = obj.worldToLocal(new THREE.Vector3(centre.x, 0.014, centre.z));
+          const sh = createContactShadow(
+            Math.max(0.32, size.x * 0.48),
+            Math.max(0.32, size.z * 0.48),
+            0.34,
+            localCenter.y,
+          );
+          sh.position.x = localCenter.x;
+          sh.position.z = localCenter.z;
+          obj.add(sh);
+        }
+      }
+    }
 
     // Window: unlit picture of the stadium, swapped by time of day.
     const view = this.byName.get('window_view') as THREE.Mesh | undefined;
@@ -602,6 +624,12 @@ export class OfficeModel {
       // The cat breathes in its sleep.
       const s = 1 + Math.sin(this.t * 1.6) * 0.025;
       this.cat.scale.set(1, 1, s);
+    }
+    if (this.clockPivots) {
+      // The face looks toward world -x; clockwise seen from the front is +x rotation.
+      const minDelta = (dt / 60) * ((Math.PI * 2) / 60);
+      this.clockPivots.minute.rotation.x += minDelta;
+      this.clockPivots.hour.rotation.x += minDelta / 12;
     }
   }
 }

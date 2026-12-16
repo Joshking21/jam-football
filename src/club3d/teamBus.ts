@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
 import { generateCrestSvg, CLUB_EMBLEMS } from '../assets/procedural/crest';
 import { LightPool } from './lightPool';
+import { createContactShadow } from './rigUtil';
 import type { Club } from '../core/types';
 
 const WHEEL_RADIUS = 0.52;
@@ -71,6 +72,20 @@ export class TeamBusController {
     const root = cloneModelScene(gltf);
     root.name = 'live_team_bus_mesh';
     this.busRoot = root;
+    const busBox = new THREE.Box3().setFromObject(root);
+    if (!busBox.isEmpty()) {
+      const busSize = busBox.getSize(new THREE.Vector3());
+      const busCentre = busBox.getCenter(new THREE.Vector3());
+      const sh = createContactShadow(
+        Math.max(1.5, busSize.x * 0.54),
+        Math.max(4.5, busSize.z * 0.54),
+        0.58,
+        0.025,
+      );
+      sh.position.x = busCentre.x;
+      sh.position.z = busCentre.z;
+      root.add(sh);
+    }
     this.group.add(root);
 
     root.traverse((o) => {
@@ -88,7 +103,8 @@ export class TeamBusController {
         const m = mat as THREE.MeshStandardMaterial;
         if (!m) continue;
         if (m.name === 'ClubPrimary' && !this.primaryMats.includes(m)) this.primaryMats.push(m);
-        if (m.name === 'ClubSecondary' && !this.secondaryMats.includes(m)) this.secondaryMats.push(m);
+        if (m.name === 'ClubSecondary' && !this.secondaryMats.includes(m))
+          this.secondaryMats.push(m);
         if (m.name === 'BusAmber' && !this.amberMats.includes(m)) this.amberMats.push(m);
       }
     });
@@ -146,7 +162,12 @@ export class TeamBusController {
       if (m?.isMesh) m.material = mat;
     }
 
-    const svg = generateCrestSvg(club.shortName.slice(0, 3).toUpperCase(), club.colors.primary, club.colors.secondary, CLUB_EMBLEMS[club.id] || 'anchor');
+    const svg = generateCrestSvg(
+      club.shortName.slice(0, 3).toUpperCase(),
+      club.colors.primary,
+      club.colors.secondary,
+      CLUB_EMBLEMS[club.id] || 'anchor',
+    );
     const img = new Image();
     img.onload = () => {
       g.drawImage(img, 42, 16, 120, 128);
@@ -252,7 +273,9 @@ export class TeamBusController {
     this.clearSquad();
     if (!this.playerGltf) return;
     const walk = this.playerGltf.animations.find((a) => a.name === 'Walk');
-    const clubCol = this.club ? new THREE.Color(this.club.colors.primary).multiplyScalar(0.55) : new THREE.Color('#182438');
+    const clubCol = this.club
+      ? new THREE.Color(this.club.colors.primary).multiplyScalar(0.55)
+      : new THREE.Color('#182438');
     for (let i = 0; i < 4; i++) {
       const root = cloneModelScene(this.playerGltf);
       root.traverse((o) => {
@@ -292,7 +315,10 @@ export class TeamBusController {
     if (this.phase === 'driving') {
       this.driveT = Math.min(1, this.driveT + dt / this.driveDur);
       // Smooth ease-in-out curve speed (cruises through gate, brakes cleanly into bay)
-      const u = this.driveT < 0.5 ? 2 * this.driveT * this.driveT : 1 - Math.pow(-2 * this.driveT + 2, 2) / 2;
+      const u =
+        this.driveT < 0.5
+          ? 2 * this.driveT * this.driveT
+          : 1 - Math.pow(-2 * this.driveT + 2, 2) / 2;
       const pos = this.curve.getPointAt(u);
       const tan = this.curve.getTangentAt(u);
       const yaw = Math.atan2(tan.x, tan.z);
@@ -345,7 +371,12 @@ export class TeamBusController {
     }
 
     // Blinking amber hazard markers while parked/settling; warm headlights at night
-    const blink = this.phase === 'parked' || this.phase === 'settling' ? (Math.sin(this.hazardT * 7.5) > 0 ? 5.5 : 0.4) : 2.2;
+    const blink =
+      this.phase === 'parked' || this.phase === 'settling'
+        ? Math.sin(this.hazardT * 7.5) > 0
+          ? 5.5
+          : 0.4
+        : 2.2;
     this.amberMats.forEach((m) => (m.emissiveIntensity = blink));
     const beam = night ? (this.phase === 'driving' ? 46 : 18) : 0;
     this.headlights.forEach((l) => (l.intensity = beam));

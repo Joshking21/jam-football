@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { PlayerRig, type RigKit } from '../render3d/playerRig';
 import type { PlayerSteeringState } from '../render3d/choreographer';
+import { createContactShadow } from './rigUtil';
 
 const CENTRE = new THREE.Vector3(50, 0, -62);
 const RADIUS = 6.6;
@@ -67,6 +68,7 @@ export class TrainingDrill {
         hair: HAIRS[(i * 2) % HAIRS.length]!,
       };
       const rig = new PlayerRig({ gltf }, kit, group, i % 4 === 1 ? 'Left' : 'Right', true);
+      group.add(createContactShadow(0.44, 0.44, 0.42, 0.02));
       const toC = CENTRE.clone().sub(home);
       const state: PlayerSteeringState = {
         currentPos: home.clone(),
@@ -123,7 +125,11 @@ export class TrainingDrill {
     if (k >= 1 && this.t > this.flight + 0.45 + this.rand() * 0.5) {
       // A touch, then on to someone not next to him.
       let next = this.to;
-      while (next === this.to || Math.abs(next - this.to) === 1 || Math.abs(next - this.to) === OUTER - 1)
+      while (
+        next === this.to ||
+        Math.abs(next - this.to) === 1 ||
+        Math.abs(next - this.to) === OUTER - 1
+      )
         next = Math.floor(this.rand() * OUTER);
       this.setPass(this.to, next);
     }

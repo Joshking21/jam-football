@@ -4,6 +4,7 @@ import type { FaceMood } from './types';
 import { FaceController } from './faces';
 import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
 import { PersonMotion, LOCO_CLIPS } from './motion';
+import { createContactShadow, pickNativeClip } from './rigUtil';
 
 export interface PersonInstance {
   id: string;
@@ -24,7 +25,33 @@ export interface PersonInstance {
 }
 
 /** Models with a real modelled face: the placeholder head and painted face patch are removed for them. */
-const HAS_OWN_FACE = new Set(['models/coach.glb']);
+const HAS_OWN_FACE = new Set([
+  'models/coach.glb',
+  'models/pitchside/coach.glb',
+  'models/pitchside/manager.glb',
+  'models/pitchside/photographer.glb',
+  'models/pitchside/steward.glb',
+  'models/pitchside/groundsman.glb',
+  'models/pitchside/ballboy.glb',
+  'models/pitchside/mascot.glb',
+]);
+
+function modelPathForRole(role: PersonInstance['role']): string {
+  switch (role) {
+    case 'coach':
+      return 'models/coach.glb';
+    case 'player':
+      return 'models/player.glb';
+    case 'theo':
+      return 'models/pitchside/coach.glb';
+    case 'reporter':
+      return 'models/pitchside/photographer.glb';
+    case 'owner':
+    case 'director':
+    default:
+      return 'models/pitchside/manager.glb';
+  }
+}
 
 /**
  * The coach's tie is modelled in a flat key green (tools/fal/ref.py): recolour those texels to the club colour,
@@ -118,6 +145,9 @@ export class PeopleManager {
     faceMesh.position.set(0, 0, 0.141);
     headMesh.add(faceMesh);
 
+    // Soft floor contact shadow keeps every person grounded even when shadow maps are off on Low.
+    group.add(createContactShadow(0.46, 0.46, 0.44, 0.015));
+
     const instance: PersonInstance = {
       id,
       name,
@@ -140,19 +170,14 @@ export class PeopleManager {
   }
 
   private async tryUpgradeToGlb(instance: PersonInstance) {
-    const modelPath =
-      instance.role === 'coach'
-        ? 'models/coach.glb'
-        : instance.role === 'player'
-          ? 'models/player.glb'
-          : 'models/manager.glb';
+    const modelPath = modelPathForRole(instance.role);
 
     try {
       let gltf = await loadModelAsset(modelPath);
       let usedPath = modelPath;
-      if (!gltf && modelPath === 'models/coach.glb') {
-        gltf = await loadModelAsset('models/manager.glb');
-        usedPath = 'models/manager.glb';
+      if (!gltf && modelPath !== 'models/coach.glb') {
+        gltf = await loadModelAsset('models/coach.glb');
+        usedPath = 'models/coach.glb';
       }
       if (!gltf) return;
 
@@ -195,9 +220,14 @@ export class PeopleManager {
         if (actions.has('Idle') && actions.has('Walk')) {
           instance.motion = new PersonMotion(instance.group, model, actions, gltf.animations);
           // Created mid-scene in a one-off pose (seated): hand over to it.
-          if (!LOCO_CLIPS.has(instance.currentClip)) this.playClip(instance.id, instance.currentClip);
+          if (!LOCO_CLIPS.has(instance.currentClip))
+            this.playClip(instance.id, instance.currentClip);
         } else {
-          const initialAction = actions.get(instance.currentClip) || actions.get('Idle');
+          const fallbackClip = pickNativeClip(gltf.animations);
+          const initialAction =
+            actions.get(instance.currentClip) ||
+            actions.get('Idle') ||
+            (fallbackClip ? actions.get(fallbackClip.name) : undefined);
           if (initialAction) initialAction.play();
         }
       }
