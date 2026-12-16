@@ -426,3 +426,15 @@ REVIEW REQUESTED: M4 (third pass)
   - Visual check (`tools/.cache/visual/polish_job1_credits.jpg`): PASS (Dev link shown in DEV, Playfair Display removed, ElevenLabs reads "Sound (in progress)", fal.ai credits only the shipped office window views, Meshy credits 3D people, Poly Haven CC0 credited, all 10 Daniel Zhabotinsky CC-BY 4.0 vehicle titles & Sketchfab links listed from `tools/blender/sf_models/*/license.txt`).
 - Notes:
   - Added `src/vite-env.d.ts` (`vite/client`) so `TitleScreen.tsx` uses static `import.meta.env.DEV` (stripped cleanly by Vite in production builds while keeping `devGallery` active in dev).
+
+## 2026-12-16 · Polish Job 2: Readable perimeter ad boards (`gemini/polish`)
+- Changed: src/render3d/stadium.ts, docs/screens/polish/adboards-{before,after}-{broadcast,reverse,east,west}.jpg, docs/PROGRESS.md
+- Ran:
+  - `npx vitest run tests/render3d/render3d.test.ts`: PASS (8/8 tests)
+  - Before/after visual check across 4 cameras (`docs/screens/polish/adboards-{before,after}-{broadcast,reverse,east,west}.jpg`): PASS.
+- Root cause of gibberish:
+  1. `createAdBoardCanvas()` drew 12 long sponsor names at `bold 40px` into 170.6 px slots (`2048 / 12`) with no `maxWidth` and no `ctx.clip()`, so adjacent names bled 80+ px on top of each other (e.g., `"RAURA WANYX MOTHELIOZEBHYR"`).
+  2. Each `170.6 x 128` canvas slot (`1.33:1`) was stretched onto a `6 m x 1 m` 3D panel (`6:1`), distorting every glyph ~4.5x horizontally.
+  3. Fractional repeat (`len / 72` -> `1.569` / `1.056`) sliced panels mid-word at board ends, and the canvas was never redrawn after `Barlow Condensed` finished loading.
+- Fix (strictly scoped to `SPONSORS`, ad board mesh block, and `createAdBoardCanvas()`):
+  - Replaced with 8 short local-business names (<= 2 words) on a `4096 x 96` canvas (`512 x 96` = `5.33:1` matching `5.4 m x 1.0 m` panels) with per-panel `ctx.clip()` + `maxWidth`, exact integer panel repeats (`Math.round(len / 5.4) / SPONSORS.length`), dark housing on top/end faces, and `document.fonts.ready` redraw.
