@@ -219,7 +219,11 @@ export class ClubScene {
     beat: TimeOfDayBeat;
   } | null = null;
   /** The title shot (a copy of TITLE_SHOT; dev captures move it to frame the scene). */
-  public titleShot = { pos: TITLE_SHOT.pos.clone(), look: TITLE_SHOT.look.clone(), fov: TITLE_SHOT.fov };
+  public titleShot = {
+    pos: TITLE_SHOT.pos.clone(),
+    look: TITLE_SHOT.look.clone(),
+    fov: TITLE_SHOT.fov,
+  };
   /** Under a full-screen 2D screen (new game, board meeting): no frames drawn; loading and warm-up carry on. */
   private paused = false;
   private sun!: THREE.DirectionalLight;
@@ -274,7 +278,7 @@ export class ClubScene {
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     // Rooms seen through a doorway are cut at the shared wall (building.ts).
     this.renderer.localClippingEnabled = true;
     container.appendChild(this.renderer.domElement);
@@ -350,7 +354,10 @@ export class ClubScene {
     const ready = model ? model.ready : Promise.resolve(true);
     return ready.then((ok) => {
       if (!this.title || this.isDisposed) return ok;
-      this.titleLook ??= new TitleLook(this.scene, this.camera, { sun: this.sun, ambient: this.ambient });
+      this.titleLook ??= new TitleLook(this.scene, this.camera, {
+        sun: this.sun,
+        ambient: this.ambient,
+      });
       this.titleLook.enable(group, club, this.titleShot.pos);
       return ok;
     });
@@ -427,13 +434,21 @@ export class ClubScene {
   }
 
   public setOnDriveHudChange(
-    cb: (hud: { driving: boolean; speedKmh: number; hoodCam: boolean; fastTravelOpen: boolean; room: RoomId }) => void,
+    cb: (hud: {
+      driving: boolean;
+      speedKmh: number;
+      hoodCam: boolean;
+      fastTravelOpen: boolean;
+      room: RoomId;
+    }) => void,
   ) {
     this.onDriveHudChange = cb;
     this.emitDriveHud(true);
   }
 
-  public setOnLocationChange(cb: (loc: { room: RoomId; x: number; z: number; yaw: number }) => void) {
+  public setOnLocationChange(
+    cb: (loc: { room: RoomId; x: number; z: number; yaw: number }) => void,
+  ) {
     this.onLocationChange = cb;
   }
 
@@ -548,7 +563,10 @@ export class ClubScene {
     } else if (dest === 'stadium') {
       this.loadRoom('exterior');
     } else {
-      const spots: Record<'pub' | 'shop' | 'cafe', { car: [number, number, number]; walk: [number, number, number] }> = {
+      const spots: Record<
+        'pub' | 'shop' | 'cafe',
+        { car: [number, number, number]; walk: [number, number, number] }
+      > = {
         pub: { car: [-18.0, 34.4, Math.PI / 2], walk: [-18.2, 38.2, 0] },
         shop: { car: [12.0, 34.4, Math.PI / 2], walk: [12.0, 38.4, 0] },
         cafe: { car: [38.0, 34.4, Math.PI / 2], walk: [37.5, 38.2, 0] },
@@ -665,7 +683,12 @@ export class ClubScene {
       };
     }
     const def = CLUBS_DATA[0]!;
-    return { id: def.id, code: def.shortName.slice(0, 3).toUpperCase(), primary: def.colors.primary, secondary: def.colors.secondary };
+    return {
+      id: def.id,
+      code: def.shortName.slice(0, 3).toUpperCase(),
+      primary: def.colors.primary,
+      secondary: def.colors.secondary,
+    };
   }
 
   /** Keep floodlit sky, wet puddles, crest, gulls and Front Plaza fans active when walking outdoors on Matchday. */
@@ -676,7 +699,10 @@ export class ClubScene {
     if (want && !this.exteriorNightActive) {
       const grp = this.loadedRooms.get(this.currentRoomId);
       if (grp?.userData.modelReady) {
-        this.titleLook ??= new TitleLook(this.scene, this.camera, { sun: this.sun, ambient: this.ambient });
+        this.titleLook ??= new TitleLook(this.scene, this.camera, {
+          sun: this.sun,
+          ambient: this.ambient,
+        });
         this.titleLook.enable(grp, this.activeClubForLook(), this.camera.position);
         this.exteriorNightActive = true;
       }
@@ -696,25 +722,47 @@ export class ClubScene {
       a.startedBus = true;
       gm.teamBus.startArrival();
     }
-    const busPos = gm ? gm.teamBus.getPosition(new THREE.Vector3()) : new THREE.Vector3(34, 0, -5.5);
+    const busPos = gm
+      ? gm.teamBus.getPosition(new THREE.Vector3())
+      : new THREE.Vector3(34, 0, -5.5);
     if (a.t < 2.6) {
       // Phase 1: Establishing sweep across the floodlit Front Plaza east toward the Security Gatehouse
       const u = easeInOut(a.t / 2.6);
-      this.camera.position.lerpVectors(new THREE.Vector3(-32, 3.2, -32), new THREE.Vector3(10, 4.6, -28), u);
-      const look = new THREE.Vector3().lerpVectors(new THREE.Vector3(-16, 7.2, -11.5), new THREE.Vector3(16, 1.8, -26), u);
+      this.camera.position.lerpVectors(
+        new THREE.Vector3(-32, 3.2, -32),
+        new THREE.Vector3(10, 4.6, -28),
+        u,
+      );
+      const look = new THREE.Vector3().lerpVectors(
+        new THREE.Vector3(-16, 7.2, -11.5),
+        new THREE.Vector3(16, 1.8, -26),
+        u,
+      );
       this.camera.lookAt(look);
       this.camera.fov = THREE.MathUtils.lerp(50, 52, u);
     } else if (a.t < 7.2) {
       // Phase 2: Wide 3/4 tracking shot as the Team Bus rolls through the raised boom barrier into the Team Coach Bay
       const u = easeInOut((a.t - 2.6) / 4.6);
-      this.camera.position.lerpVectors(new THREE.Vector3(19.5, 4.2, -16.5), new THREE.Vector3(21.5, 2.6, -12.8), u);
+      this.camera.position.lerpVectors(
+        new THREE.Vector3(19.5, 4.2, -16.5),
+        new THREE.Vector3(21.5, 2.6, -12.8),
+        u,
+      );
       this.camera.lookAt(busPos.x - 1.2, 1.85, busPos.z);
       this.camera.fov = 52;
     } else if (a.t < a.dur) {
       // Phase 3: Frame front-right corner of parked Team Bus (amber LED, livery, kerbside disembark, autograph crowd)
       const u = easeInOut((a.t - 7.2) / (a.dur - 7.2));
-      this.camera.position.lerpVectors(new THREE.Vector3(21.5, 2.6, -12.8), new THREE.Vector3(22.8, 2.2, -9.2), u);
-      const look = new THREE.Vector3().lerpVectors(new THREE.Vector3(31.0, 1.7, -5.5), new THREE.Vector3(26.5, 1.5, -4.5), u);
+      this.camera.position.lerpVectors(
+        new THREE.Vector3(21.5, 2.6, -12.8),
+        new THREE.Vector3(22.8, 2.2, -9.2),
+        u,
+      );
+      const look = new THREE.Vector3().lerpVectors(
+        new THREE.Vector3(31.0, 1.7, -5.5),
+        new THREE.Vector3(26.5, 1.5, -4.5),
+        u,
+      );
       this.camera.lookAt(look);
       this.camera.fov = THREE.MathUtils.lerp(52, ROOM_FOLLOW_FOV, u);
     } else {
@@ -877,7 +925,11 @@ export class ClubScene {
           room: this.currentRoomId,
           surfaceId: f.surfaceId,
           focusView: def
-            ? { position: def.cameraRail.position, target: def.cameraRail.target, fov: def.cameraRail.fov }
+            ? {
+                position: def.cameraRail.position,
+                target: def.cameraRail.target,
+                fov: def.cameraRail.fov,
+              }
             : undefined,
         };
     if (
@@ -1003,10 +1055,20 @@ export class ClubScene {
     // Phase 1 (behind loading screen, ~5-10s): warm ONLY the active room + corridor so the player enters fast.
     // Phase 2 (background): gently warm the remaining rooms one-by-one while the player is already playing
     // (skipping duplicate 'training' since it shares grounds.glb with 'exterior').
-    const allRooms: RoomId[] = ['exterior', 'corridor', 'office', 'dressing', 'boardroom', 'press', 'tunnel'];
+    const allRooms: RoomId[] = [
+      'exterior',
+      'corridor',
+      'office',
+      'dressing',
+      'boardroom',
+      'press',
+      'tunnel',
+    ];
     const startRoom: RoomId = this.currentRoomId === 'training' ? 'exterior' : this.currentRoomId;
     const first: RoomId[] =
-      startRoom === 'home' || startRoom === 'town' ? [startRoom] : [...new Set<RoomId>([startRoom, 'corridor'])];
+      startRoom === 'home' || startRoom === 'town'
+        ? [startRoom]
+        : [...new Set<RoomId>([startRoom, 'corridor'])];
     const rest: RoomId[] = allRooms.filter((r) => !first.includes(r));
 
     const steps = first.length * 2 + 1;
@@ -1083,7 +1145,14 @@ export class ClubScene {
       if (this.lastGameState) model?.applyState?.(this.lastGameState);
       // Its shaders too, as it is seen from the corridor through its door (the freeze walking past a room was this
       // compile happening the first time a door opened). Done while he stands still if he soon does, else anyway.
-      for (let waited = 0; waited < 2500 && !this.isDisposed && (this.walkController.isWalking() || this.coachVel.lengthSq() > 0.01); waited += 100) await breathe(100);
+      for (
+        let waited = 0;
+        waited < 2500 &&
+        !this.isDisposed &&
+        (this.walkController.isWalking() || this.coachVel.lengthSq() > 0.01);
+        waited += 100
+      )
+        await breathe(100);
       if (this.isDisposed) return;
       this.surfaceManager.bindToRoom(g);
       this.compileRooms([id, 'corridor']);
@@ -1135,7 +1204,8 @@ export class ClubScene {
     try {
       this.renderer.setRenderTarget(target);
       this.renderer.render(this.scene, this.camera);
-      for (const id of ids) if (this.loadedRooms.get(id)?.userData.modelReady) this.compiled.add(id);
+      for (const id of ids)
+        if (this.loadedRooms.get(id)?.userData.modelReady) this.compiled.add(id);
     } catch (e) {
       console.warn('[club3d] warm-up draw failed:', e);
     } finally {
@@ -1160,7 +1230,10 @@ export class ClubScene {
     if (!p) {
       const d = doorwayOf(roomId);
       if (roomId === 'corridor')
-        p = [new THREE.Plane(new THREE.Vector3(0, 0, -1), NO_CLIP), new THREE.Plane(new THREE.Vector3(0, 0, 1), NO_CLIP)];
+        p = [
+          new THREE.Plane(new THREE.Vector3(0, 0, -1), NO_CLIP),
+          new THREE.Plane(new THREE.Vector3(0, 0, 1), NO_CLIP),
+        ];
       else if (d) p = [new THREE.Plane(new THREE.Vector3(0, 0, d.side === 'P' ? 1 : -1), NO_CLIP)];
       else p = [];
       this.clipPlanes.set(roomId, p);
@@ -1217,7 +1290,12 @@ export class ClubScene {
     if (!corridor) return;
     for (const [room, col] of this.collisions) {
       if (!col || this.doorsAttached.has(room)) continue;
-      const leaves = room === 'corridor' ? corridor.doorLeaves() : doorwayOf(room) ? corridor.doorLeaves(room) : [];
+      const leaves =
+        room === 'corridor'
+          ? corridor.doorLeaves()
+          : doorwayOf(room)
+            ? corridor.doorLeaves(room)
+            : [];
       leaves.forEach((l) => col.addDoorLeaf(l));
       this.doorsAttached.add(room);
     }
@@ -1232,7 +1310,9 @@ export class ClubScene {
     const handle = corridor.doorHandle(d.room, corridorSide, p.x);
     const yaw = coach.group.rotation.y;
     // Which hand: the side of him the handle is on (a person facing +z has +x on their left).
-    const hp = handle ? handle.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(d.x, 1, d.z);
+    const hp = handle
+      ? handle.getWorldPosition(new THREE.Vector3())
+      : new THREE.Vector3(d.x, 1, d.z);
     const left = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     const hand = hp.clone().sub(p).dot(left) > 0 ? 'Left' : 'Right';
     // Face through the door (toward -side along z), turned a touch toward the handle.
@@ -1264,7 +1344,12 @@ export class ClubScene {
     // Hand to the handle, riding it as the leaf starts to swing, then letting go.
     const weight =
       THREE.MathUtils.smoothstep(op.t, 0.05, DOOR_REACH_S) *
-      (1 - THREE.MathUtils.smoothstep(op.t, DOOR_REACH_S + DOOR_PUSH_S * 0.45, DOOR_REACH_S + DOOR_PUSH_S));
+      (1 -
+        THREE.MathUtils.smoothstep(
+          op.t,
+          DOOR_REACH_S + DOOR_PUSH_S * 0.45,
+          DOOR_REACH_S + DOOR_PUSH_S,
+        ));
     if (coach.motion && op.handle) {
       const point = op.handle.getWorldPosition(new THREE.Vector3());
       // A hand at arm's length: the handle swings away faster than he follows, so he lets go as it pulls clear.
@@ -1300,16 +1385,24 @@ export class ClubScene {
       if (d.arch) continue;
       const isOpen = this.doorsOpen.has(d.room);
       // He walks up to it and into it: reach for the handle (stepDoorOp opens it once his hand is on it).
-      if (!isOpen && indoor && !this.doorOp && corridor && this.moveIntent.lengthSq() > 0 &&
-        wantsThroughDoor(d, p.x, p.z, this.moveIntent.x, this.moveIntent.z)) {
+      if (
+        !isOpen &&
+        indoor &&
+        !this.doorOp &&
+        corridor &&
+        this.moveIntent.lengthSq() > 0 &&
+        wantsThroughDoor(d, p.x, p.z, this.moveIntent.x, this.moveIntent.z)
+      ) {
         this.beginDoorOp(d, corridor);
         continue;
       }
       if (!isOpen || this.doorOp?.room === d.room) continue;
       // Keep the door clear of the follow camera until it has crossed behind him.
       const camera = this.camera.position;
-      const crossing = this.isFreeRoam &&
-        Math.abs(camera.x - d.x) < d.width / 2 && (camera.z - d.z) * (p.z - d.z) <= 0;
+      const crossing =
+        this.isFreeRoam &&
+        Math.abs(camera.x - d.x) < d.width / 2 &&
+        (camera.z - d.z) * (p.z - d.z) <= 0;
       if (!indoor || (!crossing && doorMayShut(d, p.x, p.z))) {
         this.doorsOpen.delete(d.room);
         corridor?.setDoorOpen(d.room, false);
@@ -1321,7 +1414,12 @@ export class ClubScene {
     let view = this.currentRoomId;
     if (indoor) {
       const c = this.camera.position;
-      const v = roomAt(ROOM_DEFINITIONS, c.x, c.z, INDOOR.has(this.viewRoom) ? this.viewRoom : this.currentRoomId);
+      const v = roomAt(
+        ROOM_DEFINITIONS,
+        c.x,
+        c.z,
+        INDOOR.has(this.viewRoom) ? this.viewRoom : this.currentRoomId,
+      );
       if (neighbours(v, this.currentRoomId)) view = v;
     }
     this.viewRoom = view;
@@ -1330,7 +1428,8 @@ export class ClubScene {
       (r) => !!this.loadedRooms.get(r)?.userData.modelReady,
     );
     // Never a black room: while his room is still loading, keep showing what was there.
-    const shown = want.includes(this.currentRoomId) || !this.shownRooms.length ? want : this.shownRooms;
+    const shown =
+      want.includes(this.currentRoomId) || !this.shownRooms.length ? want : this.shownRooms;
     const key = [...shown].sort().join(',');
     if (key !== this.shownKey) {
       this.shownKey = key;
@@ -1340,8 +1439,11 @@ export class ClubScene {
     }
     this.setClip(view);
     const tunnel = this.loadedRooms.get('tunnel')?.userData.model as TunnelModel | undefined;
-    tunnel?.showGround(this.currentRoomId === 'tunnel' || view === 'tunnel' ||
-      (this.currentRoomId === 'corridor' && Math.abs(p.x - 10.5) < 3));
+    tunnel?.showGround(
+      this.currentRoomId === 'tunnel' ||
+        view === 'tunnel' ||
+        (this.currentRoomId === 'corridor' && Math.abs(p.x - 10.5) < 3),
+    );
 
     // Lights: the camera's room in full; a room seen through a door has its lights fade in with the door and no
     // ambient fill (that would brighten the room the camera is in).
@@ -1363,7 +1465,10 @@ export class ClubScene {
       cur.ambient += (ambient - cur.ambient) * k;
       if (Math.abs(cur.light - light) < 0.01) cur.light = light;
       if (Math.abs(cur.ambient - ambient) < 0.01) cur.ambient = ambient;
-      (this.loadedRooms.get(r)?.userData.model as RoomModelLike | undefined)?.setPresence?.(cur.light, cur.ambient);
+      (this.loadedRooms.get(r)?.userData.model as RoomModelLike | undefined)?.setPresence?.(
+        cur.light,
+        cur.ambient,
+      );
     }
   }
 
@@ -1389,7 +1494,8 @@ export class ClubScene {
   private enterRoom(roomId: RoomId, arrive = false) {
     const roomGroup = this.roomGroup(roomId);
     // Indoors there is no sky haze (exterior, training & town set their own outdoor coastal sky/fog).
-    if (roomId !== 'exterior' && roomId !== 'training' && roomId !== 'town') this.scene.fog = noFog();
+    if (roomId !== 'exterior' && roomId !== 'training' && roomId !== 'town')
+      this.scene.fog = noFog();
     if (roomId !== 'town' && this.isDriving) this.exitCar(true);
     const changed = roomId !== this.currentRoomId;
     this.currentRoomId = roomId;
@@ -1405,7 +1511,8 @@ export class ClubScene {
       if (pending) {
         // Rooms with a model focus once the model (and its surfaces) is in.
         const model = roomGroup.userData.model as RoomModelLike | undefined;
-        if (model) void model.ready.then(() => this.currentRoomId === roomId && this.focusSurface(pending));
+        if (model)
+          void model.ready.then(() => this.currentRoomId === roomId && this.focusSurface(pending));
         else this.focusSurface(pending);
       }
     }
@@ -1445,7 +1552,10 @@ export class ClubScene {
         this.coachPerson.group.position.set(def.doorPosition[0], 0, def.doorPosition[2]);
         if (roomId === 'exterior') {
           // Face north-west from the MANAGER bay toward the Players & Staff Entrance & Team Coach Bay
-          this.coachPerson.group.rotation.y = Math.atan2(18.5 - def.doorPosition[0], -0.75 - def.doorPosition[2]);
+          this.coachPerson.group.rotation.y = Math.atan2(
+            18.5 - def.doorPosition[0],
+            -0.75 - def.doorPosition[2],
+          );
           this.camYaw = Math.PI - 0.18;
           this.camPitch = 0.14;
           this.snapFollow = true;
@@ -1501,13 +1611,24 @@ export class ClubScene {
     const mark = centre.clone().addScaledVector(fwd, reach);
     const back = seat.sit.backrest;
     const pull = seat.sit.pull ?? 0;
-    const paths = back ? [-1, 1].map(sign => {
-      const offset = side.clone().multiplyScalar(sign * (back.halfWidth + 0.46));
-      const approach = centre.clone().add(offset).addScaledVector(fwd, pull / 2 - back.back + 0.19);
-      const exit = mark.clone().add(offset).addScaledVector(fwd, -0.09);
-      return { approach, exit };
-    }).filter(({ approach, exit }) => !col || (col.isClear(approach, true) && col.isClear(exit, true))) : [];
-    const distance = (path: typeof paths[number]) => path.approach.distanceToSquared(coach.group.position);
+    const paths = back
+      ? [-1, 1]
+          .map((sign) => {
+            const offset = side.clone().multiplyScalar(sign * (back.halfWidth + 0.46));
+            const approach = centre
+              .clone()
+              .add(offset)
+              .addScaledVector(fwd, pull / 2 - back.back + 0.19);
+            const exit = mark.clone().add(offset).addScaledVector(fwd, -0.09);
+            return { approach, exit };
+          })
+          .filter(
+            ({ approach, exit }) =>
+              !col || (col.isClear(approach, true) && col.isClear(exit, true)),
+          )
+      : [];
+    const distance = (path: (typeof paths)[number]) =>
+      path.approach.distanceToSquared(coach.group.position);
     const path = paths.sort((a, b) => distance(a) - distance(b))[0];
     this.seatExit = path?.exit ?? null;
     this.sitTween = {
@@ -1568,9 +1689,13 @@ export class ClubScene {
     if (pull) {
       const approaching = tw.phase === 'approach' && tw.approach;
       const amount = pulling ? travel : approaching ? 0 : 1;
-      this.collisions.get(this.currentRoomId)?.tuckChair(
-        home, approaching ? 1 - Math.exp(-8 * dt) : 1, forward.clone().multiplyScalar(-pull * amount),
-      );
+      this.collisions
+        .get(this.currentRoomId)
+        ?.tuckChair(
+          home,
+          approaching ? 1 - Math.exp(-8 * dt) : 1,
+          forward.clone().multiplyScalar(-pull * amount),
+        );
     }
     const next = (phase: NonNullable<ClubScene['sitTween']>['phase']) => {
       tw.phase = phase;
@@ -1587,13 +1712,19 @@ export class ClubScene {
     if (pulling) {
       const side = new THREE.Vector3(forward.z, 0, -forward.x);
       const sign = Math.sign(g.position.clone().sub(home).dot(side));
-      const angle = tw.yawTo - sign * Math.PI / 2 - tw.yawFrom;
-      g.rotation.y = tw.yawFrom + Math.atan2(Math.sin(angle), Math.cos(angle)) * THREE.MathUtils.smoothstep(uPull, 0, 0.34);
+      const angle = tw.yawTo - (sign * Math.PI) / 2 - tw.yawFrom;
+      g.rotation.y =
+        tw.yawFrom +
+        Math.atan2(Math.sin(angle), Math.cos(angle)) * THREE.MathUtils.smoothstep(uPull, 0, 0.34);
       const back = tw.seat.sit?.backrest;
       if (coach.motion && back) {
-        const point = home.addScaledVector(side, sign * back.halfWidth).addScaledVector(forward, -back.back - pull * travel);
+        const point = home
+          .addScaledVector(side, sign * back.halfWidth)
+          .addScaledVector(forward, -back.back - pull * travel);
         point.y += back.height + 0.025;
-        const weight = THREE.MathUtils.smoothstep(uPull, 0.06, 0.34) * (1 - THREE.MathUtils.smoothstep(uPull, 0.78, 1));
+        const weight =
+          THREE.MathUtils.smoothstep(uPull, 0.06, 0.34) *
+          (1 - THREE.MathUtils.smoothstep(uPull, 0.78, 1));
         coach.motion.grip = { point, hand: sign < 0 ? 'Left' : 'Right', weight };
       }
       if (uPull >= 1) next('round');
@@ -1630,7 +1761,11 @@ export class ClubScene {
       if (act) act.time = u * act.getClip().duration;
       const fwd = ClubScene.seatForward(tw.seat);
       const off = hipOffset(sitAmount(tw.kind, u), tw.reach, tw.mark.y - tw.seatPos.y);
-      g.position.set(tw.mark.x - fwd.x * off.back, tw.mark.y - off.down, tw.mark.z - fwd.z * off.back);
+      g.position.set(
+        tw.mark.x - fwd.x * off.back,
+        tw.mark.y - off.down,
+        tw.mark.z - fwd.z * off.back,
+      );
       g.rotation.y = tw.yawTo;
       if (u < 1) return;
       if (tw.kind === 'down') {
@@ -1655,14 +1790,21 @@ export class ClubScene {
     this.seated = null;
     const fwd = ClubScene.seatForward(seat);
     const reach = this.standReach(seat);
-    const mark = new THREE.Vector3(...seat.position).addScaledVector(fwd, reach - (seat.sit.pull ?? 0));
+    const mark = new THREE.Vector3(...seat.position).addScaledVector(
+      fwd,
+      reach - (seat.sit.pull ?? 0),
+    );
     // Too little room in front (a desk): after rising he steps out to one side, or back past the chair.
     let exit = this.seatExit;
     this.seatExit = null;
     if (!exit && (reach < 0.3 || seat.sit.pull)) {
       const col = this.collisions.get(this.currentRoomId);
       const side = new THREE.Vector3(fwd.z, 0, -fwd.x);
-      const tries = [side.clone().multiplyScalar(0.7), side.clone().multiplyScalar(-0.7), fwd.clone().multiplyScalar(-0.8)];
+      const tries = [
+        side.clone().multiplyScalar(0.7),
+        side.clone().multiplyScalar(-0.7),
+        fwd.clone().multiplyScalar(-0.8),
+      ];
       const spots = tries.map((d) => mark.clone().add(d));
       exit = spots.find((p) => !col || col.isClear(p)) ?? null;
     }
@@ -1686,7 +1828,8 @@ export class ClubScene {
   private ensureCollision(roomId: RoomId, group: THREE.Group, place = true): Promise<void> {
     const job = this.collisionJobs.get(roomId);
     if (job) {
-      if (place) void job.then(() => this.currentRoomId === roomId && this.placeCoachInside(roomId));
+      if (place)
+        void job.then(() => this.currentRoomId === roomId && this.placeCoachInside(roomId));
       return job;
     }
     this.collisions.set(roomId, null);
@@ -1772,7 +1915,8 @@ export class ClubScene {
   private skipWalk() {
     const coach = this.coachPerson;
     this.walkController.skip((end) => coach?.group.position.set(end[0], end[1], end[2]));
-    if (coach && (coach.currentClip === 'Walk' || coach.currentClip === 'Run')) this.peopleManager.playClip('coach', 'Idle');
+    if (coach && (coach.currentClip === 'Walk' || coach.currentClip === 'Run'))
+      this.peopleManager.playClip('coach', 'Idle');
   }
 
   public goToScreen(screen: string, walksEnabled = true) {
@@ -1863,7 +2007,9 @@ export class ClubScene {
         ENABLE_TOWN_DRIVING &&
         e.key === 'Tab' &&
         !this.isFocused &&
-        (this.currentRoomId === 'home' || this.currentRoomId === 'town' || this.currentRoomId === 'exterior')
+        (this.currentRoomId === 'home' ||
+          this.currentRoomId === 'town' ||
+          this.currentRoomId === 'exterior')
       ) {
         e.preventDefault();
         this.setFastTravelOpen(!this.fastTravelOpen);
@@ -2044,7 +2190,6 @@ export class ClubScene {
   }
 
   private frame(now: number) {
-
     const dt = Math.min((now - this.lastTime) / 1000, 0.1);
     this.lastTime = now;
 
@@ -2053,7 +2198,8 @@ export class ClubScene {
     tickWind(dt);
     // Chairs he has nudged slide and settle, door leaves follow their swing (roomCollision.ts): in every room on
     // screen, since the camera keeps out of their walls and doors too.
-    for (const r of new Set<RoomId>([this.currentRoomId, ...this.shownRooms])) this.collisions.get(r)?.step(dt);
+    for (const r of new Set<RoomId>([this.currentRoomId, ...this.shownRooms]))
+      this.collisions.get(r)?.step(dt);
     // Every room on screen keeps up with the time of day; the corridor always (its doors swing).
     const beat = this.timeOfDayController.getBeat();
     // The sky by time of day: seen from the pitch, outside and through the front doors (indoor rooms are closed).
@@ -2068,12 +2214,16 @@ export class ClubScene {
         this.stewardMsgTimer = 4.5;
         this.onStewardBanner?.(line);
       });
-      if (this.coachPerson && (this.currentRoomId === 'exterior' || this.currentRoomId === 'training')) {
+      if (
+        this.coachPerson &&
+        (this.currentRoomId === 'exterior' || this.currentRoomId === 'training')
+      ) {
         const cp = this.coachPerson.group.position;
         gm.setCoachPosition(cp);
         if (!this.title && !this.busArrival) {
           if (this.currentRoomId === 'exterior' && cp.z < -41.6) this.enterRoom('training', false);
-          else if (this.currentRoomId === 'training' && cp.z > -39.8) this.enterRoom('exterior', false);
+          else if (this.currentRoomId === 'training' && cp.z > -39.8)
+            this.enterRoom('exterior', false);
         }
       }
     }
@@ -2101,7 +2251,9 @@ export class ClubScene {
         },
         night,
       );
-      tm.setFocusPosition(this.isDriving ? tm.car.position : this.coachPerson?.group.position ?? tm.car.position);
+      tm.setFocusPosition(
+        this.isDriving ? tm.car.position : (this.coachPerson?.group.position ?? tm.car.position),
+      );
       if (this.isDriving && tm.car.isAtStadiumGate()) {
         // Pulled smoothly through the raised Security Gatehouse boom into The Lanternworks MANAGER bay!
         this.exitCar(true);
@@ -2121,11 +2273,15 @@ export class ClubScene {
 
     for (const r of new Set<RoomId>([...this.shownRooms, 'corridor', this.currentRoomId])) {
       const g = this.loadedRooms.get(r);
-      if (g?.userData.modelReady) (g.userData.model as RoomModelLike | undefined)?.update?.(dt, beat);
+      if (g?.userData.modelReady)
+        (g.userData.model as RoomModelLike | undefined)?.update?.(dt, beat);
     }
 
     // Grass blades round him when he is out on grass (the pitch from the tunnel, the grounds, training).
-    const onGrass = this.currentRoomId === 'tunnel' || this.currentRoomId === 'exterior' || this.currentRoomId === 'training';
+    const onGrass =
+      this.currentRoomId === 'tunnel' ||
+      this.currentRoomId === 'exterior' ||
+      this.currentRoomId === 'training';
     this.grass.mesh.visible = onGrass && !!this.coachPerson && !this.title;
     if (this.grass.mesh.visible) {
       this.grass.update(dt, this.coachPerson!.group.position);
@@ -2151,7 +2307,14 @@ export class ClubScene {
     }
 
     // 1b. WASD Free Walking (§24) — disabled while driving, focused on a surface, or during Matchday bus arrival
-    if (this.coachPerson && !this.title && !this.busArrival && !this.isDriving && !this.walkController.isWalking() && !this.isFocused) {
+    if (
+      this.coachPerson &&
+      !this.title &&
+      !this.busArrival &&
+      !this.isDriving &&
+      !this.walkController.isWalking() &&
+      !this.isFocused
+    ) {
       // Move relative to where the camera faces
       const fwd = (this.keysDown.w ? 1 : 0) - (this.keysDown.s ? 1 : 0);
       const strafe = (this.keysDown.d ? 1 : 0) - (this.keysDown.a ? 1 : 0);
@@ -2179,7 +2342,9 @@ export class ClubScene {
       // He gets going and pulls up over a few steps, and turns through the angle instead of snapping round
       // (motion.ts reads the speed he really moves at and plays his legs to it).
       const wantSpeed = isMoving ? (this.keysDown.shift ? FREE_RUN : FREE_WALK) : 0;
-      const want = isMoving ? new THREE.Vector3(dx, 0, dz).normalize().multiplyScalar(wantSpeed) : new THREE.Vector3();
+      const want = isMoving
+        ? new THREE.Vector3(dx, 0, dz).normalize().multiplyScalar(wantSpeed)
+        : new THREE.Vector3();
       const vel = this.coachVel;
       const rate = isMoving ? (vel.length() < wantSpeed ? 3.2 : 4) : 6;
       // Brake into a reversal and pivot before driving forward.
@@ -2201,12 +2366,21 @@ export class ClubScene {
         } else {
           const b = ROOM_DEFINITIONS[this.currentRoomId].bounds;
           const margin = 0.35;
-          curPos.x = THREE.MathUtils.clamp(curPos.x + deltaPos.x, b.min[0] + margin, b.max[0] - margin);
-          curPos.z = THREE.MathUtils.clamp(curPos.z + deltaPos.z, b.min[2] + margin, b.max[2] - margin);
+          curPos.x = THREE.MathUtils.clamp(
+            curPos.x + deltaPos.x,
+            b.min[0] + margin,
+            b.max[0] - margin,
+          );
+          curPos.z = THREE.MathUtils.clamp(
+            curPos.z + deltaPos.z,
+            b.min[2] + margin,
+            b.max[2] - margin,
+          );
         }
         // Blocked by a wall: his pace drops to what he really managed, so he doesn't walk on the spot into it.
         const moved = Math.hypot(curPos.x - before.x, curPos.z - before.z) / Math.max(dt, 1e-4);
-        if (moved < vel.length() * 0.5) vel.multiplyScalar(Math.max(0.2, moved / Math.max(vel.length(), 1e-4)));
+        if (moved < vel.length() * 0.5)
+          vel.multiplyScalar(Math.max(0.2, moved / Math.max(vel.length(), 1e-4)));
       }
       if (isMoving) {
         const facing = Math.atan2(want.x, want.z);
@@ -2216,7 +2390,8 @@ export class ClubScene {
         this.coachPerson.group.rotation.y += turn;
       }
       const clip = vel.length() > 0.05 ? (this.keysDown.shift ? 'Run' : 'Walk') : 'Idle';
-      if (!this.seated && !this.sitTween && this.coachPerson.currentClip !== clip) this.peopleManager.playClip('coach', clip);
+      if (!this.seated && !this.sitTween && this.coachPerson.currentClip !== clip)
+        this.peopleManager.playClip('coach', clip);
 
       // Check proximity to Hotspots for [E] prompt
       const def = ROOM_DEFINITIONS[this.currentRoomId];
@@ -2226,7 +2401,8 @@ export class ClubScene {
 
         for (const spot of def.hotspots) {
           // Doors you walk through (they open by themselves) need no [E].
-          if (spot.opens?.room && INDOOR.has(spot.opens.room) && INDOOR.has(this.currentRoomId)) continue;
+          if (spot.opens?.room && INDOOR.has(spot.opens.room) && INDOOR.has(this.currentRoomId))
+            continue;
           const sPos = new THREE.Vector3(...spot.position);
           const dist = this.coachPerson.group.position.distanceTo(sPos);
           if (dist < minDist) {
@@ -2237,7 +2413,10 @@ export class ClubScene {
 
         this.nearestHotspot = closest;
         // He turns his head to the thing he can use.
-        this.peopleManager.setLookAt('coach', closest ? new THREE.Vector3(...(closest.position as [number, number, number])) : null);
+        this.peopleManager.setLookAt(
+          'coach',
+          closest ? new THREE.Vector3(...(closest.position as [number, number, number])) : null,
+        );
         if (this.seated) closest = null; // seated: the prompt stays "Stand up"
         // In Port Calloway Town, standing near the parked KRI 4210 prioritizes "[E] · Drive Car"
         let nearCar = false;

@@ -561,3 +561,25 @@ REVIEW REQUESTED: M4 (third pass)
 - Notes:
   - Capped `setPixelRatio(1)` on `ClubScene` and `MatchScene` (constructor + resize handlers) and in `RENDER_CONFIG.quality.{Medium,High}.pixelRatio` while keeping full-window CSS canvas sizing.
   - Verified `src/render3d/post.ts` `createPostPipeline()` returns `null` (native WebGL MSAA only on Medium/High, off on Low; no double-AA).
+
+## 2026-12-16 · Speed Step 2: Shrink club light pool and cut static shadow cost (`gemini/speed`)
+- Changed: src/club3d/lightPool.ts, src/club3d/ClubScene.ts, src/club3d/officeModel.ts, src/club3d/roomModel.ts, src/club3d/groundsModel.ts, src/render3d/MatchScene.ts, src/render3d/stadium.ts, docs/screens/perf/step2/*.png, docs/DECISIONS.md, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --write ...`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/vitest/vitest.mjs run --minWorkers=1 --maxWorkers=2`: PASS (61/61 files, 408/408 tests)
+  - Visual comparison (`docs/screens/perf/step2/{office,boardroom,corridor,dressing,press,tunnel,exterior,training,match}-{before,after}.png` via `CAPTURE_GPU=1 node tools/dev/capture.mjs`): PASS — all 9 before/after pairs match in mood, lighting and contrast after tuning area-scaled soft-spot folding for `RectAreaLight` fixtures (fixed an initial slight dimming on the office upper-left wall).
+  - Measurements (`1920x1080`, `default`/Medium quality, headless GPU on Intel HD 520):
+    - `club-office`: `6.62 -> 15.27 fps` (`2.3x`, `p50=65.5 ms`, `draws=87`, `tris=53,270`, `progs=116->116`)
+    - `club-corridor` walk: `7.51 -> 14.95 fps` (`2.0x`, `p50=66.9 ms`, `draws=155`, `tris=195,500`)
+    - `club-dressing`: `3.95 -> 8.58 fps` (`2.2x`, `p50=116.5 ms`, `draws=111` down from `269`, `tris=74,492`)
+    - `club-press`: `10.02 -> 20.04 fps` (`2.0x`, `p50=49.9 ms`, `draws=45` down from `96`, `tris=61,132`)
+    - `club-boardroom`: `10.01 -> 20.00 fps` (`2.0x`, `p50=50.0 ms`, `draws=42` down from `89`, `tris=48,678`)
+    - `club-tunnel`: `6.55 fps` (`p50=152.6 ms`, `draws=323`, `tris=583,640`)
+    - `club-exterior`: `10.01 -> 20.04 fps` (`2.0x`, `p50=49.9 ms`, `draws=77`, `tris=245,520`)
+    - `club-training`: `10.17 -> 27.47 fps` (`2.7x`, `p50=36.4 ms`, `draws=60`, `tris=231,098`)
+    - `match-broadcast`: `14.93 fps` (`p50=67.0 ms`, `draws=230`, `tris=190,414`)
+- Notes:
+  - Reduced `LightPool` `POOL` from `{ point: 8, spot: 5, rect: 2 }` to `{ point: 4, spot: 2, rect: 0 }` (fixed for the session, zero mid-game shader recompiles) and added `LOW_POOL = { point: 3, spot: 1, rect: 0 }` for Step 3.
+  - Folded `RectAreaLight` fixtures into wide soft `SpotLight` candidates with area-based candela scaling when `rect === 0`, removing costly LTC fragment shader evaluation on every club pixel while keeping the office window wash intact.
+  - Switched `THREE.PCFSoftShadowMap` to `THREE.PCFShadowMap` in both `ClubScene` and `MatchScene`, and disabled `castShadow` on static room architecture (`officeModel.ts`, `roomModel.ts`), alpha-tested foliage (`groundsModel.ts`), and static stadium roof/ad boards (`stadium.ts`), keeping dynamic casters (coach, NPCs, bus, cars, players, ball, goals) intact.

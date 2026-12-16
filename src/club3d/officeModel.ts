@@ -124,9 +124,8 @@ export class OfficeModel {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       const n = mesh.name;
-      const glassy =
-        /Glass|window_view|screen_|light_|Stain/.test(n) || /Glass/.test(materialName(mesh));
-      mesh.castShadow = !glassy;
+      // Static office scenery receives shadows from the coach/NPCs without recasting into the sun shadow map every frame.
+      mesh.castShadow = false;
       mesh.receiveShadow = !n.startsWith('light_');
       const mat = mesh.material as THREE.MeshStandardMaterial;
       if (mat?.name === 'ClubPrimary') mat.color.set(club.primary);
@@ -572,7 +571,11 @@ export class OfficeModel {
     const mug = this.byName.get('live_mug_0');
     if (!mug) return;
     const top = new THREE.Box3().setFromObject(mug);
-    const p = new THREE.Vector3((top.min.x + top.max.x) / 2, top.max.y + 0.01, (top.min.z + top.max.z) / 2);
+    const p = new THREE.Vector3(
+      (top.min.x + top.max.x) / 2,
+      top.max.y + 0.01,
+      (top.min.z + top.max.z) / 2,
+    );
     this.steam = new Steam(p);
     this.group.add(this.steam.points);
   }

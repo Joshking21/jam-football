@@ -89,7 +89,7 @@ export class MatchScene {
 
     if (qualityCfg.shadows) {
       this.renderer.shadowMap.enabled = true;
-      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.shadowMap.type = THREE.PCFShadowMap;
     }
 
     this.container.appendChild(this.renderer.domElement);
