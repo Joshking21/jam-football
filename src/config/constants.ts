@@ -12,7 +12,8 @@ export const CURRENCY = '€';
  * drivable KRI 4210 saloon, and Fast Travel.
  * Set to `false` to disable the entire house/town/driving feature and start in the club as before.
  */
-export const ENABLE_TOWN_DRIVING = true;
+// OFF for the jam (user, 16 Dec): focus on the club and gameplay. Set back to true to bring the house and town back.
+export const ENABLE_TOWN_DRIVING = false;
 
 /** Resolve a requested room ID against the town/driving switch. */
 export function resolveTownRoom(room: string | null | undefined, enabled = ENABLE_TOWN_DRIVING): string | null {
