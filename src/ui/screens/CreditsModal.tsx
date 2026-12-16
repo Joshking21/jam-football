@@ -210,7 +210,7 @@ export const CreditsModal: React.FC = () => {
             fal.ai
           </span>
           <span style={{ fontSize: '13px', color: '#5E574E' }}>
-            Office window views (day &amp; night)
+            Office window views &amp; boardroom portraits
           </span>
 
           <b
@@ -233,7 +233,7 @@ export const CreditsModal: React.FC = () => {
             Meshy
           </span>
           <span style={{ fontSize: '13px', color: '#5E574E' }}>
-            3D people (players, manager &amp; crowd)
+            3D people (the coach, crowd &amp; matchday staff)
           </span>
 
           <b

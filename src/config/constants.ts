@@ -26,8 +26,8 @@ export const CREDITS = {
   collaborators: 'Claude (Art, 3D Models, Asset Tools & Design Reviews)',
   sponsors: [
     'ElevenLabs (Sound — in progress)',
-    'fal.ai (Office window views)',
-    'Meshy (3D people)',
+    'fal.ai (Office window views & boardroom portraits)',
+    'Meshy (Coach, crowd & matchday staff)',
   ],
   sketchfabVehicles: [
     {
