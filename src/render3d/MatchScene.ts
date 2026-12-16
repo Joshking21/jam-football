@@ -20,6 +20,7 @@ import { MatchEvent } from '../core/types';
 import { MatchPhysics } from '../physics/matchPhysics';
 import { GrassTrample, TrampleStamp } from '../physics/trample';
 import { loadStadiumAO } from './stadiumBake';
+import { TurfSpray } from './turfSpray';
 
 export class MatchScene {
   public renderer: THREE.WebGLRenderer;
@@ -58,6 +59,11 @@ export class MatchScene {
   private trample: GrassTrample | null = null;
   private stamps: TrampleStamp[] = [];
   private stampFlip = false;
+  private turfSpray: TurfSpray;
+  private prevBallY = 0.11;
+  private prevBallVy = 0;
+  private sprayCooldown = 0;
+  private lastWoodworkSeq = -1;
   private tmpQ = new THREE.Quaternion();
   private tmpV = new THREE.Vector3();
   private yawQ = new THREE.Quaternion();
@@ -135,6 +141,8 @@ export class MatchScene {
     this.ball = createBall();
     this.scene.add(this.ball.mesh);
     this.scene.add(this.ball.shadow);
+    this.turfSpray = new TurfSpray(ctx.weather === 'rain');
+    this.scene.add(this.turfSpray.points);
 
     // 9. Players
     this.players = createPlayers(
@@ -338,21 +346,37 @@ export class MatchScene {
 
     // Update 3D ball
     const bPos = this.physics ? this.physics.ballPos : this.choreographer.ballPos;
+    const bVel = this.physics ? this.physics.ballVel : this.choreographer.ballVelocity;
     this.ball.setPosition(bPos.x, bPos.y, bPos.z);
-    this.ball.updateRotation(
-      this.physics ? this.physics.ballVel : this.choreographer.ballVelocity,
-      delta,
-    );
+    this.ball.updateRotation(bVel, delta);
 
-    // The net bulges and the crowd goes up when the ball actually crosses the line.
+    // Tactile turf / rain spray on firm ball bounces
+    this.sprayCooldown = Math.max(0, this.sprayCooldown - delta);
+    if (
+      this.prevBallY > 0.24 &&
+      bPos.y <= 0.18 &&
+      this.prevBallVy < -2.4 &&
+      this.sprayCooldown <= 0
+    ) {
+      this.turfSpray.burst(
+        bPos.x,
+        bPos.z,
+        bVel.x,
+        bVel.z,
+        7,
+        Math.min(1.4, Math.abs(this.prevBallVy) * 0.22),
+      );
+      this.sprayCooldown = 0.14;
+    }
+    this.prevBallY = bPos.y;
+    this.prevBallVy = bVel.y;
+
+    // The net bulges, camera jolts, and the crowd goes up when the ball actually crosses the line.
     const inNet = Math.abs(bPos.x) > 52.7 && Math.abs(bPos.z) < 3.66 && bPos.y < 2.44;
     if (inNet && !this.ballInNet) {
-      this.goals.hitNet(
-        Math.sign(bPos.x) * 52.5,
-        bPos.z,
-        bPos.y,
-        (this.physics ? this.physics.ballVel : this.choreographer.ballVelocity).length(),
-      );
+      const impactSpeed = bVel.length();
+      this.goals.hitNet(Math.sign(bPos.x) * 52.5, bPos.z, bPos.y, impactSpeed);
+      this.cameras.triggerShake(Math.min(0.28, 0.12 + impactSpeed * 0.006));
       if (this.pendingGoalSide) {
         this.crowd.triggerGoal(this.pendingGoalSide);
         this.pitchside.cue(this.pendingGoalSide === 'home' ? 'goalHome' : 'goalAway');
@@ -361,7 +385,8 @@ export class MatchScene {
     }
     this.ballInNet = inNet;
 
-    // Update 3D player figures from steering states
+    // Update 3D player figures from steering states + track celebrating scorer & tackle/shot turf spray
+    let celebFocus: THREE.Vector3 | null = null;
     this.players.allPlayers.forEach((visual, pid) => {
       const state = this.choreographer.getPlayerState(pid);
       if (state) {
@@ -371,8 +396,24 @@ export class MatchScene {
         visual.isKicking = state.isKicking;
         visual.isTackling = state.isTackling;
         visual.isDiving = state.isDiving;
+        if (state.isCelebrating && !celebFocus) celebFocus = state.currentPos;
+        if (state.isTackling && this.sprayCooldown <= 0 && state.speed > 2.2) {
+          this.turfSpray.burst(
+            state.currentPos.x,
+            state.currentPos.z,
+            state.velocity.x,
+            state.velocity.z,
+            6,
+            1.0,
+          );
+          this.sprayCooldown = 0.16;
+        } else if (state.isKicking && bVel.length() > 15 && this.sprayCooldown <= 0) {
+          this.turfSpray.burst(bPos.x, bPos.z, bVel.x, bVel.z, 5, 0.9);
+          this.sprayCooldown = 0.18;
+        }
       }
     });
+    this.turfSpray.update(delta);
 
     // Skinned rigs: gait with planted feet, kicks, tackles, dives, head look-at (§14.12.5).
     this.players.allPlayers.forEach((visual, pid) => {
@@ -458,9 +499,10 @@ export class MatchScene {
       this.trample.update(this.renderer, delta, this.stamps);
     }
 
-    // Update camera target tracking
+    // Update camera target tracking with velocity-ahead broadcast lead & goal celebration push-in
     const ballPos = this.ball.getPosition();
-    this.cameras.update(delta, ballPos);
+    this.cameras.setGoalFocus(celebFocus);
+    this.cameras.update(delta, ballPos, undefined, bVel);
 
     // Render frame (via Post-processing composer or standard renderer)
     if (this.postPipeline) {
@@ -517,6 +559,10 @@ export class MatchScene {
     if (event && event.type === 'GOAL' && event.seq !== this.lastTriggeredGoalSeq) {
       this.lastTriggeredGoalSeq = event.seq;
       this.triggerGoalEvent(event.side);
+    }
+    if (event && event.type === 'POST' && event.seq !== this.lastWoodworkSeq) {
+      this.lastWoodworkSeq = event.seq;
+      this.cameras.triggerShake(0.24);
     }
     if (event && event.seq !== this.lastCrowdSeq) {
       this.lastCrowdSeq = event.seq;
@@ -617,6 +663,7 @@ export class MatchScene {
     this.crowd.dispose();
     this.pitchside.dispose();
     this.ball.dispose();
+    this.turfSpray.dispose();
     this.players.dispose();
     this.cameras.dispose();
     this.lights.dispose();

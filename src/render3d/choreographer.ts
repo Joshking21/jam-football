@@ -38,6 +38,8 @@ export interface PlayerSteeringState {
   isDiving: boolean;
   /** Seconds since this player last kicked; drives follow-through. */
   isCelebrating?: boolean;
+  /** Conceding players/GK drop shoulders & put hands on hips right after a goal. */
+  isDismayed?: boolean;
   /** Max speed cap this frame (walking back after a goal, etc.). */
   speedCap?: number;
   /** Involved in the ball this frame: may sprint harder to get there. */
@@ -928,6 +930,7 @@ export class Choreographer {
       s.isTackling = false;
       s.isDiving = false;
       s.isCelebrating = false;
+      s.isDismayed = false;
       s.speedCap = undefined;
       s.kickDt = undefined;
       s.kickHigh = false;
@@ -1349,14 +1352,16 @@ export class Choreographer {
         const s = this.states.get(pid)!;
         s.targetPos.copy(this.kickoffSpot(sd, slot, this.half, sd === conceding));
         s.speedCap = DIRECTOR.steer.walkSpeed;
+        if (sd === conceding && slot <= 4) s.isDismayed = true;
       });
     });
     // The beaten keeper stays on his line, looking at the ball in the net (he doesn't walk into it).
     const gk = this.teamTactics(conceding).lineup[0];
-    if (gk)
-      this.states
-        .get(gk)!
-        .targetPos.set(Math.sign(this.ballPos.x) * 51.3, 0, clamp(this.ballPos.z, -3, 3));
+    if (gk) {
+      const gks = this.states.get(gk)!;
+      gks.targetPos.set(Math.sign(this.ballPos.x) * 51.3, 0, clamp(this.ballPos.z, -3, 3));
+      gks.isDismayed = true;
+    }
   }
 
   private kickoffSpot(side: Side, slot: number, half: 1 | 2, kicking: boolean): THREE.Vector3 {

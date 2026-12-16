@@ -8,7 +8,21 @@
 import * as THREE from 'three';
 import { GlbRoomModel, clubColors } from './roomModel';
 import { TacticsBoard } from './surfaces/TacticsBoard';
+import { loadModelAsset } from '../render3d/modelLoader';
+import { PlayerRig, type RigKit } from '../render3d/playerRig';
+import type { PlayerSteeringState } from '../render3d/choreographer';
+import { createContactShadow } from './rigUtil';
 import type { GameState, Player } from '../core/types';
+import type { TimeOfDayBeat } from './types';
+
+const SHOWCASE_SKINS = ['#f0c8a4', '#d6a079', '#a8704c', '#6a4330', '#c48d66'];
+const SHOWCASE_HAIRS = ['#1e1612', '#3b2a1c', '#6e4a2a', '#c9a45c', '#141414'];
+
+function hashStr(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return Math.abs(h);
+}
 
 const LOCKERS = 30;
 const PLATE_COLS = 3;
@@ -136,6 +150,15 @@ export class DressingModel extends GlbRoomModel {
   private mergedShirtMeshes: THREE.Mesh[] = [];
   private mergedShirtCount = -1;
 
+  // Live 3D Squad Player Showcase (1 shared player.glb rig standing in front of the lockers during Squad screen).
+  private showcaseGroup = new THREE.Group();
+  private showcaseRig: PlayerRig | null = null;
+  private showcaseState: PlayerSteeringState | null = null;
+  private showcasePlayerId: string | null = null;
+  private showcaseGltf: Awaited<ReturnType<typeof loadModelAsset>> = null;
+  private showcaseYaw = Math.PI * 0.48;
+  private showcaseActive = false;
+
   constructor(group: THREE.Group) {
     super(group, {
       url: 'models/dressing/dressing.glb',
@@ -186,12 +209,111 @@ export class DressingModel extends GlbRoomModel {
     }
     this.applyLivePieces();
     this.applyBoard();
+    if (this.showcaseActive && !this.showcaseRig && this.showcaseGltf) {
+      this.rebuildShowcaseRig();
+    }
   }
 
   protected override onLoaded() {
     this.buildLockerBatches();
     this.applyLivePieces();
     this.applyBoard();
+    this.showcaseGroup.name = 'live_squad_showcase';
+    // Standing cleanly in the dressing room aisle in front of the west lockers (x = 2.05, z = 6.2).
+    this.showcaseGroup.position.set(2.05, 0, 6.2);
+    this.showcaseGroup.visible = this.showcaseActive;
+    this.showcaseGroup.add(createContactShadow(0.46, 0.46, 0.46, 0.015));
+    this.group.add(this.showcaseGroup);
+  }
+
+  protected override async loadExtras() {
+    this.showcaseGltf = await loadModelAsset('models/player.glb');
+    if (this.showcaseActive) this.rebuildShowcaseRig();
+  }
+
+  /** Show or hide the live 3D player showcase in the dressing room for the Squad screen. */
+  public setSquadShowcase(active: boolean, playerId?: string | null) {
+    this.showcaseActive = active;
+    this.showcaseGroup.visible = active;
+    if (playerId !== undefined && playerId !== this.showcasePlayerId) {
+      this.showcasePlayerId = playerId;
+      if (active) this.rebuildShowcaseRig();
+    } else if (active && !this.showcaseRig) {
+      this.rebuildShowcaseRig();
+    }
+  }
+
+  public rotateShowcase(deltaYaw: number) {
+    this.showcaseYaw += deltaYaw;
+  }
+
+  private rebuildShowcaseRig() {
+    if (!this.showcaseGltf || !this.gameState) return;
+    const gs = this.gameState;
+    const club = gs.clubs[gs.userClubId];
+    if (!club) return;
+    const pid = this.showcasePlayerId ?? club.tactics.captain ?? this.squad[0]?.id;
+    const player = pid ? gs.players[pid] : this.squad[0];
+    if (!player) return;
+
+    // Remove previous rig children (keep contact_shadow at index 0) and dispose old GPU resources
+    if (this.showcaseRig) {
+      this.showcaseRig.dispose();
+      this.showcaseRig = null;
+    }
+    for (const c of [...this.showcaseGroup.children]) {
+      if (c.name !== 'contact_shadow') this.showcaseGroup.remove(c);
+    }
+    const isGk = player.positions[0]?.pos === 'GK';
+    const h = hashStr(player.id);
+    const kit: RigKit = {
+      shirt: isGk ? '#1e7b4b' : club.colors.primary,
+      shirt2: club.colors.secondary,
+      shorts: isGk ? '#14181e' : club.colors.secondary,
+      socks: isGk ? '#1e7b4b' : club.colors.primary,
+      text: club.colors.text || '#ffffff',
+      pattern: 'solid',
+      skin: SHOWCASE_SKINS[h % SHOWCASE_SKINS.length]!,
+      hair: SHOWCASE_HAIRS[(h >> 3) % SHOWCASE_HAIRS.length]!,
+      number: player.squadNumber ?? 9,
+      heightCm: player.heightCm,
+      isGK: isGk,
+      isCaptain: club.tactics.captain === player.id,
+    };
+    const rigHolder = new THREE.Group();
+    this.showcaseGroup.add(rigHolder);
+    this.showcaseRig = new PlayerRig(
+      { gltf: this.showcaseGltf },
+      kit,
+      rigHolder,
+      player.foot ?? 'Right',
+      false,
+    );
+    this.showcaseState = {
+      currentPos: new THREE.Vector3(2.05, 0, 6.2),
+      targetPos: new THREE.Vector3(2.05, 0, 6.2),
+      velocity: new THREE.Vector3(),
+      facingAngle: this.showcaseYaw,
+      speed: 0,
+      isKicking: false,
+      isTackling: false,
+      isDiving: false,
+    };
+  }
+
+  public override update(dt: number, beat: TimeOfDayBeat) {
+    super.update(dt, beat);
+    if (this.showcaseActive && this.showcaseRig && this.showcaseState) {
+      this.showcaseYaw += dt * 0.14; // gentle turntable breath
+      this.showcaseGroup.rotation.y = this.showcaseYaw;
+      this.showcaseState.facingAngle = this.showcaseYaw;
+      this.showcaseRig.resetFeet();
+      this.showcaseRig.update(dt, {
+        state: this.showcaseState,
+        ball: new THREE.Vector3(5.05, 1.55, 6.05),
+        fallen: false,
+      });
+    }
   }
 
   /** Build the shared plate & number atlas meshes and index shirt meshes once on load. */

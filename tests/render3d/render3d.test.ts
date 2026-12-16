@@ -105,9 +105,11 @@ describe('3D Match Day - Procedural Fallbacks (SPEC §14, §23 M4.1)', () => {
     expect(ball.getPosition().z).toBe(-5);
     expect(ball.shadow.position.y).toBeCloseTo(0.015, 3);
 
-    // Ball lofted in air: shadow shrinks and fades
+    // Ball lofted in air: shadow widens into a soft penumbra and fades
+    const groundOpacity = (ball.shadow.material as THREE.MeshBasicMaterial).opacity;
     ball.setPosition(10, 8.0, -5);
-    expect(ball.shadow.scale.x).toBeLessThan(1.0);
+    expect(ball.shadow.scale.x).toBeGreaterThan(1.0);
+    expect((ball.shadow.material as THREE.MeshBasicMaterial).opacity).toBeLessThan(groundOpacity);
 
     // Rotation update
     ball.updateRotation(new THREE.Vector3(5, 0, 0), 0.016);

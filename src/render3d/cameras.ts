@@ -13,7 +13,16 @@ export interface CameraBundle {
   setMode: (mode: CameraMode) => void;
   cycleMode: () => CameraMode;
   setReplay: (on: boolean, attackingGoalX: number) => void;
-  update: (delta: number, ballPos: THREE.Vector3, activePlayerPos?: THREE.Vector3) => void;
+  /** Subtle damped camera impact jolt (e.g. woodwork clank or net strike). */
+  triggerShake: (strength: number) => void;
+  /** Gently pushes broadcast zoom in toward the celebrating scorer after a goal. */
+  setGoalFocus: (focusPos: THREE.Vector3 | null) => void;
+  update: (
+    delta: number,
+    ballPos: THREE.Vector3,
+    activePlayerPos?: THREE.Vector3,
+    ballVel?: THREE.Vector3,
+  ) => void;
   handleResize: (width: number, height: number) => void;
   dispose: () => void;
 }
@@ -29,6 +38,10 @@ export function createCameras(domElement: HTMLElement, aspectRatio: number): Cam
   const currentPos = new THREE.Vector3(0, B.height, -B.distance);
   const targetCamPos = new THREE.Vector3();
   const targetLook = new THREE.Vector3();
+  let shakeMag = 0;
+  let shakeT = 0;
+  let goalFocus: THREE.Vector3 | null = null;
+  const smoothLead = new THREE.Vector3();
   camera.position.copy(currentPos);
   camera.lookAt(lookTarget);
 
@@ -83,13 +96,30 @@ export function createCameras(domElement: HTMLElement, aspectRatio: number): Cam
       }
       replayOn = on;
     },
-    update: (delta: number, ballPos: THREE.Vector3, activePlayerPos?: THREE.Vector3) => {
+    triggerShake: (strength: number) => {
+      shakeMag = Math.max(shakeMag, Math.min(0.45, strength));
+    },
+    setGoalFocus: (focusPos: THREE.Vector3 | null) => {
+      goalFocus = focusPos ? focusPos.clone() : null;
+    },
+    update: (
+      delta: number,
+      ballPos: THREE.Vector3,
+      activePlayerPos?: THREE.Vector3,
+      ballVel?: THREE.Vector3,
+    ) => {
       if (currentMode === 'orbit' && !replayOn) {
         controls.update();
         return;
       }
 
       let damp = Math.min(1, delta * 4.0);
+
+      // Smooth velocity-ahead lead so broadcast camera anticipates fast switches and through-balls.
+      const leadX = ballVel ? THREE.MathUtils.clamp(ballVel.x * 0.34, -6.5, 6.5) : 0;
+      const leadZ = ballVel ? THREE.MathUtils.clamp(ballVel.z * 0.24, -3.5, 3.5) : 0;
+      smoothLead.x += (leadX - smoothLead.x) * Math.min(1, delta * 3.0);
+      smoothLead.z += (leadZ - smoothLead.z) * Math.min(1, delta * 3.0);
 
       if (replayOn) {
         // Low behind-goal camera, slightly off-centre, tracking the ball (§14.7).
@@ -100,17 +130,20 @@ export function createCameras(domElement: HTMLElement, aspectRatio: number): Cam
         setFov(R.fov, delta * 3);
         damp = Math.min(1, delta * 6.0);
       } else if (currentMode === 'broadcast') {
-        // Main TV camera on the near side, panning with the ball. It stops at the penalty areas
-        // so the end stands never fill the frame.
-        const camX = THREE.MathUtils.clamp(ballPos.x * B.followX, -B.maxX, B.maxX);
-        targetCamPos.set(camX, B.height, -B.distance);
-        targetLook.set(
-          THREE.MathUtils.clamp(ballPos.x, -46, 46),
-          0,
-          THREE.MathUtils.clamp(ballPos.z * 0.75, -24, 24),
+        // Main TV camera on the near side, anticipating play with velocity lead and zooming smoothly on goals.
+        const focus = goalFocus ?? ballPos;
+        const lookX = THREE.MathUtils.clamp(focus.x + (goalFocus ? 0 : smoothLead.x), -48, 48);
+        const lookZ = THREE.MathUtils.clamp(
+          focus.z * (goalFocus ? 0.85 : 0.75) + (goalFocus ? 0 : smoothLead.z),
+          -28,
+          28,
         );
+        const camX = THREE.MathUtils.clamp(lookX * B.followX, -B.maxX, B.maxX);
+        targetCamPos.set(camX, B.height, -B.distance);
+        targetLook.set(lookX, goalFocus ? 1.0 : 0, lookZ);
         const inBox = Math.abs(ballPos.x) > 36 && Math.abs(ballPos.z) < 20;
-        setFov(inBox ? B.fovBox : B.fov, delta);
+        const targetFov = goalFocus ? Math.max(20, B.fovBox - 4.5) : inBox ? B.fovBox : B.fov;
+        setFov(targetFov, delta);
       } else if (currentMode === 'tactical') {
         // Tactical: high, whole pitch visible.
         targetCamPos.set(ballPos.x * 0.25, 72, -32);
@@ -128,6 +161,14 @@ export function createCameras(domElement: HTMLElement, aspectRatio: number): Cam
       lookTarget.lerp(targetLook, damp);
 
       camera.position.copy(currentPos);
+      if (shakeMag > 0.002) {
+        shakeT += delta * 42;
+        camera.position.x += Math.sin(shakeT * 1.1) * shakeMag;
+        camera.position.y += Math.cos(shakeT * 1.5) * shakeMag * 0.75;
+        shakeMag *= Math.exp(-7.5 * delta);
+      } else {
+        shakeMag = 0;
+      }
       camera.lookAt(lookTarget);
     },
     handleResize: (width: number, height: number) => {

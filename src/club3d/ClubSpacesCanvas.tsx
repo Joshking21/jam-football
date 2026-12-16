@@ -4,6 +4,7 @@ import { useStore } from '../state/store';
 import { ClubScene } from './ClubScene';
 import type { Hotspot } from './types';
 import type { ScreenRect } from './tableMode';
+import type { PawnRef, ProjectedPawnLabel } from './surfaces/TacticsTable3D';
 import { SurfacePanel, hasSurfacePanel } from './SurfacePanel';
 import { isSurfaceScreen } from './liveSurfaces';
 import { prefetchClub, onClubDownload } from './clubAssets';
@@ -42,8 +43,15 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
   }>({ driving: false, speedKmh: 0, hoodCam: false, fastTravelOpen: false, room: 'office' });
   const [focusedHotspot, setFocusedHotspot] = useState<Hotspot | null>(null);
   const [tableSettled, setTableSettled] = useState(false);
+  const [tactics3DMode, setTactics3DMode] = useState(true);
+  const [selectedPawn, setSelectedPawn] = useState<PawnRef | null>(null);
+  const [pawnLabels, setPawnLabels] = useState<ProjectedPawnLabel[]>([]);
   const onBoardRect = useCallback((r: ScreenRect | null) => sceneRef.current?.setTableRect(r), []);
   const exitTable = useCallback(() => sceneRef.current?.exitFocus(), []);
+  const toggleTactics3D = useCallback((on: boolean) => {
+    setTactics3DMode(on);
+    sceneRef.current?.setTactics3DMode(on);
+  }, []);
   const atTable = focusedHotspot?.surfaceId === 'screen_table';
   // The surface the focused screen lies on: its aspect, and whether the room has the mesh yet.
   const [surface, setSurface] = useState<{ aspect: number; laid: boolean } | null>(null);
@@ -103,6 +111,27 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
     scene.setOnLocationChange((loc) => useStore.getState().updateLastLocation(loc));
 
     scene.setOnTableSettled(setTableSettled);
+
+    // Connect 3D physical tactics pawns directly to the Zustand tactics store.
+    scene.surfaceManager.tactics3D.setCallbacks(
+      (from, to) => {
+        const st = useStore.getState();
+        if (from.kind === 'starter' && to.kind === 'starter') {
+          st.swapLineupSlots(from.index, to.index);
+          st.showToast('Swapped player positions', 'info');
+        } else if (from.kind === 'starter' && to.kind === 'bench') {
+          st.swapLineupWithBench(from.index, to.index);
+          st.showToast('Swapped player to bench', 'info');
+        } else if (from.kind === 'bench' && to.kind === 'starter') {
+          st.swapLineupWithBench(to.index, from.index);
+          st.showToast('Swapped bench player into starting XI', 'info');
+        }
+        setSelectedPawn(null);
+      },
+      (ref) => {
+        setSelectedPawn(ref);
+      },
+    );
 
     scene.setOnFocusChange((focused, hotspot) => {
       setFocusedHotspot(focused ? hotspot : null);
@@ -188,11 +217,17 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
         | undefined;
       if (sceneRef.current && loc) sceneRef.current.restoreLocation(loc);
     };
+    const onSquadSelect = (e: Event) => {
+      const playerId = (e as CustomEvent<{ playerId?: string | null }>).detail?.playerId ?? null;
+      sceneRef.current?.setSquadShowcasePlayer(playerId);
+    };
     window.addEventListener('club3d:reopen', reopen);
     window.addEventListener('club3d:restore-location', restore);
+    window.addEventListener('club3d:squad-select', onSquadSelect);
     return () => {
       window.removeEventListener('club3d:reopen', reopen);
       window.removeEventListener('club3d:restore-location', restore);
+      window.removeEventListener('club3d:squad-select', onSquadSelect);
     };
   }, []);
 
@@ -274,6 +309,32 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
     }
   }, [screen, settings, mode]);
 
+  // Project crisp 3D pawn name/OVR tags onto the viewport while viewing the 3D physical tactics table.
+  useEffect(() => {
+    if (!atTable || !tactics3DMode || !tableSettled) {
+      setPawnLabels([]);
+      return;
+    }
+    let raf = 0;
+    let lastSig = '';
+    const tick = () => {
+      const labels = sceneRef.current?.getTactics3DLabels() ?? [];
+      const sig = labels
+        .map(
+          (l) =>
+            `${l.key}:${l.x.toFixed(0)},${l.y.toFixed(0)},${l.selected ? 1 : 0}${l.hovered ? 1 : 0}${l.dragging ? 1 : 0}${l.isDropTarget ? 1 : 0}`,
+        )
+        .join('|');
+      if (sig !== lastSig) {
+        lastSig = sig;
+        setPawnLabels(labels);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [atTable, tactics3DMode, tableSettled]);
+
   return (
     <>
       <div
@@ -297,10 +358,99 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
         />
       )}
 
+      {atTable && tactics3DMode && tableSettled && pawnLabels.length > 0 && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 49, pointerEvents: 'none' }}>
+          {pawnLabels.map((l) => {
+            const isBench = l.kind === 'bench';
+            const showBenchPos =
+              !isBench || l.hovered || l.selected || l.dragging || l.isDropTarget;
+            return (
+              <div
+                key={l.key}
+                style={{
+                  position: 'absolute',
+                  left: l.x,
+                  top: l.y,
+                  transform: 'translate(-50%, -125%)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: isBench ? '3px' : '4px',
+                  padding: isBench ? '1px 4px' : '2px 7px',
+                  borderRadius: '3px',
+                  background:
+                    l.dragging || l.selected || l.isDropTarget
+                      ? 'rgba(242, 183, 5, 0.94)'
+                      : l.hovered
+                        ? 'rgba(20, 28, 42, 0.95)'
+                        : 'rgba(10, 14, 22, 0.82)',
+                  color: l.dragging || l.selected || l.isDropTarget ? '#0B0F16' : '#F3F6FB',
+                  border:
+                    l.dragging || l.selected || l.isDropTarget
+                      ? '1px solid #FFF2A8'
+                      : l.offPosition
+                        ? '1px solid rgba(239, 68, 68, 0.8)'
+                        : '1px solid rgba(255, 255, 255, 0.16)',
+                  fontFamily: "var(--font-head, 'Barlow Condensed', sans-serif)",
+                  fontSize: isBench ? '10px' : '12px',
+                  fontWeight: 700,
+                  letterSpacing: '0.03em',
+                  whiteSpace: 'nowrap',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.45)',
+                }}
+              >
+                {showBenchPos && <span style={{ opacity: 0.72 }}>{l.pos}</span>}
+                <span
+                  style={
+                    isBench
+                      ? {
+                          maxWidth: '60px',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }
+                      : undefined
+                  }
+                >
+                  {l.name.toUpperCase()}
+                </span>
+                <span
+                  style={{
+                    fontSize: isBench ? '9px' : '10px',
+                    padding: '0 3px',
+                    borderRadius: '2px',
+                    background:
+                      l.dragging || l.selected || l.isDropTarget
+                        ? 'rgba(0,0,0,0.16)'
+                        : 'rgba(255,255,255,0.12)',
+                  }}
+                >
+                  {l.ovr}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       {atTable && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 50 }}>
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 50,
+            pointerEvents: tactics3DMode ? 'none' : 'auto',
+          }}
+        >
           <Suspense fallback={null}>
-            <TacticsScreen table={{ settled: tableSettled, onBoardRect, onExit: exitTable }} />
+            <TacticsScreen
+              table={{
+                settled: tableSettled,
+                onBoardRect,
+                onExit: exitTable,
+                mode3D: tactics3DMode,
+                onToggleMode3D: toggleTactics3D,
+                selectedPawn,
+              }}
+            />
           </Suspense>
         </div>
       )}

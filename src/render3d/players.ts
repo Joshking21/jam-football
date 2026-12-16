@@ -289,6 +289,12 @@ export function createPlayers(
         skin: '#' + skinColor.getHexString(),
         hair: '#' + hairColor.getHexString(),
         number: player ? num : undefined,
+        heightCm: player?.heightCm,
+        isGK,
+        isCaptain:
+          !!player &&
+          ((side === 'home' && homeClub.tactics.captain === player.id) ||
+            (side === 'away' && awayClub.tactics.captain === player.id)),
       },
       footed: player?.foot ?? 'Right',
     };

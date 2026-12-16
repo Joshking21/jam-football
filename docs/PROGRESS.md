@@ -675,3 +675,20 @@ REVIEW REQUESTED: M4 (third pass)
   - **Grounding:** Added shared low-cost radial floor contact shadows (`rigUtil.ts`) across the coach, club NPCs, title plaza cast, exterior cast, training drill, movable room chairs, parked vehicles, and team bus so `Auto (Low)` (dynamic shadows off) stays visually planted.
   - **Performance:** Batched Dressing Room's 30 locker plates, 30 shirt numbers, and ~120 active shirt parts into 2 shared atlas textures + 4 merged meshes; added named stand/corner/pylon groups & instanced roof trusses in `stadium.ts`, geometric sightline occlusion culling in `tunnelModel.ts`, and `z > 19` tunnel grass gating in `ClubScene.ts`.
   - **3D→2D Seam:** Made non-mesh focus camera eases framerate-independent (`0.48–0.52 s` in, `0.42 s` out), delayed coach visibility on focus exit until camera clears the head (`exitLerp >= 0.28`), fixed `desk_hub`'s `surfaceId` (`screen_desk`), added diegetic TV/board screen reflections and click-outside-to-step-back in `SurfacePanel.tsx`, and refined `Modal.tsx` backdrop vignette.
+
+## 2026-12-16 · Live 3D Interactive Stations & Match Realism (`gemini/speed`)
+- Changed: src/club3d/ClubScene.ts, src/club3d/ClubSpacesCanvas.tsx, src/club3d/SurfacePanel.tsx, src/club3d/dressingModel.ts, src/club3d/roomCollision.ts, src/club3d/surfaces/SurfaceManager.ts, src/club3d/surfaces/TacticsBoard.ts, src/club3d/surfaces/TacticsTable3D.ts, src/render3d/MatchScene.ts, src/render3d/ball.ts, src/render3d/cameras.ts, src/render3d/choreographer.ts, src/render3d/playerRig.ts, src/render3d/players.ts, src/render3d/turfSpray.ts, src/ui/screens/SquadScreen.tsx, src/ui/screens/TacticsScreen.tsx, tests/render3d/render3d.test.ts, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --check ...` (18 files): PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/vitest/vitest.mjs run --minWorkers=1 --maxWorkers=2`: PASS (62/62 files, 414/414 tests)
+  - `npm run build`: PASS (`tsc --noEmit && vite build` in 17.58s, main chunk `218.31 kB` gzip)
+  - `git diff --check`: PASS
+  - Live Edge GPU visual & interactive verification (`tools/.cache/stations_match_check/`, 0 console/page errors):
+    - **Tactics 3D (`1280x720` & `1920x1080`):** Inspected `tactics-3d-{initial,selected,swapped,1080}.jpg`, `tactics-2d-toggle.jpg`, `tactics-exit-office.jpg` — 11 starter + 7 bench 3D pawns, defensive line/press/chevron overlays, compact non-overlapping bench chips, right-side-up `BENCH`/`INJURED` board UVs, click-select Player File, click-swap, `2D Board` toggle, and `Esc` return to free roam all verified.
+    - **Squad 3D (`1280x720`):** Inspected `squad-3d-{initial,gk,rot1,rot2}.jpg`, `squad-exit.jpg` — rigged `player.glb` showcase stands clear of `THE SQUAD` panel with full boots & contact shadow visible, swaps kit/GK gloves on clicking Brierley, and rotates smoothly on drag.
+    - **Training 3D (`1280x720`):** Inspected `training-3d-0.jpg`, `training-3d-1.jpg` — live 9-player rondo drill, ball, cones, and `LIVE SESSION · PITCH 1 RONDO` pill sit cleanly above the docked Training panel.
+    - **Match Realism (`1280x720`):** Inspected `match-{kickoff,rain,goal-0,goal-1,replay}.jpg` — player height scaling (`heightCm`), GK gloves, captain armband, height-scaled soft-penumbra ball shadow, broadcast velocity-ahead lead & goal push-in, and dismayed conceding-defender poses verified.
+- Notes:
+  - Fixed TypeScript/contract mismatches (`heightCm`, `foot`, `FormationSlot.anchor`, `tactics.bench`, `POST` event type), added `PlayerRig.dispose()` + `resetFeet()` cleanup on showcase switches, and updated `tests/render3d/render3d.test.ts` to match the wider soft-penumbra ball shadow.
+  - Fixed StrictMode-safe deterministic `screen_table` `Float32Array` UVs in `SurfaceManager.ts` (avoiding double 180° flips across shared geometry and `Uint16Array` quantization).

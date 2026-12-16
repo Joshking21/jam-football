@@ -66,12 +66,12 @@ export function createBall(): BallBundle {
     setPosition: (x: number, y: number, z: number) => {
       mesh.position.set(x, Math.max(radius, y), z);
 
-      // Ground shadow tracks ball X & Z, fading & scaling with altitude
+      // Ground shadow tracks ball X & Z: crisp dark contact shadow on turf, wider soft penumbra when lofted high.
       shadow.position.set(x, 0.015, z);
       const height = Math.max(0, y - radius);
-      const scale = Math.max(0.3, 1.0 - height * 0.08);
+      const scale = Math.min(2.4, 0.92 + height * 0.16);
       shadow.scale.set(scale, 1, scale);
-      shadowMat.opacity = Math.max(0.1, 0.65 * (1.0 - height * 0.12));
+      shadowMat.opacity = Math.max(0.14, 0.72 / (1 + height * 0.28));
     },
     getPosition: () => mesh.position,
     updateRotation: (velocity: THREE.Vector3, delta: number) => {

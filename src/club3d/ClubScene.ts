@@ -47,6 +47,8 @@ import {
 import { LightPool, POOL, LOW_POOL } from './lightPool';
 import type { QualityPreset } from '../render3d/types';
 import { SKY, type TunnelModel } from './tunnelModel';
+import type { DressingModel } from './dressingModel';
+import type { ProjectedPawnLabel } from './surfaces/TacticsTable3D';
 import type { GroundsModel } from './groundsModel';
 import type { HomeModel } from './homeModel';
 import type { TownModel } from './townModel';
@@ -164,6 +166,13 @@ export class ClubScene {
   } | null = null;
   private exitFrom: CameraPose | null = null;
   private exitLerp = 1;
+  /** Physical 3D angled tactics tabletop mode (default true; player can toggle to flat 2D board anytime). */
+  private tactics3DMode = true;
+  /** Subtle normalized pointer offset (-1..1) for living camera parallax on angled 3D station views. */
+  private mouseNorm = { x: 0, y: 0 };
+  private showcaseDragging = false;
+  private showcaseLastX = 0;
+  private showcasePlayerId: string | null = null;
 
   // One continuous building (building.ts): the rooms drawn, the room the camera is in, doors, wall clipping.
   private viewRoom: RoomId = 'office';
@@ -882,6 +891,75 @@ export class ClubScene {
     return this.isFocused && this.focusHotspot?.surfaceId === 'screen_table';
   }
 
+  private isAngled3DFocus(): 'tactics3d' | 'training3d' | 'squad3d' | null {
+    if (!this.isFocused) return null;
+    const id = this.focusHotspot?.surfaceId;
+    if (id === 'screen_table' && this.tactics3DMode) return 'tactics3d';
+    if (id === 'screen_week_board') return 'training3d';
+    if (id === 'screen_squad_board') return 'squad3d';
+    return null;
+  }
+
+  public setTactics3DMode(on: boolean) {
+    if (this.tactics3DMode === on) return;
+    this.tactics3DMode = on;
+    this.surfaceManager.setTable3DVisible(on);
+    if (this.isTableFocus()) {
+      this.focusFrom = this.currentPose();
+      this.focusLerp = 0;
+      this.setTableSettled(false);
+    }
+  }
+
+  public getTactics3DLabels(): ProjectedPawnLabel[] {
+    if (!this.isTableFocus() || !this.tactics3DMode) return [];
+    const r = this.renderer.domElement.getBoundingClientRect();
+    if (r.width < 10 || r.height < 10) return [];
+    return this.surfaceManager.tactics3D.getProjectedLabels(this.camera, r.width, r.height);
+  }
+
+  public setSquadShowcasePlayer(playerId: string | null) {
+    this.showcasePlayerId = playerId;
+    const dressing = this.loadedRooms.get('dressing')?.userData.model as DressingModel | undefined;
+    dressing?.setSquadShowcase(this.isAngled3DFocus() === 'squad3d', playerId);
+  }
+
+  /** Computes the live angled 3D camera pose for Tactics 3D, Training 3D pitch, or Squad 3D showcase. */
+  private angled3DPose(): CameraPose | null {
+    const mode = this.isAngled3DFocus();
+    if (!mode) return null;
+    const aspect = this.camera.aspect || 16 / 9;
+    const mx = this.mouseNorm.x;
+    const my = this.mouseNorm.y;
+
+    if (mode === 'tactics3d') {
+      return this.surfaceManager.tactics3D.getAngledCameraPose(mx, my, aspect);
+    }
+    if (mode === 'training3d') {
+      // Sweeping touchline vantage pitched down so the live 3D rondo drill (50, -62) sits cleanly in the open top strip.
+      const pos = new THREE.Vector3(41.5 + mx * 0.4, 4.4 + my * 0.2, -53.8);
+      const look = new THREE.Vector3(52.5 + mx * 0.3, -4.6 + my * 0.15, -65.0);
+      const m = new THREE.Matrix4().lookAt(pos, look, new THREE.Vector3(0, 1, 0));
+      return {
+        position: pos,
+        quaternion: new THREE.Quaternion().setFromRotationMatrix(m),
+        fov: 46,
+      };
+    }
+    if (mode === 'squad3d') {
+      // Dressing room showcase: frames the full 3D player at (2.05, 0, 6.2) head-to-boots in the left third.
+      const pos = new THREE.Vector3(5.05, 1.24 + my * 0.05, 6.05 + mx * 0.09);
+      const look = new THREE.Vector3(2.05, 0.85 + my * 0.03, 4.8 + mx * 0.04);
+      const m = new THREE.Matrix4().lookAt(pos, look, new THREE.Vector3(0, 1, 0));
+      return {
+        position: pos,
+        quaternion: new THREE.Quaternion().setFromRotationMatrix(m),
+        fov: 45,
+      };
+    }
+    return null;
+  }
+
   /** The focused hotspot's surface mesh in the current room, if the room has one. */
   private surfaceMesh(): THREE.Object3D | null {
     const id = this.focusHotspot?.surfaceId;
@@ -892,8 +970,19 @@ export class ClubScene {
   /** Tell the panel the focused surface's shape (again once a room's model, and so its mesh, has loaded). */
   private refreshSurfaceInfo() {
     if (!this.isFocused || !this.focusHotspot?.surfaceId) return;
+    const angled = this.isAngled3DFocus();
     const mesh = this.surfaceMesh();
-    if (mesh && this.coachPerson) this.coachPerson.group.visible = false;
+    if ((mesh || angled) && this.coachPerson) this.coachPerson.group.visible = false;
+    if (angled) {
+      if (angled === 'squad3d') {
+        const dressing = this.loadedRooms.get('dressing')?.userData.model as
+          | DressingModel
+          | undefined;
+        dressing?.setSquadShowcase(true, this.showcasePlayerId);
+      }
+      this.onSurfaceInfo?.({ aspect: 16 / 10, laid: false });
+      return;
+    }
     const frame = mesh ? surfaceFrame(mesh, this.surfaceViewer()) : null;
     this.onSurfaceInfo?.(
       frame ? { aspect: frame.width / frame.height, laid: true } : { aspect: 16 / 10, laid: false },
@@ -901,6 +990,7 @@ export class ClubScene {
   }
 
   private isSurfaceFocus(): boolean {
+    if (this.isAngled3DFocus()) return false;
     return this.surfaceMesh() !== null;
   }
 
@@ -998,9 +1088,19 @@ export class ClubScene {
     this.focusLerp = 0;
     this.focusFrom = this.currentPose();
     this.setTableSettled(false);
-    // On a live surface the camera is the coach's eyes: hide him so his head isn't in the shot.
+    // On a live surface or angled 3D view the camera is the coach's eyes: hide him so his head isn't in the shot.
     const mesh = this.surfaceMesh();
-    if (mesh && this.coachPerson) this.coachPerson.group.visible = false;
+    const angled = this.isAngled3DFocus();
+    if ((mesh || angled) && this.coachPerson) this.coachPerson.group.visible = false;
+    if (angled === 'squad3d') {
+      const dressing = this.loadedRooms.get('dressing')?.userData.model as
+        | DressingModel
+        | undefined;
+      dressing?.setSquadShowcase(true, this.showcasePlayerId);
+    }
+    this.surfaceManager.setTable3DVisible(
+      !(hotspot.surfaceId === 'screen_table' && !this.tactics3DMode),
+    );
     this.refreshSurfaceInfo();
     if (document.pointerLockElement) document.exitPointerLock();
     this.clearKeys();
@@ -1026,6 +1126,9 @@ export class ClubScene {
     this.focusLerp = 0;
     this.setTableSettled(false);
     this.onSurfaceInfo?.(null);
+    const dressing = this.loadedRooms.get('dressing')?.userData.model as DressingModel | undefined;
+    dressing?.setSquadShowcase(false);
+    this.surfaceManager.setTable3DVisible(true);
     if (!this.exitFrom && this.coachPerson) this.coachPerson.group.visible = true;
     if (this.onFocusChange) this.onFocusChange(false, null);
   }
@@ -2013,11 +2116,64 @@ export class ClubScene {
 
     el.addEventListener('mousedown', (e) => {
       if (this.title) return;
+      if (e.button === 0 && this.isAngled3DFocus() === 'tactics3d') {
+        const r = el.getBoundingClientRect();
+        const ndc = new THREE.Vector2(
+          ((e.clientX - r.left) / r.width) * 2 - 1,
+          -((e.clientY - r.top) / r.height) * 2 + 1,
+        );
+        if (this.surfaceManager.tactics3D.onPointerDown(ndc, this.camera)) {
+          el.style.cursor = 'grabbing';
+          return;
+        }
+      }
+      if (e.button === 0 && this.isAngled3DFocus() === 'squad3d') {
+        this.showcaseDragging = true;
+        this.showcaseLastX = e.clientX;
+        el.style.cursor = 'grabbing';
+        return;
+      }
       this.lookAroundController.onMouseDown(e.button);
     });
 
     window.addEventListener('mouseup', (e) => {
+      if (this.surfaceManager.tactics3D.onPointerUp()) {
+        el.style.cursor = '';
+      }
+      if (this.showcaseDragging) {
+        this.showcaseDragging = false;
+        el.style.cursor = '';
+      }
       this.lookAroundController.onMouseUp(e.button);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (this.title) return;
+      const w = window.innerWidth || 1;
+      const h = window.innerHeight || 1;
+      this.mouseNorm.x = THREE.MathUtils.clamp((e.clientX / w) * 2 - 1, -1, 1);
+      this.mouseNorm.y = THREE.MathUtils.clamp((e.clientY / h) * 2 - 1, -1, 1);
+      if (this.showcaseDragging) {
+        const dx = e.clientX - this.showcaseLastX;
+        this.showcaseLastX = e.clientX;
+        const dressing = this.loadedRooms.get('dressing')?.userData.model as
+          | DressingModel
+          | undefined;
+        dressing?.rotateShowcase(dx * 0.012);
+      }
+      if (this.isAngled3DFocus() === 'tactics3d') {
+        const r = el.getBoundingClientRect();
+        const ndc = new THREE.Vector2(
+          ((e.clientX - r.left) / r.width) * 2 - 1,
+          -((e.clientY - r.top) / r.height) * 2 + 1,
+        );
+        const hit = this.surfaceManager.tactics3D.onPointerMove(ndc, this.camera);
+        el.style.cursor = this.surfaceManager.tactics3D.isDragging()
+          ? 'grabbing'
+          : hit
+            ? 'grab'
+            : '';
+      }
     });
 
     el.addEventListener('mousemove', (e) => {
@@ -2358,6 +2514,7 @@ export class ClubScene {
       if (g?.userData.modelReady)
         (g.userData.model as RoomModelLike | undefined)?.update?.(dt, beat);
     }
+    this.surfaceManager.update(dt);
 
     // Grass blades round him when he is out on grass (pitch near tunnel mouth z > 19, grounds, training).
     const coachZ = this.coachPerson?.group.position.z ?? 0;
@@ -2529,6 +2686,7 @@ export class ClubScene {
       return [p.position[0], p.position[1] + 1.62, p.position[2]] as [number, number, number];
     });
 
+    const angledPose = this.angled3DPose();
     const tablePose = this.isSurfaceFocus() && this.tableRect ? this.surfacePose() : null;
     if (this.title) {
       this.titleCamera(dt);
@@ -2538,6 +2696,26 @@ export class ClubScene {
       if (this.exteriorNightActive) this.titleLook?.update(dt);
     } else if (this.isDriving && this.currentRoomId === 'town' && tm) {
       tm.car.updateCamera(this.camera, dt, false);
+    } else if (angledPose && this.focusFrom) {
+      // Live 3D angled station (3D Tactics Table, Training Pitch, Squad Showcase): smooth ease in, then subtle parallax.
+      this.focusLerp = Math.min(this.focusLerp + dt / 0.52, 1);
+      const t = easeInOut(this.focusLerp);
+      if (this.focusLerp < 1) {
+        this.camera.position.lerpVectors(this.focusFrom.position, angledPose.position, t);
+        this.camera.quaternion.slerpQuaternions(
+          this.focusFrom.quaternion,
+          angledPose.quaternion,
+          t,
+        );
+        this.camera.fov = THREE.MathUtils.lerp(this.focusFrom.fov, angledPose.fov, t);
+      } else {
+        const k = 1 - Math.exp(-8 * dt);
+        this.camera.position.lerp(angledPose.position, k);
+        this.camera.quaternion.slerp(angledPose.quaternion, k);
+        this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, angledPose.fov, k);
+      }
+      this.camera.updateProjectionMatrix();
+      if (this.focusLerp >= 1) this.setTableSettled(true);
     } else if (tablePose && this.focusFrom) {
       // Table/surface mode: ease cleanly from the follow shot onto the exact surface pose (0.52 s).
       this.focusLerp = Math.min(this.focusLerp + dt / 0.52, 1);
