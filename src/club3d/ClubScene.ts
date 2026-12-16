@@ -4,7 +4,11 @@ import type { OfficeModel } from './officeModel';
 import type { RoomModelLike } from './roomModel';
 import { RoomCollision } from './roomCollision';
 import { tickWind } from './wind';
-import { initTextureSupport } from '../render3d/modelLoader';
+import {
+  initTextureSupport,
+  releaseUploadedTextureCpuData,
+  evictFreedModelCaches,
+} from '../render3d/modelLoader';
 import type { GameState } from '../core/types';
 import type { RoomId, FocusView, Hotspot, TimeOfDayBeat } from './types';
 import { ROOM_DEFINITIONS, buildRoomMesh, getRoomForScreen } from './rooms';
@@ -50,6 +54,7 @@ import { GrassField, CLUB_GRASS } from './grassField';
 import { SIT_CLIP_SECONDS, SIT_REACH, hipOffset, sitAmount } from './sit';
 import { TitleLook, type TitleClub } from './titleLook';
 import { CLUBS_DATA } from '../core/world/clubs.data';
+import { perfMark, perfNow, perfRecordSpan } from '../dev/perfMark';
 
 /** Indoors: a fog too far off to see. The scene always has a fog of the same kind, so shaders never change. */
 function noFog(): THREE.Fog {
@@ -253,7 +258,7 @@ export class ClubScene {
   /** The next follow-camera frame jumps to its spot instead of easing there (after the fly-in). */
   private snapFollow = false;
 
-  constructor(container: HTMLElement, quality: QualityPreset = 'Medium') {
+  constructor(container: HTMLElement, quality: QualityPreset = 'Medium', deferInit = false) {
     this.container = container;
     this.quality = quality;
     const isLow = quality === 'Low';
@@ -314,10 +319,12 @@ export class ClubScene {
     this.talkSceneManager = new TalkSceneManager();
     this.surfaceManager = new SurfaceManager();
 
-    // 5. Initial Room setup
-    this.loadRoom('office');
-    this.lookAroundController.setRoom(ROOM_DEFINITIONS.office);
-    audioEngine.setRoom('office');
+    // 5. Initial Room setup (skipped when starting on the title screen so grounds.glb loads uncontested)
+    if (!deferInit) {
+      this.loadRoom('office');
+      this.lookAroundController.setRoom(ROOM_DEFINITIONS.office);
+      audioEngine.setRoom('office');
+    }
 
     // Add 3D Coach to the world
     this.coachPerson = this.peopleManager.createPerson(
@@ -327,12 +334,15 @@ export class ClubScene {
       [-12, 0, 5.8],
       0,
     );
+    if (deferInit) this.coachPerson.group.visible = false;
     this.scene.add(this.coachPerson.group);
 
     // Everything else warms up behind the loading screen (ClubSpacesCanvas); defer 1 tick so initial room/title is set first.
-    setTimeout(() => {
-      if (!this.isDisposed) void this.warmUp();
-    }, 0);
+    if (!deferInit) {
+      setTimeout(() => {
+        if (!this.isDisposed) this.startWarmUp();
+      }, 0);
+    }
 
     // 6. Bind Input Events
     this.bindEvents();
@@ -350,6 +360,8 @@ export class ClubScene {
    * with reduce motion). Resolves once the grounds are in (the menu fades the scene in then).
    */
   public startTitle(still: boolean, club: TitleClub): Promise<boolean> {
+    if (import.meta.env.DEV) perfMark('title:start');
+    const titleT0 = import.meta.env.DEV ? perfNow() : 0;
     this.title = { t: 0, fly: null, still, beat: this.timeOfDayController.getBeat() };
     this.timeOfDayController.setBeat('matchday', true);
     this.loadRoom('exterior');
@@ -361,6 +373,7 @@ export class ClubScene {
     const model = group.userData.model as RoomModelLike | undefined;
     const ready = model ? model.ready : Promise.resolve(true);
     return ready.then((ok) => {
+      if (import.meta.env.DEV) perfRecordSpan('title-grounds', 'exterior', titleT0);
       if (!this.title || this.isDisposed) return ok;
       this.titleLook ??= new TitleLook(this.scene, this.camera, {
         sun: this.sun,
@@ -401,12 +414,14 @@ export class ClubScene {
     this.timeOfDayController.setBeat(beat, true);
     if (beat === 'matchday') {
       this.playMatchdayBusArrival(still);
+      this.startWarmUp();
       return;
     }
     const savedLoc = this.lastGameState?.lastLocation;
     if (savedLoc && savedLoc.room in ROOM_DEFINITIONS) {
       if (ENABLE_TOWN_DRIVING || (savedLoc.room !== 'home' && savedLoc.room !== 'town')) {
         this.restoreLocation(savedLoc);
+        this.startWarmUp();
         return;
       }
     }
@@ -422,6 +437,7 @@ export class ClubScene {
       this.camYaw = Math.PI - 0.18;
       this.camPitch = 0.14;
       this.snapFollow = true;
+      this.startWarmUp();
       return;
     }
     // New midweek day: start at Manager's House ready to check the paper & drive to The Lanternworks!
@@ -435,6 +451,7 @@ export class ClubScene {
     this.camYaw = 0; // behind coach looking south across living room, TV & harbour bay window
     this.camPitch = 0.14;
     this.snapFollow = true;
+    this.startWarmUp();
   }
 
   public setOnStewardBanner(cb: (msg: string | null) => void) {
@@ -1048,6 +1065,7 @@ export class ClubScene {
    * on how many lights are on). After this nothing loads, uploads or compiles mid-game.
    */
   private warmth = 0;
+  private warmStarted = false;
   private onWarm?: (fraction: number) => void;
   public setOnWarmProgress(cb: (fraction: number) => void) {
     this.onWarm = cb;
@@ -1056,6 +1074,15 @@ export class ClubScene {
   private setWarmth(f: number) {
     this.warmth = f;
     this.onWarm?.(f);
+  }
+
+  /** Begin club warm-up once (called immediately in club mode, or on leaving the title screen). */
+  public startWarmUp() {
+    if (this.warmStarted || this.isDisposed) return;
+    this.warmStarted = true;
+    setTimeout(() => {
+      if (!this.isDisposed) void this.warmUp();
+    }, 0);
   }
 
   private async warmUp() {
@@ -1087,6 +1114,7 @@ export class ClubScene {
 
     const uploadRoom = async (id: RoomId, paced = false) => {
       if (this.isDisposed) return;
+      const tUp = import.meta.env.DEV ? perfNow() : 0;
       const g = this.roomGroup(id);
       this.assignClip(id);
       const pendingTex: THREE.Texture[] = [];
@@ -1108,11 +1136,20 @@ export class ClubScene {
         this.renderer.initTexture(pendingTex[i]!);
         if (paced && (i + 1) % 6 === 0) await breathe(16);
       }
+      if (import.meta.env.DEV) {
+        perfRecordSpan('tex-upload', id, tUp, { count: pendingTex.length });
+      }
       await this.ensureCollision(id, g, false);
     };
 
+    const warmT0 = import.meta.env.DEV ? perfNow() : 0;
+    if (import.meta.env.DEV) {
+      perfMark(`warmup:start:${first.join('+')}:title=${Boolean(this.title)}`);
+    }
+
     try {
       // Phase 1: Priority room(s) only — guaranteed to release loading curtain via finally.
+      const p1ModelsT0 = import.meta.env.DEV ? perfNow() : 0;
       await Promise.all(
         first.map(async (id) => {
           const model = this.roomGroup(id).userData.model as RoomModelLike | undefined;
@@ -1120,6 +1157,9 @@ export class ClubScene {
           tick();
         }),
       );
+      if (import.meta.env.DEV) {
+        perfRecordSpan('warmup-p1-models', first.join('+'), p1ModelsT0);
+      }
       for (const id of first) {
         await uploadRoom(id);
         tick();
@@ -1136,6 +1176,10 @@ export class ClubScene {
     } catch (e) {
       console.warn('[club3d] warm-up phase 1 failed:', e);
     } finally {
+      if (import.meta.env.DEV) {
+        perfRecordSpan('warmup-phase1-total', first.join('+'), warmT0);
+        perfMark('warmup:phase1-end');
+      }
       this.setWarmth(1);
     }
 
@@ -1164,6 +1208,15 @@ export class ClubScene {
       if (this.isDisposed) return;
       this.surfaceManager.bindToRoom(g);
       this.compileRooms([id, 'corridor']);
+    }
+    // All club rooms are now uploaded and compiled on this renderer: release CPU-side KTX2 mipmap buffers
+    // to trim renderer RAM while keeping GPU textures intact (evictFreedModelCaches handles dispose/remount).
+    if (!this.isDisposed) {
+      let freed = 0;
+      for (const tex of uploaded) {
+        if (releaseUploadedTextureCpuData(tex)) freed++;
+      }
+      if (import.meta.env.DEV) perfMark(`warmup:cpu-textures-freed:${freed}`);
     }
   }
 
@@ -1209,11 +1262,21 @@ export class ClubScene {
     }
     this.lightPool.update([...this.loadedRooms.values()], this.camera.position);
     const target = new THREE.WebGLRenderTarget(64, 64);
+    const tDraw = import.meta.env.DEV ? perfNow() : 0;
+    const progsBefore = import.meta.env.DEV ? (this.renderer.info.programs?.length ?? 0) : 0;
     try {
       this.renderer.setRenderTarget(target);
       this.renderer.render(this.scene, this.camera);
       for (const id of ids)
         if (this.loadedRooms.get(id)?.userData.modelReady) this.compiled.add(id);
+      if (import.meta.env.DEV) {
+        const progsAfter = this.renderer.info.programs?.length ?? 0;
+        perfRecordSpan('shader-compile-draw', ids.join('+'), tDraw, {
+          programsBefore: progsBefore,
+          programsAfter: progsAfter,
+          compiled: progsAfter - progsBefore,
+        });
+      }
     } catch (e) {
       console.warn('[club3d] warm-up draw failed:', e);
     } finally {
@@ -1512,7 +1575,9 @@ export class ClubScene {
       this.lookAroundController.setRoom(def);
       audioEngine.setRoom(roomId);
     }
-    this.ensureCollision(roomId, roomGroup, false);
+    if (!this.title) {
+      this.ensureCollision(roomId, roomGroup, false);
+    }
     if (arrive) {
       const pending = this.pendingFocus;
       this.pendingFocus = null;
@@ -1578,7 +1643,9 @@ export class ClubScene {
           this.camPitch = 0.14;
           this.snapFollow = true;
         }
-        this.ensureCollision(roomId, this.roomGroup(roomId), true);
+        if (!this.title) {
+          this.ensureCollision(roomId, this.roomGroup(roomId), true);
+        }
       }
       this.emitDriveHud(true);
       this.onLocationChange?.(this.getSavedLocation());
@@ -1844,8 +1911,12 @@ export class ClubScene {
     const model = group.userData.model as RoomModelLike | undefined;
     const ready = model ? model.ready : Promise.resolve(true);
     const built = ready
-      .then(() => RoomCollision.create(group))
+      .then(() => {
+        if (this.isDisposed) return null;
+        return RoomCollision.create(group);
+      })
       .then((c) => {
+        if (this.isDisposed) return;
         this.collisions.set(roomId, c);
         if (c && place && this.currentRoomId === roomId) this.placeCoachInside(roomId);
       });
@@ -2571,6 +2642,7 @@ export class ClubScene {
     this.surfaceManager.dispose();
     this.grass.dispose();
     this.renderer.dispose();
+    evictFreedModelCaches();
     if (this.renderer.domElement.parentElement) {
       this.renderer.domElement.parentElement.removeChild(this.renderer.domElement);
     }

@@ -1,6 +1,8 @@
 // Dev-only performance probe (activated only via ?perf=1 in DEV builds; tree-shaken out of production).
 // Reads existing scene globals (window.__clubScene / window.__club3d / window.__matchScene) without modifying game code.
 
+import type { PerfSpanEntry } from './perfMark';
+
 export const PERF_PROBE_SENTINEL = '__TOUCHLINE_PERF_PROBE_V1__';
 
 export interface CoachPositionSample {
@@ -95,11 +97,14 @@ export interface PerfReport {
   };
   samples: PerfSecondSample[];
   markers: PerfMarker[];
+  spans: PerfSpanEntry[];
 }
 
 export interface PerfProbeApi {
   reset: () => void;
   mark: (label: string) => void;
+  recordSpan: (entry: PerfSpanEntry) => void;
+  getSpans: () => PerfSpanEntry[];
   report: () => PerfReport;
   stop: () => void;
 }
@@ -272,6 +277,7 @@ export function startPerfProbe(): PerfProbeApi | null {
   let hitches: PerfHitch[] = [];
   let samples: PerfSecondSample[] = [];
   let markers: PerfMarker[] = [];
+  const spans: PerfSpanEntry[] = [];
 
   let prevPrograms: number | null = null;
   let startPrograms: number | null = null;
@@ -495,8 +501,15 @@ export function startPerfProbe(): PerfProbeApi | null {
       },
       samples: [...samples],
       markers: [...markers],
+      spans: [...spans],
     };
   };
+
+  const recordSpan = (entry: PerfSpanEntry) => {
+    spans.push(entry);
+  };
+
+  const getSpans = () => [...spans];
 
   const stop = () => {
     stopped = true;
@@ -507,7 +520,7 @@ export function startPerfProbe(): PerfProbeApi | null {
     delete win.__perf;
   };
 
-  const api: PerfProbeApi = { reset, mark, report, stop };
+  const api: PerfProbeApi = { reset, mark, recordSpan, getSpans, report, stop };
   win.__perf = api;
   reset();
   rafId = window.requestAnimationFrame(tick);

@@ -292,3 +292,58 @@ Door markers: `door:office:out` @ `1,736 ms` (progs 99), `door:boardroom:out` @ 
 5. **Cold vs warm load time (`82.0 s` vs `91.7 s`):**
    - First Contentful Paint drops `5×` with a warm cache (`1,464 ms -> 296 ms`) and title usability drops `2.5×` (`5,544 ms -> 2,231 ms`), confirming network fetch is fast.
    - Because `Continue` with a warm HTTP cache (`91.7 s`) is no faster than a cold load (`82.0 s`), club loading time is dominated by **CPU/GPU GLB/KTX2 decoding and synchronous shader warm-up**, not download time.
+
+---
+
+## 8. Step 4 Load-Time & Memory Breakdown (`?perf=1` Timing Spans)
+
+Measured on this laptop (`Intel Core i5-6300U 2C/4T`, `Intel HD Graphics 520 D3D11`, `7.88 GiB RAM`, Edge headless GPU `1920x1080`, `Auto -> Low`) with dev-only (`import.meta.env.DEV` + `?perf=1`) spans around model downloads, GLB parsing, KTX2 transcoding, Rapier WASM + collision builds, GPU texture uploads, offscreen shader compile/draws, and title/loading curtain transitions.
+
+### 8.1 Before Step 4 Fixes (`step4-before.json`)
+- **Why the 3D title backdrop was slow (`33.3 s` cold after Step 3; `90.7 s` in baseline):**
+  1. `src/App.tsx` started `prefetchClub()` (2 parallel workers for all 9 GLBs) `800 ms` after mount — before the title screen even finished downloading `grounds.glb`.
+  2. `ClubScene` constructor immediately loaded `office.glb` and started `warmUp()` (`exterior+corridor` + all Phase 2 rooms) even in `mode='title'`.
+  3. `ClubScene.loadRoom('exterior')` ran `ensureCollision()` on the title screen (where there is no walking coach), stalling `title:ready-shown` by `13.3–17.2 s` waiting on `rapier-wasm` + `Room_exterior` trimesh building (`1,032 ms`) while fighting KTX2 workers.
+  4. `KTX2Loader` had **297** texture transcode calls for only **204** unique URLs (**93 duplicate shared-texture fetches/transcodes/VRAM uploads** across rooms) and defaulted to 4 WASM workers thrashing 2 CPU cores.
+  5. Every uploaded `CompressedTexture` retained its CPU-side `mipmaps` (`Uint8Array`) buffers in renderer RAM even after GPU upload (`420` GPU textures, `274.7–293.3 MB` JS heap, `1,785–2,610 MB` Edge Working Set).
+
+### 8.2 Phase-by-Phase Comparison (Before vs After Step 4 Fixes)
+
+| Flow & Metric | Baseline (`PERF.md` §4) | Step 4 Before (`Auto/Low`) | Step 4 After (`Auto/Low`) |
+| --- | ---: | ---: | ---: |
+| **Cold Title** — First Contentful Paint | 1,464 ms | 780 ms | **320 ms** |
+| **Cold Title** — Menu interactive | 5,544 ms | 3,817 ms | **1,981 ms** |
+| **Cold Title** — 3D backdrop ready (`title:ready-shown`) | 90,695 ms | 33,308 ms | **17,086 ms** (`grounds.glb` parse `5.39 s`) |
+| **Cold `Continue` -> Club walkable** | 82,014 ms | — | **15,405 ms** (Phase 1 warm-up `13.22 s`) |
+| **Warm Title** — Menu interactive | 2,231 ms | 2,869 ms | **2,140 ms** |
+| **Warm Title** — 3D backdrop ready (`title:ready-shown`) | — | 17,701 ms | **8,918 ms** |
+| **Warm `Continue` -> Club walkable** | 91,689 ms | — | **6,552 ms** (Phase 1 warm-up `4.46 s`) |
+| **Cold Direct Hub (`office`) -> Club walkable** | — | 33,169 ms | **25,317 ms** (Phase 1 models `7.56 s` vs `13.62 s`) |
+| **Unique / Total KTX2 transcodes (all 7 club rooms)** | ~409 | 204 / 297 | **204 / 204** (`-93` duplicates) |
+| **All-rooms GLB parse sum (Warm Title + prefetch)** | — | 120,267 ms (cold) | **10,089 ms** warm / **46,679 ms** cold |
+
+### 8.3 Per-Phase Timings (`step4-after.json`, Cold `Title -> Continue -> Club` & Cold Direct Hub)
+
+| Phase | Cold `Title -> Continue -> Club` | Warm `Title -> Continue -> Club` | Cold Direct Hub (`office`) |
+| --- | --- | --- | --- |
+| Model downloads (GLB) | `grounds` 275 ms, `corridor` 91 ms, `office` 1,327 ms (10 files total 5,602 ms) | 10 files total 1,494 ms | `office` 601 ms, `corridor` 215 ms, `coach` 565 ms |
+| GLB parse (+ KTX2 transcode) | `grounds` 5,387 ms, `corridor` 21,386 ms (prefetched during title), `office` 5,978 ms | `grounds` 2,546 ms, `corridor` 3,203 ms, `office` 1,802 ms, `dressing` 953 ms | `office` 3,040 ms, `corridor` 7,322 ms (Phase 1 models total **7,562 ms**) |
+| Texture GPU upload (`initTexture`) | `exterior` 24 ms (149 tex), `corridor` 163 ms (66 tex); all 7 rooms **963 ms** | `exterior` 17 ms, `corridor` 145 ms, `office` 172 ms | `office` 192 ms (56 tex), `corridor` 406 ms (59 tex) |
+| Rapier WASM + collision build | WASM 1,682 ms; `exterior` 1,235 ms, `corridor` 154 ms; all 7 rooms **1,820 ms** | WASM 960 ms; `exterior` 588 ms, `corridor` 122 ms | WASM 3,459 ms; `office` 231 ms, `corridor` 407 ms |
+| Shader compile + offscreen draw | Phase 1 `exterior+corridor` **9,796 ms** (+38 progs); Phase 2 `office` 3,831 ms, `dressing` 2,020 ms, `boardroom` 25 ms, `press` 21 ms, `tunnel` 14,152 ms (+31 progs) | Phase 1 `exterior+corridor` **2,636 ms**; Phase 2 `office` 1,980 ms, `dressing` 791 ms, `boardroom` 19 ms, `press` 17 ms, `tunnel` 7,673 ms | Phase 1 `office+corridor` **11,180 ms** (+32 progs); Phase 2 `exterior+corridor` 5,399 ms |
+| Phase 1 total -> Curtain lifted | **13,215 ms** (`Continue` -> walkable **15,405 ms**) | **4,457 ms** (`Continue` -> walkable **6,552 ms**) | **20,406 ms** (nav -> walkable **25,317 ms**) |
+
+### 8.4 Browser Process Memory per Phase (`step4-after.json`, Edge `Win32_Process`)
+
+| Milestone | Edge Total WS | Edge Total Private | GPU Process (WS / Priv) | Renderer (WS / Priv) | JS Heap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cold Title menu usable | 674.7 MB | 462.9 MB | 205.7 / 205.9 MB | 231.4 / 171.4 MB | — |
+| **Cold `Continue` -> Club walkable** | **1,093.3 MB (1.07 GiB)** | **1,097.3 MB (1.07 GiB)** | 407.3 / 478.0 MB | 431.0 / 525.9 MB | 192.7 MB |
+| Cold after Phase 2 (+311 CPU textures freed) | 1,317.6 MB (1.29 GiB) | 1,399.9 MB (1.37 GiB) | 651.4 / 745.5 MB | 413.7 / 563.8 MB | **130.7 MB** |
+| Warm Title menu usable | 745.5 MB | 605.6 MB | — | — | — |
+| Warm Title 3D backdrop ready | 1,076.7 MB (1.05 GiB) | — | — | — | 98.3 MB |
+| **Warm `Continue` -> Club walkable** | 1,320.3 MB (1.29 GiB) | **1,098.6 MB (1.07 GiB)** | — | — | 215.7 MB |
+| Warm after Phase 2 (+311 CPU textures freed) | 1,702.6 MB (1.66 GiB) | 1,510.4 MB (1.47 GiB) | — | — | **130.3 MB** |
+| Cold Direct Hub (`office`, walkable) | 1,374.7 MB (1.34 GiB) | **1,108.1 MB (1.08 GiB)** | 518.2 / 490.1 MB | 582.5 / 512.2 MB | **134.8 MB** |
+
+*Summary against Step 4 goals: Cold `Continue -> club walkable` is now **15.41 s** (warm **6.55 s**), meeting the `<= 20 s` goal, and Cold club-walkable browser memory is **1,093.3 MB WS / 1,097.3 MB Private** (under `1.2 GiB`). Once Phase 2 warms all 7 club rooms in the background, GPU VRAM for all 374 active room textures pushes Edge total memory to **1,317.6 MB WS / 1,399.9 MB Private** cold (still ~89–171 MB above 1.2 GiB total browser footprint, even after freeing 311 CPU-side mipmap buffers which cut JS heap from `274.7 MB` to `130.7 MB`).*

@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import type RAPIERNS from '@dimforge/rapier3d-compat';
 import { loadRapier } from '../physics/matchPhysics';
+import { perfNow, perfRecordSpan } from '../dev/perfMark';
 
 type R = typeof RAPIERNS;
 
@@ -15,7 +16,8 @@ const HALF = 0.55;
 const CENTRE_Y = HALF + RADIUS;
 
 /** Meshes that never block: fittings, live screens, decals, dynamic outdoor gates/doors/lines, clutter. */
-const PASS = /^(light_|screen_|window_view|grime|scuff|drip|outside_|tunnel_glow|pitch_|tp\d_|crest_|carpet|runner|rug|doormat|door_[a-z]+_\d_|door_front_|door_staff_gate|door_back_staff|door_home_|hd_|door_town_|sg_|bs_|live_boom_|boom_seg_|boom_tip_|live_town_|tboom_|tban_|live_player_car|live_ai_car_|live_statue_|live_banner_|live_kiosk_|live_autograph_|pen_|live_turnstile_shutters|shutter_|live_manager_car|live_staff_car_|live_team_bus|live_matchday_back_crowd|live_gate_steward|crane_beacon|bollard_cap|bus_bay_|mgr_bay_|road_dash|dash_|zebra|ts_queue_|p_bay_|s_bay_|back_doormat|home_doormat|living_rug|hall_runner)/;
+const PASS =
+  /^(light_|screen_|window_view|grime|scuff|drip|outside_|tunnel_glow|pitch_|tp\d_|crest_|carpet|runner|rug|doormat|door_[a-z]+_\d_|door_front_|door_staff_gate|door_back_staff|door_home_|hd_|door_town_|sg_|bs_|live_boom_|boom_seg_|boom_tip_|live_town_|tboom_|tban_|live_player_car|live_ai_car_|live_statue_|live_banner_|live_kiosk_|live_autograph_|pen_|live_turnstile_shutters|shutter_|live_manager_car|live_staff_car_|live_team_bus|live_matchday_back_crowd|live_gate_steward|crane_beacon|bollard_cap|bus_bay_|mgr_bay_|road_dash|dash_|zebra|ts_queue_|p_bay_|s_bay_|back_doormat|home_doormat|living_rug|hall_runner)/;
 /** Anything smaller than this in every direction is clutter the coach can brush past. */
 const MIN_SIZE = 0.3;
 /** Chairs the coach can nudge aside: light boxes that slide, turn about the vertical and settle (castors). */
@@ -69,7 +71,11 @@ export class RoomCollision {
     const half = bb.getSize(new THREE.Vector3()).multiplyScalar(0.5);
     const body = this.world.createRigidBody(this.R.RigidBodyDesc.kinematicPositionBased());
     this.world.createCollider(
-      this.R.ColliderDesc.cuboid(Math.max(half.x, 0.02), Math.max(half.y, 0.02), Math.max(half.z, 0.02)),
+      this.R.ColliderDesc.cuboid(
+        Math.max(half.x, 0.02),
+        Math.max(half.y, 0.02),
+        Math.max(half.z, 0.02),
+      ),
       body,
     );
     this.doors.push({ mesh, body, centre });
@@ -99,7 +105,10 @@ export class RoomCollision {
    * `max`). The camera uses it to stay on the coach's side of walls.
    */
   castRay(from: THREE.Vector3, dir: THREE.Vector3, max: number): number {
-    const ray = new this.R.Ray({ x: from.x, y: from.y, z: from.z }, { x: dir.x, y: dir.y, z: dir.z });
+    const ray = new this.R.Ray(
+      { x: from.x, y: from.y, z: from.z },
+      { x: dir.x, y: dir.y, z: dir.z },
+    );
     const hit = this.world.castRay(
       ray,
       max,
@@ -113,8 +122,13 @@ export class RoomCollision {
 
   /** Build the colliders for a room's model (world matrices must be current). Resolves null without Rapier. */
   static async create(root: THREE.Object3D): Promise<RoomCollision | null> {
+    const t0 = import.meta.env.DEV ? perfNow() : 0;
     const R = await loadRapier();
     if (!R) return null;
+    const tWasm = import.meta.env.DEV ? perfNow() : 0;
+    if (import.meta.env.DEV && tWasm - t0 > 1) {
+      perfRecordSpan('rapier-wasm', root.name || 'room', t0);
+    }
     root.updateMatrixWorld(true);
     const world = new R.World({ x: 0, y: -9.81, z: 0 });
     const box = new THREE.Box3();
@@ -134,7 +148,8 @@ export class RoomCollision {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh || !mesh.visible || PASS.test(mesh.name) || inChair(mesh)) return;
       const mat = mesh.material as THREE.Material | undefined;
-      if (mat && (mat as THREE.MeshStandardMaterial).transparent && !/Glass/i.test(mat.name)) return;
+      if (mat && (mat as THREE.MeshStandardMaterial).transparent && !/Glass/i.test(mat.name))
+        return;
       box.setFromObject(mesh).getSize(size);
       if (Math.max(size.x, size.y, size.z) < MIN_SIZE) return;
       // Flat zero-thickness horizontal floor planes (e.g. TunnelModel's pitch PlaneGeometry):
@@ -143,7 +158,11 @@ export class RoomCollision {
       if (size.y < 0.005 && size.x >= MIN_SIZE && size.z >= MIN_SIZE) {
         const c = box.getCenter(new THREE.Vector3());
         world.createCollider(
-          R.ColliderDesc.cuboid(size.x * 0.5, 0.05, size.z * 0.5).setTranslation(c.x, c.y - 0.05, c.z),
+          R.ColliderDesc.cuboid(size.x * 0.5, 0.05, size.z * 0.5).setTranslation(
+            c.x,
+            c.y - 0.05,
+            c.z,
+          ),
         );
         count++;
         return;
@@ -182,7 +201,11 @@ export class RoomCollision {
           .enabledRotations(false, true, false),
       );
       world.createCollider(
-        R.ColliderDesc.cuboid(Math.max(0.12, half.x * 0.9), Math.max(0.2, half.y), Math.max(0.12, half.z * 0.9))
+        R.ColliderDesc.cuboid(
+          Math.max(0.12, half.x * 0.9),
+          Math.max(0.2, half.y),
+          Math.max(0.12, half.z * 0.9),
+        )
           .setMass(CHAIR_MASS)
           .setFriction(0.25),
         cb,
@@ -192,10 +215,15 @@ export class RoomCollision {
         obj: c,
         body: cb,
         offset: bodyM.invert().multiply(c.matrixWorld.clone()),
-        home: { t: new THREE.Vector3(centre.x, centre.y + 0.01, centre.z), q: new THREE.Quaternion() },
+        home: {
+          t: new THREE.Vector3(centre.x, centre.y + 0.01, centre.z),
+          q: new THREE.Quaternion(),
+        },
       });
     }
-    const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, CENTRE_Y, 0));
+    const body = world.createRigidBody(
+      R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, CENTRE_Y, 0),
+    );
     const collider = world.createCollider(R.ColliderDesc.capsule(HALF, RADIUS), body);
     const controller = world.createCharacterController(0.02);
     controller.setApplyImpulsesToDynamicBodies(true); // he pushes chairs out of his way
@@ -205,6 +233,9 @@ export class RoomCollision {
     controller.enableAutostep(0.22, 0.15, false);
     controller.setSlideEnabled(true);
     world.step(); // build the query structures once; the controller only queries
+    if (import.meta.env.DEV) {
+      perfRecordSpan('rapier-collision', root.name || 'room', tWasm);
+    }
     return new RoomCollision(R, world, body, collider, controller, movables);
   }
 
@@ -216,7 +247,11 @@ export class RoomCollision {
     this.body.setTranslation({ x: feet.x, y: feet.y + CENTRE_Y, z: feet.z }, true);
     this.world.propagateModifiedBodyPositionsToColliders();
     // A little downward pull keeps him on the floor (and down gentle slopes).
-    this.controller.computeColliderMovement(this.collider, { x: delta.x, y: delta.y - Math.min(0.05, Math.hypot(delta.x, delta.z) * 0.25), z: delta.z });
+    this.controller.computeColliderMovement(this.collider, {
+      x: delta.x,
+      y: delta.y - Math.min(0.05, Math.hypot(delta.x, delta.z) * 0.25),
+      z: delta.z,
+    });
     const m = this.controller.computedMovement();
     this.shoveChairs(feet, delta);
     return new THREE.Vector3(feet.x + m.x, Math.max(feet.y + m.y, -2), feet.z + m.z);
@@ -246,7 +281,10 @@ export class RoomCollision {
       mv.body.setLinvel({ x: v.x, y: 0, z: v.z }, true);
       // Off-centre hits turn it: the side offset of the chair from his line of travel.
       const side = to.x * dir.z - to.z * dir.x;
-      mv.body.setAngvel({ x: 0, y: THREE.MathUtils.clamp(side, -0.5, 0.5) * speed * SHOVE_TURN, z: 0 }, true);
+      mv.body.setAngvel(
+        { x: 0, y: THREE.MathUtils.clamp(side, -0.5, 0.5) * speed * SHOVE_TURN, z: 0 },
+        true,
+      );
     }
   }
 
@@ -295,7 +333,9 @@ export class RoomCollision {
       const t = mv.body.translation();
       const r = mv.body.rotation();
       q.set(r.x, r.y, r.z, r.w);
-      m.compose(new THREE.Vector3(t.x, t.y, t.z), q, new THREE.Vector3(1, 1, 1)).multiply(mv.offset);
+      m.compose(new THREE.Vector3(t.x, t.y, t.z), q, new THREE.Vector3(1, 1, 1)).multiply(
+        mv.offset,
+      );
       const parent = mv.obj.parent;
       if (parent) m.premultiply(parentInv.copy(parent.matrixWorld).invert());
       m.decompose(mv.obj.position, mv.obj.quaternion, mv.obj.scale);
@@ -322,7 +362,9 @@ export class RoomCollision {
       undefined,
       this.collider,
       undefined,
-      skip ? (c: { parent(): { handle: number } | null }) => !skip.has(c.parent()?.handle ?? -1) : undefined,
+      skip
+        ? (c: { parent(): { handle: number } | null }) => !skip.has(c.parent()?.handle ?? -1)
+        : undefined,
     );
     return !hit;
   }

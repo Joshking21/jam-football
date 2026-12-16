@@ -13,6 +13,7 @@ import type { TitleClub } from './titleLook';
 import { CLUBS_DATA } from '../core/world/clubs.data';
 import { ENABLE_TOWN_DRIVING } from '../config/constants';
 import { resolveQuality } from '../render3d/quality';
+import { perfMark } from '../dev/perfMark';
 
 /**
  * title: the backdrop of the title menu (ClubScene.startTitle). held: kept alive but not drawn under a full-screen 2D
@@ -66,7 +67,10 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
   }, [loadingGone, mode]);
   useEffect(() => {
     if (!ready) return;
-    const t = setTimeout(() => setLoadingGone(true), 500);
+    const t = setTimeout(() => {
+      if (import.meta.env.DEV) perfMark('loading:curtain-lifted');
+      setLoadingGone(true);
+    }, 500);
     return () => clearTimeout(t);
   }, [ready]);
 
@@ -74,7 +78,7 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
     if (!containerRef.current) return;
 
     const quality = resolveQuality(useStore.getState().settings.quality);
-    const scene = new ClubScene(containerRef.current, quality);
+    const scene = new ClubScene(containerRef.current, quality, modeRef.current === 'title');
     sceneRef.current = scene;
     scene.setFreeRoam(true);
     // Dev captures inspect the scene (tools/dev/capture.mjs).
@@ -138,15 +142,25 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
             console.warn('[title] grounds in:', ok, sceneRef.current === scene);
           // Two frames drawn (its shaders built) before the menu fades it in.
           requestAnimationFrame(() =>
-            requestAnimationFrame(
-              () => sceneRef.current === scene && scene.isTitle() && setTitleReady(true),
-            ),
+            requestAnimationFrame(() => {
+              if (sceneRef.current === scene && scene.isTitle()) {
+                if (import.meta.env.DEV) perfMark('title:ready-shown');
+                setTitleReady(true);
+                // Now that the title backdrop is on screen, gently prefetch club models one by one.
+                setTimeout(() => {
+                  if (sceneRef.current === scene) void prefetchClub();
+                }, 400);
+              }
+            }),
           );
         });
     }
     if (mode !== 'title' && scene.isTitle()) {
       scene.endTitle();
       setTitleScene(null);
+    }
+    if (mode !== 'title') {
+      scene.startWarmUp();
     }
     scene.setPaused(mode === 'held');
   }, [mode]);

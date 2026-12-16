@@ -41,7 +41,7 @@ export function onClubDownload(cb: (fraction: number) => void): () => void {
   return () => listeners.delete(cb);
 }
 
-/** Fetch (and decode) every club model, two at a time, in the order the player meets them. Safe to call again. */
+/** Fetch (and decode) every club model one at a time in the order the player meets them, avoiding CPU/KTX2 spikes. */
 export function prefetchClub(): Promise<void> {
   if (started) return started;
   const queue = [...CLUB_MODELS];
@@ -57,6 +57,6 @@ export function prefetchClub(): Promise<void> {
       report();
     }
   };
-  started = Promise.all([worker(), worker()]).then(() => undefined);
+  started = worker();
   return started;
 }

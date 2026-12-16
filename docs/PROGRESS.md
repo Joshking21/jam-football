@@ -610,3 +610,23 @@ REVIEW REQUESTED: M4 (third pass)
   - Added `src/render3d/quality.ts` (`detectAutoQuality`, `detectGpuRenderer`, `resolveQuality`, `formatAutoQualityLabel`) probing `WEBGL_debug_renderer_info` once and mapping integrated Intel (HD/UHD/Iris), Mali, Adreno, software renderers, or missing GPU info to `Low` and dedicated GPUs / Apple Silicon to `Medium`.
   - Wired `ClubScene` to accept `quality: QualityPreset`: `Low` disables MSAA and shadows, uses `LOW_POOL = { point: 3, spot: 1, rect: 0 }`, and cuts `GrassField` grid from `230` (`158,700` tris) to `80` (`19,200` tris, slightly wider blades so grass stays lush).
   - Why none hit `45+ fps` at native `1920x1080` (`dpr=1`) on Intel HD 520: at `2.07M` pixels on a 24-EU 2015 iGPU, PBR fragment shading takes `~18–28 ms`, quantizing into D3D11's 2-VSync (`33.3 ms` = `30.0 fps`) bucket (`boardroom` has `p50=33.3 ms, max=36.7 ms, 0` frames over 50 ms); `dressing` (`11.99 fps`) is draw-call bound by 60 individual locker plate/number `CanvasTexture` meshes (`111` draws, `474` with corridor open); `tunnel` (`7.50 fps`) renders the entire `MatchGround` stadium + tunnel + corridor simultaneously (`323` draws, `304,640` tris).
+
+## 2026-12-16 · Speed Step 4: Load-time & memory profiling + safe optimizations (`gemini/speed`)
+- Changed: src/dev/perfMark.ts, src/dev/perfProbe.ts, src/render3d/modelLoader.ts, src/club3d/clubAssets.ts, src/club3d/roomCollision.ts, src/club3d/ClubScene.ts, src/club3d/ClubSpacesCanvas.tsx, src/App.tsx, docs/PERF.md, docs/DECISIONS.md, docs/PROGRESS.md, docs/screens/perf/step4/*.png
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --write ...`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/vitest/vitest.mjs run --minWorkers=1 --maxWorkers=2`: PASS (62/62 files, 414/414 tests)
+  - Visual verification (`docs/screens/perf/step4/{title-after,office-after-freed,dressing-after-freed}.png`): PASS — 3D title backdrop renders cleanly; office and dressing room textures are 100% intact after `warmup:cpu-textures-freed:310`.
+  - Load & memory measurements (`1920x1080`, `Auto -> Low`, Intel HD 520, Edge headless GPU):
+    - Cold Title FCP: `1,464 ms` (baseline) -> `780 ms` (Step 4 before) -> **`320 ms`**
+    - Cold Title menu interactive: `5,544 ms` -> `3,817 ms` -> **`1,981 ms`**
+    - Cold Title 3D backdrop ready: `90,695 ms` -> `33,308 ms` -> **`17,086 ms`** (`5.3x` faster)
+    - Cold `Continue -> club walkable`: `82,014 ms` -> **`15,405 ms`** (`5.3x` faster; meets `<= 20 s` goal)
+    - Warm `Continue -> club walkable`: `91,689 ms` -> **`6,552 ms`** (`14x` faster; under `10 s`)
+    - Cold Direct Hub (`office`) walkable: `33,169 ms` -> **`25,317 ms`** (Phase 1 models `13.62 s -> 7.56 s`)
+    - KTX2 transcodes across all 7 club rooms: `297` -> **`204`** (`-93` duplicate shared-texture transcodes)
+    - Cold `Continue -> club walkable` browser memory: **`1,093.3 MB` WS / `1,097.3 MB` Private** (meets `< 1.2 GiB` goal; down from `1,443–1,960 MB`); post-Phase-2 JS heap dropped `274.7 MB` -> **`130.7 MB`** (`1,317.6 MB` WS / `1,399.9 MB` Priv total after all 7 rooms warm up).
+- Notes:
+  - Added dev-only (`import.meta.env.DEV` + `?perf=1`) timing spans (`src/dev/perfMark.ts` + `perfProbe.ts` `recordSpan`/`getSpans`) covering download, GLB parse, KTX2 transcode, Rapier WASM + collision build, texture GPU upload, offscreen shader compile/draw, Phase 1 end, title ready, and loading curtain lift; full breakdown recorded in `docs/PERF.md` §8.
+  - Deferred club init, Rapier collision builds, and `warmUp()` off the Title screen, moved `prefetchClub()` to sequential 1-worker execution after `title:ready-shown` (or Phase 1 end), capped `KTX2Loader` workers at `min(2, hardwareConcurrency)`, deduplicated shared KTX2 URLs in `modelLoader.ts`, and freed CPU-side `CompressedTexture.mipmaps` after Phase 2 completes (with `evictFreedModelCaches()` on `ClubScene.dispose()`).

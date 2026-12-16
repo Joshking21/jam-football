@@ -14,11 +14,17 @@ const lazy = <M, K extends keyof M & string>(load: () => Promise<M>, key: K) =>
 
 const DevGalleryScreen = lazy(() => import('./ui/screens/DevGalleryScreen'), 'DevGalleryScreen');
 const NewGameScreen = lazy(() => import('./ui/screens/NewGameScreen'), 'NewGameScreen');
-const BoardMeetingScreen = lazy(() => import('./ui/screens/BoardMeetingScreen'), 'BoardMeetingScreen');
+const BoardMeetingScreen = lazy(
+  () => import('./ui/screens/BoardMeetingScreen'),
+  'BoardMeetingScreen',
+);
 const MatchScreen = lazy(() => import('./ui/screens/MatchScreen'), 'MatchScreen');
 const SeasonEndScreen = lazy(() => import('./ui/screens/SeasonEndScreen'), 'SeasonEndScreen');
 const SackedScreen = lazy(() => import('./ui/screens/SackedScreen'), 'SackedScreen');
-const PlayerProfileModal = lazy(() => import('./ui/screens/PlayerProfileModal'), 'PlayerProfileModal');
+const PlayerProfileModal = lazy(
+  () => import('./ui/screens/PlayerProfileModal'),
+  'PlayerProfileModal',
+);
 const ConversationModal = lazy(() => import('./ui/screens/ConversationModal'), 'ConversationModal');
 const SettingsModal = lazy(() => import('./ui/screens/SettingsModal'), 'SettingsModal');
 const CreditsModal = lazy(() => import('./ui/screens/CreditsModal'), 'CreditsModal');
@@ -48,14 +54,8 @@ export const App: React.FC = () => {
     audioEngine.updateSettings(settings);
   }, [settings]);
 
-  // The club's rooms start downloading as soon as the title is up, so most of it is here by the time a club is
-  // picked (club3d/clubAssets.ts); the club warms up the rest behind its loading screen.
-  useEffect(() => {
-    const t = setTimeout(() => {
-      void import('./club3d/clubAssets').then((m) => m.prefetchClub());
-    }, 800);
-    return () => clearTimeout(t);
-  }, []);
+  // Club prefetch is deferred until the 3D title backdrop is drawn (or Phase 1 club warm-up finishes)
+  // inside ClubSpacesCanvas.tsx, so background downloads never starve the title or initial club room.
 
   // Global Audio & Music Lifecycle (SPEC §17.2)
   useEffect(() => {
