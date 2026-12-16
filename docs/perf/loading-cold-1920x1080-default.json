@@ -1,0 +1,101 @@
+{
+  "meta": {
+    "scene": "loading-cold",
+    "size": "1920x1080",
+    "quality": "default",
+    "mode": "headless-gpu",
+    "timestamp": "2026-12-16T02:08:11.471Z",
+    "machine": {
+      "cpu": "Intel(R) Core(TM) i5-6300U CPU @ 2.40GHz (2 cores / 4 threads)",
+      "gpu": "Intel(R) HD Graphics 520 (Driver 27.20.100.8854)",
+      "ramGiB": 7.88,
+      "edgeVersion": "159.0.4402.55"
+    },
+    "glRenderer": "ANGLE (Intel, Intel(R) HD Graphics 520 (0x00001916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "processMemory": {
+      "processCount": 11,
+      "totalWorkingSetMB": 1297.09,
+      "totalPrivateMB": 1960.32,
+      "gpuWorkingSetMB": 534.28,
+      "gpuPrivateMB": 1131.4,
+      "rendererWorkingSetMB": 452.52,
+      "rendererPrivateMB": 708.35,
+      "processes": [
+        {
+          "pid": 17288,
+          "role": "browser",
+          "wsMB": 164.33,
+          "privateMB": 69.6
+        },
+        {
+          "pid": 16428,
+          "role": "crashpad-handler",
+          "wsMB": 11.43,
+          "privateMB": 2.88
+        },
+        {
+          "pid": 8044,
+          "role": "gpu-process",
+          "wsMB": 534.28,
+          "privateMB": 1131.4
+        },
+        {
+          "pid": 12688,
+          "role": "utility",
+          "wsMB": 48.29,
+          "privateMB": 18.06
+        },
+        {
+          "pid": 21644,
+          "role": "utility",
+          "wsMB": 19.53,
+          "privateMB": 7.23
+        },
+        {
+          "pid": 11456,
+          "role": "renderer",
+          "wsMB": 399.09,
+          "privateMB": 663.02
+        },
+        {
+          "pid": 20468,
+          "role": "renderer",
+          "wsMB": 33.16,
+          "privateMB": 28.71
+        },
+        {
+          "pid": 6076,
+          "role": "utility",
+          "wsMB": 20.78,
+          "privateMB": 7.3
+        },
+        {
+          "pid": 17944,
+          "role": "renderer",
+          "wsMB": 20.27,
+          "privateMB": 16.62
+        },
+        {
+          "pid": 9704,
+          "role": "utility",
+          "wsMB": 27.11,
+          "privateMB": 8.24
+        },
+        {
+          "pid": 1484,
+          "role": "utility",
+          "wsMB": 18.82,
+          "privateMB": 7.26
+        }
+      ]
+    }
+  },
+  "loading": {
+    "cacheState": "cold",
+    "firstFrameMs": 1464,
+    "titleUsableMs": 5544,
+    "titleSceneReadyMs": null,
+    "enterFlow": "New Game -> Accept The Job",
+    "enterToClubWalkableMs": 82014
+  }
+}

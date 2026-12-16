@@ -516,3 +516,35 @@ REVIEW REQUESTED: M4 (third pass)
 - Unverified / notes:
   - Refined `LoadGameModal.tsx` `isCurrentUnchanged` guard to also compare `meta.matchday` and `meta.clubId` against `gameState`, caught during live testing when a modified slot had the same key.
   - Headless Edge live verification aborted `.glb` requests so `ClubSpacesCanvas` booted its procedural room immediately behind the modals (the 3D club assets in the working tree are being compressed by Claude in parallel and were left untouched).
+
+## 2026-12-16 · Perf Job 1: Dev-only performance probe (`gemini/perf`)
+- Changed: src/dev/perfProbe.ts, src/main.tsx, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --write src/dev/perfProbe.ts src/main.tsx`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+- Notes:
+  - Created `src/dev/perfProbe.ts`, dynamically imported from `src/main.tsx` only when `import.meta.env.DEV && ?perf=1` (tree-shaken completely out of production builds).
+  - Exposes `window.__perf` (`reset()`, `mark(label)`, `report()`, `stop()`), reading existing scene globals (`window.__clubScene` / `window.__club3d` and `window.__matchScene`) without adding any globals or edits to game code.
+  - Records every `requestAnimationFrame` delta (median FPS, mean FPS, 1% low, p50/p95/p99/max), hitches over 33 ms and 50 ms with room, coach position, nearest corridor door, and `renderer.info.programs.length` before/after, plus 1 Hz samples of draw calls, triangles (accumulated across multi-pass composers), geometries, textures, programs, and `performance.memory.usedJSHeapSize`.
+
+## 2026-12-16 · Perf Jobs 2–4: Hardware benchmarks, docs/PERF.md report & production checks (`gemini/perf`)
+- Changed: docs/perf/*.json (58 files), docs/PERF.md, docs/PROGRESS.md
+- Ran:
+  - Hardware measurements on Intel Core i5-6300U (2C/4T), Intel HD Graphics 520 (D3D11 via ANGLE), 7.88 GiB RAM, Edge 159.0.4402.55 (`headless-gpu` `dpr=1` matching `CAPTURE_GPU=1` + `visible-gpu` desktop window `dpr=1.5`):
+    - **Loading (`1920x1080 default`):** Cold FCP `1,464 ms`, title usable `5,544 ms`, `Accept The Job -> club walkable` `82,014 ms`; Warm FCP `296 ms`, title usable `2,231 ms`, `Continue -> club walkable` `91,689 ms`.
+    - **Club (`1920x1080` & `1280x720` default, 10 scenes each + `1920x1080 low` office checks + visible corridor):** `3.95–14.99 fps` median at `1080p` (`4.00 fps` visible corridor at `dpr=1.5`); `4.26–20.12 fps` at `720p`. Corridor walk reproduced multi-second door freezes (`4,949.5 ms` near office, `731.3–1,449.6 ms` near boardroom, `4,515.9–4,814.4 ms` near press, `12,680.2 ms` near dressing) directly aligned with mid-walk shader compilation (`programs` `98 -> 112` at 1080p, `99 -> 119` at 720p, `67 -> 88` visible; climbing to `169` by matchday exterior).
+    - **Match (all 32 combinations: 8 scenes × `1920x1080`/`1280x720` × `default`/`low` + visible `1080p default`):** `14.95–20.00 fps` on `1080p default` (`8.53 fps` visible), `20.16–30.03 fps` on `720p default`, `30.12–58.82 fps` on `1080p low`, and locked `59.52–59.88 fps` on `720p low`.
+    - **Process memory (`Get-Process msedge`):** Club corridor walk `1,443.27 MB` WS / `1,784.54 MB` Private (`1080p default`), cold load `1,297.09 MB` WS / `1,960.32 MB` Private, warm load `1,531.09 MB` WS / `1,625.13 MB` Private, `match-default` (`1080p low`) `1,468.88 MB` WS / `1,210.17 MB` Private; JS heap peaked at `322.50 MB` in Club and `656.37 MB` in `match-rain` (`1080p default`).
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/vitest/vitest.mjs run --minWorkers=1 --maxWorkers=2`: PASS (**61/61 test files, 407/407 tests passed**; initial 4-worker run hit one CPU-contention flake in `matchPhysics.test.ts` at `2.08 ms` vs `2.0 ms` on 2 cores)
+  - `npm run build`: PASS (built in 1m 28s)
+  - Production tree-shake grep (`__TOUCHLINE_PERF_PROBE_V1__|startPerfProbe|perfProbe` in `dist/assets/*.js`): PASS (**0 matches**)
+- Commits on `gemini/perf`:
+  - Job 1: `f62c654` — `feat(dev): add dev-only ?perf=1 performance probe`
+  - Job 2: `a965939` — `chore(perf): record raw hardware benchmark JSONs across club, match, loading and visible runs`
+  - Job 3: `d4f14e5` — `docs(perf): write hardware performance report in docs/PERF.md`
+  - Job 4: (this commit) — `docs(perf): log Job 4 verification checks in PROGRESS.md`
+- Unmeasured & why:
+  - Remaining `club-*-low` rooms beyond `office-still` and `office-orbit`: `ClubScene` does not read `settings.quality` (identical `87` draws / `53,270` tris confirmed on `office`), and additional `club-*-low` Edge launches timed out during synchronous `warmUp()` under `1.75 GiB` free system RAM.
+  - Corridor walk tunnel turnaround & return leg: multi-second shader-compile freezes consumed most of the 30 s capture window, reaching `x = 0.86` (3 doors) at `1080p`, `x = 7.14` (4 doors) at `720p`, and `x = -9.59` (1 door) visible.
+  - Windows Edge process memory on `match-default` (`default` quality) and visible runs: PowerShell process filter returned empty on the initial `match-default default` run (JS heap was still recorded via `performance.memory`, and Edge process memory was captured on `match-default low` at both resolutions).

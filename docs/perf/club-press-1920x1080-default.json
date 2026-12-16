@@ -1,0 +1,5969 @@
+{
+  "meta": {
+    "scene": "club-press",
+    "size": "1920x1080",
+    "quality": "default",
+    "mode": "headless-gpu",
+    "timestamp": "2026-12-16T02:18:41.032Z",
+    "machine": {
+      "cpu": "Intel(R) Core(TM) i5-6300U CPU @ 2.40GHz (2 cores / 4 threads)",
+      "gpu": "Intel(R) HD Graphics 520 (Driver 27.20.100.8854)",
+      "ramGiB": 7.88,
+      "edgeVersion": "159.0.4402.55"
+    },
+    "glRenderer": "ANGLE (Intel, Intel(R) HD Graphics 520 (0x00001916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "processMemory": null
+  },
+  "report": {
+    "probeId": "__TOUCHLINE_PERF_PROBE_V1__",
+    "url": "http://127.0.0.1:5173/?screen=hub&club=c01&room=office&beat=wednesday_afternoon&tutorial=off&perf=1",
+    "viewport": {
+      "width": 1920,
+      "height": 1080,
+      "dpr": 1
+    },
+    "activeScene": "club",
+    "rendererPixelRatio": 1,
+    "drawingBuffer": {
+      "width": 1920,
+      "height": 1080
+    },
+    "durationMs": 30004,
+    "frameCount": 271,
+    "fpsMedian": 9.94,
+    "fpsMean": 9.03,
+    "onePercentLowFps": 4.62,
+    "frameTimeMs": {
+      "p50": 100.6,
+      "p95": 181.8,
+      "p99": 216.5,
+      "max": 216.8,
+      "min": 81.2,
+      "mean": 110.2
+    },
+    "hitchesOver33Count": 271,
+    "hitchesOver50Count": 271,
+    "hitches": [
+      {
+        "tMs": 175,
+        "dtMs": 100.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 293,
+        "dtMs": 117.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 391,
+        "dtMs": 98.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 508,
+        "dtMs": 116.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 641,
+        "dtMs": 132.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 759,
+        "dtMs": 118.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 858,
+        "dtMs": 98.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 975,
+        "dtMs": 117.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 1075,
+        "dtMs": 99.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 1174,
+        "dtMs": 99.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 1292,
+        "dtMs": 117.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 1390,
+        "dtMs": 98.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 1510,
+        "dtMs": 119.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 1607,
+        "dtMs": 97.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 1727,
+        "dtMs": 119.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 1825,
+        "dtMs": 98.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 1942,
+        "dtMs": 116.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 2041,
+        "dtMs": 98.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 2141,
+        "dtMs": 99.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 2260,
+        "dtMs": 119.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 2358,
+        "dtMs": 98,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 2457,
+        "dtMs": 98.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 2577,
+        "dtMs": 120.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 2674,
+        "dtMs": 96.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 2775,
+        "dtMs": 100.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 2874,
+        "dtMs": 99.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 2992,
+        "dtMs": 117.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 3092,
+        "dtMs": 99.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 3190,
+        "dtMs": 98.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 3291,
+        "dtMs": 100.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 3390,
+        "dtMs": 99.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 3508,
+        "dtMs": 118,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 3607,
+        "dtMs": 99,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 3707,
+        "dtMs": 99.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 3824,
+        "dtMs": 117.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 3928,
+        "dtMs": 103.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 4024,
+        "dtMs": 95.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 4142,
+        "dtMs": 118.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 4241,
+        "dtMs": 98.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 4358,
+        "dtMs": 116.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 4458,
+        "dtMs": 100.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 4557,
+        "dtMs": 98.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 4674,
+        "dtMs": 116.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 4777,
+        "dtMs": 103.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 4876,
+        "dtMs": 98.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 4991,
+        "dtMs": 115.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 5096,
+        "dtMs": 105.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 5192,
+        "dtMs": 95.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 5308,
+        "dtMs": 116.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 5407,
+        "dtMs": 99.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 5524,
+        "dtMs": 116.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 5628,
+        "dtMs": 104.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 5723,
+        "dtMs": 95.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 5842,
+        "dtMs": 118.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 5940,
+        "dtMs": 98.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 6040,
+        "dtMs": 99.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 6160,
+        "dtMs": 120.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 6257,
+        "dtMs": 96.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 6374,
+        "dtMs": 117.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 6474,
+        "dtMs": 100.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 6573,
+        "dtMs": 99,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 6673,
+        "dtMs": 99.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 6790,
+        "dtMs": 116.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 6890,
+        "dtMs": 100.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 6993,
+        "dtMs": 102.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 7094,
+        "dtMs": 101.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 7190,
+        "dtMs": 95.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 7291,
+        "dtMs": 100.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 7390,
+        "dtMs": 99.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 7507,
+        "dtMs": 117.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 7609,
+        "dtMs": 101.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 7707,
+        "dtMs": 98.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 7806,
+        "dtMs": 99.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 7924,
+        "dtMs": 117.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 8025,
+        "dtMs": 101.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 8123,
+        "dtMs": 98.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 8223,
+        "dtMs": 99.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 8340,
+        "dtMs": 117.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 8443,
+        "dtMs": 103.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 8540,
+        "dtMs": 96.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 8658,
+        "dtMs": 117.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 8758,
+        "dtMs": 100.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 8873,
+        "dtMs": 114.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 8973,
+        "dtMs": 100.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 9090,
+        "dtMs": 116.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 9207,
+        "dtMs": 117.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 9308,
+        "dtMs": 100.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 9407,
+        "dtMs": 99.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 9539,
+        "dtMs": 132.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 9692,
+        "dtMs": 152.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 9791,
+        "dtMs": 99.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 9908,
+        "dtMs": 117.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 10090,
+        "dtMs": 181.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 10243,
+        "dtMs": 153,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 10357,
+        "dtMs": 114,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 10474,
+        "dtMs": 116.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 10580,
+        "dtMs": 105.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 10706,
+        "dtMs": 126.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 10840,
+        "dtMs": 133.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 10958,
+        "dtMs": 118,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 11059,
+        "dtMs": 101.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 11157,
+        "dtMs": 97.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 11274,
+        "dtMs": 117.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 11390,
+        "dtMs": 115.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 11557,
+        "dtMs": 167.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 11660,
+        "dtMs": 103.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 11756,
+        "dtMs": 95.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 11875,
+        "dtMs": 119.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 11990,
+        "dtMs": 114.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 12094,
+        "dtMs": 103.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 12207,
+        "dtMs": 112.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 12339,
+        "dtMs": 132.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 12506,
+        "dtMs": 166.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 12645,
+        "dtMs": 139.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 12859,
+        "dtMs": 213.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 13040,
+        "dtMs": 181.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 13222,
+        "dtMs": 181.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 13406,
+        "dtMs": 183.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 13623,
+        "dtMs": 216.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 13772,
+        "dtMs": 149.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 13956,
+        "dtMs": 183.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 14173,
+        "dtMs": 216.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 14339,
+        "dtMs": 166.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 14522,
+        "dtMs": 183.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 14706,
+        "dtMs": 183.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 14905,
+        "dtMs": 199.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 15122,
+        "dtMs": 216.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 15307,
+        "dtMs": 185.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 15509,
+        "dtMs": 202.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 15691,
+        "dtMs": 181.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 15874,
+        "dtMs": 183.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 15973,
+        "dtMs": 99,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 16089,
+        "dtMs": 116.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 16189,
+        "dtMs": 99.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 16305,
+        "dtMs": 116.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 16407,
+        "dtMs": 102.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 16508,
+        "dtMs": 100.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 16606,
+        "dtMs": 97.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 16722,
+        "dtMs": 116,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 16824,
+        "dtMs": 101.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 16922,
+        "dtMs": 98.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 17038,
+        "dtMs": 116.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 17139,
+        "dtMs": 100.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 17239,
+        "dtMs": 99.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 17356,
+        "dtMs": 117,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 17455,
+        "dtMs": 99.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 17555,
+        "dtMs": 100.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 17673,
+        "dtMs": 118,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 17773,
+        "dtMs": 99.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 17889,
+        "dtMs": 115.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 17988,
+        "dtMs": 99.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 18106,
+        "dtMs": 117.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 18207,
+        "dtMs": 101.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 18305,
+        "dtMs": 98.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 18423,
+        "dtMs": 117.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 18522,
+        "dtMs": 99.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 18622,
+        "dtMs": 99.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 18745,
+        "dtMs": 123.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 18839,
+        "dtMs": 94.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 18957,
+        "dtMs": 117.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 19055,
+        "dtMs": 98.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 19173,
+        "dtMs": 118,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 19272,
+        "dtMs": 98.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 19389,
+        "dtMs": 117,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 19488,
+        "dtMs": 99.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 19605,
+        "dtMs": 116.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 19708,
+        "dtMs": 102.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 19805,
+        "dtMs": 97.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 19922,
+        "dtMs": 116.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 20022,
+        "dtMs": 100.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 20123,
+        "dtMs": 101.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 20222,
+        "dtMs": 98.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 20326,
+        "dtMs": 103.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 20422,
+        "dtMs": 95.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 20521,
+        "dtMs": 99.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 20622,
+        "dtMs": 100.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 20722,
+        "dtMs": 99.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 20822,
+        "dtMs": 100.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 20923,
+        "dtMs": 101.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 21022,
+        "dtMs": 98.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 21122,
+        "dtMs": 100.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 21224,
+        "dtMs": 102.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 21324,
+        "dtMs": 100.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 21422,
+        "dtMs": 97.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 21505,
+        "dtMs": 82.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 21624,
+        "dtMs": 119.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 21721,
+        "dtMs": 97,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 21805,
+        "dtMs": 83.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 21921,
+        "dtMs": 116.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 22024,
+        "dtMs": 102.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 22123,
+        "dtMs": 99.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 22223,
+        "dtMs": 100.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 22305,
+        "dtMs": 81.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 22405,
+        "dtMs": 100.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 22505,
+        "dtMs": 99.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 22605,
+        "dtMs": 99.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 22706,
+        "dtMs": 101.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 22806,
+        "dtMs": 99.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 22906,
+        "dtMs": 99.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 22988,
+        "dtMs": 82.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 23105,
+        "dtMs": 117.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 23207,
+        "dtMs": 101.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 23309,
+        "dtMs": 101.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 23407,
+        "dtMs": 98.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 23507,
+        "dtMs": 100.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 23606,
+        "dtMs": 98.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 23707,
+        "dtMs": 100.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 23806,
+        "dtMs": 99.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 23888,
+        "dtMs": 81.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 23988,
+        "dtMs": 100.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 24089,
+        "dtMs": 100.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 24190,
+        "dtMs": 101.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 24271,
+        "dtMs": 81.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 24371,
+        "dtMs": 100.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 24472,
+        "dtMs": 100.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 24554,
+        "dtMs": 82.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 24655,
+        "dtMs": 101.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 24756,
+        "dtMs": 100.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 24838,
+        "dtMs": 82.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 24939,
+        "dtMs": 101,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 25038,
+        "dtMs": 98.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 25138,
+        "dtMs": 100.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 25238,
+        "dtMs": 100,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 25341,
+        "dtMs": 102.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 25438,
+        "dtMs": 97.4,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 25538,
+        "dtMs": 99.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 25640,
+        "dtMs": 102.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 25739,
+        "dtMs": 99,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 25838,
+        "dtMs": 99,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 25939,
+        "dtMs": 100.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 26021,
+        "dtMs": 82.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 26121,
+        "dtMs": 99.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 26221,
+        "dtMs": 100,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 26321,
+        "dtMs": 99.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 26421,
+        "dtMs": 100.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 26523,
+        "dtMs": 102.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 26621,
+        "dtMs": 98.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 26704,
+        "dtMs": 82.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 26804,
+        "dtMs": 99.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 26904,
+        "dtMs": 100.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 27004,
+        "dtMs": 99.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 27105,
+        "dtMs": 100.7,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 27204,
+        "dtMs": 99.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 27305,
+        "dtMs": 101,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 27406,
+        "dtMs": 101.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 27504,
+        "dtMs": 98.1,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 27604,
+        "dtMs": 99.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 27708,
+        "dtMs": 104.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 27804,
+        "dtMs": 96,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 27887,
+        "dtMs": 83,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 27988,
+        "dtMs": 100.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 28088,
+        "dtMs": 100.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 28170,
+        "dtMs": 82.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 28271,
+        "dtMs": 100.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 28371,
+        "dtMs": 100.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 28454,
+        "dtMs": 82.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 28556,
+        "dtMs": 101.9,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 28654,
+        "dtMs": 98.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 28756,
+        "dtMs": 101.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 28854,
+        "dtMs": 98.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 28955,
+        "dtMs": 100.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 29055,
+        "dtMs": 99.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 29137,
+        "dtMs": 82.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 29238,
+        "dtMs": 100.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 29337,
+        "dtMs": 99.6,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 29439,
+        "dtMs": 102,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 29540,
+        "dtMs": 100.3,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 29640,
+        "dtMs": 100.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 29740,
+        "dtMs": 99.8,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 29837,
+        "dtMs": 97.5,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      },
+      {
+        "tMs": 29938,
+        "dtMs": 101.2,
+        "over50": true,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        },
+        "nearestDoor": {
+          "room": "press",
+          "distM": 0.6
+        },
+        "programsBefore": 136,
+        "programsAfter": 136,
+        "programsDelta": 0,
+        "calls": 74,
+        "triangles": 122548
+      }
+    ],
+    "rendererSummary": {
+      "calls": {
+        "median": 74,
+        "max": 74
+      },
+      "triangles": {
+        "median": 122548,
+        "max": 122548
+      },
+      "passes": {
+        "median": 1,
+        "max": 1
+      },
+      "geometries": {
+        "max": 282
+      },
+      "textures": {
+        "max": 378
+      },
+      "programs": {
+        "start": 136,
+        "end": 136,
+        "max": 136,
+        "delta": 0
+      }
+    },
+    "heapSummary": {
+      "available": true,
+      "startMB": 300.37,
+      "endMB": 301.61,
+      "peakMB": 302.02,
+      "deltaMB": 1.24
+    },
+    "samples": [
+      {
+        "tMs": 0,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 300.37,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 1075,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 300.37,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 2141,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 300.58,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 3190,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 300.79,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 4241,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 300.61,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 5308,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 302,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 6374,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 301.71,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 7390,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 301.42,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 8443,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 301.16,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 9539,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 300.89,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 10580,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 302,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 11660,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 301.62,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 12859,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 301.19,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 13956,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 302.02,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 15122,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 301.26,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 16189,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 300.55,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 17239,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 301.11,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 18305,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 300.84,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 19389,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 300.58,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 20422,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 301.14,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 21422,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 300.88,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 22505,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 300.79,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 23507,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 301.34,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 24554,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 301.21,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 25640,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 301.9,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 26704,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 301.81,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 27708,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 301.5,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 28756,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 301.4,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      },
+      {
+        "tMs": 29837,
+        "calls": 74,
+        "triangles": 122548,
+        "passes": 1,
+        "geometries": 282,
+        "textures": 378,
+        "programs": 136,
+        "heapUsedMB": 301.3,
+        "room": "press",
+        "pos": {
+          "x": -5,
+          "z": -3.6,
+          "yaw": 1.57
+        }
+      }
+    ],
+    "markers": []
+  }
+}
