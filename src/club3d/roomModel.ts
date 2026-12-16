@@ -20,6 +20,8 @@ export interface RoomModelLike {
    * door opens) and its ambient fill at `ambient` x (0, so it doesn't brighten the room the camera is in).
    */
   setPresence?(light: number, ambient: number): void;
+  /** Repaint the club-coloured materials from the managed club's colours (a new or loaded career). */
+  tintClub?(): void;
 }
 
 /** Scale a model's lights from the strengths its time of day set (kept in userData.base). */
@@ -71,6 +73,8 @@ export interface RoomModelOptions {
 }
 
 let rectAreaReady = false;
+const CLUB_MAT = /^(ClubPrimary|ClubSecondary|ShirtNumber$)|Navy$/;
+const CLUB_MAT_SECOND = /^(ClubSecondary|ShirtNumber$)/;
 
 export class GlbRoomModel implements RoomModelLike {
   public readonly ready: Promise<boolean>;
@@ -84,6 +88,7 @@ export class GlbRoomModel implements RoomModelLike {
   private ambient: THREE.HemisphereLight | null = null;
   protected beat: TimeOfDayBeat | null = null;
   private presence = { light: 1, ambient: 1 };
+  private clubMats: { mat: THREE.MeshStandardMaterial; second: boolean }[] = [];
 
   constructor(
     protected group: THREE.Group,
@@ -107,7 +112,7 @@ export class GlbRoomModel implements RoomModelLike {
     this.model = model;
     model.updateMatrixWorld(true);
 
-    const club = clubColors();
+    this.clubMats = [];
     model.traverse((o) => {
       this.byName.set(o.name, o);
       const mesh = o as THREE.Mesh;
@@ -117,8 +122,10 @@ export class GlbRoomModel implements RoomModelLike {
       const glassy = /glass|crystal|water|whisky|window_view|screen_|light_/i.test(n + (mat?.name ?? ''));
       mesh.castShadow = !glassy;
       mesh.receiveShadow = !n.startsWith('light_');
-      if (mat?.name === 'ClubPrimary') mat.color.set(club.primary);
-      if (mat?.name === 'ClubSecondary') mat.color.set(club.secondary);
+      // The club's colours: ClubPrimary* and the navy pieces (runner, doors, tunnel) take the first, the gold trim and
+      // shirt numbers the second. Kept so a new or loaded career repaints them (tintClub).
+      if (mat && CLUB_MAT.test(mat.name) && !this.clubMats.some((c) => c.mat === mat))
+        this.clubMats.push({ mat, second: CLUB_MAT_SECOND.test(mat.name) });
       // Poly Haven light fittings (the chandelier's bulbs): lit.
       if (mat && /_bulb$/.test(mat.name) && !mat.userData.phBulb) {
         mat.userData.phBulb = true;
@@ -136,6 +143,7 @@ export class GlbRoomModel implements RoomModelLike {
         mat.needsUpdate = true;
       }
     });
+    this.tintClub();
 
     if (this.opts.hide) {
       for (const [n, o] of this.byName) if (this.opts.hide.test(n) && (o as THREE.Mesh).isMesh) o.visible = false;
@@ -255,6 +263,11 @@ export class GlbRoomModel implements RoomModelLike {
   }
 
   public applyState(_gs: GameState) {}
+
+  public tintClub() {
+    const club = clubColors();
+    for (const { mat, second } of this.clubMats) mat.color.set(second ? club.secondary : club.primary);
+  }
 }
 
 export function clubColors(): { primary: string; secondary: string } {
