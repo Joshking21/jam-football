@@ -9,7 +9,7 @@ import { Club, Side } from '../core/types';
 import { QualityPreset } from './types';
 import { createSafeCanvas } from './canvasHelper';
 import { assetUrl } from '../assets/registry';
-import { STANDS, treadY, standToWorld, isAwayBlock, hash01, isAisle, type StandDef } from './standLayout';
+import { STANDS, treadY, standToWorld, isAwayBlock, hash01, isAisle, SEAT_PITCH, readableColor, type StandDef } from './standLayout';
 
 export interface CrowdBundle {
   group: THREE.Group;
@@ -172,7 +172,10 @@ export function createCrowd(
   const group = new THREE.Group();
   group.name = 'Crowd';
 
-  const cap = quality === 'High' ? 12000 : quality === 'Medium' ? 6000 : 2000;
+  // A full house on Medium and High (still one draw call: the cost is the pixels the fans cover, measured Dec 16);
+  // Low keeps 2,000, with the seats under them painted in crowd colours (StadiumOptions.occupancy).
+  const share = quality === 'High' ? 0.95 : quality === 'Medium' ? 0.9 : 0;
+  const lowCap = 2000;
 
   // Collect candidate seats.
   const seats: { pos: THREE.Vector3; yaw: number; away: boolean; phase: number }[] = [];
@@ -180,7 +183,7 @@ export function createCrowd(
   STANDS.forEach((s, sIdx) => {
     if (opts.omitStands?.includes(s.key)) return;
     const notch = opts.notch?.stand === s.key ? opts.notch : undefined;
-    const spacing = 0.6;
+    const spacing = SEAT_PITCH;
     const n = Math.floor(s.length / spacing);
     for (let r = 0; r < s.rows; r++) {
       for (let i = 0; i < n; i++) {
@@ -198,8 +201,8 @@ export function createCrowd(
       }
     }
   });
-  const keep = Math.min(1, cap / seats.length);
-  const chosen = seats.filter((_, i) => hash01(i, 3, 11) < keep).slice(0, cap);
+  const keep = share > 0 ? share : Math.min(1, lowCap / seats.length);
+  const chosen = seats.filter((_, i) => hash01(i, 3, 11) < keep);
   const count = chosen.length;
 
   // One unit quad, feet at the bottom; the shader sizes it for the sheet in use (see uReal).
@@ -218,7 +221,7 @@ export function createCrowd(
     /** Each side's mood (MOOD codes) and how long it has held, in seconds: x home, y away. */
     uMood: { value: new THREE.Vector2(0, 0) },
     uMoodAge: { value: new THREE.Vector2(0, 0) },
-    uFill: { value: 0.42 },
+    uFill: { value: 0.55 },
   };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -350,10 +353,11 @@ export function createCrowd(
   const shirts = new Float32Array(n * 3);
   const scarves = new Float32Array(n * 3);
 
-  const home1 = new THREE.Color(homeClub.colors.primary);
-  const home2 = new THREE.Color(homeClub.colors.secondary);
-  const away1 = new THREE.Color(awayClub.colors.primary);
-  const away2 = new THREE.Color(awayClub.colors.secondary);
+  // Replica shirts under floodlights: a navy or near-black kit still reads as its colour from the far stand.
+  const home1 = readableColor(new THREE.Color(homeClub.colors.primary), 0.18);
+  const home2 = readableColor(new THREE.Color(homeClub.colors.secondary), 0.18);
+  const away1 = readableColor(new THREE.Color(awayClub.colors.primary), 0.18);
+  const away2 = readableColor(new THREE.Color(awayClub.colors.secondary), 0.18);
   const coats = [
     new THREE.Color(0x2a2e36),
     new THREE.Color(0x3b342e),
@@ -377,15 +381,17 @@ export function createCrowd(
       team = 2;
       shirt = roll < 0.7 ? away1 : roll < 0.85 ? away2 : coats[0]!;
       scarf = roll < 0.5 ? away2 : away1;
-    } else if (roll < 0.6) {
-      shirt = roll < 0.42 ? home1 : home2;
-      scarf = roll < 0.3 ? home2 : home1;
+    } else if (roll < 0.78) {
+      shirt = roll < 0.55 ? home1 : home2;
+      scarf = roll < 0.4 ? home2 : home1;
     } else {
       // In a coat, still a home fan: they jump too.
       shirt = coats[Math.floor(roll * 997) % coats.length]!;
       scarf = roll < 0.8 ? home1 : home2;
     }
-    shirts.set([shirt.r, shirt.g, shirt.b], i * 3);
+    // No two shirts quite the same: washed, faded, new (a tenth either way).
+    const k = 0.9 + hash01(i, 23, 9) * 0.2;
+    shirts.set([shirt.r * k, shirt.g * k, shirt.b * k], i * 3);
     scarves.set([scarf.r, scarf.g, scarf.b], i * 3);
     phases[i] = seat.phase;
     teams[i] = team;

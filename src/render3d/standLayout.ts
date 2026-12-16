@@ -95,6 +95,21 @@ export function isAwayBlock(s: StandDef, x: number): boolean {
   return s.key === 'right' && x < -s.length / 6;
 }
 
+/** One seat every this many metres along a row: the seats (stadium.ts) and the fans on them (crowd.ts). */
+export const SEAT_PITCH = 0.6;
+
+/**
+ * A club colour as plastic seats or a replica shirt under floodlights: never darker than `minL` in HSL lightness, so
+ * navy reads as navy, not black (hue and saturation kept). Returns a new colour.
+ */
+export function readableColor(c: THREE.Color, minL = 0.24): THREE.Color {
+  const hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  if (hsl.l >= minL) return c.clone();
+  // Lifted colours lose a little saturation, or navy turns royal blue.
+  return new THREE.Color().setHSL(hsl.h, hsl.s * (0.55 + 0.45 * (hsl.l / minL)), minL);
+}
+
 /** Stair aisles up the rake: 1.2 m wide every 14 m along the stand (nobody sits on them). */
 export const AISLE_EVERY = 14;
 export const AISLE_WIDTH = 1.2;

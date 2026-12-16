@@ -16,6 +16,8 @@ import {
   isAwayBlock,
   isAisle,
   hash01,
+  SEAT_PITCH,
+  readableColor,
 } from './standLayout';
 
 export interface StadiumBundle {
@@ -56,8 +58,15 @@ export interface StadiumOptions {
     front: number;
     passage?: { halfWidth: number; height: number };
   };
-  /** Share of seats painted taken: the match default; 0 for an empty ground midweek. */
+  /** Share of seats painted in crowd colours (a cheap crowd for Low quality, under few fans); 0 for none. */
   occupancy?: number;
+  /** A crowd is in (seats and concrete in shade). Defaults to occupancy > 0.05; an empty ground is lit as it is. */
+  crowd?: boolean;
+  /**
+   * Real seats (a pan and a back each, ~50k triangles a ground). Default: not on Low, which keeps the painted treads
+   * (seat colours in 1.15 m blocks, the seat backs painted on the risers).
+   */
+  seats?: boolean;
   /**
    * Under floodlights: light bouncing up off the pitch and the roof's downlights reach the stands, which the
    * corner floodlights (aimed at the pitch, from above) never light on their own. 0 by day.
@@ -72,6 +81,7 @@ export function createStadium(
   opts: StadiumOptions = {},
 ): StadiumBundle {
   const occupancy = opts.occupancy ?? OCCUPANCY;
+  const realSeats = opts.seats ?? quality !== 'Low';
   const fill = opts.nightFill ?? 0;
   const bounce = new THREE.Color(0xffe9cc); // warm: sodium-white lamps off green grass and a full house
   const group = new THREE.Group();
@@ -82,12 +92,14 @@ export function createStadium(
   const away1 = new THREE.Color(awayClub?.colors.primary ?? '#d9d9d9');
   // Under a crowd the seats are glimpsed in shadow; an empty ground shows them as they are: club-colour plastic,
   // sun-faded seat by seat, on paler concrete.
-  const empty = occupancy <= 0.05;
-  const seatColor = empty ? home1.clone().lerp(new THREE.Color(0xffffff), 0.08) : home1.clone().lerp(new THREE.Color(0x1a1d22), 0.35);
+  const empty = opts.crowd === undefined ? occupancy <= 0.05 : !opts.crowd;
+  const seatPlastic = readableColor(home1, 0.21);
+  const seatColor = empty ? seatPlastic.clone().lerp(new THREE.Color(0xffffff), 0.08) : seatPlastic.clone().lerp(new THREE.Color(0x1a1d22), 0.2);
   const concrete = new THREE.Color(empty ? 0x6a6c70 : 0x4a4d54);
   const riserColor = new THREE.Color(empty ? 0x55575c : 0x2c2f35);
   const letterColor = home2.clone();
   const aisleColor = new THREE.Color(empty ? 0x8a8c90 : 0x5a5c62);
+  const treadColor = new THREE.Color(empty ? 0x74767a : 0x3e4148);
   const nosingColor = new THREE.Color(0xc9a530);
 
   const standMat = new THREE.MeshStandardMaterial({
@@ -179,6 +191,78 @@ export function createStadium(
   const geoms: THREE.BufferGeometry[] = [];
   const fasciaMats: THREE.MeshStandardMaterial[] = [];
 
+  /**
+   * The seats, one where each fan sits (SEAT_PITCH along the row, as crowd.ts places them): a pan and a back in
+   * club-colour plastic, faded seat by seat, the club's name picked out in the second colour on the far stand. Their
+   * own mesh, so the baked AO on the steps still fits. 4 triangles and 8 corners a seat.
+   */
+  const buildSeats = (
+    s: StandDef,
+    sIdx: number,
+    letters: boolean[] | null,
+    cells: number,
+    cell: number,
+    notch: StadiumOptions['notch'],
+  ) => {
+    const pos: number[] = [];
+    const col: number[] = [];
+    const idx: number[] = [];
+    const v = new THREE.Vector3();
+    // Four corners (each used twice: indexed), wound to face up or toward the pitch like the treads.
+    const quad = (pts: [number, number, number][], c: THREE.Color) => {
+      const base = pos.length / 3;
+      for (const [x, y, z] of pts) {
+        standToWorld(s, x, y, z, v);
+        pos.push(v.x, v.y, v.z);
+        col.push(c.r, c.g, c.b);
+      }
+      idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
+    };
+    const half = s.length / 2;
+    const n = Math.floor(s.length / SEAT_PITCH);
+    const w = 0.23; // half a seat's width
+    const tmpC = new THREE.Color();
+    for (let r = 0; r < s.rows; r++) {
+      const y1 = treadY(s, r);
+      const z0 = r * s.rowDepth;
+      const pan = y1 + 0.07;
+      const top = y1 + Math.min(0.44, s.rowRise - 0.03);
+      const zf = z0 + 0.16;
+      const zb = z0 + 0.58;
+      for (let i = 0; i < n; i++) {
+        const x = -half + (i + 0.5) * SEAT_PITCH;
+        if (isAisle(s, x)) continue;
+        if (notch && Math.abs(x) < notch.halfWidth && y1 < notch.height) continue;
+        const c = Math.min(cells - 1, Math.floor((x + half) / cell));
+        // Seen from the pitch the stand's right is local -x: the lettering reads left to right from there.
+        const lettered = letters?.[(s.rows - 1 - r) * cells + (cells - 1 - c)];
+        if (occupancy > 0.05 && hash01(sIdx + 31, r, i) < occupancy) {
+          const pal = isAwayBlock(s, x) ? crowdAway : crowdHome;
+          tmpC.copy(pal[Math.floor(hash01(i, r, sIdx + 7) * pal.length)]!);
+        } else {
+          tmpC.copy(lettered ? letterColor : seatColor).multiplyScalar(0.86 + hash01(i + 3, r, sIdx + 11) * 0.22);
+        }
+        const a = x - w;
+        const b = x + w;
+        quad([[a, pan, zf], [b, pan, zf], [b, pan, zb], [a, pan, zb]], tmpC);
+        const back = tmpC.clone().multiplyScalar(0.8);
+        quad([[a, pan, zb], [b, pan, zb], [b, top, zb], [a, top, zb]], back);
+      }
+    }
+    if (!pos.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    geoms.push(g);
+    const mesh = new THREE.Mesh(g, standMat);
+    mesh.name = `Seats_${s.key}`;
+    mesh.userData.noAO = true;
+    mesh.receiveShadow = quality !== 'Low';
+    group.add(mesh);
+  };
+
   const buildStand = (s: StandDef, sIdx: number) => {
     const positions: number[] = [];
     const colors: number[] = [];
@@ -220,6 +304,11 @@ export function createStadium(
           row.push(null);
           continue;
         }
+        if (realSeats) {
+          // Bare concrete tread: the seats on it are their own mesh (buildSeats).
+          row.push(treadColor);
+          continue;
+        }
         const taken = hash01(sIdx, r, c) < occupancy;
         const away = isAwayBlock(s, xc);
         // Seen from the pitch the stand's right is local -x: the lettering reads left to right from there.
@@ -238,10 +327,12 @@ export function createStadium(
         const col = row[c];
         if (col === undefined) continue;
         const seatBelow = prev?.[c] ?? null;
-        // Riser: concrete; above it, the seat backs of the row in front (seat colour, a hair darker: in shade).
+        // Riser: concrete; above it the seat backs of the row in front (painted, when there are no real seats).
         if (seatBelow) {
           quad(P(xa, y0, z0), P(xb, y0, z0), P(xb, back, z0), P(xa, back, z0), riserColor);
-          const bc = seatBelow.clone().multiplyScalar(0.82);
+          // The seat backs of the row in front, painted (a hair darker: in shade); concrete under real seats (the
+          // quad stays, so the baked AO still fits vertex for vertex).
+          const bc = realSeats ? riserColor : seatBelow.clone().multiplyScalar(0.82);
           quad(P(xa + 0.08, back, z0), P(xb - 0.08, back, z0), P(xb - 0.08, y1, z0), P(xa + 0.08, y1, z0), bc);
           quad(P(xa, back, z0 + 0.01), P(xb, back, z0 + 0.01), P(xb, y1, z0 + 0.01), P(xa, y1, z0 + 0.01), riserColor);
         } else {
@@ -255,6 +346,7 @@ export function createStadium(
       }
       prev = row;
     }
+    if (realSeats) buildSeats(s, sIdx, letters, cells, cell, notch);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));

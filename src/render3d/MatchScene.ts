@@ -5,6 +5,7 @@ import { createPitch, PitchMeshBundle } from './pitch';
 import { createGoals, GoalsBundle } from './goals';
 import { createStadium, StadiumBundle } from './stadium';
 import { createCrowd, CrowdBundle } from './crowd';
+import { createStandFlags, StandFlagsBundle } from './standFlags';
 import { createBall, BallBundle } from './ball';
 import { createPlayers, PlayersBundle, upgradePlayersToRigs } from './players';
 import { loadModelAsset } from './modelLoader';
@@ -30,6 +31,7 @@ export class MatchScene {
   public goals: GoalsBundle;
   public stadium: StadiumBundle;
   public crowd: CrowdBundle;
+  public standFlags: StandFlagsBundle;
   public pitchside: PitchsideBundle;
   private dugouts: DugoutsBundle;
   public ball: BallBundle;
@@ -120,6 +122,10 @@ export class MatchScene {
 
     // 6. Stadium (Stands, Floodlights, Sponsors)
     this.stadium = createStadium(ctx.homeClub, this.quality, ctx.awayClub, {
+      // Low: a thin crowd (crowd.ts) over painted treads, as before. Medium and High: a full house of fans on real
+      // seats (club-colour plastic in shade where nobody sits).
+      occupancy: this.quality === 'Low' ? undefined : 0,
+      crowd: true,
       nightFill: timeSlot === 'night' ? 0.24 : timeSlot === 'evening' ? 0.14 : 0,
     });
     this.scene.add(this.stadium.group);
@@ -129,6 +135,9 @@ export class MatchScene {
     // 7. Crowd
     this.crowd = createCrowd(ctx.homeClub, ctx.awayClub, this.quality);
     this.scene.add(this.crowd.group);
+    // Banners on the front walls and flags waved in the home end.
+    this.standFlags = createStandFlags(ctx.homeClub, ctx.awayClub, this.quality);
+    this.scene.add(this.standFlags.group);
     // 7b. Matchday staff round the pitch (they load in after kick-off).
     this.pitchside = createPitchside(ctx.homeClub, ctx.awayClub, this.quality);
     this.scene.add(this.pitchside.group);
@@ -360,6 +369,7 @@ export class MatchScene {
       );
       if (this.pendingGoalSide) {
         this.crowd.triggerGoal(this.pendingGoalSide);
+        this.standFlags.triggerGoal(this.pendingGoalSide);
         this.pitchside.cue(this.pendingGoalSide === 'home' ? 'goalHome' : 'goalAway');
       }
       this.pendingGoalSide = null;
@@ -399,6 +409,7 @@ export class MatchScene {
     // Update scene dynamic parts
     this.goals.update(delta);
     this.crowd.update(delta);
+    this.standFlags.update(delta);
     this.pitchside.update(delta, bPos);
     this.players.update(delta);
 
@@ -619,6 +630,7 @@ export class MatchScene {
     this.goals.dispose();
     this.stadium.dispose();
     this.crowd.dispose();
+    this.standFlags.dispose();
     this.pitchside.dispose();
     this.dugouts.dispose();
     this.ball.dispose();
