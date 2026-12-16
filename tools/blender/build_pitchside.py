@@ -249,9 +249,11 @@ PROPS = {
     'tvcamera': ('prop-tvcamera', 4000, 1.9),
     'physiobag': ('prop-physiobag', 2500, 0.42),
     'hamper': ('prop-hamper', 3000, 0.62),
-    'cat': ('prop-cat', 3000, 0.17),  # the office cat, curled up asleep on the desk (built into models/office)
+    'cat': ('prop-cat', 3000, 0.17),
+    # The office tactics table's cabinet: its top frame fitted to the office build's bezel (2.24 x 1.72 m, top 0.835)
+    'tactable': ('prop-tactable', 4000, 0.835),  # the office cat, curled up asleep on the desk (built into models/office)
 }
-SEL = argv[1:] or list(ROLES) + [p for p in PROPS if p != 'cat']
+SEL = argv[1:] or list(ROLES) + [p for p in PROPS if p not in ('cat', 'tactable')]
 
 
 def build_prop(name):
@@ -277,10 +279,32 @@ def build_prop(name):
     k = height / (max(zs) - min(zs))
     mesh.scale = (k, k, k)
     bpy.ops.object.transform_apply(scale=True)
+    if name == 'tactable':
+        # Stretch so the top frame (the highest 3 cm: no trays) is exactly the bezel's size; centre on the frame.
+        # Depth: the whole model's (the trays only stick out at the ends). Length: the frame's long edges, i.e. the
+        # top 15 cm away from the middle of the depth (the trays sit in the middle of each end).
+        vs = [v.co for v in mesh.data.vertices]
+        y0, y1 = min(c.y for c in vs), max(c.y for c in vs)
+        ym, yd = (y0 + y1) / 2, y1 - y0
+        zt = max(c.z for c in vs) - 0.15
+        edge = [c for c in vs if c.z > zt and abs(c.y - ym) > 0.38 * yd]
+        fx = 2.24 / (max(c.x for c in edge) - min(c.x for c in edge))
+        fy = 1.72 / yd
+        mesh.scale = (fx, fy, 1)
+        bpy.ops.object.transform_apply(scale=True)
+        vs = [v.co for v in mesh.data.vertices]
+        edge = [c for c in vs if c.z > zt and abs(c.y - ym * fy) > 0.38 * 1.72]
+        top = edge
+        cx = (max(c.x for c in top) + min(c.x for c in top)) / 2
+        cy = (max(c.y for c in top) + min(c.y for c in top)) / 2
+        zmin = min(v.co.z for v in mesh.data.vertices)
+        for v in mesh.data.vertices:
+            v.co -= Vector((cx, cy, zmin))
+        print('  tactable fit', round(fx, 3), round(fy, 3))
     xs = [v.co.x for v in mesh.data.vertices]
     ys = [v.co.y for v in mesh.data.vertices]
     zs = [v.co.z for v in mesh.data.vertices]
-    off = Vector(((max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2, min(zs)))
+    off = Vector(((max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2, min(zs))) if name != 'tactable' else Vector()
     for v in mesh.data.vertices:
         v.co -= off
     for img in bpy.data.images:

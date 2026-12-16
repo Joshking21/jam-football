@@ -62,7 +62,10 @@
       "bytes": 276136
     },
     "models/office/office.glb": {
-      "bytes": 1117892
+      "bytes": 1202332
+    },
+    "models/office/tactable.glb": {
+      "bytes": 146132
     },
     "models/pitchside/ballboy.glb": {
       "bytes": 214700

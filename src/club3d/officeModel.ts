@@ -100,9 +100,10 @@ export class OfficeModel {
   }
 
   private async load(): Promise<boolean> {
-    const [gltf, catGltf] = await Promise.all([
+    const [gltf, catGltf, tableGltf] = await Promise.all([
       loadModelAsset('models/office/office.glb'),
       loadModelAsset('models/office/cat.glb'),
+      loadModelAsset('models/office/tactable.glb'),
     ]);
     if (!gltf) return false; // the procedural box room stays
     if (!rectAreaReady) {
@@ -127,6 +128,14 @@ export class OfficeModel {
       cat.name = 'meshy_cat_model';
       cat.position.set(0.02, -0.004, -0.03);
       catSpot.add(cat);
+    }
+    // The tactics table's Meshy cabinet (build_pitchside.py 'tactable'), fitted under the build's bezel and screen
+    // (build_office.py: centre Blender (0, 1.4), i.e. model space (0, 0, -1.4)).
+    if (tableGltf) {
+      const table = cloneModelScene(tableGltf);
+      table.name = 'meshy_tactics_table';
+      table.position.set(0, 0, -1.4);
+      model.add(table);
     }
     model.updateMatrixWorld(true);
 

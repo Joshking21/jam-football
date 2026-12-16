@@ -380,22 +380,47 @@ TY = 1.4
 # The screen has the tactics board's exact shape (1050:790, src/ui/screens/TacticsScreen.tsx), so the live board
 # can be laid on it edge to edge when the camera looks down on it (src/club3d/tableMode.ts).
 SW, SH = 2.1, 2.1 * 790 / 1050
-box('tactics_table_body', (0, TY, 0.42), (SW + 0.1, SH + 0.1, 0.8), M['steel'], bevel=0.02)
+# The cabinet under the screen is a Meshy model loaded by the game (officeModel.ts, models/office/tactics_table.glb),
+# fitted under this bezel; the screen and its frame stay exact here.
 box('tactics_table_bezel', (0, TY, 0.835), (SW + 0.14, SH + 0.14, 0.03), M['black'], bevel=0.006)
 plane('screen_table', (0, TY, 0.852), SW, SH, M['screen_table'], rot=(0, 0, 180))
-box('tactics_table_kick', (0, TY, 0.03), (SW - 0.1, SH - 0.1, 0.06), M['black'])
 
-# ------------------------------------------------------------------------------------------------ the desk (Meshy stand-in)
+# ------------------------------------------------------------------------------------------------ the desk
+# An old English partners' desk (tests-ai/P6-stand-ins/prop-desk_s661.png, approved 16 Dec): dark oak, a moulded
+# top with a green tooled-leather inlay in a gold border, two panelled pedestals with three drawers each on BOTH
+# long faces (partners face each other), a frieze of drawers under the top, plinth bases, brass knobs. 2.1 x 1.0 m,
+# top at 0.782 (the things on it and the tablet blotter sit at that height).
 DY = -1.6
-desk = [box('meshy_desk_top', (0, DY, 0.755), (2.1, 1.0, 0.05), M['desk_oak'], bevel=0.012)]
+GREEN = mat('DeskLeatherGreen', (0.05, 0.13, 0.08), rough=0.55, normal='n_leather', normal_strength=0.9)
+GOLD = mat('GoldTooling', (0.72, 0.55, 0.24), rough=0.35, metal=0.85)
+# Warm dark oak with a deep patina (the picture), from the shared worn-oak scan tinted: no new texture.
+WOOD = mat('DeskOakWarm', tex='dark_oak_worn', tint=(0.62, 0.36, 0.22), rough=0.38)
+WOOD_D = mat('DeskOakWarmDark', tex='dark_oak_worn', tint=(0.45, 0.25, 0.15), rough=0.42)
+box('desk_top', (0, DY, 0.762), (2.1, 1.0, 0.04), WOOD, bevel=0.012)
+box('desk_top_lip', (0, DY, 0.735), (2.06, 0.96, 0.02), WOOD_D, bevel=0.006)
+box('desk_inlay', (0, DY, 0.7825), (1.78, 0.72, 0.002), GREEN)
+for nm, x, y, sx, sy in (('n', 0, 0.335, 1.7, 0.01), ('s', 0, -0.335, 1.7, 0.01), ('e', 0.865, 0, 0.01, 0.68),
+                         ('w', -0.865, 0, 0.01, 0.68)):
+    box(f'desk_inlay_gold_{nm}', (x, DY + y, 0.7838), (sx, sy, 0.0008), GOLD)
+box('desk_frieze', (0, DY, 0.67), (2.0, 0.92, 0.11), WOOD_D, bevel=0.004)
+for face in (-1, 1):  # both long faces
+    fy = DY + face * 0.462
+    for x, w in ((-0.74, 0.5), (0, 0.8), (0.74, 0.5)):
+        box('desk_frieze_drawer', (x, fy, 0.67), (w, 0.012, 0.085), WOOD_D, bevel=0.003)
+        cyl('desk_knob', (x, fy + face * 0.014, 0.67), 0.011, 0.02, M['brass'], axis='Y', v=10)
+    for s in (-1, 1):
+        for k in range(3):
+            z = 0.53 - k * 0.175
+            box('desk_drawer', (s * 0.74, fy, z), (0.5, 0.014, 0.16), WOOD_D, bevel=0.004)
+            box('desk_drawer_panel', (s * 0.74, fy + face * 0.008, z), (0.42, 0.006, 0.105), WOOD, bevel=0.006)
+            cyl('desk_knob', (s * 0.74, fy + face * 0.02, z + 0.005), 0.013, 0.024, M['brass'], axis='Y', v=10)
 for s in (-1, 1):
-    desk.append(box(f'meshy_desk_ped_{s}', (s * 0.76, DY, 0.37), (0.56, 0.92, 0.72), M['oak'], bevel=0.01))
-    for k in range(3):  # drawer fronts on the guest's side (north face) and handles
-        desk.append(box(f'meshy_desk_drawer_{s}_{k}', (s * 0.76, DY + 0.465, 0.6 - k * 0.22), (0.5, 0.02, 0.19), M['oak'], bevel=0.005))
-        desk.append(box(f'meshy_desk_handle_{s}_{k}', (s * 0.76, DY + 0.49, 0.62 - k * 0.22), (0.12, 0.015, 0.02), M['brass']))
-desk.append(box('meshy_desk_modesty', (0, DY + 0.38, 0.45), (0.98, 0.03, 0.56), M['oak'], bevel=0.004))
-desk.append(box('meshy_desk_leather_inlay', (0, DY - 0.08, 0.781), (1.3, 0.62, 0.003), M['leather'], uv=True))
-parent(desk, 'meshy_desk')
+    box('desk_pedestal', (s * 0.74, DY, 0.34), (0.58, 0.9, 0.56), WOOD_D, bevel=0.006)
+    box('desk_plinth', (s * 0.74, DY, 0.03), (0.62, 0.94, 0.06), WOOD_D, bevel=0.008)
+    # Raised panel on each pedestal's outer end.
+    box('desk_end_panel', (s * 1.035, DY, 0.34), (0.012, 0.74, 0.44), WOOD, bevel=0.006)
+    # Inner sides of the kneehole.
+    box('desk_knee_panel', (s * 0.445, DY, 0.34), (0.01, 0.8, 0.44), WOOD, bevel=0.004)
 
 
 def wingback(name, x, y, face_deg, m):
@@ -407,7 +432,7 @@ def wingback(name, x, y, face_deg, m):
         parts.append(box(name + f'_wing_{s}', (s * 0.34, -0.17, 0.98), (0.1, 0.32, 0.5), m, bevel=0.03))
         parts.append(box(name + f'_arm_{s}', (s * 0.35, 0.02, 0.66), (0.12, 0.56, 0.22), m, bevel=0.035))
         for t in (-1, 1):
-            parts.append(cyl(name + f'_leg_{s}_{t}', (s * 0.27, t * 0.22, 0.2), 0.025, 0.4, M['oak'], r2=0.018))
+            parts.append(cyl(name + f'_leg_{s}_{t}', (s * 0.27, t * 0.22, 0.2), 0.025, 0.4, WOOD_D, r2=0.018))
     for i in range(4):  # buttons on the back
         for j in range(3):
             parts.append(ball(name + f'_button_{i}_{j}', (-0.21 + i * 0.14, -0.215, 0.75 + j * 0.17), (0.012, 0.008, 0.012), m, 8))
@@ -421,10 +446,10 @@ def armchair(name, x, y, face_deg, m):
     parts = [box(name + '_seat', (0, 0, 0.46), (0.54, 0.5, 0.1), m, bevel=0.025),
              box(name + '_back', (0, -0.24, 0.76), (0.54, 0.07, 0.5), m, bevel=0.025)]
     for s in (-1, 1):
-        parts.append(box(name + f'_arm_{s}', (s * 0.29, 0.0, 0.64), (0.05, 0.48, 0.04), M['oak'], bevel=0.008))
-        parts.append(box(name + f'_armpost_{s}', (s * 0.29, 0.2, 0.55), (0.04, 0.04, 0.18), M['oak']))
+        parts.append(box(name + f'_arm_{s}', (s * 0.29, 0.0, 0.64), (0.05, 0.48, 0.04), WOOD_D, bevel=0.008))
+        parts.append(box(name + f'_armpost_{s}', (s * 0.29, 0.2, 0.55), (0.04, 0.04, 0.18), WOOD_D))
         for t in (-1, 1):
-            parts.append(box(name + f'_leg_{s}_{t}', (s * 0.24, t * 0.21, 0.21), (0.045, 0.045, 0.42), M['oak'], bevel=0.006))
+            parts.append(box(name + f'_leg_{s}_{t}', (s * 0.24, t * 0.21, 0.21), (0.045, 0.045, 0.42), WOOD_D, bevel=0.006))
     e = parent(parts, name)
     e.location = (x, y, 0)
     e.rotation_euler = (0, 0, math.radians(-face_deg))
