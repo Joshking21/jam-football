@@ -5,7 +5,9 @@ import {
   visibleRooms,
   corridorClip,
   roomClip,
-  doorShouldOpen,
+  wantsThroughDoor,
+  doorMayShut,
+  doorSide,
   doorwayOf,
   DOORWAYS,
   NO_CLIP,
@@ -72,12 +74,30 @@ describe('building: shared walls', () => {
     expect(corridorClip('press').carPark).toBeGreaterThan(-3.0);
   });
 
-  it('doors open on approach and stay open a little further out', () => {
+  it('a door opens only when he is at it and walking into it', () => {
+    const d = doorwayOf('office')!; // wall z 1.5, room at +z
+    // At the door from the corridor, walking in (+z): yes.
+    expect(wantsThroughDoor(d, -12, 0.9, 0, 1)).toBe(true);
+    // Same spot, walking along the corridor or away: no.
+    expect(wantsThroughDoor(d, -12, 0.9, 1, 0)).toBe(false);
+    expect(wantsThroughDoor(d, -12, 0.9, 0, -1)).toBe(false);
+    // Coming up the corridor 2 m off: no (it used to swing open from 2.4 m).
+    expect(wantsThroughDoor(d, -12, -0.5, 0, 1)).toBe(false);
+    // Off to the side of the opening: no.
+    expect(wantsThroughDoor(d, -13.4, 1.0, 0, 1)).toBe(false);
+    // From inside the office, walking out (-z): yes.
+    expect(wantsThroughDoor(d, -12, 2.2, 0.2, -1)).toBe(true);
+    expect(doorSide(d, 2.2)).toBe(1);
+    expect(doorSide(d, 0.9)).toBe(-1);
+    // The arch never needs opening.
+    expect(wantsThroughDoor(doorwayOf('tunnel')!, 10.5, 1.0, 0, 1)).toBe(false);
+  });
+
+  it('an open door shuts once he has walked on', () => {
     const d = doorwayOf('office')!;
-    expect(doorShouldOpen(d, -12, -0.75, false)).toBe(true);
-    expect(doorShouldOpen(d, -12, -1.2, false)).toBe(false);
-    expect(doorShouldOpen(d, -12, -1.2, true)).toBe(true);
-    expect(doorShouldOpen(d, -16, -2.5, true)).toBe(false);
+    expect(doorMayShut(d, -12, 1.9)).toBe(false); // in the doorway
+    expect(doorMayShut(d, -12, 3.4)).toBe(true); // well into the office
+    expect(doorMayShut(d, -15, 0.8)).toBe(true); // off down the corridor
   });
 });
 

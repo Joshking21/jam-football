@@ -38,14 +38,37 @@ export function doorwayOf(room: RoomId): Doorway | undefined {
   return DOORWAYS.find((d) => d.room === room);
 }
 
-/** A door opens when the coach comes this close to it (m, on the floor), and shuts once he is further than CLOSE. */
-export const DOOR_OPEN_DIST = 2.4;
-export const DOOR_CLOSE_DIST = 2.9;
+/**
+ * Doors open only when he goes through them (user, 16 Dec): he walks up to the door, reaches for the handle and
+ * pushes it open (ClubScene.updateBuilding). He is "at" a door this close to its wall (m, his feet to the wall
+ * line), in front of the opening, heading across the wall toward it.
+ */
+export const DOOR_REACH = 0.9;
+/** How squarely he has to be heading into the door (cosine of the angle off straight through). */
+export const DOOR_INTO = 0.45;
+/** Once open, the door shuts behind him when he is this far from its wall (m) or this far past either side. */
+export const DOOR_SHUT_DIST = 1.7;
 
-export function doorShouldOpen(d: Doorway, x: number, z: number, wasOpen: boolean): boolean {
-  if (d.arch) return true;
-  const dist = Math.hypot(x - d.x, z - d.z);
-  return dist < (wasOpen ? DOOR_CLOSE_DIST : DOOR_OPEN_DIST);
+/** Which side of a door's wall z is on: +1 the +z side, -1 the -z side. */
+export function doorSide(d: Doorway, z: number): 1 | -1 {
+  return z >= d.z ? 1 : -1;
+}
+
+/** At the door and walking into it (heading dirX, dirZ: where he is trying to go, any length). */
+export function wantsThroughDoor(d: Doorway, x: number, z: number, dirX: number, dirZ: number): boolean {
+  if (d.arch) return false;
+  const off = z - d.z;
+  if (Math.abs(off) > DOOR_REACH) return false;
+  if (Math.abs(x - d.x) > d.width / 2 + 0.25) return false;
+  const len = Math.hypot(dirX, dirZ);
+  if (len < 1e-6) return false;
+  // Toward the wall is -side along z.
+  return (-doorSide(d, z) * dirZ) / len > DOOR_INTO;
+}
+
+/** An open door may shut: he has walked on, away from its wall or off to one side. */
+export function doorMayShut(d: Doorway, x: number, z: number): boolean {
+  return Math.abs(z - d.z) > DOOR_SHUT_DIST || Math.abs(x - d.x) > d.width / 2 + DOOR_SHUT_DIST;
 }
 
 function inside(b: RoomBounds, x: number, z: number, pad = 0): boolean {

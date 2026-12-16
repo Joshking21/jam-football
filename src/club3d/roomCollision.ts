@@ -20,6 +20,13 @@ const PASS = /^(light_|screen_|window_view|grime|scuff|drip|outside_|tunnel_glow
 const MIN_SIZE = 0.3;
 /** Chairs the coach can nudge aside: light boxes that slide, turn about the vertical and settle (castors). */
 const CHAIR = /^(meshy_chair_[a-z0-9]+|live_chair_owner)$/;
+/** An office chair on castors weighs about this (kg); he is a grown man. Rapier's character pushes with his mass. */
+const CHAIR_MASS = 12;
+const COACH_MASS = 82;
+/** Walking into a chair sends it ahead of him a little faster than he walks (so it clears his path), and turns it
+ * about the vertical by where on it he hits (rad/s per m/s of shove per m off-centre). */
+const SHOVE_LEAD = 1.15;
+const SHOVE_TURN = 2.2;
 
 /** A door leaf on its hinge: a thin kinematic box that follows the leaf as it swings (corridorModel.ts). */
 interface DoorLeaf {
@@ -176,7 +183,7 @@ export class RoomCollision {
       );
       world.createCollider(
         R.ColliderDesc.cuboid(Math.max(0.12, half.x * 0.9), Math.max(0.2, half.y), Math.max(0.12, half.z * 0.9))
-          .setDensity(35)
+          .setMass(CHAIR_MASS)
           .setFriction(0.25),
         cb,
       );
@@ -192,6 +199,7 @@ export class RoomCollision {
     const collider = world.createCollider(R.ColliderDesc.capsule(HALF, RADIUS), body);
     const controller = world.createCharacterController(0.02);
     controller.setApplyImpulsesToDynamicBodies(true); // he pushes chairs out of his way
+    controller.setCharacterMass(COACH_MASS);
     controller.enableSnapToGround(0.35);
     controller.setMaxSlopeClimbAngle((40 * Math.PI) / 180);
     controller.enableAutostep(0.22, 0.15, false);
@@ -210,7 +218,36 @@ export class RoomCollision {
     // A little downward pull keeps him on the floor (and down gentle slopes).
     this.controller.computeColliderMovement(this.collider, { x: delta.x, y: delta.y - Math.min(0.05, Math.hypot(delta.x, delta.z) * 0.25), z: delta.z });
     const m = this.controller.computedMovement();
+    this.shoveChairs(feet, delta);
     return new THREE.Vector3(feet.x + m.x, Math.max(feet.y + m.y, -2), feet.z + m.z);
+  }
+
+  /**
+   * A chair he walks into rolls ahead of him and swings aside, instead of stopping him dead: Rapier's own character
+   * impulses are tiny against a body the controller has already slid him around. The chair takes his walking
+   * direction at a little more than his pace, turned by how far off its centre he caught it.
+   */
+  private shoveChairs(feet: THREE.Vector3, delta: THREE.Vector3) {
+    const n = this.controller.numComputedCollisions();
+    if (!n || !this.movables.length) return;
+    const dt = this.world.timestep || 1 / 60;
+    const speed = Math.hypot(delta.x, delta.z) / dt;
+    if (speed < 0.05) return;
+    const dir = new THREE.Vector3(delta.x, 0, delta.z).normalize();
+    for (let i = 0; i < n; i++) {
+      const handle = this.controller.computedCollision(i)?.collider?.parent()?.handle;
+      const mv = handle === undefined ? null : this.movables.find((x) => x.body.handle === handle);
+      if (!mv) continue;
+      const t = mv.body.translation();
+      // Only what is in front of him (not a chair he is backing away from).
+      const to = new THREE.Vector3(t.x - feet.x, 0, t.z - feet.z);
+      if (to.dot(dir) <= 0) continue;
+      const v = dir.clone().multiplyScalar(speed * SHOVE_LEAD);
+      mv.body.setLinvel({ x: v.x, y: 0, z: v.z }, true);
+      // Off-centre hits turn it: the side offset of the chair from his line of travel.
+      const side = to.x * dir.z - to.z * dir.x;
+      mv.body.setAngvel({ x: 0, y: THREE.MathUtils.clamp(side, -0.5, 0.5) * speed * SHOVE_TURN, z: 0 }, true);
+    }
   }
 
   /**

@@ -13,6 +13,10 @@ interface Leaf {
   open: number;
   angle: number;
   leaf: THREE.Mesh;
+  /** True when `open` swings the leaf toward +z. */
+  intoPlusZ: boolean;
+  /** Its handle on the corridor side and on the room side (the mirrored copy). */
+  handles: { corridor: THREE.Object3D | null; room: THREE.Object3D | null };
 }
 
 export class CorridorModel extends GlbRoomModel {
@@ -41,6 +45,8 @@ export class CorridorModel extends GlbRoomModel {
   /** Door leaves on hinges, by room. */
   private doors = new Map<string, Leaf[]>();
   private openDoors = new Set<string>();
+  /** Per room: -1 while the door is swung the other way (pushed open from the room side, into the corridor). */
+  private swingSign = new Map<string, 1 | -1>();
 
   /**
    * Group each door's pieces (door_<room>_<k>_*) onto a pivot at its hinge, so it can swing, and mirror its panels
@@ -88,6 +94,7 @@ export class CorridorModel extends GlbRoomModel {
         pivot.attach(o);
       });
       // The room side: the same panels and handle, mirrored through the leaf's middle (the pivot's z = 0).
+      const handles: Leaf['handles'] = { corridor: null, room: null };
       for (const o of objs) {
         if (o === leaf) continue;
         const back = o.clone();
@@ -95,12 +102,16 @@ export class CorridorModel extends GlbRoomModel {
         back.position.z = -o.position.z;
         back.scale.z = -o.scale.z;
         pivot.add(back);
+        if (o.name.endsWith('_handle')) {
+          handles.corridor = o;
+          handles.room = back;
+        }
       }
       // Into the room: +z on the pitch side (z 1.5), -z on the car-park side (the press room, z -3.0).
       const intoPlusZ = hinge.z > -0.75;
       const sign = (hingeAtMinX ? -1 : 1) * (intoPlusZ ? 1 : -1);
       if (!this.doors.has(room)) this.doors.set(room, []);
-      this.doors.get(room)!.push({ pivot, open: sign * THREE.MathUtils.degToRad(82), angle: 0, leaf });
+      this.doors.get(room)!.push({ pivot, open: sign * THREE.MathUtils.degToRad(82), angle: 0, leaf, intoPlusZ, handles });
     }
   }
 
@@ -108,8 +119,9 @@ export class CorridorModel extends GlbRoomModel {
     super.update(dt, beat);
     for (const [room, leaves] of this.doors) {
       const target = this.openDoors.has(room) ? 1 : 0;
+      const flip = this.swingSign.get(room) ?? 1;
       for (const d of leaves) {
-        const goal = d.open * target;
+        const goal = d.open * target * flip;
         d.angle += (goal - d.angle) * Math.min(1, dt * (target ? 4.0 : 2.4)); // swing open, ease shut
         if (!target && Math.abs(d.angle) < 0.002) d.angle = 0;
         d.pivot.rotation.y = d.angle;
@@ -117,9 +129,16 @@ export class CorridorModel extends GlbRoomModel {
     }
   }
 
-  /** Open (or let shut) the door to a room; its brass lamp lights while it is open (§11.25.1). */
-  public setDoorOpen(room: string, open: boolean) {
+  /**
+   * Open (or let shut) the door to a room; its brass lamp lights while it is open (§11.25.1). `towardPlusZ`: which
+   * way he pushes it (away from him); left out, it opens into its room. It only changes direction once shut.
+   */
+  public setDoorOpen(room: string, open: boolean, towardPlusZ?: boolean) {
     if (open === this.openDoors.has(room)) return;
+    const leaf = this.doors.get(room)?.[0];
+    if (open && leaf && towardPlusZ !== undefined && this.doorOpenness(room) < 0.02) {
+      this.swingSign.set(room, towardPlusZ === leaf.intoPlusZ ? 1 : -1);
+    }
     if (open) this.openDoors.add(room);
     else this.openDoors.delete(room);
     const lamp = this.byName.get(`light_door_${room}`) as THREE.Mesh | undefined;
@@ -130,6 +149,26 @@ export class CorridorModel extends GlbRoomModel {
       lamp.userData.ownMat = true;
     }
     (lamp.material as THREE.MeshStandardMaterial).emissiveIntensity = open ? 14 : 2;
+  }
+
+  /**
+   * The handle he takes hold of to open a room's door, on his side (`corridorSide`), the one nearest to x on a double
+   * door. It moves with the leaf as it swings.
+   */
+  public doorHandle(room: string, corridorSide: boolean, x: number): THREE.Object3D | null {
+    let best: THREE.Object3D | null = null;
+    let bestD = Infinity;
+    const p = new THREE.Vector3();
+    for (const d of this.doors.get(room) ?? []) {
+      const h = corridorSide ? d.handles.corridor : d.handles.room;
+      if (!h) continue;
+      const dist = Math.abs(h.getWorldPosition(p).x - x);
+      if (dist < bestD) {
+        bestD = dist;
+        best = h;
+      }
+    }
+    return best;
   }
 
   /** How far the door to a room stands open: 0 shut .. 1 wide (0 for a room without a door). */

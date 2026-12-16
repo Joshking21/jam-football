@@ -31,7 +31,9 @@ import {
   DOORWAYS,
   NO_CLIP,
   doorwayOf,
-  doorShouldOpen,
+  wantsThroughDoor,
+  doorMayShut,
+  doorSide,
   roomAt,
   neighbours,
   visibleRooms,
@@ -77,6 +79,10 @@ const ROOM_FOLLOW_FOV = 58;
 /** Free-walk paces (m/s), matched to his clips (walk.ts): a brisk walk, and a jog with Shift. */
 const FREE_WALK = WALK_PACE;
 const FREE_RUN = RUN_PACE;
+
+/** A door: how long his hand takes to reach the handle (he stands still), then how long it rides the leaf. */
+const DOOR_REACH_S = 0.45;
+const DOOR_PUSH_S = 0.55;
 
 export class ClubScene {
   private container: HTMLElement;
@@ -159,6 +165,21 @@ export class ClubScene {
   private clipPlanes = new Map<RoomId, THREE.Plane[]>();
   private presence = new Map<RoomId, { light: number; ambient: number }>();
   private doorsOpen = new Set<RoomId>();
+  /**
+   * A door he is opening (user, 16 Dec): at the door he stops, turns square to it and reaches for the handle
+   * (DOOR_REACH_S, held still), then pushes it open away from him with his hand riding the handle (DOOR_PUSH_S).
+   */
+  private doorOp: {
+    room: RoomId;
+    t: number;
+    side: 1 | -1;
+    hand: 'Left' | 'Right';
+    handle: THREE.Object3D | null;
+    yawFrom: number;
+    yawTo: number;
+  } | null = null;
+  /** Where he is trying to go this frame (on the floor, any length; zero when he isn't). */
+  private moveIntent = new THREE.Vector3();
   private doorsAttached = new Set<RoomId>();
   /** The only lights drawn: the rooms' lights are fixtures it stands in for (lightPool.ts). */
   private lightPool: LightPool;
@@ -1039,41 +1060,7 @@ export class ClubScene {
       if (!this.isDisposed) {
         for (const id of first) this.surfaceManager.bindToRoom(this.roomGroup(id));
         this.surfaceManager.bindToRoom(this.roomGroup(this.currentRoomId));
-        for (const id of first) this.assignClip(id);
-        const restore: (() => void)[] = [];
-        for (const id of first) {
-          const g = this.loadedRooms.get(id);
-          if (!g) continue;
-          const was = g.visible;
-          g.visible = !!g.userData.modelReady;
-          restore.push(() => (g.visible = was));
-          g.traverse((o) => {
-            if (o !== g && !o.visible && !(o as THREE.Light).isLight) {
-              o.visible = true;
-              restore.push(() => (o.visible = false));
-            }
-            if (o.frustumCulled) {
-              o.frustumCulled = false;
-              restore.push(() => (o.frustumCulled = true));
-            }
-          });
-        }
-        const grassWas = this.grass.mesh.visible;
-        this.grass.mesh.visible = true;
-        restore.push(() => (this.grass.mesh.visible = grassWas));
-        this.lightPool.update([...this.loadedRooms.values()], this.camera.position);
-        const target = new THREE.WebGLRenderTarget(64, 64);
-        try {
-          this.renderer.setRenderTarget(target);
-          this.renderer.render(this.scene, this.camera);
-        } catch (e) {
-          console.warn('[club3d] warm-up draw failed:', e);
-        } finally {
-          this.renderer.setRenderTarget(null);
-          target.dispose();
-          restore.forEach((r) => r());
-          this.shownKey = '';
-        }
+        this.compileRooms(first, true);
         tick();
       }
     } catch (e) {
@@ -1094,7 +1081,76 @@ export class ClubScene {
       while (!this.isDisposed && this.walkController.isWalking()) await breathe(300);
       await uploadRoom(id, true);
       if (this.lastGameState) model?.applyState?.(this.lastGameState);
+      // Its shaders too, as it is seen from the corridor through its door (the freeze walking past a room was this
+      // compile happening the first time a door opened). Done while he stands still if he soon does, else anyway.
+      for (let waited = 0; waited < 2500 && !this.isDisposed && (this.walkController.isWalking() || this.coachVel.lengthSq() > 0.01); waited += 100) await breathe(100);
+      if (this.isDisposed) return;
+      this.surfaceManager.bindToRoom(g);
+      this.compileRooms([id, 'corridor']);
     }
+  }
+
+  /** Rooms whose shaders have been built (compileRooms). */
+  private compiled = new Set<RoomId>();
+
+  /**
+   * Build the shaders for these rooms seen together: draw them once off-screen with everything in them shown and
+   * nothing culled (three's compile() ignores clip planes, and the programs depend on them). Textures not yet on
+   * the graphics card go up first. `all`: also the grass (behind the loading screen).
+   */
+  private compileRooms(ids: RoomId[], all = false) {
+    if (this.isDisposed) return;
+    for (const id of ids) this.assignClip(id);
+    const restore: (() => void)[] = [];
+    for (const id of ids) {
+      const g = this.loadedRooms.get(id);
+      if (!g) continue;
+      const was = g.visible;
+      g.visible = !!g.userData.modelReady;
+      restore.push(() => (g.visible = was));
+      g.traverse((o) => {
+        if (o !== g && !o.visible && !(o as THREE.Light).isLight) {
+          o.visible = true;
+          restore.push(() => (o.visible = false));
+        }
+        if (o.frustumCulled) {
+          o.frustumCulled = false;
+          restore.push(() => (o.frustumCulled = true));
+        }
+      });
+    }
+    // Only these rooms: the others hidden for the draw.
+    for (const [id, g] of this.loadedRooms) {
+      if (ids.includes(id) || !g.visible) continue;
+      g.visible = false;
+      restore.push(() => (g.visible = true));
+    }
+    if (all) {
+      const grassWas = this.grass.mesh.visible;
+      this.grass.mesh.visible = true;
+      restore.push(() => (this.grass.mesh.visible = grassWas));
+    }
+    this.lightPool.update([...this.loadedRooms.values()], this.camera.position);
+    const target = new THREE.WebGLRenderTarget(64, 64);
+    try {
+      this.renderer.setRenderTarget(target);
+      this.renderer.render(this.scene, this.camera);
+      for (const id of ids) if (this.loadedRooms.get(id)?.userData.modelReady) this.compiled.add(id);
+    } catch (e) {
+      console.warn('[club3d] warm-up draw failed:', e);
+    } finally {
+      this.renderer.setRenderTarget(null);
+      target.dispose();
+      restore.forEach((r) => r());
+      this.shownKey = '';
+    }
+  }
+
+  /** Before a door opens onto a room not yet warmed (he is still reaching for the handle): build it now. */
+  private ensureCompiled(room: RoomId) {
+    if (this.compiled.has(room) || !this.loadedRooms.get(room)?.userData.modelReady) return;
+    this.surfaceManager.bindToRoom(this.roomGroup(room));
+    this.compileRooms([room, 'corridor']);
   }
 
   // --- The building: clip planes, what shows, doors -----------------------------------------------------
@@ -1167,6 +1223,64 @@ export class ClubScene {
     }
   }
 
+  /** He has walked up to a shut door: stop, square up to it, reach for its handle. */
+  private beginDoorOp(d: (typeof DOORWAYS)[number], corridor: CorridorModel) {
+    const coach = this.coachPerson!;
+    const p = coach.group.position;
+    const side = doorSide(d, p.z);
+    const corridorSide = d.side === 'P' ? side < 0 : side > 0;
+    const handle = corridor.doorHandle(d.room, corridorSide, p.x);
+    const yaw = coach.group.rotation.y;
+    // Which hand: the side of him the handle is on (a person facing +z has +x on their left).
+    const hp = handle ? handle.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(d.x, 1, d.z);
+    const left = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    const hand = hp.clone().sub(p).dot(left) > 0 ? 'Left' : 'Right';
+    // Face through the door (toward -side along z), turned a touch toward the handle.
+    const square = side > 0 ? Math.PI : 0;
+    const toHandle = Math.atan2(hp.x - p.x, hp.z - p.z);
+    const lean = Math.atan2(Math.sin(toHandle - square), Math.cos(toHandle - square));
+    const yawTo = square + THREE.MathUtils.clamp(lean, -0.35, 0.35) * 0.5;
+    this.doorOp = { room: d.room, t: 0, side, hand, handle, yawFrom: yaw, yawTo };
+    // A room not yet warmed builds its shaders now, while he is still reaching (no hitch as the door swings).
+    this.ensureCompiled(d.room);
+  }
+
+  /** The reach, the push and the let-go (see doorOp). */
+  private stepDoorOp(dt: number, corridor: CorridorModel | null) {
+    const op = this.doorOp;
+    const coach = this.coachPerson;
+    if (!op || !coach) return;
+    op.t += dt;
+    const g = coach.group;
+    // Square up to the door over the reach.
+    const k = THREE.MathUtils.smoothstep(op.t, 0, DOOR_REACH_S * 0.8);
+    const dy = Math.atan2(Math.sin(op.yawTo - op.yawFrom), Math.cos(op.yawTo - op.yawFrom));
+    if (op.t <= DOOR_REACH_S) g.rotation.y = op.yawFrom + dy * k;
+    // The push: once his hand is on the handle, the door swings away from him.
+    if (op.t >= DOOR_REACH_S && !this.doorsOpen.has(op.room)) {
+      this.doorsOpen.add(op.room);
+      corridor?.setDoorOpen(op.room, true, op.side < 0);
+    }
+    // Hand to the handle, riding it as the leaf starts to swing, then letting go.
+    const weight =
+      THREE.MathUtils.smoothstep(op.t, 0.05, DOOR_REACH_S) *
+      (1 - THREE.MathUtils.smoothstep(op.t, DOOR_REACH_S + DOOR_PUSH_S * 0.45, DOOR_REACH_S + DOOR_PUSH_S));
+    if (coach.motion && op.handle) {
+      const point = op.handle.getWorldPosition(new THREE.Vector3());
+      // A hand at arm's length: the handle swings away faster than he follows, so he lets go as it pulls clear.
+      coach.motion.grip = { point, hand: op.hand, weight };
+    }
+    if (op.t >= DOOR_REACH_S + DOOR_PUSH_S) {
+      if (coach.motion) coach.motion.grip = null;
+      this.doorOp = null;
+    }
+  }
+
+  /** While he reaches for a handle he stands still (free walking and room walks both wait). */
+  private get holdingForDoor(): boolean {
+    return !!this.doorOp && this.doorOp.t < DOOR_REACH_S;
+  }
+
   /**
    * Once a frame: the room he is in follows him through doorways, doors open as he comes up to them and shut
    * behind him, and the rooms either side of an open door are drawn, each cut at their shared wall.
@@ -1181,16 +1295,25 @@ export class ClubScene {
     }
     const indoor = INDOOR.has(this.currentRoomId);
     const corridor = this.corridorModel();
+    this.stepDoorOp(dt, corridor);
     for (const d of DOORWAYS) {
       if (d.arch) continue;
+      const isOpen = this.doorsOpen.has(d.room);
+      // He walks up to it and into it: reach for the handle (stepDoorOp opens it once his hand is on it).
+      if (!isOpen && indoor && !this.doorOp && corridor && this.moveIntent.lengthSq() > 0 &&
+        wantsThroughDoor(d, p.x, p.z, this.moveIntent.x, this.moveIntent.z)) {
+        this.beginDoorOp(d, corridor);
+        continue;
+      }
+      if (!isOpen || this.doorOp?.room === d.room) continue;
       // Keep the door clear of the follow camera until it has crossed behind him.
       const camera = this.camera.position;
-      const crossing = this.isFreeRoam && this.doorsOpen.has(d.room) &&
+      const crossing = this.isFreeRoam &&
         Math.abs(camera.x - d.x) < d.width / 2 && (camera.z - d.z) * (p.z - d.z) <= 0;
-      const open = indoor && (crossing || doorShouldOpen(d, p.x, p.z, this.doorsOpen.has(d.room)));
-      if (open) this.doorsOpen.add(d.room);
-      else this.doorsOpen.delete(d.room);
-      corridor?.setDoorOpen(d.room, open);
+      if (!indoor || (!crossing && doorMayShut(d, p.x, p.z))) {
+        this.doorsOpen.delete(d.room);
+        corridor?.setDoorOpen(d.room, false);
+      }
     }
     this.attachDoors();
 
@@ -2014,7 +2137,10 @@ export class ClubScene {
     }
 
     // 1a. A walk to another room (a tab): he walks the route for real.
-    const step = this.title ? null : this.walkController.update(dt);
+    // He stops for a door handle on the way (the walk waits while he reaches).
+    const step = this.title || this.holdingForDoor ? null : this.walkController.update(dt);
+    this.moveIntent.set(0, 0, 0);
+    if (step && !step.arrive) this.moveIntent.set(Math.sin(step.facing), 0, Math.cos(step.facing));
     if (step && this.coachPerson) {
       this.coachPerson.group.position.set(...step.pos);
       this.coachPerson.group.rotation.y = step.facing;
@@ -2034,13 +2160,16 @@ export class ClubScene {
       const dz = -cy * fwd - sy * strafe;
 
       let isMoving = dx !== 0 || dz !== 0;
+      if (isMoving && !this.seated && !this.sitTween) this.moveIntent.set(dx, 0, dz);
+      // Reaching for a door handle: he stops to take it (his legs ease to a stand).
+      if (this.holdingForDoor) isMoving = false;
       if (isMoving && this.seated && !this.sitTween) this.standUp();
       // A movement key on the way to the chair: he changes his mind and walks off.
       if (isMoving && this.sitTween?.kind === 'down' && this.sitTween.phase !== 'sit') {
         this.sitTween = null;
         this.seated = null;
       }
-      if (this.coachPerson.motion) this.coachPerson.motion.grip = null;
+      if (this.coachPerson.motion && !this.doorOp) this.coachPerson.motion.grip = null;
       if (this.sitTween) {
         this.stepSitTween(dt);
         isMoving = false;

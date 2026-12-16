@@ -4,17 +4,22 @@
 // collisions), after which no room ever loads mid-game.
 import { loadModelAsset } from '../render3d/modelLoader';
 
-/** Every model the club needs, ordered by first encounter (title/exterior -> corridor/office -> indoor rooms). */
-export const CLUB_MODELS: readonly { path: string; bytes: number }[] = [
-  { path: 'models/grounds/grounds.glb', bytes: 14.0e6 },
-  { path: 'models/grounds/team_bus.glb', bytes: 0.2e6 },
-  { path: 'models/coach.glb', bytes: 1.5e6 },
-  { path: 'models/corridor/corridor.glb', bytes: 11.5e6 },
-  { path: 'models/office/office.glb', bytes: 8.4e6 },
-  { path: 'models/dressing/dressing.glb', bytes: 7.2e6 },
-  { path: 'models/boardroom/boardroom.glb', bytes: 5.9e6 },
-  { path: 'models/press/press.glb', bytes: 5.0e6 },
-  { path: 'models/tunnel/tunnel.glb', bytes: 2.0e6 },
+/**
+ * Every model the club needs, ordered by first encounter (title/exterior -> corridor/office -> indoor rooms).
+ * `glb`: the model file; `bytes`: it plus its textures, which since 16 Dec are separate shared files
+ * (public/assets/models/tex/, tools/compress/share_textures.mjs) fetched after the model itself. Re-measure after a
+ * rebuild (sizes in bytes; shared textures counted with each model that uses them).
+ */
+export const CLUB_MODELS: readonly { path: string; glb: number; bytes: number }[] = [
+  { path: 'models/grounds/grounds.glb', glb: 3.57e6, bytes: 9.63e6 },
+  { path: 'models/grounds/team_bus.glb', glb: 0.1e6, bytes: 0.1e6 },
+  { path: 'models/coach.glb', glb: 0.56e6, bytes: 0.86e6 },
+  { path: 'models/corridor/corridor.glb', glb: 1.49e6, bytes: 9.44e6 },
+  { path: 'models/office/office.glb', glb: 1.12e6, bytes: 6.78e6 },
+  { path: 'models/dressing/dressing.glb', glb: 1.35e6, bytes: 5.17e6 },
+  { path: 'models/boardroom/boardroom.glb', glb: 1.01e6, bytes: 4.74e6 },
+  { path: 'models/press/press.glb', glb: 0.37e6, bytes: 3.13e6 },
+  { path: 'models/tunnel/tunnel.glb', glb: 0.32e6, bytes: 1.53e6 },
 ];
 
 const TOTAL = CLUB_MODELS.reduce((s, m) => s + m.bytes, 0);
@@ -44,8 +49,8 @@ export function prefetchClub(): Promise<void> {
     for (let m = queue.shift(); m; m = queue.shift()) {
       const item = m;
       await loadModelAsset(item.path, (got, total) => {
-        // Scale by the real total once the server says it.
-        loaded.set(item.path, total > 0 ? (got / total) * item.bytes : got);
+        // The model file is only its share of the item; the textures land when the load resolves.
+        loaded.set(item.path, total > 0 ? (got / total) * item.glb : Math.min(got, item.glb));
         report();
       });
       loaded.set(item.path, item.bytes);
