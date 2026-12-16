@@ -155,7 +155,10 @@ export const LoadGameModal: React.FC = () => {
     const meta = saves[slot];
     const label = getSaveSlotLabel(slot);
     const isCurrentUnchanged =
-      lastSyncedRef.current?.slot === slot && lastSyncedRef.current?.state === gameState;
+      lastSyncedRef.current?.slot === slot &&
+      lastSyncedRef.current?.state === gameState &&
+      meta?.matchday === gameState?.matchday &&
+      meta?.clubId === gameState?.userClubId;
 
     if (gameState && meta && !isCurrentUnchanged) {
       setPendingConfirm({ kind: 'load', slot, label, meta });
