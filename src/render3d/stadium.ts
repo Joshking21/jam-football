@@ -46,9 +46,16 @@ export interface StadiumOptions {
   /**
    * A block cut out of a stand's low rows round the players' tunnel (the club walk: the tunnel's brick face stands
    * there). Local units: `halfWidth` either side of the stand's centre, up to `height`, filled with a concrete block
-   * reaching forward to `front` (local z, negative = toward the pitch).
+   * reaching forward to `front` (local z, negative = toward the pitch). `passage` is the tunnel itself running back
+   * under the stand: the back wall is left open there (half its width, up to its height), or it walls the tunnel off.
    */
-  notch?: { stand: StandDef['key']; halfWidth: number; height: number; front: number };
+  notch?: {
+    stand: StandDef['key'];
+    halfWidth: number;
+    height: number;
+    front: number;
+    passage?: { halfWidth: number; height: number };
+  };
   /** Share of seats painted taken: the match default; 0 for an empty ground midweek. */
   occupancy?: number;
   /**
@@ -285,19 +292,46 @@ export function createStadium(
       while (firstRow < s.rows && s.frontWall + (firstRow + 1) * s.rowRise < notch.height) firstRow++;
       const backZ = firstRow * s.rowDepth;
       const blockH = s.frontWall + firstRow * s.rowRise + 0.02;
-      const block = new THREE.BoxGeometry(notch.halfWidth * 2, blockH, backZ - notch.front);
-      geoms.push(block);
-      const m = new THREE.Mesh(block, concreteMat);
-      m.receiveShadow = quality !== 'Low';
-      place(m, 0, blockH / 2, (backZ + notch.front) / 2);
+      const blockD = backZ - notch.front;
+      const blockZ = (backZ + notch.front) / 2;
+      const addBlock = (w: number, h: number, x: number, y: number) => {
+        const g = new THREE.BoxGeometry(w, h, blockD);
+        geoms.push(g);
+        const m = new THREE.Mesh(g, concreteMat);
+        m.receiveShadow = quality !== 'Low';
+        place(m, x, y, blockZ);
+      };
+      const pass = notch.passage;
+      if (pass) {
+        // The tunnel runs right through it: a block either side and one over the passage.
+        const side = notch.halfWidth - pass.halfWidth;
+        for (const sx of [-1, 1]) addBlock(side, blockH, sx * (pass.halfWidth + side / 2), blockH / 2);
+        if (blockH > pass.height) addBlock(pass.halfWidth * 2, blockH - pass.height, 0, (blockH + pass.height) / 2);
+      } else addBlock(notch.halfWidth * 2, blockH, 0, blockH / 2);
     }
 
     // Back wall up to the roof (or a parapet without one).
     const roofY = top + 5.5;
     const backH = s.roof ? roofY : top + 1.4;
-    const back = new THREE.BoxGeometry(s.length + 0.6, backH, 0.5);
-    geoms.push(back);
-    place(new THREE.Mesh(back, s.roof ? rearMat : concreteMat), 0, backH / 2, depth + 0.25);
+    const backMat = s.roof ? rearMat : concreteMat;
+    const pass = notch?.passage;
+    if (pass) {
+      // Open where the tunnel runs through it: a wall either side and a lintel over the opening.
+      const half = (s.length + 0.6) / 2;
+      const side = half - pass.halfWidth;
+      for (const sx of [-1, 1]) {
+        const g = new THREE.BoxGeometry(side, backH, 0.5);
+        geoms.push(g);
+        place(new THREE.Mesh(g, backMat), sx * (pass.halfWidth + side / 2), backH / 2, depth + 0.25);
+      }
+      const lintel = new THREE.BoxGeometry(pass.halfWidth * 2, backH - pass.height, 0.5);
+      geoms.push(lintel);
+      place(new THREE.Mesh(lintel, backMat), 0, (backH + pass.height) / 2, depth + 0.25);
+    } else {
+      const back = new THREE.BoxGeometry(s.length + 0.6, backH, 0.5);
+      geoms.push(back);
+      place(new THREE.Mesh(back, backMat), 0, backH / 2, depth + 0.25);
+    }
 
     // Gable ends: close the rake's sides.
     [-1, 1].forEach((side) => {

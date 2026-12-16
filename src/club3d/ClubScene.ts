@@ -1293,6 +1293,7 @@ export class ClubScene {
       const r = roomAt(ROOM_DEFINITIONS, p.x, p.z, this.currentRoomId);
       if (r !== this.currentRoomId) this.enterRoom(r);
     }
+    this.refreshGroundCollision();
     const indoor = INDOOR.has(this.currentRoomId);
     const corridor = this.corridorModel();
     this.stepDoorOp(dt, corridor);
@@ -1682,6 +1683,28 @@ export class ClubScene {
   }
 
   private collisionJobs = new Map<RoomId, Promise<void>>();
+  /** The tunnel model's ground build each room's collisions were made from (see refreshGroundCollision). */
+  private collisionVersion = new Map<RoomId, number>();
+
+  /**
+   * The tunnel's pitch and stands are built by code once the club is known, which can be after its collisions
+   * were made: then the pitch is not solid and he sinks through it. Rebuild them when the ground has changed.
+   */
+  private refreshGroundCollision() {
+    const group = this.loadedRooms.get('tunnel');
+    const model = group?.userData.model as TunnelModel | undefined;
+    const job = this.collisionJobs.get('tunnel');
+    if (!group || !model || !job || !this.collisions.get('tunnel')) return;
+    if (this.collisionVersion.get('tunnel') === model.groundVersion) return;
+    const old = this.collisions.get('tunnel')!;
+    this.collisionVersion.set('tunnel', model.groundVersion);
+    void RoomCollision.create(group).then((c) => {
+      if (!c) return;
+      this.collisions.set('tunnel', c);
+      this.doorsAttached.delete('tunnel');
+      old.dispose();
+    });
+  }
   /** A room's collisions, built once its model is in (resolves when built; `place` puts him inside its door). */
   private ensureCollision(roomId: RoomId, group: THREE.Group, place = true): Promise<void> {
     const job = this.collisionJobs.get(roomId);
@@ -1692,10 +1715,15 @@ export class ClubScene {
     this.collisions.set(roomId, null);
     const model = group.userData.model as RoomModelLike | undefined;
     const ready = model ? model.ready : Promise.resolve(true);
+    let version = 0;
     const built = ready
-      .then(() => RoomCollision.create(group))
+      .then(() => {
+        version = (model as { groundVersion?: number } | undefined)?.groundVersion ?? 0;
+        return RoomCollision.create(group);
+      })
       .then((c) => {
         this.collisions.set(roomId, c);
+        this.collisionVersion.set(roomId, version);
         if (c && place && this.currentRoomId === roomId) this.placeCoachInside(roomId);
       });
     this.collisionJobs.set(roomId, built);

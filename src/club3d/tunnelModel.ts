@@ -28,6 +28,8 @@ export class TunnelModel extends GlbRoomModel {
   private founded = 1884;
   private floods: THREE.SpotLight[] = [];
   private club: Club | null = null;
+  /** Counts ground (re)builds: the club's collisions for the tunnel are rebuilt when it changes (the pitch is solid). */
+  public groundVersion = 0;
   private ground: {
     group: THREE.Group;
     stadium: StadiumBundle;
@@ -129,7 +131,9 @@ export class TunnelModel extends GlbRoomModel {
     // (tools/blender/build_tunnel.py: the face spans x 10.5 +- 14.5 at z 26.15, 5 m high from the pitch).
     const stadium = createStadium(club, 'Low', undefined, {
       occupancy: full ? 0.86 : 0,
-      notch: { stand: 'near', halfWidth: 14.5, height: 5.0, front: -3.3 },
+      // The tunnel (3 m wide, tools/blender/build_tunnel.py) runs back under the stand to the corridor: its back
+      // wall is left open there. Stand-local heights: the ground sits 0.6 m below the corridor floor.
+      notch: { stand: 'near', halfWidth: 14.5, height: 5.0, front: -3.3, passage: { halfWidth: 1.75, height: 3.6 } },
     });
     const pitch = createPitch('dry', 'Low');
     pitch.mesh.receiveShadow = true;
@@ -144,6 +148,7 @@ export class TunnelModel extends GlbRoomModel {
     group.add(crowd.group);
     this.group.add(group);
     this.ground = { group, stadium, pitch, goals, crowd, full };
+    this.groundVersion++;
     // Floodlights: a spot from each pylon head onto the centre spot (on at night).
     for (const head of stadium.floodlightPositions) {
       const s = new THREE.SpotLight('#fff6e8', 0, 260, Math.PI / 6, 0.5, 2);
