@@ -134,6 +134,8 @@ export class Choreographer {
   /** The ball as the teams see it for their shape: clamped to the pitch when it's out of play. */
   private refBall = new THREE.Vector3();
   private ballOut = false;
+  /** Who has the ball this frame (set in computeTargets, read when facing). */
+  private possNow: Side = 'home';
   public ballVelocity = new THREE.Vector3();
   /** The player whose feet the ball is at, if any (for name tags, cameras, physics). */
   public carrierId: PlayerId | null = null;
@@ -918,6 +920,7 @@ export class Choreographer {
     const plan = this.activePlan;
     const bplan = this.ballPlanAt(pt);
     const poss = this.possessionAt(pt);
+    this.possNow = poss;
     const ball = this.ballPos;
     // A dead ball (wide of the post, over the bar, out for a throw) is nobody's to chase.
     this.ballOut = Math.abs(ball.x) > 52.5 || Math.abs(ball.z) > 34;
@@ -1413,8 +1416,9 @@ export class Choreographer {
   }
 
   /** Body facing turns at a human rate: along the run, or toward the ball when slow or backpedalling. */
-  private face(s: PlayerSteeringState, delta: number, towardBall: boolean) {
+  private face(s: PlayerSteeringState, delta: number, towardBall: boolean, pid?: string) {
     let target: number | null = null;
+    if (!towardBall && pid && s.speed > 1.2 && this.watchesBall(s, pid)) towardBall = true;
     if (s.speed > 1.2 && !towardBall) {
       target = Math.atan2(s.velocity.x, s.velocity.z);
     } else {
@@ -1429,6 +1433,28 @@ export class Choreographer {
     s.facingAngle += clamp(d, -max, max);
   }
 
+  /**
+   * Out of possession and near the ball, a player keeps his chest to it and shuffles sideways or
+   * backs off rather than turning his back (polish review: everyone faced their run). Only at
+   * speeds a real side-step or backpedal allows; a long recovery run still turns and sprints.
+   */
+  private watchesBall(s: PlayerSteeringState, pid: string): boolean {
+    if (this.sideOf.get(pid) === this.possNow || this.carrierId === pid || s.urgent) return false;
+    tmpC.subVectors(this.ballPos, s.currentPos).setY(0);
+    const d = tmpC.length();
+    if (d > DIRECTOR.steer.watchBallWithin || d < 0.5 || s.speed < 0.01) return false;
+    const along = (s.velocity.x * tmpC.x + s.velocity.z * tmpC.z) / (s.speed * d); // 1 = toward
+    if (along < -0.3) return s.speed <= DIRECTOR.steer.backpedal + 0.4; // backing off
+    return s.speed <= DIRECTOR.steer.shuffle || along > 0.6; // side-step, or closing in
+  }
+
+  /** A fixed small difference per player (0.95..1.05) so 22 bodies don't move in lockstep. */
+  private vary(pid: string): number {
+    let h = 2166136261;
+    for (let i = 0; i < pid.length; i++) h = Math.imul(h ^ pid.charCodeAt(i), 16777619);
+    return 0.95 + ((h >>> 0) % 1000) / 10000;
+  }
+
   // ---------------------------------------------------------------------------
   // Steering
   // ---------------------------------------------------------------------------
@@ -1439,13 +1465,15 @@ export class Choreographer {
     const desired = tmpA;
     this.states.forEach((s, pid) => {
       const pace = this.paces[pid] ?? 60;
+      const v = this.vary(pid);
       const top = S.baseSpeed + (S.paceSpeed * pace) / 99;
       desired.subVectors(s.targetPos, s.currentPos).setY(0);
       const dist = desired.length();
 
       // How hard he goes: jog to small adjustments, run to get back into shape, sprint only for
       // the ball (urgent) or a long way out of position.
-      let maxSpeed = dist < 6 ? Math.min(top, S.jog) : dist < 16 ? Math.min(top, S.run) : top;
+      let maxSpeed =
+        dist < 6 ? Math.min(top, S.jog * v) : dist < 16 ? Math.min(top, S.run * v) : top;
       let accel = S.accel;
       if (s.urgent) {
         maxSpeed = dist > 3 ? Math.max(top, Math.min(S.catchUpMax, 7 + dist * 0.25)) : top;
@@ -1466,6 +1494,7 @@ export class Choreographer {
       let newSpeed: number;
       let dirX: number;
       let dirZ: number;
+      let turnCap = Infinity;
       if (dist < 0.05) {
         dirX = speed > 0.01 ? s.velocity.x / speed : 0;
         dirZ = speed > 0.01 ? s.velocity.z / speed : 0;
@@ -1488,25 +1517,29 @@ export class Choreographer {
           const a = cur + step;
           dirX = Math.sin(a);
           dirZ = Math.cos(a);
+          // Ease off into a turn instead of gliding round it at full speed.
+          const bend = clamp((Math.abs(d) - 0.6) / 1.4, 0, 1);
+          if (bend > 0 && speed > 4) turnCap = Math.max(3.5, speed * (1 - 0.3 * bend));
           if (Math.abs(d) > 2.0 && speed > 3) {
             // Plant and turn: brake before changing direction.
             newSpeed = Math.max(0, speed - S.decel * delta);
             s.velocity.set(dirX * newSpeed, 0, dirZ * newSpeed);
             s.currentPos.addScaledVector(s.velocity, delta);
             s.speed = newSpeed;
-            this.face(s, delta, false);
+            this.face(s, delta, false, pid);
             return;
           }
         }
+        const goal = Math.min(want, turnCap);
         newSpeed =
-          want > speed
-            ? Math.min(want, speed + accel * delta)
-            : Math.max(want, speed - S.decel * delta);
+          goal > speed
+            ? Math.min(goal, speed + accel * delta)
+            : Math.max(goal, speed - S.decel * delta);
       }
       s.velocity.set(dirX * newSpeed, 0, dirZ * newSpeed);
       s.currentPos.addScaledVector(s.velocity, delta);
       s.speed = newSpeed;
-      this.face(s, delta, backwards);
+      this.face(s, delta, backwards, pid);
     });
     if (jump) return;
 

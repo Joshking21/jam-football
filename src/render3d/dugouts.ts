@@ -27,8 +27,21 @@ export const DUGOUT = {
 /** The fourth official's table: clear of the tunnel mouth (x 0) and the away dugout. */
 export const OFFICIAL = { x: 3.4, z: -36.5 };
 
-type Key = 'frame' | 'glass' | 'back' | 'seat' | 'seatTrim' | 'floor' | 'paint' | 'crate' | 'bottle' | 'ball' | 'bag'
-  | 'cool' | 'bib' | 'table';
+type Key =
+  | 'frame'
+  | 'glass'
+  | 'back'
+  | 'seat'
+  | 'seatTrim'
+  | 'floor'
+  | 'paint'
+  | 'crate'
+  | 'bottle'
+  | 'ball'
+  | 'bag'
+  | 'cool'
+  | 'bib'
+  | 'table';
 
 function plateTexture(word: string, bg: string, fg: string): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
@@ -90,7 +103,16 @@ export function createDugouts(
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
-  const put = (key: Key, g: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => {
+  const put = (
+    key: Key,
+    g: THREE.BufferGeometry,
+    x: number,
+    y: number,
+    z: number,
+    rx = 0,
+    ry = 0,
+    rz = 0,
+  ) => {
     // Every part the same layout for merging: indexed, with normals and uvs.
     const geo = g.index ? g : g.setIndex([...Array(g.getAttribute('position').count).keys()]);
     q.setFromEuler(e.set(rx, ry, rz));
@@ -99,12 +121,35 @@ export function createDugouts(
     if (!list) parts.set(key, (list = []));
     list.push(geo);
   };
-  const box = (key: Key, sx: number, sy: number, sz: number, x: number, y: number, z: number, rx = 0) =>
-    put(key, new THREE.BoxGeometry(sx, sy, sz), x, y, z, rx);
-  const rbox = (key: Key, sx: number, sy: number, sz: number, r: number, x: number, y: number, z: number, rx = 0) =>
-    put(key, new RoundedBoxGeometry(sx, sy, sz, 2, r), x, y, z, rx);
+  const box = (
+    key: Key,
+    sx: number,
+    sy: number,
+    sz: number,
+    x: number,
+    y: number,
+    z: number,
+    rx = 0,
+  ) => put(key, new THREE.BoxGeometry(sx, sy, sz), x, y, z, rx);
+  const rbox = (
+    key: Key,
+    sx: number,
+    sy: number,
+    sz: number,
+    r: number,
+    x: number,
+    y: number,
+    z: number,
+    rx = 0,
+  ) => put(key, new RoundedBoxGeometry(sx, sy, sz, 2, r), x, y, z, rx);
   const tube = (key: Key, pts: THREE.Vector3[], r: number) =>
-    put(key, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 4, r, 6, false), 0, 0, 0);
+    put(
+      key,
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 4, r, 6, false),
+      0,
+      0,
+      0,
+    );
 
   const depth = DUGOUT.front - DUGOUT.back; // positive
   const front = back + depth;
@@ -170,7 +215,10 @@ export function createDugouts(
     }
     const roof = new THREE.BufferGeometry();
     roof.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    roof.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((pos.length / 3) * 2).fill(0), 2));
+    roof.setAttribute(
+      'uv',
+      new THREE.Float32BufferAttribute(new Array((pos.length / 3) * 2).fill(0), 2),
+    );
     roof.setIndex(idx);
     roof.computeVertexNormals();
     put('glass', roof, 0, 0, 0);
@@ -198,11 +246,22 @@ export function createDugouts(
     box('crate', 0.42, 0.24, 0.3, crateX, 0.12, D.front + 0.35);
     for (let r = 0; r < 2; r++)
       for (let c = 0; c < 3; c++) {
-        put('bottle', new THREE.CylinderGeometry(0.032, 0.035, 0.24, 8), crateX - 0.13 + c * 0.13, 0.3, D.front + 0.28 + r * 0.14);
+        put(
+          'bottle',
+          new THREE.CylinderGeometry(0.032, 0.035, 0.24, 8),
+          crateX - 0.13 + c * 0.13,
+          0.3,
+          D.front + 0.28 + r * 0.14,
+        );
       }
     const bagX = cx + (cx < 0 ? -half + 0.6 : half - 0.6);
     put('bag', new THREE.CylinderGeometry(0.26, 0.2, 0.42, 10), bagX, 0.21, D.front + 0.45);
-    for (const [dx, dy, dz] of [[-0.09, 0.5, 0.02], [0.1, 0.5, -0.05], [0, 0.66, 0.06], [0.02, 0.5, 0.14]] as const)
+    for (const [dx, dy, dz] of [
+      [-0.09, 0.5, 0.02],
+      [0.1, 0.5, -0.05],
+      [0, 0.66, 0.06],
+      [0.02, 0.5, 0.14],
+    ] as const)
       put('ball', new THREE.SphereGeometry(0.11, 12, 8), bagX + dx, dy, D.front + 0.45 + dz);
     rbox('cool', 0.55, 0.38, 0.36, 0.03, bagX + (cx < 0 ? 0.75 : -0.75), 0.19, D.front + 0.4);
     for (const i of [1, 2, 6]) {
@@ -217,7 +276,8 @@ export function createDugouts(
   const TX = OFFICIAL.x;
   const TZ = OFFICIAL.z;
   box('table', 1.3, 0.05, 0.6, TX, 0.74, TZ);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box('frame', 0.04, 0.72, 0.04, TX + sx * 0.6, 0.36, TZ + sz * 0.26);
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) box('frame', 0.04, 0.72, 0.04, TX + sx * 0.6, 0.36, TZ + sz * 0.26);
   box('frame', 0.62, 0.36, 0.06, TX + 0.15, 0.95, TZ - 0.1, -0.2);
 
   const home1 = new THREE.Color(home.colors.primary);
@@ -235,7 +295,10 @@ export function createDugouts(
       depthWrite: false,
       side: THREE.DoubleSide,
     }),
-    back: new THREE.MeshStandardMaterial({ color: home1.clone().multiplyScalar(0.85), roughness: 0.75 }),
+    back: new THREE.MeshStandardMaterial({
+      color: home1.clone().multiplyScalar(0.85),
+      roughness: 0.75,
+    }),
     seat: new THREE.MeshStandardMaterial({ color: home1, roughness: 0.5 }),
     seatTrim: new THREE.MeshStandardMaterial({ color: home2, roughness: 0.5 }),
     floor: new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: 0.95 }),
@@ -261,7 +324,9 @@ export function createDugouts(
     const split = awayKeys.includes(key);
     const sides = split
       ? [
-          list.filter((g) => (g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!)).max.x <= 0.5),
+          list.filter(
+            (g) => (g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!)).max.x <= 0.5,
+          ),
           list.filter((g) => g.boundingBox!.max.x > 0.5),
         ]
       : [list];
@@ -274,7 +339,13 @@ export function createDugouts(
       let mat = mats[key];
       if (split && i === 1) {
         const m = (mat as THREE.MeshStandardMaterial).clone();
-        m.color.copy(key === 'back' ? away1.clone().multiplyScalar(0.85) : key === 'seatTrim' || key === 'bottle' ? away2 : away1);
+        m.color.copy(
+          key === 'back'
+            ? away1.clone().multiplyScalar(0.85)
+            : key === 'seatTrim' || key === 'bottle'
+              ? away2
+              : away1,
+        );
         extra.push(m);
         mat = m;
       }

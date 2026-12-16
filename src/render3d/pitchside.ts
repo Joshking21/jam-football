@@ -13,7 +13,14 @@ import { loadModelAsset, cloneModelScene } from './modelLoader';
 
 type Role = 'steward' | 'photographer' | 'ballboy' | 'mascot' | 'coach' | 'manager' | 'groundsman';
 type PropKind = 'tvcamera' | 'physiobag' | 'hamper';
-export type PitchsideCue = 'goalHome' | 'goalAway' | 'shotHome' | 'shotAway' | 'foulOnHome' | 'foulOnAway' | 'whistle';
+export type PitchsideCue =
+  | 'goalHome'
+  | 'goalAway'
+  | 'shotHome'
+  | 'shotAway'
+  | 'foulOnHome'
+  | 'foulOnAway'
+  | 'whistle';
 
 interface Spot {
   role: Role;
@@ -150,10 +157,18 @@ vec3 psHsv(vec3 c) {
   vec3 c = diffuseColor.rgb;
   vec3 h = psHsv(c);
   float sat = smoothstep(0.42, 0.6, h.y) * smoothstep(0.08, 0.18, h.z);
-  ${red ? `float kr = sat * max(1.0 - smoothstep(0.02, 0.045, h.x), smoothstep(0.93, 0.955, h.x));
-  diffuseColor.rgb = mix(diffuseColor.rgb, uRed * clamp(h.z / 0.6, 0.0, 1.5), kr);` : ''}
-  ${yellow ? `float ky = ${deep ? 'smoothstep(0.66, 0.76, h.y) * smoothstep(0.015, 0.04, h.z)' : 'sat'} * smoothstep(${yellowFrom.toFixed(3)}, ${(yellowFrom + 0.02).toFixed(3)}, h.x) * (1.0 - smoothstep(0.18, 0.2, h.x));
-  diffuseColor.rgb = mix(diffuseColor.rgb, uYel * clamp(h.z / 0.75, 0.0, 1.5), ky);` : ''}
+  ${
+    red
+      ? `float kr = sat * max(1.0 - smoothstep(0.02, 0.045, h.x), smoothstep(0.93, 0.955, h.x));
+  diffuseColor.rgb = mix(diffuseColor.rgb, uRed * clamp(h.z / 0.6, 0.0, 1.5), kr);`
+      : ''
+  }
+  ${
+    yellow
+      ? `float ky = ${deep ? 'smoothstep(0.66, 0.76, h.y) * smoothstep(0.015, 0.04, h.z)' : 'sat'} * smoothstep(${yellowFrom.toFixed(3)}, ${(yellowFrom + 0.02).toFixed(3)}, h.x) * (1.0 - smoothstep(0.18, 0.2, h.x));
+  diffuseColor.rgb = mix(diffuseColor.rgb, uYel * clamp(h.z / 0.75, 0.0, 1.5), ky);`
+      : ''
+  }
 }`,
       );
   };
@@ -184,7 +199,11 @@ function hash(i: number): number {
   return x - Math.floor(x);
 }
 
-export function createPitchside(home: Club, away: Club | undefined, quality: QualityPreset = 'Medium'): PitchsideBundle {
+export function createPitchside(
+  home: Club,
+  away: Club | undefined,
+  quality: QualityPreset = 'Medium',
+): PitchsideBundle {
   const group = new THREE.Group();
   group.name = 'Pitchside';
   const homeCol = new THREE.Color(home.colors.primary);
@@ -192,7 +211,11 @@ export function createPitchside(home: Club, away: Club | undefined, quality: Qua
   const figures: Figure[] = [];
   const materials: THREE.Material[] = [];
   const geoms: THREE.BufferGeometry[] = [];
-  const stoolMat = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.6, metalness: 0.5 });
+  const stoolMat = new THREE.MeshStandardMaterial({
+    color: 0x2a2c30,
+    roughness: 0.6,
+    metalness: 0.5,
+  });
   materials.push(stoolMat);
   let disposed = false;
   const tmpBox = new THREE.Box3();
@@ -241,7 +264,8 @@ export function createPitchside(home: Club, away: Club | undefined, quality: Qua
           const actions = new Map<string, THREE.AnimationAction>();
           gltf.animations.forEach((clip) => actions.set(clip.name, mixer.clipAction(clip)));
           const idles = IDLES[role].filter((n) => actions.has(n));
-          const idle = idles[Math.floor(hash(i + 3) * idles.length)] ?? gltf.animations[0]?.name ?? '';
+          const idle =
+            idles[Math.floor(hash(i + 3) * idles.length)] ?? gltf.animations[0]?.name ?? '';
           const f: Figure = {
             role,
             root,
@@ -320,7 +344,8 @@ export function createPitchside(home: Club, away: Club | undefined, quality: Qua
 
   const react = (pred: (f: Figure) => boolean, clip: string, seconds: number, chance = 1) => {
     figures.forEach((f, i) => {
-      if (!pred(f) || !f.actions.has(clip) || hash(i + seconds * 31 + Date.now() % 997) > chance) return;
+      if (!pred(f) || !f.actions.has(clip) || hash(i + seconds * 31 + (Date.now() % 997)) > chance)
+        return;
       play(f, clip, 0.35);
       f.reactLeft = seconds * (0.8 + hash(i + 5) * 0.4);
     });
@@ -355,7 +380,11 @@ export function createPitchside(home: Club, away: Club | undefined, quality: Qua
     cue: (cue) => {
       switch (cue) {
         case 'goalHome':
-          react((f) => f.role === 'coach' || f.role === 'mascot' || f.role === 'ballboy', 'Clap', 6);
+          react(
+            (f) => f.role === 'coach' || f.role === 'mascot' || f.role === 'ballboy',
+            'Clap',
+            6,
+          );
           break;
         case 'goalAway':
           react((f) => f.role === 'manager', 'Clap', 6);
@@ -369,7 +398,11 @@ export function createPitchside(home: Club, away: Club | undefined, quality: Qua
           react((f) => f.role === 'manager', 'Clap', 2.5, 0.35);
           break;
         case 'whistle':
-          react((f) => f.role === 'ballboy' || f.role === 'coach' || f.role === 'manager', 'Clap', 4);
+          react(
+            (f) => f.role === 'ballboy' || f.role === 'coach' || f.role === 'manager',
+            'Clap',
+            4,
+          );
           break;
       }
     },

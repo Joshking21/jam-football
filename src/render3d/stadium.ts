@@ -83,7 +83,9 @@ export function createStadium(
   // Under a crowd the seats are glimpsed in shadow; an empty ground shows them as they are: club-colour plastic,
   // sun-faded seat by seat, on paler concrete.
   const empty = occupancy <= 0.05;
-  const seatColor = empty ? home1.clone().lerp(new THREE.Color(0xffffff), 0.08) : home1.clone().lerp(new THREE.Color(0x1a1d22), 0.35);
+  const seatColor = empty
+    ? home1.clone().lerp(new THREE.Color(0xffffff), 0.08)
+    : home1.clone().lerp(new THREE.Color(0x1a1d22), 0.35);
   const concrete = new THREE.Color(empty ? 0x6a6c70 : 0x4a4d54);
   const riserColor = new THREE.Color(empty ? 0x55575c : 0x2c2f35);
   const letterColor = home2.clone();
@@ -112,7 +114,11 @@ export function createStadium(
    *  multiplied by the colour, so it's done here). */
   const lit = (c: THREE.ColorRepresentation, k = 1) =>
     new THREE.Color(c).multiply(bounce).multiplyScalar(fill * k);
-  const concreteMat = new THREE.MeshStandardMaterial({ color: concrete, roughness: 0.92, emissive: lit(concrete, 0.9) });
+  const concreteMat = new THREE.MeshStandardMaterial({
+    color: concrete,
+    roughness: 0.92,
+    emissive: lit(concrete, 0.9),
+  });
   const roofMat = new THREE.MeshStandardMaterial({
     color: 0x2a2d33,
     roughness: 0.7,
@@ -121,10 +127,18 @@ export function createStadium(
   });
   // The underside of a roof: pale sheeting, lit from below by the pitch and by its own downlights.
   const soffitColor = new THREE.Color(0x8a8c90);
-  const soffitMat = new THREE.MeshStandardMaterial({ color: soffitColor, roughness: 0.8, emissive: lit(soffitColor, 1.8) });
+  const soffitMat = new THREE.MeshStandardMaterial({
+    color: soffitColor,
+    roughness: 0.8,
+    emissive: lit(soffitColor, 1.8),
+  });
   // The rear wall under the roof catches the downlights: paler, and lit more than open concrete.
   const rearColor = concrete.clone().lerp(new THREE.Color(0x9a958c), 0.35);
-  const rearMat = new THREE.MeshStandardMaterial({ color: rearColor, roughness: 0.9, emissive: lit(rearColor, 1.6) });
+  const rearMat = new THREE.MeshStandardMaterial({
+    color: rearColor,
+    roughness: 0.9,
+    emissive: lit(rearColor, 1.6),
+  });
   const downlightMat = new THREE.MeshStandardMaterial({
     color: 0xfff4e2,
     emissive: new THREE.Color(0xfff1dc),
@@ -199,7 +213,8 @@ export function createStadium(
     const half = s.length / 2;
     const cell = 1.15;
     const cells = Math.floor(s.length / cell);
-    const letters = s.key === 'far' ? seatLettering(seatWord(homeClub.shortName), cells, s.rows) : null;
+    const letters =
+      s.key === 'far' ? seatLettering(seatWord(homeClub.shortName), cells, s.rows) : null;
     // Each row's seat colours (null = an aisle): the treads carry them, and so do the seat backs, which stand
     // against the next row's riser and are most of what you see of a stand from pitch level.
     const notch = opts.notch?.stand === s.key ? opts.notch : undefined;
@@ -228,7 +243,9 @@ export function createStadium(
         row.push(
           taken
             ? pal[Math.floor(hash01(c, r, sIdx + 7) * pal.length)]!
-            : (lettered ? letterColor : seatColor).clone().multiplyScalar(0.86 + hash01(c + 3, r, sIdx + 11) * 0.22),
+            : (lettered ? letterColor : seatColor)
+                .clone()
+                .multiplyScalar(0.86 + hash01(c + 3, r, sIdx + 11) * 0.22),
         );
       }
       const back = y0 + 0.1; // the seat backs stand from just above the tread below
@@ -242,15 +259,33 @@ export function createStadium(
         if (seatBelow) {
           quad(P(xa, y0, z0), P(xb, y0, z0), P(xb, back, z0), P(xa, back, z0), riserColor);
           const bc = seatBelow.clone().multiplyScalar(0.82);
-          quad(P(xa + 0.08, back, z0), P(xb - 0.08, back, z0), P(xb - 0.08, y1, z0), P(xa + 0.08, y1, z0), bc);
-          quad(P(xa, back, z0 + 0.01), P(xb, back, z0 + 0.01), P(xb, y1, z0 + 0.01), P(xa, y1, z0 + 0.01), riserColor);
+          quad(
+            P(xa + 0.08, back, z0),
+            P(xb - 0.08, back, z0),
+            P(xb - 0.08, y1, z0),
+            P(xa + 0.08, y1, z0),
+            bc,
+          );
+          quad(
+            P(xa, back, z0 + 0.01),
+            P(xb, back, z0 + 0.01),
+            P(xb, y1, z0 + 0.01),
+            P(xa, y1, z0 + 0.01),
+            riserColor,
+          );
         } else {
           quad(P(xa, y0, z0), P(xb, y0, z0), P(xb, y1, z0), P(xa, y1, z0), riserColor);
         }
         if (!col) {
           // Concrete steps, a yellow nosing on each.
           quad(P(xa, y1, z0), P(xb, y1, z0), P(xb, y1, z1), P(xa, y1, z1), aisleColor);
-          quad(P(xa, y1 + 0.005, z0), P(xb, y1 + 0.005, z0), P(xb, y1 + 0.005, z0 + 0.07), P(xa, y1 + 0.005, z0 + 0.07), nosingColor);
+          quad(
+            P(xa, y1 + 0.005, z0),
+            P(xb, y1 + 0.005, z0),
+            P(xb, y1 + 0.005, z0 + 0.07),
+            P(xa, y1 + 0.005, z0 + 0.07),
+            nosingColor,
+          );
         } else quad(P(xa, y1, z0), P(xb, y1, z0), P(xb, y1, z1), P(xa, y1, z1), col);
       }
       prev = row;
@@ -289,7 +324,8 @@ export function createStadium(
     if (notch) {
       // The block behind the tunnel's face, up to the first row that runs over it.
       let firstRow = 0;
-      while (firstRow < s.rows && s.frontWall + (firstRow + 1) * s.rowRise < notch.height) firstRow++;
+      while (firstRow < s.rows && s.frontWall + (firstRow + 1) * s.rowRise < notch.height)
+        firstRow++;
       const backZ = firstRow * s.rowDepth;
       const blockH = s.frontWall + firstRow * s.rowRise + 0.02;
       const blockD = backZ - notch.front;
@@ -305,8 +341,10 @@ export function createStadium(
       if (pass) {
         // The tunnel runs right through it: a block either side and one over the passage.
         const side = notch.halfWidth - pass.halfWidth;
-        for (const sx of [-1, 1]) addBlock(side, blockH, sx * (pass.halfWidth + side / 2), blockH / 2);
-        if (blockH > pass.height) addBlock(pass.halfWidth * 2, blockH - pass.height, 0, (blockH + pass.height) / 2);
+        for (const sx of [-1, 1])
+          addBlock(side, blockH, sx * (pass.halfWidth + side / 2), blockH / 2);
+        if (blockH > pass.height)
+          addBlock(pass.halfWidth * 2, blockH - pass.height, 0, (blockH + pass.height) / 2);
       } else addBlock(notch.halfWidth * 2, blockH, 0, blockH / 2);
     }
 
@@ -322,7 +360,12 @@ export function createStadium(
       for (const sx of [-1, 1]) {
         const g = new THREE.BoxGeometry(side, backH, 0.5);
         geoms.push(g);
-        place(new THREE.Mesh(g, backMat), sx * (pass.halfWidth + side / 2), backH / 2, depth + 0.25);
+        place(
+          new THREE.Mesh(g, backMat),
+          sx * (pass.halfWidth + side / 2),
+          backH / 2,
+          depth + 0.25,
+        );
       }
       const lintel = new THREE.BoxGeometry(pass.halfWidth * 2, backH - pass.height, 0.5);
       geoms.push(lintel);
@@ -364,7 +407,12 @@ export function createStadium(
       // The far stand's fascia carries the ground's name, facing the pitch (and the TV camera).
       let faceMat: THREE.Material = fasciaMat;
       if (s.key === 'far') {
-        const tex = fasciaTexture(homeClub.stadium?.name ?? homeClub.name, home1, home2, s.length + 1);
+        const tex = fasciaTexture(
+          homeClub.stadium?.name ?? homeClub.name,
+          home1,
+          home2,
+          s.length + 1,
+        );
         if (tex) {
           const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.1 });
           fasciaMats.push(m);
@@ -372,7 +420,12 @@ export function createStadium(
         }
       }
       // Box faces: +x, -x, +y, -y, +z, -z. The pitch side is local -z.
-      place(new THREE.Mesh(fascia, [fasciaMat, fasciaMat, fasciaMat, fasciaMat, fasciaMat, faceMat]), 0, roofY - 0.3, depth - overhang);
+      place(
+        new THREE.Mesh(fascia, [fasciaMat, fasciaMat, fasciaMat, fasciaMat, fasciaMat, faceMat]),
+        0,
+        roofY - 0.3,
+        depth - overhang,
+      );
       // Soffit under the sheeting, and two rows of downlights over the seats.
       const soffit = new THREE.PlaneGeometry(s.length + 0.8, overhang - 0.4);
       soffit.rotateX(Math.PI / 2); // faces down
@@ -523,7 +576,11 @@ export function createStadium(
   const apron = new THREE.PlaneGeometry(150, 110);
   apron.rotateX(-Math.PI / 2);
   geoms.push(apron);
-  const apronMat = new THREE.MeshStandardMaterial({ color: 0x24302a, roughness: 0.95, emissive: lit(0x24302a, 0.6) });
+  const apronMat = new THREE.MeshStandardMaterial({
+    color: 0x24302a,
+    roughness: 0.95,
+    emissive: lit(0x24302a, 0.6),
+  });
   const apronMesh = new THREE.Mesh(apron, apronMat);
   apronMesh.position.y = -0.02;
   apronMesh.receiveShadow = quality !== 'Low';
@@ -577,7 +634,13 @@ function seatLettering(text: string, cells: number, rows: number): boolean[] | n
   // Block letters (5 x 7 seats each, scaled to the stand), a seat's gap between them, centred.
   const h = Math.min(rows - 4, Math.round(rows * 0.62));
   const gap = Math.max(1, Math.round(h / 7));
-  const w = Math.max(3, Math.min(Math.round((h * 5) / 7), Math.floor((cells * 0.86 - gap * (letters.length - 1)) / letters.length)));
+  const w = Math.max(
+    3,
+    Math.min(
+      Math.round((h * 5) / 7),
+      Math.floor((cells * 0.86 - gap * (letters.length - 1)) / letters.length),
+    ),
+  );
   const total = letters.length * w + (letters.length - 1) * gap;
   const x0 = Math.floor((cells - total) / 2);
   const y0 = Math.floor((rows - h) / 2);
@@ -626,7 +689,12 @@ const BLOCK_FONT: Record<string, string[]> = {
 };
 
 /** The club's name across a roof fascia, on the club colour. */
-function fasciaTexture(name: string, primary: THREE.Color, secondary: THREE.Color, length: number): THREE.Texture | null {
+function fasciaTexture(
+  name: string,
+  primary: THREE.Color,
+  secondary: THREE.Color,
+  length: number,
+): THREE.Texture | null {
   const w = 2048;
   const hgt = Math.max(32, Math.round((w * 1.3) / length));
   const canvas = createSafeCanvas(w, hgt);

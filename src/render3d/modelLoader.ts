@@ -17,7 +17,7 @@ let ktx2: KTX2Loader | null = null;
  */
 export function initTextureSupport(renderer?: THREE.WebGLRenderer) {
   if (ktx2) return;
-  ktx2 = new KTX2Loader().setTranscoderPath('./libs/basis/') // public/libs/basis (vite base './');
+  ktx2 = new KTX2Loader().setTranscoderPath('./libs/basis/'); // public/libs/basis (vite base './');
   if (renderer) {
     ktx2.detectSupport(renderer);
     return;
@@ -65,20 +65,21 @@ export function loadModelAsset(
   const p = new Promise<GLTF | null>((resolve) => {
     // A failed initial fetch would otherwise leave a placeholder for the entire visit,
     // even if background prefetch subsequently succeeds. Keep the original callers waiting.
-    const load = (retry: boolean): void => getLoader().load(
-      url,
-      (gltf) => resolve(gltf),
-      (e) => onProgress?.(e.loaded, e.total),
-      (err) => {
-        if (retry && err instanceof TypeError) {
-          setTimeout(() => load(false), 250);
-          return;
-        }
-        console.warn(`Failed to load 3D model asset "${path}", using procedural fallback.`, err);
-        gltfCache.delete(path);
-        resolve(null);
-      },
-    );
+    const load = (retry: boolean): void =>
+      getLoader().load(
+        url,
+        (gltf) => resolve(gltf),
+        (e) => onProgress?.(e.loaded, e.total),
+        (err) => {
+          if (retry && err instanceof TypeError) {
+            setTimeout(() => load(false), 250);
+            return;
+          }
+          console.warn(`Failed to load 3D model asset "${path}", using procedural fallback.`, err);
+          gltfCache.delete(path);
+          resolve(null);
+        },
+      );
     load(true);
   });
   gltfCache.set(path, p);

@@ -9,7 +9,15 @@ import { Club, Side } from '../core/types';
 import { QualityPreset } from './types';
 import { createSafeCanvas } from './canvasHelper';
 import { assetUrl } from '../assets/registry';
-import { STANDS, treadY, standToWorld, isAwayBlock, hash01, isAisle, type StandDef } from './standLayout';
+import {
+  STANDS,
+  treadY,
+  standToWorld,
+  isAwayBlock,
+  hash01,
+  isAisle,
+  type StandDef,
+} from './standLayout';
 
 export interface CrowdBundle {
   group: THREE.Group;
@@ -32,7 +40,17 @@ const VARIANTS = 8;
 /** The baked sheet (public/assets/images/crowd/people.png): one row per fan, one column per pose. */
 const FANS = 6;
 const POSES = 9;
-const P = { knees: 0, folded: 1, lean: 2, appeal: 3, clapA: 4, clapB: 5, point: 6, head: 7, up: 8 } as const;
+const P = {
+  knees: 0,
+  folded: 1,
+  lean: 2,
+  appeal: 3,
+  clapA: 4,
+  clapB: 5,
+  point: 6,
+  head: 7,
+  up: 8,
+} as const;
 /** A seated fan's feet are this far below the seat (the tread they sit on). */
 const SEAT_DROP = 0.45;
 
@@ -61,7 +79,11 @@ function supporterSheets(): { map: THREE.CanvasTexture; mask: THREE.CanvasTextur
         const oy = pose * CH;
         const skin = skins[(v * 3) % skins.length]!;
         const hair = hairs[(v + 1) % hairs.length]!;
-        const both = (fill: string, maskFill: string, draw: (g: CanvasRenderingContext2D) => void) => {
+        const both = (
+          fill: string,
+          maskFill: string,
+          draw: (g: CanvasRenderingContext2D) => void,
+        ) => {
           ctx.fillStyle = fill;
           draw(ctx);
           mx.fillStyle = maskFill;
@@ -206,7 +228,11 @@ export function createCrowd(
   const geom = new THREE.PlaneGeometry(1, 1);
   geom.translate(0, 0.5, 0);
   const fallback = supporterSheets();
-  const mat = new THREE.MeshLambertMaterial({ map: fallback.map, alphaTest: 0.5, side: THREE.DoubleSide });
+  const mat = new THREE.MeshLambertMaterial({
+    map: fallback.map,
+    alphaTest: 0.5,
+    side: THREE.DoubleSide,
+  });
 
   const uniforms = {
     uTime: { value: 0 },

@@ -34,6 +34,8 @@ export const DIRECTOR = {
     turnSlow: 9, // rad/s at walking pace
     turnFast: 2.6, // rad/s at a full sprint
     faceRate: 7, // rad/s: how fast the body turns
+    watchBallWithin: 15, // m: out of possession, keep facing the ball this close to it
+    shuffle: 4.5, // m/s: fastest side-step while still facing the ball
   },
   press: { distance: 1.4, coverDistance: 6 },
   drift: { amp: 0, speed: 0.35 }, // v1.8 B: no random wobble; movement comes from the ball and the shape

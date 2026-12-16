@@ -138,11 +138,20 @@ export function lookForPlayer(player: Player, isGK: boolean, kitShirt: string): 
   }
 
   const tape = r();
-  const wristTape: [number, number] = (tape < 0.2 ? [1, 1] : tape < 0.3 ? [1, 0] : tape < 0.4 ? [0, 1] : [0, 0]) as [number, number];
+  const wristTape: [number, number] = (
+    tape < 0.2 ? [1, 1] : tape < 0.3 ? [1, 0] : tape < 0.4 ? [0, 1] : [0, 0]
+  ) as [number, number];
   const sockTape = r() < 0.3;
   const sleeveRoll = r();
   const sleeves = isGK ? null : sleeveRoll < 0.1 ? '#121417' : sleeveRoll < 0.16 ? kitShirt : null;
-  const gloves = isGK ? pick(r, [['#e8f24a', 1], ['#f2f2f2', 1], ['#1c1c1c', 1], ['#ff7a1a', 1]] as [string, number][]) : null;
+  const gloves = isGK
+    ? pick(r, [
+        ['#e8f24a', 1],
+        ['#f2f2f2', 1],
+        ['#1c1c1c', 1],
+        ['#ff7a1a', 1],
+      ] as [string, number][])
+    : null;
 
   return {
     height,
@@ -352,7 +361,13 @@ const HEAD_C = new THREE.Vector3(0, 1.68, 0.005);
 const volumes = new Map<string, THREE.BufferGeometry>();
 
 /** A lumpy ellipsoid (curls), cached per style; shared by every rig, never disposed. */
-function lumpy(key: string, radii: THREE.Vector3, bump: number, freq: number, keep?: (d: THREE.Vector3) => number) {
+function lumpy(
+  key: string,
+  radii: THREE.Vector3,
+  bump: number,
+  freq: number,
+  keep?: (d: THREE.Vector3) => number,
+) {
   const hit = volumes.get(key);
   if (hit) return hit;
   const g = new THREE.IcosahedronGeometry(1, 4);
@@ -361,7 +376,9 @@ function lumpy(key: string, radii: THREE.Vector3, bump: number, freq: number, ke
   for (let i = 0; i < p.count; i++) {
     d.fromBufferAttribute(p, i).normalize();
     const n =
-      Math.sin(d.x * freq + 1.3) * Math.sin(d.y * freq * 1.1 + 0.4) * Math.sin(d.z * freq * 0.9 + 2.1);
+      Math.sin(d.x * freq + 1.3) *
+      Math.sin(d.y * freq * 1.1 + 0.4) *
+      Math.sin(d.z * freq * 0.9 + 2.1);
     const k = (1 + bump * n) * (keep ? keep(d) : 1);
     p.setXYZ(i, d.x * radii.x * k, d.y * radii.y * k, d.z * radii.z * k);
   }
@@ -371,10 +388,17 @@ function lumpy(key: string, radii: THREE.Vector3, bump: number, freq: number, ke
 }
 
 /** Meshes (model space, rest pose) to add for a hairstyle, on top of or instead of the cap. */
-export function hairVolumes(style: HairStyle): { geo: THREE.BufferGeometry; pos: THREE.Vector3; rotX?: number }[] {
+export function hairVolumes(
+  style: HairStyle,
+): { geo: THREE.BufferGeometry; pos: THREE.Vector3; rotX?: number }[] {
   switch (style) {
     case 'curlyTop':
-      return [{ geo: lumpy('curly', new THREE.Vector3(0.088, 0.058, 0.1), 0.14, 17), pos: new THREE.Vector3(0, 1.778, -0.01) }];
+      return [
+        {
+          geo: lumpy('curly', new THREE.Vector3(0.088, 0.058, 0.1), 0.14, 17),
+          pos: new THREE.Vector3(0, 1.778, -0.01),
+        },
+      ];
     case 'afro':
       // Pull the face side inside the skull so the face stays clear.
       return [
@@ -386,10 +410,18 @@ export function hairVolumes(style: HairStyle): { geo: THREE.BufferGeometry; pos:
         },
       ];
     case 'bun':
-      return [{ geo: lumpy('bun', new THREE.Vector3(0.042, 0.04, 0.042), 0.12, 13), pos: new THREE.Vector3(0, 1.79, -0.075) }];
+      return [
+        {
+          geo: lumpy('bun', new THREE.Vector3(0.042, 0.04, 0.042), 0.12, 13),
+          pos: new THREE.Vector3(0, 1.79, -0.075),
+        },
+      ];
     case 'ponytail':
       return [
-        { geo: lumpy('tie', new THREE.Vector3(0.022, 0.022, 0.022), 0.05, 9), pos: new THREE.Vector3(0, 1.72, -0.102) },
+        {
+          geo: lumpy('tie', new THREE.Vector3(0.022, 0.022, 0.022), 0.05, 9),
+          pos: new THREE.Vector3(0, 1.72, -0.102),
+        },
         {
           geo: lumpy('tail', new THREE.Vector3(0.03, 0.085, 0.026), 0.1, 15),
           pos: new THREE.Vector3(0, 1.64, -0.118),
