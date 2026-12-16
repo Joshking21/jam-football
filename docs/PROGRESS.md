@@ -438,3 +438,11 @@ REVIEW REQUESTED: M4 (third pass)
   3. Fractional repeat (`len / 72` -> `1.569` / `1.056`) sliced panels mid-word at board ends, and the canvas was never redrawn after `Barlow Condensed` finished loading.
 - Fix (strictly scoped to `SPONSORS`, ad board mesh block, and `createAdBoardCanvas()`):
   - Replaced with 8 short local-business names (<= 2 words) on a `4096 x 96` canvas (`512 x 96` = `5.33:1` matching `5.4 m x 1.0 m` panels) with per-panel `ctx.clip()` + `maxWidth`, exact integer panel repeats (`Math.round(len / 5.4) / SPONSORS.length`), dark housing on top/end faces, and `document.fonts.ready` redraw.
+
+## 2026-12-16 · Polish Job 3: Responsive non-overlapping Shout menu (`gemini/polish`)
+- Changed: src/ui/screens/Match/ShoutWheel.tsx, docs/screens/polish/shout-{1024x768,1280x720,1920x1080}.jpg, docs/PROGRESS.md
+- Ran:
+  - Live browser geometry & visual check across `1024x768`, `1280x720`, and `1920x1080` (`docs/screens/polish/shout-*.jpg`): PASS (`count: 7`, `overlaps: []`, `outOfBounds: []` at all 3 sizes after live viewport resize).
+- Notes:
+  - Replaced fixed-radius (`R = 190`, 240 px wide) absolute card placement with a responsive clockwise 3-row CSS grid ring around the center `SHOUT` hub (`[1,2,3]` / `[7, SHOUT, 4]` / `[6,5]`), keeping the existing styling and `1-7`/`Y`/`Esc` keyboard controls.
+  - Raised dialog `zIndex` from `40` to `80` after visual review caught the Time-Lapse radar overlay covering Card #3 at `1024x768`.
