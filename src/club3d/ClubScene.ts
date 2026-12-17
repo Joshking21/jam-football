@@ -86,6 +86,8 @@ const TITLE_DOOR = {
 export const TITLE_FLY_SECONDS = 1.8;
 
 /** The follow camera's field of view while walking. */
+/** Closer than this (metres) to the coach's head, the follow camera would be inside him, so he is hidden. */
+const CAMERA_HIDES_COACH_WITHIN = 0.7;
 const ROOM_FOLLOW_FOV = 58;
 /** Free-walk paces (m/s), matched to his clips (walk.ts): a brisk walk, and a jog with Shift. */
 const FREE_WALK = WALK_PACE;
@@ -2875,8 +2877,12 @@ export class ClubScene {
           if (this.coachPerson) this.coachPerson.group.visible = true;
         }
       } else {
-        if (this.coachPerson && !this.coachPerson.group.visible)
-          this.coachPerson.group.visible = true;
+        // With a wall or locker right behind him the arm pulls the camera into his head: hide him until it is clear.
+        if (this.coachPerson) {
+          const head = coachPos.clone().add(new THREE.Vector3(0, 1.4, 0));
+          this.coachPerson.group.visible =
+            this.camera.position.distanceTo(head) > CAMERA_HIDES_COACH_WITHIN;
+        }
         this.camera.fov = ROOM_FOLLOW_FOV;
       }
       this.camera.updateProjectionMatrix();
