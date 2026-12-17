@@ -9,6 +9,7 @@ import { createStandFlags, StandFlagsBundle } from './standFlags';
 import { createBall, BallBundle } from './ball';
 import { createPlayers, PlayersBundle, upgradePlayersToRigs } from './players';
 import { MocapRig, clipsForBody, hipsHeight, type MocapBody } from './mocapRig';
+import { bodyFor, buildFor, loadKitMask, loadPlayerBodies } from './playerBodies';
 import { makeFlag, refereeColour, REFEREE_SKIN_LUM } from './officialsLook';
 import { officialCues, type OfficialCue } from './officialSignals';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -308,45 +309,18 @@ export class MatchScene {
    */
   private async upgradeToMocap() {
     if (new URLSearchParams(window.location.search).get('mocap') === '0') return;
-    const loadMask = (n: string) => {
-      const url = assetUrl(`models/players/${n}_kit.png`);
-      return url
-        ? new THREE.TextureLoader().loadAsync(url).then((t) => ((t.flipY = false), t)).catch(() => null)
-        : Promise.resolve(null);
-    };
-    const names = ['slim', 'stocky', 'keeper'] as const;
-    const [models, masks, refModel, refMask] = await Promise.all([
-      Promise.all(names.map((n) => loadModelAsset(`models/players/${n}.glb`))),
-      Promise.all(names.map(loadMask)),
+    const [loaded, refModel, refMask] = await Promise.all([
+      loadPlayerBodies(),
       loadModelAsset('models/players/referee.glb').catch(() => null),
-      loadMask('referee'),
+      loadKitMask('referee'),
     ]);
-    if (this.isDisposed || models.some((m) => !m)) return;
-    const slim = models[0]!;
+    if (this.isDisposed || !loaded) return;
+    const { bodies, slim } = loaded;
     const slimHips = hipsHeight(slim);
-    // Linear-light luminance of each texture's own skin (tools: measured when the masks were baked).
-    const skinLum = { slim: 0.137, stocky: 0.049, keeper: 0.228 };
-    // Meshy's heads and hands come out large (head ~0.23 of height from the neck vs ~0.19 real); keeper gloves stay big.
-    const TUNE = { slim: { head: 0.9, hands: 0.88 }, stocky: { head: 0.9, hands: 0.85 }, keeper: { head: 0.88 } };
-    const bodies = {} as Record<(typeof names)[number], MocapBody & { stature: number }>;
-    names.forEach((n, i) => {
-      const gltf = models[i]!;
-      const box = new THREE.Box3().setFromObject(gltf.scene);
-      bodies[n] = {
-        gltf,
-        clips: clipsForBody(slim.animations, hipsHeight(gltf) / slimHips),
-        mask: masks[i] ?? null,
-        skinLum: skinLum[n],
-        gloves: n === 'keeper',
-        tune: TUNE[n],
-        stature: Math.max(1, box.max.y - box.min.y),
-      };
-    });
     const all = [...this.players.homePlayers, ...this.players.awayPlayers].filter((v) => v.rig && v.rigKit);
     for (const v of all) {
       const kit = v.rigKit!;
-      const build = kit.look?.build ?? [1, 1, 1];
-      const body = kit.isGK ? bodies.keeper : build[0] >= 1.045 ? bodies.stocky : bodies.slim;
+      const body = bodies[bodyFor(!!kit.isGK, kit.look)];
       const metres = THREE.MathUtils.clamp((kit.heightCm || 180) / 100, 1.62, 2.02);
       let seed = 0;
       for (let i = 0; i < v.id.length; i++) seed = (seed * 31 + v.id.charCodeAt(i)) % 1000;
@@ -355,7 +329,7 @@ export class MatchScene {
           kit,
           heightScale: metres / body.stature,
           // Build on top of the body's own: a little wider or narrower (the stocky body is already broad).
-          build: [THREE.MathUtils.clamp(1 + (build[0] - 1) * 0.5, 0.96, 1.05), THREE.MathUtils.clamp(1 + (build[1] - 1) * 0.5, 0.96, 1.05)],
+          build: buildFor(kit.look),
           castShadow: this.quality !== 'Low',
           name: v.name,
           number: v.number,

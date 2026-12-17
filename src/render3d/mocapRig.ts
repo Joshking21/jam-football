@@ -135,6 +135,59 @@ export function clipsForBody(clips: THREE.AnimationClip[], ratio: number): THREE
   });
 }
 
+export interface DressedBody {
+  root: THREE.Group;
+  baseScale: THREE.Vector3;
+  bones: Map<string, THREE.Bone>;
+  materials: THREE.Material[];
+  uniforms: Record<string, THREE.IUniform>[];
+  printTex: THREE.Texture | null;
+}
+
+/**
+ * A copy of a Meshy body dressed as one man: his height and build, the head and hand corrections, the kit in his
+ * club's colours with his skin tone, and his name and number on the back. Used by the match rig and the club's people.
+ */
+export function dressBody(
+  body: MocapBody,
+  o: Pick<MocapOptions, 'kit' | 'heightScale' | 'build' | 'castShadow' | 'name' | 'number'>,
+): DressedBody {
+  const kit = o.kit;
+  const root = cloneModelScene(body.gltf) as THREE.Group;
+  root.name = 'MocapRig';
+  const hs = o.heightScale ?? 1;
+  const b = o.build ?? [1, 1];
+  const baseScale = new THREE.Vector3(hs * b[0], hs, hs * b[1]);
+  root.scale.copy(baseScale);
+  const bones = new Map<string, THREE.Bone>();
+  root.traverse((ob) => {
+    const bone = ob as THREE.Bone;
+    if (bone.isBone) bones.set(bone.name, bone);
+  });
+  root.updateMatrixWorld(true);
+  const tune = body.tune ?? {};
+  if (tune.head) bones.get('Head')?.scale.multiplyScalar(tune.head);
+  if (tune.hands) for (const n of ['LeftHand', 'RightHand']) bones.get(n)?.scale.multiplyScalar(tune.hands);
+  const printTex = kit && o.number !== undefined ? makePrint(o.name ?? '', o.number, kit.text, kit.shirt) : null;
+  const materials: THREE.Material[] = [];
+  const uniforms: Record<string, THREE.IUniform>[] = [];
+  root.traverse((ob) => {
+    const m = ob as THREE.SkinnedMesh;
+    if (m.isMesh) {
+      m.castShadow = o.castShadow ?? true;
+      m.receiveShadow = true;
+      m.frustumCulled = false; // skinned bounds don't follow the pose
+      if (kit) {
+        const { mat, uniforms: u } = kitMaterial(m, bones, kit, body, printTex);
+        m.material = mat;
+        materials.push(mat);
+        uniforms.push(u);
+      }
+    }
+  });
+  return { root, baseScale, bones, materials, uniforms, printTex };
+}
+
 /** Height (world y) of a model's Hips in its rest pose. */
 export function hipsHeight(gltf: GLTF): number {
   gltf.scene.updateMatrixWorld(true);
@@ -251,43 +304,24 @@ export class MocapRig {
       this.flag = o.flag;
       group.add(o.flag);
     }
-    this.root = cloneModelScene(body.gltf) as THREE.Group;
-    this.root.name = 'MocapRig';
-    const hs = o.heightScale ?? 1;
-    const b = o.build ?? [1, 1];
-    this.baseScale = new THREE.Vector3(hs * b[0], hs, hs * b[1]);
-    this.root.scale.copy(this.baseScale);
+    const dressed = dressBody(body, o);
+    this.root = dressed.root;
+    this.baseScale = dressed.baseScale;
+    this.bones = dressed.bones;
+    this.materials = dressed.materials;
+    this.uniforms = dressed.uniforms;
+    this.printTex = dressed.printTex;
     this.root.traverse((ob) => {
       const bone = ob as THREE.Bone;
       if (bone.isBone) {
-        this.bones.set(bone.name, bone);
         this.restQ.set(bone.name, bone.quaternion.clone());
         this.boneOrder.push(bone); // traverse is parent-first
       }
     });
-    this.root.updateMatrixWorld(true);
     for (const sd of ['Left', 'Right']) {
       const h = this.bones.get(`${sd}Hand`);
       if (h) this.palmLocal.set(sd, new THREE.Vector3(0, PALM_Y, 0).applyQuaternion(h.getWorldQuaternion(new THREE.Quaternion()).invert()));
     }
-    const tune = body.tune ?? {};
-    if (tune.head) this.bones.get('Head')?.scale.multiplyScalar(tune.head);
-    if (tune.hands) for (const n of ['LeftHand', 'RightHand']) this.bones.get(n)?.scale.multiplyScalar(tune.hands);
-    if (kit && o.number !== undefined) this.printTex = makePrint(o.name ?? '', o.number, kit.text, kit.shirt);
-    this.root.traverse((ob) => {
-      const m = ob as THREE.SkinnedMesh;
-      if (m.isMesh) {
-        m.castShadow = o.castShadow ?? true;
-        m.receiveShadow = true;
-        m.frustumCulled = false; // skinned bounds don't follow the pose
-        if (kit) {
-          const { mat, uniforms } = kitMaterial(m, this.bones, kit, body, this.printTex);
-          m.material = mat;
-          this.materials.push(mat);
-          this.uniforms.push(uniforms);
-        }
-      }
-    });
 
     this.mixer = new THREE.AnimationMixer(this.root);
     for (const c of body.clips) this.clips.set(c.name, c);

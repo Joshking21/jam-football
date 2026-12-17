@@ -98,7 +98,8 @@ export class PersonMotion {
   private speed = 0;
   private accel = 0;
   private yawRate = 0;
-  private exertion = 0;
+  /** How out of breath (0..1): rises while he runs, settles over half a minute. */
+  public exertion = 0;
   private time = Math.random() * 100;
   private breathPhase = Math.random() * Math.PI * 2;
   // Glances: where his head is turned now and where it is going.
@@ -301,6 +302,20 @@ export class PersonMotion {
     this.gest = { name, action, w: 0 };
     this.lastGest = name;
     return 0;
+  }
+
+  /** Start a gesture now (a reaction), if he stands still and isn't already in one. True if it started. */
+  public playGesture(name: string): boolean {
+    if (this.gest || this.seated || !this.loco || this.speed > 0.06 || !this.actions.has(name)) return false;
+    const action = this.actions.get(name)!;
+    action.reset();
+    action.setLoop(THREE.LoopOnce, 1);
+    action.timeScale = 1;
+    action.setEffectiveWeight(0);
+    action.play();
+    this.gest = { name, action, w: 0 };
+    this.lastGest = name;
+    return true;
   }
 
   /** The gesture playing now (for tests and the dev bench), or null. */

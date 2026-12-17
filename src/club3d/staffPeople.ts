@@ -155,6 +155,13 @@ export class StaffPeople {
     else this.hidden.add(id);
   }
 
+  /** What one of them is doing now (the clip's name), and where he stands: for others to react to. */
+  clipOf(id: string): { clip: string | null; at: THREE.Vector3 } | null {
+    const p = this.people.find((q) => q.spec.id === id);
+    if (!p || !p.root.visible) return null;
+    return { clip: p.current?.getClip().name ?? null, at: p.root.position };
+  }
+
   /** Theo shouts at, or claps, what he sees (the training drill's moments). */
   react(id: string, clip: 'Shout' | 'Clap') {
     const p = this.people.find((q) => q.spec.id === id);

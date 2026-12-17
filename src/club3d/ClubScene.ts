@@ -16,6 +16,7 @@ import { CoachWalkController, WALK_PACE, RUN_PACE } from './walk';
 import { LookAroundController } from './lookAround';
 import { PeopleManager } from './people';
 import { StaffPeople } from './staffPeople';
+import { SquadPeople } from './squadPeople';
 import { DEFAULT_FIDGETS } from './motion';
 import { clubColors } from './roomModel';
 import { TimeOfDayController } from './timeOfDay';
@@ -219,6 +220,8 @@ export class ClubScene {
   private coachPerson: any = null;
   /** Theo, the chairman and CEO, the steward and the groundsman (staffPeople.ts). */
   private staff: StaffPeople | null = null;
+  /** Four of the squad in the dressing room between sessions (squadPeople.ts). */
+  private squadPeople: SquadPeople | null = null;
   private currentPrompt: string | null = null;
   private nearestHotspot: any = null;
   private keysDown = {
@@ -1244,6 +1247,20 @@ export class ClubScene {
       }
       this.staff = staff;
     })();
+    const squadReady = (async () => {
+      const squad = new SquadPeople();
+      await squad.load();
+      if (this.isDisposed) return;
+      if (this.lastGameState) squad.applyState(this.lastGameState);
+      this.scene.add(squad.group);
+      try {
+        await this.renderer.compileAsync(squad.group, this.camera, this.scene);
+      } catch {
+        /* compiled on first sight instead */
+      }
+      this.squadPeople = squad;
+    })();
+    void squadReady.catch((e) => console.warn('[club3d] squad people failed:', e));
 
     const uploadRoom = async (id: RoomId, paced = false) => {
       if (this.isDisposed) return;
@@ -2106,6 +2123,7 @@ export class ClubScene {
   /** The office dresses itself from the save (folders, results, letter, trophies, paper...). */
   public applyGameState(gs: GameState) {
     this.lastGameState = gs;
+    this.squadPeople?.applyState(gs);
     for (const grp of this.loadedRooms.values()) {
       const model = grp.userData.model as RoomModelLike | undefined;
       model?.tintClub?.();
@@ -2894,6 +2912,16 @@ export class ClubScene {
       this.staff.setWanted('theo_training', !!this.groundsModel()?.hasDrill);
       this.staff.update(dt, shown, this.coachPerson?.group.position ?? null);
     }
+    if (this.squadPeople) {
+      const shown = new Set<RoomId>([this.currentRoomId, ...this.shownRooms]);
+      this.squadPeople.update(
+        dt,
+        shown,
+        this.timeOfDayController.getBeat(),
+        this.coachPerson?.group.position ?? null,
+        this.staff?.clipOf('theo_dressing') ?? null,
+      );
+    }
 
     // 2. Render Scene: the pool of lights goes to what the camera sees.
     this.lightPool.update(
@@ -2913,6 +2941,7 @@ export class ClubScene {
     if (document.pointerLockElement === this.renderer.domElement) document.exitPointerLock();
     this.surfaceManager.dispose();
     this.grass.dispose();
+    this.squadPeople?.dispose();
     this.renderer.dispose();
     evictFreedModelCaches();
     if (this.renderer.domElement.parentElement) {
