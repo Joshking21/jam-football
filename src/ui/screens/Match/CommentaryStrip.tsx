@@ -90,7 +90,7 @@ export const CommentaryStrip: React.FC<CommentaryStripProps> = ({ text, importan
           letterSpacing: 0.3,
         }}
       >
-        {text}
+        {currentText}
       </div>
     </div>
   );

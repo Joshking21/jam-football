@@ -79,8 +79,11 @@ export function createNewGame(options: NewGameOptions): GameState {
     {
       id: 'n0001',
       matchday: 0,
-      headline: `${userClub.name} Appoint ${managerName}`,
-      body: `${userClub.city} — ${userClub.name} have confirmed the appointment of ${managerName} as their new first-team manager. Supporters at ${userClub.stadium.name} will be hoping for a competitive campaign.`,
+      headline:
+        managerName === 'The Gaffer'
+          ? `${userClub.name} appoint a new manager`
+          : `${userClub.name} appoint ${managerName}`,
+      body: `${userClub.city} — ${userClub.name} have confirmed the appointment of ${managerName === 'The Gaffer' ? 'a new first-team manager' : `${managerName} as their new first-team manager`}. Supporters at ${userClub.stadium.name} will be hoping for a competitive campaign.`,
       clubIds: [userClubId],
       playerIds: [],
     },

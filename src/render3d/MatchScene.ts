@@ -518,7 +518,12 @@ export class MatchScene {
     // Update camera target tracking with velocity-ahead broadcast lead & goal celebration push-in
     const ballPos = this.ball.getPosition();
     this.cameras.setGoalFocus(celebFocus);
-    this.cameras.update(delta, ballPos, undefined, bVel);
+    // Player cam follows whoever has the ball (falls back to the ball itself).
+    const carrierId = this.choreographer.carrierId;
+    const carrierPos = carrierId
+      ? this.choreographer.getPlayerState(carrierId)?.currentPos
+      : undefined;
+    this.cameras.update(delta, ballPos, carrierPos, bVel);
 
     // Render frame (via Post-processing composer or standard renderer)
     if (this.postPipeline) {

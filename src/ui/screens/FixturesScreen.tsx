@@ -103,7 +103,7 @@ export const FixturesScreen: React.FC = () => {
                       </div>
                       <div>
                         <div style={{ fontWeight: 600, fontSize: '14px' }}>
-                          {isHome ? 'Home Tie' : 'Away Fixture'}
+                          {isHome ? 'Home' : 'Away'}
                         </div>
                         <div
                           style={{
