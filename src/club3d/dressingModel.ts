@@ -12,6 +12,8 @@ import { loadModelAsset } from '../render3d/modelLoader';
 import { PlayerRig, type RigKit } from '../render3d/playerRig';
 import type { PlayerSteeringState } from '../render3d/choreographer';
 import { createContactShadow } from './rigUtil';
+import { loadProp, setPropAt } from './props';
+import { wonLeague } from './trophyCabinet';
 import type { GameState, Player } from '../core/types';
 import type { TimeOfDayBeat } from './types';
 
@@ -191,6 +193,9 @@ export class DressingModel extends GlbRoomModel {
     });
   }
 
+  private champagne: THREE.Object3D | null = null;
+  private celebrate = false;
+
   public override applyState(gs: GameState) {
     this.gameState = gs;
     this.squad = Object.values(gs.players)
@@ -206,7 +211,10 @@ export class DressingModel extends GlbRoomModel {
       const us = home ? last.result.homeGoals : last.result.awayGoals;
       const them = home ? last.result.awayGoals : last.result.homeGoals;
       this.lastResult = us > them ? 'W' : us === them ? 'D' : 'L';
+      this.celebrate = us - them >= 3;
     }
+    if (wonLeague(gs)) this.celebrate = true;
+    if (this.champagne) this.champagne.visible = this.celebrate;
     this.applyLivePieces();
     this.applyBoard();
     if (this.showcaseActive && !this.showcaseRig && this.showcaseGltf) {
@@ -227,7 +235,16 @@ export class DressingModel extends GlbRoomModel {
   }
 
   protected override async loadExtras() {
-    this.showcaseGltf = await loadModelAsset('models/player.glb');
+    const [showcase, champagne] = await Promise.all([loadModelAsset('models/player.glb'), loadProp('models/props/champagne.glb')]);
+    this.showcaseGltf = showcase;
+    // Champagne by the water bottles after a title or a big win (trophyCabinet.wonLeague; a win by 3+).
+    const bottle = this.byName.get('live_bottle');
+    if (champagne && bottle) {
+      champagne.name = 'meshy_champagne';
+      setPropAt(champagne, bottle, new THREE.Vector3(-0.3, 0, 0.05));
+      this.champagne = champagne;
+      champagne.visible = this.celebrate;
+    }
     if (this.showcaseActive) this.rebuildShowcaseRig();
   }
 

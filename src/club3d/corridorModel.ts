@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { GlbRoomModel } from './roomModel';
 import { addWind } from './wind';
+import { TrophyCabinet } from './trophyCabinet';
+import type { GameState } from '../core/types';
 
 interface Leaf {
   pivot: THREE.Object3D;
@@ -52,7 +54,15 @@ export class CorridorModel extends GlbRoomModel {
    * Group each door's pieces (door_<room>_<k>_*) onto a pivot at its hinge, so it can swing, and mirror its panels
    * and handle onto the room side. Door materials carry no clip planes (an open leaf swings into the room).
    */
+  /** The trophy cabinet by the front doors (trophyCabinet.ts): what stands in it follows the save. */
+  private cabinet = new TrophyCabinet();
+
+  public override applyState(gs: GameState) {
+    this.cabinet.applyState(gs);
+  }
+
   protected override onLoaded() {
+    this.group.add(this.cabinet.group);
     // The plants stir in the draught from the doors.
     this.model?.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined;

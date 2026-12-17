@@ -8,6 +8,13 @@
 // first stands to ask, the rest ask from their seats; the asker's mouth moves with the words (a jaw drop in the
 // shader, from the caption's rhythm, mouth.ts) and the question shows as a caption; the others turn to the asker.
 // When he leaves the table, they pack up and walk out by the centre aisle, one after another, one texting.
+// Three more reporters (Amina, Elena, Gareth) fill the rows; they don't ask, but they react with the rest.
+//
+// The room's mood (pressQuestions.pressMood, from the last results and any open League / FA case) shows in four
+// seated reactions, bought once in Meshy's library and played on every reporter by bone name: after a good run they
+// clap him in as he sits; after a defeat some sit with their arms crossed and one wags a finger at an answer; after
+// a hiding (or with a case open) a couple sit back with their hands on their heads. A flash going off nearby turns
+// their heads for a moment.
 //
 // The crew: an operator behind each TV camera on the riser (1 to 4, by the stakes: pressModel.pressCameraCount),
 // standing with a hand on the pan bar and watching the stage, and two stills photographers on low stools either side
@@ -26,7 +33,7 @@ import { restPalms, restWeight, settleArms, type ArmRest } from '../render3d/arm
 import { PersonMotion } from './motion';
 import { MouthAnimator } from './mouth';
 import { hipOffset, sitAmount, SIT_CLIP_SECONDS, SIT_REACH } from './sit';
-import { pressQuestions, type AskedQuestion } from './pressQuestions';
+import { pressMood, pressQuestions, type AskedQuestion, type PressMood } from './pressQuestions';
 import type { RoomId, TimeOfDayBeat } from './types';
 import { pressCameraCount } from './pressModel';
 
@@ -71,13 +78,22 @@ interface Who {
   arms: ArmRest;
   /** Walks out texting. */
   texts?: boolean;
+  /** Fills a seat and reacts, but asks nothing (press.json has three journalists). */
+  extra?: boolean;
 }
+
+/** Meshy's seated reactions (one purchase, shared by bone name): clap, hands on head, finger wag, arms crossed. */
+const REACTIONS = ['SitClap', 'SitHandsHead', 'SitWagNo', 'SitArmsCrossed'] as const;
+type Reaction = (typeof REACTIONS)[number];
 
 /** Each as built: Priya sits upright and neat; Joe, heavy, sits back with his arms further out; Femi easy. */
 const WHO: Who[] = [
   { id: 'journo_1', body: 'priya', chair: 2, idle: 'SitIdleF', arms: { out: 7, elbow: 12, palmBack: 0.3 } },
   { id: 'journo_2', body: 'joe', chair: 5, idle: 'SitIdleM', arms: { out: 12, elbow: 15, palmBack: 0.3 } },
   { id: 'journo_3', body: 'femi', chair: 9, idle: 'SitIdleM', arms: { out: 7, elbow: 13, palmBack: 0.35 }, texts: true },
+  { id: 'extra_amina', body: 'amina', chair: 14, idle: 'SitIdleF', arms: { out: 7, elbow: 12, palmBack: 0.3 }, extra: true },
+  { id: 'extra_elena', body: 'elena', chair: 11, idle: 'SitIdleF', arms: { out: 7, elbow: 12, palmBack: 0.3 }, extra: true, texts: true },
+  { id: 'extra_gareth', body: 'gareth', chair: 18, idle: 'SitIdleM', arms: { out: 11, elbow: 15, palmBack: 0.3 }, extra: true },
 ];
 
 type Pose = 'seated' | 'rising' | 'stand' | 'sitting' | 'walk' | 'gone';
@@ -112,6 +128,16 @@ interface Reporter {
   then: 'speak' | null;
   /** The seat's floor height against a press chair's (the top table's chairs stand on the stage). */
   base: number;
+  /** Sitting with his arms crossed (a bad day) in place of the seated idle. */
+  cross: boolean;
+  /** A reaction playing (until `until` s), or one queued to start after `wait` s. */
+  react: { name: Reaction; until: number } | null;
+  queued: { name: Reaction; wait: number } | null;
+  /** Hips under each seated pose against the coach's Sit (the idle's is `idleShift`), and where they are now. */
+  shifts: Map<string, THREE.Vector3>;
+  shiftNow: THREE.Vector3;
+  /** A flash nearby: where, and how long he keeps looking. */
+  glance: { at: THREE.Vector3; t: number } | null;
 }
 
 /** The player beside the coach at the top table: the press officer's chair (build_press.py: XC + 0.7). */
@@ -169,6 +195,9 @@ export class PressPeople {
   private over = false;
   private coachWasIn = false;
   private attention = 0;
+  private mood: PressMood = 'neutral';
+  /** A flash just went off (snappers), for the reporters' heads. */
+  private flashAt: THREE.Vector3 | null = null;
   /** Shows a caption (the asker's name and question), or clears it. */
   public onCaption: ((text: string | null) => void) | null = null;
 
@@ -184,11 +213,17 @@ export class PressPeople {
     ]);
     if (!coach) return;
     const COACH = ['Idle', 'Walk', 'QuickWalk', 'Sit', 'SitDown', 'StandUp', 'TalkOpen', 'Listen', 'Agree', 'LookAround'];
+    // The reactions from the first body that carries them, shared with the rest by bone name.
+    const donor = gltfs.find((g) => g && REACTIONS.every((n) => g.animations.some((c) => c.name === n)));
     WHO.forEach((who, i) => {
       const gltf = gltfs[i];
       if (!gltf) return;
       const own = gltf.animations.filter((c) => ['SitIdleF', 'SitIdleM', 'SitTalk', 'Phone', 'TextWalk'].includes(c.name));
-      let clips = [...clipsForBody(coach.animations.filter((c) => COACH.includes(c.name)), hipsHeight(gltf) / hipsHeight(coach)), ...own];
+      const ownReact = gltf.animations.filter((c) => (REACTIONS as readonly string[]).includes(c.name));
+      const react = ownReact.length === REACTIONS.length || !donor
+        ? ownReact
+        : clipsForBody(donor.animations.filter((c) => (REACTIONS as readonly string[]).includes(c.name)), hipsHeight(gltf) / hipsHeight(donor));
+      let clips = [...clipsForBody(coach.animations.filter((c) => COACH.includes(c.name)), hipsHeight(gltf) / hipsHeight(coach)), ...own, ...react];
       // Femi walks out texting: his walk is Meshy's texting walk.
       if (who.texts) {
         const tw = own.find((c) => c.name === 'TextWalk');
@@ -250,6 +285,12 @@ export class PressPeople {
         reach,
         drop: hips - (SEAT_TOP + HIP_OVER_SEAT * (hips / 0.95)),
         idleShift: this.measureShift(body, mixer, actions, who.idle),
+        shifts: new Map(REACTIONS.map((n) => [n, this.measureShift(body, mixer, actions, n, true)])),
+        shiftNow: new THREE.Vector3(),
+        cross: false,
+        react: null,
+        queued: null,
+        glance: null,
         pose: 'seated',
         t: 0,
         path: [],
@@ -362,6 +403,12 @@ export class PressPeople {
       reach,
       drop: hips - (SEAT_TOP + HIP_OVER_SEAT * (hips / 0.95)),
       idleShift: new THREE.Vector3(),
+      shifts: new Map(),
+      shiftNow: new THREE.Vector3(),
+      cross: false,
+      react: null,
+      queued: null,
+      glance: null,
       pose: 'seated',
       t: 0,
       path: [],
@@ -520,6 +567,7 @@ export class PressPeople {
           }
           (c.flash.material as THREE.SpriteMaterial).opacity = 1;
           c.flash.visible = true;
+          this.flashAt = c.flash.position.clone();
           c.flashT = atTable ? 0.6 + Math.random() * 1.8 : 1.5 + Math.random() * 3;
         }
       }
@@ -533,12 +581,13 @@ export class PressPeople {
   }
 
   /** The Hips under the seated idle against under the coach's Sit, both from a group at the origin facing +z. */
-  private measureShift(body: THREE.Object3D, mixer: THREE.AnimationMixer, actions: Map<string, THREE.AnimationAction>, idle: string) {
-    const hipsAt = (name: string) => {
+  private measureShift(body: THREE.Object3D, mixer: THREE.AnimationMixer, actions: Map<string, THREE.AnimationAction>, idle: string, mid = false) {
+    const hipsAt = (name: string, at = 0) => {
       const a = actions.get(name);
       if (!a) return null;
       mixer.stopAllAction();
       a.reset().play();
+      a.time = at * a.getClip().duration;
       mixer.update(0);
       body.updateMatrixWorld(true);
       const h = body.getObjectByName('Hips');
@@ -547,7 +596,8 @@ export class PressPeople {
       return p;
     };
     const sit = hipsAt('Sit');
-    const id = hipsAt(idle);
+    // A reaction: where its hips sit half way through (they hardly move in these seated clips).
+    const id = hipsAt(idle, mid ? 0.5 : 0);
     return sit && id ? sit.sub(id) : new THREE.Vector3();
   }
 
@@ -555,6 +605,7 @@ export class PressPeople {
   applyState(gs: GameState) {
     this.state = gs;
     this.cameras = pressCameraCount(gs);
+    this.mood = pressMood(gs);
     if (this.beat) {
       this.questions = pressQuestions(gs, this.beat);
       this.placeGuest(gs, this.beat);
@@ -570,11 +621,55 @@ export class PressPeople {
       this.questions = pressQuestions(this.state, beat);
       this.placeGuest(this.state, beat);
     }
+    // A bad day: every other reporter sits with his arms crossed.
+    let k = 0;
     for (const r of this.people) {
       r.group.visible = true;
       r.speaking = null;
+      r.react = null;
+      r.queued = null;
+      r.cross = r !== this.guest && (this.mood === 'hostile' || this.mood === 'shock') && k++ % 2 === 0;
       this.seatNow(r, 0);
     }
+  }
+
+  /** The reporters who can react now: sat, quiet, nothing playing. */
+  private free(): Reporter[] {
+    return this.people.filter((p) => p !== this.guest && p.pose === 'seated' && !p.speaking && !p.react && !p.queued && !this.over);
+  }
+
+  /** As he sits at the top table: clapped in after a good run, hands on heads after a hiding. */
+  private greet() {
+    const free = this.free();
+    if (this.mood === 'buoyant') {
+      free.forEach((r, k) => {
+        if (Math.random() < 0.8) r.queued = { name: 'SitClap', wait: 0.2 + k * 0.25 + Math.random() * 0.4 };
+      });
+    } else if (this.mood === 'shock') {
+      free.sort(() => Math.random() - 0.5).slice(0, 2).forEach((r, k) => (r.queued = { name: 'SitHandsHead', wait: 0.6 + k * 1.1 }));
+    }
+  }
+
+  /** While an answer comes: on a bad day, someone not asking shakes a finger at it now and then. */
+  private answerReaction(asker: Reporter) {
+    if (this.mood !== 'hostile' && this.mood !== 'shock') return;
+    if (Math.random() > 0.55) return;
+    const r = this.free().filter((p) => p !== asker).sort(() => Math.random() - 0.5)[0];
+    if (r) r.queued = { name: Math.random() < 0.75 ? 'SitWagNo' : 'SitHandsHead', wait: 3.5 + Math.random() * 2 };
+  }
+
+  private startReaction(r: Reporter, name: Reaction) {
+    const a = r.actions.get(name);
+    if (!a) return;
+    a.reset().setLoop(THREE.LoopOnce, 1);
+    a.clampWhenFinished = true;
+    a.timeScale = 1;
+    a.fadeIn(0.35).play();
+    for (const n of [r.who.idle, `${r.who.idle}Add`, 'SitArmsCrossed']) {
+      const o = r.actions.get(n);
+      if (o && o !== a && o.enabled) o.fadeOut(0.35);
+    }
+    r.react = { name, until: a.getClip().duration - 0.35 };
   }
 
   update(dt: number, shown: ReadonlySet<RoomId>, beat: TimeOfDayBeat, coach: THREE.Vector3 | null, coachAtTable: boolean) {
@@ -592,6 +687,14 @@ export class PressPeople {
     const coachHead = coach ? coach.clone().setY(coachAtTable ? TOP_TABLE_HEAD.y : 1.65) : null;
     this.updateCrew(dt, inRoom ? coachHead : null, coachAtTable);
     const asker = this.people.find((p) => p.speaking);
+    // A flash: the reporters nearest it glance across (one in three of those within 4 m).
+    if (this.flashAt) {
+      for (const r of this.people) {
+        if (r === this.guest || r.speaking || r.pose !== 'seated') continue;
+        if (r.group.position.distanceTo(this.flashAt) < 4 && Math.random() < 0.33) r.glance = { at: this.flashAt.clone(), t: 0.5 + Math.random() * 0.4 };
+      }
+      this.flashAt = null;
+    }
     for (const r of this.people) {
       if (r.pose === 'gone') {
         r.group.visible = false;
@@ -599,7 +702,12 @@ export class PressPeople {
       }
       this.behave(r, dt);
       // Where he looks: the one speaking, else the coach at the table (or as he comes in), else his own glances.
-      if (asker && asker !== r && asker.head) r.motion.lookAt = asker.head.getWorldPosition(new THREE.Vector3());
+      if (r.glance) {
+        r.glance.t -= dt;
+        if (r.glance.t <= 0) r.glance = null;
+      }
+      if (r.glance) r.motion.lookAt = r.glance.at;
+      else if (asker && asker !== r && asker.head) r.motion.lookAt = asker.head.getWorldPosition(new THREE.Vector3());
       else if (coachHead && (coachAtTable || this.attention > 0) && r.pose !== 'walk') r.motion.lookAt = coachHead;
       else r.motion.lookAt = null;
       this.speak(r, dt);
@@ -619,13 +727,18 @@ export class PressPeople {
       if (this.session && this.session.asked > 0 && !this.people.some((p) => p.speaking)) this.leave();
       return;
     }
-    if (!this.session) this.session = { i: 0, wait: 2.5, asked: 0 };
+    if (!this.session) {
+      this.session = { i: 0, wait: 2.5, asked: 0 };
+      this.greet();
+    }
     const s = this.session;
     if (this.people.some((p) => p.speaking || p.pose === 'rising' || p.pose === 'sitting' || p.then)) return;
     s.wait -= dt;
     if (s.wait > 0 || s.i >= this.questions.length) return;
     const q = this.questions[s.i]!;
-    const r = this.people.find((p) => p.who.id === q.journalist.id) ?? this.people[s.i % this.people.length]!;
+    const askers = this.people.filter((p) => p !== this.guest && !p.who.extra);
+    const r = askers.find((p) => p.who.id === q.journalist.id) ?? askers[s.i % askers.length];
+    if (!r) return;
     s.i += 1;
     s.asked += 1;
     this.onCaption?.(`${q.journalist.name}, ${q.journalist.outlet}: “${q.text}”`);
@@ -639,6 +752,7 @@ export class PressPeople {
       r.speaking = { text: q.text, at: 0 };
       this.play(r, 'SitTalk', 0.4);
     }
+    this.answerReaction(r);
     // Then the coach's answer: a pause before the next.
     s.wait = 6 + Math.random() * 3;
   }
@@ -673,7 +787,7 @@ export class PressPeople {
       r.speaking = null;
       r.mouthAnim.reset();
       if (r.pose === 'stand') this.startSit(r);
-      else if (r.pose === 'seated') this.play(r, r.who.idle, 0.6);
+      else if (r.pose === 'seated') this.restPose(r, 0.6);
     }
   }
 
@@ -683,9 +797,31 @@ export class PressPeople {
       case 'seated': {
         // Leaving: wait his turn, then get up.
         if (this.over && r.path.length) {
+          r.react = null;
+          r.queued = null;
           r.t += dt;
           if (r.t >= 0) this.startRise(r);
+          return;
         }
+        if (r.queued && !r.speaking) {
+          r.queued.wait -= dt;
+          if (r.queued.wait <= 0) {
+            this.startReaction(r, r.queued.name);
+            r.queued = null;
+          }
+        }
+        if (r.react) {
+          r.react.until -= dt;
+          if (r.react.until <= 0) {
+            r.react = null;
+            this.restPose(r, 0.5);
+          }
+        }
+        // The hips follow the pose playing (each seated clip sits a little differently on the chair).
+        const want = (r.react && r.shifts.get(r.react.name)) || (r.cross && r.shifts.get('SitArmsCrossed')) || r.idleShift;
+        r.shiftNow.lerp(want, Math.min(1, dt * 3));
+        const shift = r.shiftNow.clone().applyAxisAngle(THREE.Object3D.DEFAULT_UP, r.yaw);
+        g.position.copy(r.seat).setY(r.base - r.drop).add(shift);
         return;
       }
       case 'sitting':
@@ -764,6 +900,27 @@ export class PressPeople {
   private seatNow(r: Reporter, fade: number) {
     r.motion.seated = true;
     r.motion.leaveLoco(0);
+    this.restPose(r, fade);
+    r.shiftNow.copy((r.cross && r.shifts.get('SitArmsCrossed')) || r.idleShift);
+    r.pose = 'seated';
+    r.yaw = r.who.id === 'guest' ? 0 : Math.PI;
+    r.group.rotation.y = r.yaw;
+    const shift = r.idleShift.clone().applyAxisAngle(THREE.Object3D.DEFAULT_UP, r.yaw);
+    r.group.position.copy(r.seat).setY(r.base - r.drop).add(shift);
+    r.group.visible = true;
+  }
+
+  /** Sat still: the seated idle held upright with some of its life on top, or the arms crossed (held at the end). */
+  private restPose(r: Reporter, fade: number) {
+    const cross = r.cross ? r.actions.get('SitArmsCrossed') : undefined;
+    if (cross) {
+      this.play(r, 'SitArmsCrossed', fade);
+      cross.setLoop(THREE.LoopOnce, 1);
+      cross.clampWhenFinished = true;
+      cross.time = cross.getClip().duration * 0.999;
+      cross.timeScale = 0;
+      return;
+    }
     this.play(r, r.who.idle, fade);
     const idle = r.actions.get(r.who.idle);
     if (idle) {
@@ -776,12 +933,6 @@ export class PressPeople {
       add.setEffectiveWeight(SIT_LIFE);
       add.time = Math.random() * add.getClip().duration;
     }
-    r.pose = 'seated';
-    r.yaw = r.who.id === 'guest' ? 0 : Math.PI;
-    r.group.rotation.y = r.yaw;
-    const shift = r.idleShift.clone().applyAxisAngle(THREE.Object3D.DEFAULT_UP, r.yaw);
-    r.group.position.copy(r.seat).setY(r.base - r.drop).add(shift);
-    r.group.visible = true;
   }
 
   private startSit(r: Reporter) {

@@ -41,6 +41,8 @@ import { createDefaultSetPieceTactics } from '../../core/match/setPieces';
 import { adviseInMatch, AdviceAction } from '../../core/people/assistant';
 import { createRng } from '../../core/rng';
 import { audioEngine, matchAudio, voiceQueue } from '../../audio';
+import { wonLeague } from '../../club3d/trophyCabinet';
+import { clubColors } from '../../club3d/roomModel';
 import type { ClientToWorkerMessage, WorkerToClientMessage } from '../../workers/match.worker';
 
 export const MatchScreen: React.FC = () => {
@@ -1117,6 +1119,39 @@ export const MatchScreen: React.FC = () => {
       return null;
     }
   }, [isFullTime, matchResult, gameState]);
+  // The title won on the last day: the trophy lift plays before the full-time card (skippable). Dev: ?lift=1.
+  const [lift, setLift] = useState<'none' | 'playing' | 'done'>('none');
+  const liftTimer = useRef(0);
+  useEffect(() => {
+    if (!isFullTime || lift !== 'none') return;
+    const force = import.meta.env.DEV && new URLSearchParams(window.location.search).has('lift');
+    if (!force && !fullTimeProjection) return;
+    const scene = sceneRef.current;
+    if (!scene || !(force || (fullTimeProjection && wonLeague(fullTimeProjection)))) {
+      setLift('done');
+      return;
+    }
+    const c = clubColors();
+    const start = () => {
+      scene.startTrophyLift({ side: userSide, captainId: userClub?.tactics.captain ?? null, primary: c.primary, secondary: c.secondary });
+      setLift('playing');
+    };
+    // Dev: ?lift=<seconds> starts it that long after the whistle (captures need it at a known moment).
+    const delay = force ? Number(new URLSearchParams(window.location.search).get('lift')) || 0 : 0;
+    if (delay > 0) {
+      if (!liftTimer.current) liftTimer.current = window.setTimeout(start, delay * 1000);
+      return;
+    }
+    start();
+  }, [isFullTime, lift, fullTimeProjection, userSide, userClub]);
+  useEffect(() => {
+    if (lift !== 'playing') return;
+    const id = window.setInterval(() => {
+      if (sceneRef.current?.trophyLiftDone) setLift('done');
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [lift]);
+
   const fullTimeScores = fullTimeProjection
     ? outOfTownScores.map((s) => {
         const res = fullTimeProjection.fixtures.find((f) => f.id === s.fixtureId)?.result;
@@ -1414,9 +1449,53 @@ export const MatchScreen: React.FC = () => {
         }}
       />
 
+      {lift === 'playing' && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            gap: 18,
+            padding: '0 0 6vh',
+            zIndex: 40,
+          }}
+        >
+          <div style={{ textAlign: 'center', color: '#fff', textShadow: '0 2px 18px rgba(0,0,0,0.55)' }}>
+            <div style={{ font: '600 13px/1 var(--font-body)', letterSpacing: '0.32em', opacity: 0.85 }}>
+              MERIDIAN LEAGUE
+            </div>
+            <div style={{ font: '800 clamp(28px, 4vw, 56px)/1.05 var(--font-head)', letterSpacing: '0.04em', marginTop: 10 }}>
+              CHAMPIONS
+            </div>
+            <div style={{ font: '500 16px/1.3 var(--font-body)', marginTop: 8, opacity: 0.9 }}>{userClub?.name}</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setLift('done')}
+            style={{
+              pointerEvents: 'auto',
+              padding: '10px 22px',
+              borderRadius: 999,
+              border: '1px solid rgba(255,255,255,0.35)',
+              background: 'rgba(10,12,16,0.55)',
+              color: '#fff',
+              font: '600 13px/1 var(--font-body)',
+              letterSpacing: '0.12em',
+              cursor: 'pointer',
+            }}
+          >
+            SKIP
+          </button>
+        </div>
+      )}
+
       {/* Full-Time Screen */}
       <FullTimeModal
-        isOpen={isFullTime}
+        isOpen={isFullTime && lift === 'done'}
         homeClub={homeClub}
         awayClub={awayClub}
         matchResult={matchResult}

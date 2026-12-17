@@ -217,6 +217,8 @@ export const useStore = create<AppState>((set, get) => {
           // Settle any discipline incident so the week can move on.
           if (state.activeIncident && !state.activeIncident.resolved)
             state.activeIncident.resolved = true;
+          // And any League / FA case (the week can't move on with one open).
+          state.activeFACase = null;
           state = advance(state);
           if (state.phase === 'SeasonEnd') break;
         }

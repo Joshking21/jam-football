@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
+import { loadProp, setPropAt } from './props';
 import { assetUrl } from '../assets/registry';
 import type { GameState } from '../core/types';
 import type { TimeOfDayBeat } from './types';
@@ -102,10 +103,11 @@ export class OfficeModel {
   }
 
   private async load(): Promise<boolean> {
-    const [gltf, catGltf, tableGltf] = await Promise.all([
+    const [gltf, catGltf, tableGltf, phone] = await Promise.all([
       loadModelAsset('models/office/office.glb'),
       loadModelAsset('models/office/cat.glb'),
       loadModelAsset('models/office/tactable.glb'),
+      loadProp('models/props/deskphone.glb'),
     ]);
     if (!gltf) return false; // the procedural box room stays
     if (!rectAreaReady) {
@@ -131,6 +133,15 @@ export class OfficeModel {
       cat.position.set(0.02, -0.004, -0.03);
       catSpot.add(cat);
       if (catGltf.animations.length) this.catLife = new CatLife(cat, catGltf.animations);
+    }
+    // The Meshy desk phone in place of the Blender box phone (its call light stays the build's).
+    const boxPhone = model.getObjectByName('live_phone');
+    if (boxPhone && phone) {
+      phone.name = 'meshy_deskphone';
+      setPropAt(phone, boxPhone);
+      boxPhone.visible = false;
+      const handset = model.getObjectByName('live_phone_handset');
+      if (handset) handset.visible = false;
     }
     // The tactics table's Meshy cabinet (build_pitchside.py 'tactable'), fitted under the build's bezel and screen
     // (build_office.py: centre Blender (0, 1.4), i.e. model space (0, 0, -1.4)).

@@ -156,6 +156,18 @@ export const BALANCE = {
     directRedProbability: 0.006,
     yellowSuspensionCount: 5,
   },
+  // Monthly awards (core/game/monthlyAwards.ts)
+  monthlyAwards: {
+    matchdays: [4, 8, 13, 17],
+    potmMinApps: 3,
+    potmWeights: { rating: 0.55, goals: 0.25, assists: 0.15, cleanSheets: 0.1 },
+    potmMorale: 8,
+    potmCohesion: 2,
+    motmUpsetBonus: 0.15,
+    motmGdWeight: 0.03,
+    motmBoard: 6,
+    motmFans: 5,
+  },
   // League / FA cases against a player (docs/design/CLAUDE-SEASON-TIMELINE-BRIEF.md §2D, track B): rare, seeded.
   faCases: {
     firstMatchday: 3,

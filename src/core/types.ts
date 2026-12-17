@@ -824,6 +824,9 @@ export interface GameState {
   activeIncident?: DisciplineIncident | null;
   /** A League / FA case waiting on the manager (the chairman's summons), and the matchdays cases were opened. */
   activeFACase?: FACase | null;
+  monthlyAwards?: MonthlyAward[];
+  /** Season totals at the last monthly award (goals, assists, rating sum, rated apps, clean sheets). */
+  awardSnapshot?: Record<string, [number, number, number, number, number]>;
   faCaseMatchdays?: number[];
   recentPunishments?: RecentPunishment[];
   pendingRushBack?: RushBackOffer | null;
@@ -1198,6 +1201,15 @@ export interface DisciplineIncident {
   resolved: boolean;
   chosenPunishment?: string;
   headline?: string;
+}
+
+/** A monthly award (core/game/monthlyAwards.ts). */
+export interface MonthlyAward {
+  matchday: number;
+  month: number;
+  potm: PlayerId;
+  potmClub: ClubId;
+  motm: ClubId;
 }
 
 /** A League / FA case against one of the user's players (core/people/faCases.ts). */

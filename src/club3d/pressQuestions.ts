@@ -99,3 +99,28 @@ export function pressQuestions(gs: GameState, beat: TimeOfDayBeat, n = 4): Asked
   }
   return out;
 }
+
+/**
+ * How the room feels, for the reporters' reactions (pressPeople.ts):
+ *   shock    a heavy defeat (by 3+), or a League / FA case open against one of his players
+ *   hostile  the last game lost, or three without a win
+ *   buoyant  a win by 2+, or three wins running, or champions
+ *   neutral  anything else (and before a ball is kicked)
+ * Friday evening reads the last game too: the week's mood carries into the pre-match press.
+ */
+export type PressMood = 'shock' | 'hostile' | 'buoyant' | 'neutral';
+
+export function pressMood(gs: GameState): PressMood {
+  const me = gs.userClubId;
+  const played = gs.fixtures
+    .filter((f) => (f.homeId === me || f.awayId === me) && f.result)
+    .sort((a, b) => b.matchday - a.matchday);
+  const gds = played.slice(0, 3).map((f) => (f.homeId === me ? 1 : -1) * (f.result!.homeGoals - f.result!.awayGoals));
+  if (gs.activeFACase) return 'shock';
+  if (!gds.length) return 'neutral';
+  const last = gds[0]!;
+  if (last <= -3) return 'shock';
+  if (last < 0 || (gds.length === 3 && gds.every((g) => g <= 0))) return 'hostile';
+  if (last >= 2 || (gds.length === 3 && gds.every((g) => g > 0))) return 'buoyant';
+  return 'neutral';
+}

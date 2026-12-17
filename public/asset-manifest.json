@@ -5,13 +5,13 @@
       "bytes": 172752
     },
     "bake/stadium_ao.json": {
-      "bytes": 4417
+      "bytes": 4737
     },
     "images/crowd/mask.png": {
-      "bytes": 30955
+      "bytes": 45303
     },
     "images/crowd/people.png": {
-      "bytes": 221924
+      "bytes": 345370
     },
     "images/office/window_day.jpg": {
       "bytes": 195492
@@ -44,7 +44,7 @@
       "bytes": 657236
     },
     "models/corridor/corridor.glb": {
-      "bytes": 1486184
+      "bytes": 17271232
     },
     "models/dressing/dressing.glb": {
       "bytes": 1412168
@@ -172,14 +172,41 @@
     "models/press/presschair.glb": {
       "bytes": 110320
     },
+    "models/press/reporter_amina.glb": {
+      "bytes": 576084
+    },
+    "models/press/reporter_elena.glb": {
+      "bytes": 562168
+    },
     "models/press/reporter_femi.glb": {
-      "bytes": 576220
+      "bytes": 615124
+    },
+    "models/press/reporter_gareth.glb": {
+      "bytes": 574644
     },
     "models/press/reporter_joe.glb": {
-      "bytes": 560324
+      "bytes": 596412
     },
     "models/press/reporter_priya.glb": {
-      "bytes": 521012
+      "bytes": 566916
+    },
+    "models/props/champagne.glb": {
+      "bytes": 147300
+    },
+    "models/props/deskphone.glb": {
+      "bytes": 141352
+    },
+    "models/props/folio.glb": {
+      "bytes": 121504
+    },
+    "models/props/leaguecup.glb": {
+      "bytes": 202416
+    },
+    "models/props/motm.glb": {
+      "bytes": 117000
+    },
+    "models/props/potm.glb": {
+      "bytes": 142336
     },
     "models/tex/acoustic_fabric-dc3c6a36a9.ktx2": {
       "bytes": 21371

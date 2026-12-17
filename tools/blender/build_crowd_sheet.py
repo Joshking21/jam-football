@@ -18,7 +18,7 @@ from mathutils import Quaternion, Vector
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = os.path.abspath(argv[0]) if argv else os.path.abspath('crowd_bake')
-FANS = argv[1:] or ['fan-dad', 'fan-woman30', 'fan-oldboy', 'fan-kid', 'fan-lad', 'fan-woman50']
+FANS = argv[1:] or ['fan-dad', 'fan-woman30', 'fan-oldboy', 'fan-kid', 'fan-lad', 'fan-woman50', 'fan-bigman', 'fan-grandad', 'fan-teen']
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 os.makedirs(OUT, exist_ok=True)
 

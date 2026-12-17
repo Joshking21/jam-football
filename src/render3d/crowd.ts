@@ -30,7 +30,7 @@ export interface CrowdOptions {
 const VARIANTS = 8;
 
 /** The baked sheet (public/assets/images/crowd/people.png): one row per fan, one column per pose. */
-const FANS = 6;
+const FANS = 9;
 const POSES = 13;
 // Seated poses, then the standing ones (the end stands: tools/blender/build_crowd_sheet.py).
 const P = { knees: 0, folded: 1, lean: 2, appeal: 3, clapA: 4, clapB: 5, point: 6, head: 7, up: 8, sIdle: 9, sClapA: 10, sClapB: 11, sUp: 12 } as const;
@@ -414,7 +414,7 @@ export function createCrowd(
     phases[i] = seat.phase;
     stands[i] = seat.stand ? 1 : 0;
     teams[i] = team;
-    vars[i] = Math.floor(hash01(i, 17, 4) * 24); // mod 8 (drawn) or mod 6 (baked) in the shader
+    vars[i] = Math.floor(hash01(i, 17, 4) * 72); // mod 8 (drawn) or mod 9 (baked) in the shader: 72 splits evenly both ways
   });
   geom.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phases, 1));
   geom.setAttribute('aStand', new THREE.InstancedBufferAttribute(stands, 1));

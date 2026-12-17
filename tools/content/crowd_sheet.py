@@ -15,7 +15,7 @@ import sys
 
 from PIL import Image, ImageFilter
 
-FANS = ['fan-dad', 'fan-woman30', 'fan-oldboy', 'fan-kid', 'fan-lad', 'fan-woman50']
+FANS = ['fan-dad', 'fan-woman30', 'fan-oldboy', 'fan-kid', 'fan-lad', 'fan-woman50', 'fan-bigman', 'fan-grandad', 'fan-teen']
 POSES = ['knees', 'folded', 'lean', 'chin', 'clapA', 'clapB', 'point', 'head', 'up', 'sIdle', 'sClapA', 'sClapB', 'sUp']
 CELL_W, CELL_H = 128, 256
 ROOT = pathlib.Path(__file__).resolve().parents[2]

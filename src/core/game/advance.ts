@@ -37,6 +37,7 @@ import {
 } from '../player/injuries';
 import { checkForWeeklyDisciplineIncident } from '../people/incidents';
 import { checkForFACase } from '../people/faCases';
+import { applyMonthlyAwards } from './monthlyAwards';
 import { processPlayerDevelopment } from '../player/development';
 import { processPlayerMatchCards } from '../player/discipline';
 import { rawOvr } from '../player/ratings';
@@ -1348,6 +1349,9 @@ export function runWeeklyProcessing(state: GameState): GameState {
     }
   }
   next.matchRedCardPlayerIds = [];
+
+  // 7a. Monthly awards after the block's last games (matchdays 4, 8, 13, 17).
+  applyMonthlyAwards(next);
 
   // 7. A League / FA case against a player (rare; never on top of a discipline incident).
   const faCase = checkForFACase(next, createRng(deriveSeed(next.seed, 'fa-case', `${currentMatchday}`)));

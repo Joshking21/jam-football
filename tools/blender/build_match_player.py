@@ -71,6 +71,9 @@ LIB = {
     # The press room (reporters, ..._press.glb).
     'Chair_Sit_Idle_F': 'SitIdleF', 'Chair_Sit_Idle_M': 'SitIdleM', 'Sitting_Answering_Questions': 'SitTalk',
     'Phone_Conversation': 'Phone', 'Texting_Walk': 'TextWalk',
+    # Reporters' reactions (..._press.glb for the later three, ..._emote.glb for the first three).
+    'Sit_on_Chair_Arms_Crossed': 'SitArmsCrossed', 'Sit_Hands_on_Head_Lean_Back': 'SitHandsHead',
+    'Sit_Finger_Wag_No': 'SitWagNo', 'Sitting_Clap': 'SitClap',
 }
 actions = {}
 
@@ -103,9 +106,9 @@ def lib_name(base, full):
 # A body-only build (no library clips bought for it): the game plays the slim player's clips on it, matched by bone
 # name (all Meshy rigs share the Mixamo skeleton; a track sets a bone's whole local rotation, so the limbs point the
 # same way whatever the rest pose), with the Hips height scaled.
-BODY_ONLY = not any((src_dir / f'{PRE}_{part}.glb').exists() for part in ('football', 'press'))
+BODY_ONLY = not any((src_dir / f'{PRE}_{part}.glb').exists() for part in ('football', 'press', 'emote'))
 if not BODY_ONLY:
-    for part in ('football', 'contact', 'keeper', 'press'):
+    for part in ('football', 'contact', 'keeper', 'press', 'emote'):
         f = src_dir / f'{PRE}_{part}.glb'
         if f.exists():
             take(f, lib_name)

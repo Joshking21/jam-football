@@ -251,15 +251,8 @@ plane('outside_east', P(ex + 3.0, ZM, 1.5), 6.0, 4.0, M['outside_day'], rot=(90,
 B('exit_sign', ex - 0.06, ZM, 2.55, 0.03, 0.4, 0.15, mat('ExitGreen', emit=(0.1, 0.8, 0.3), strength=3.0))
 
 # ------------------------------------------------------------------------------------------------ pitch side: cabinet, poster, honours, noticeboard
-# Trophy cabinet (nearly empty, as the office's).
-TX = -15.9
-B('trophy_cabinet', TX, ZP - 0.22, 1.0, 1.2, 0.4, 2.0, M['oak'], bevel=0.01)
-B('trophy_glass', TX, ZP - 0.43, 1.12, 1.1, 0.02, 1.55, M['glass'], uv=False)
-for y in (0.72, 1.2, 1.68):
-    B('trophy_shelf', TX, ZP - 0.22, y, 1.1, 0.36, 0.02, M['glass'], uv=False)
-lathe('live_trophy_cup', [(0, 0), (0.06, 0), (0.06, 0.02), (0.02, 0.04), (0.018, 0.12), (0.05, 0.16), (0.08, 0.26),
-                          (0.075, 0.27), (0, 0.27)], P(TX - 0.25, ZP - 0.22, 0.73), M['gold'])
-cyl('live_trophy_plate', P(TX + 0.25, ZP - 0.25, 1.38), 0.14, 0.015, M['gold'], axis='Y')
+# Trophy cabinet: built by the game (src/club3d/trophyCabinet.ts) at x -15.9 against this wall, so its glass, light
+# and contents (league cup, monthly award plaques) follow the save.
 # Next home match poster.
 B('poster_frame', -14.2, ZP - 0.025, 1.6, 0.72, 0.03, 1.0, M['steel'])
 plane('screen_poster', P(-14.2, ZP - 0.045, 1.6), 0.64, 0.92, M['poster'], rot=(90, 0, 180))

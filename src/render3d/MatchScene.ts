@@ -29,6 +29,7 @@ import { MatchPhysics } from '../physics/matchPhysics';
 import { GrassTrample, TrampleStamp } from '../physics/trample';
 import { loadStadiumAO } from './stadiumBake';
 import { TurfSpray } from './turfSpray';
+import { TrophyLift, type TrophyLiftOptions } from './trophyLift';
 
 export class MatchScene {
   public renderer: THREE.WebGLRenderer;
@@ -55,6 +56,8 @@ export class MatchScene {
   private clock: THREE.Clock;
   private isDisposed = false;
   private isPaused = false;
+  /** The title won: the trophy lift after the last game's final whistle (trophyLift.ts), while it plays. */
+  private lift: TrophyLift | null = null;
   private quality: QualityPreset;
 
   private currentPt = 0;
@@ -500,11 +503,16 @@ export class MatchScene {
 
     const delta = Math.min(0.08, this.clock.getDelta());
 
-    // Update choreographer physics, steering and ball flight
-    this.choreographer.update(delta, this.currentPt, this.currentEvent, this.currentHalf);
+    if (this.lift) {
+      // The trophy lift moves everyone itself; play is over.
+      this.lift.update(delta, this.cameras.camera);
+    } else {
+      // Update choreographer physics, steering and ball flight
+      this.choreographer.update(delta, this.currentPt, this.currentEvent, this.currentHalf);
 
-    // Physics acts the plan out (players' true positions are written back into the director).
-    this.physics?.step(delta, this.currentPt);
+      // Physics acts the plan out (players' true positions are written back into the director).
+      this.physics?.step(delta, this.currentPt);
+    }
 
     // Update 3D ball
     const bPos = this.physics ? this.physics.ballPos : this.choreographer.ballPos;
@@ -585,8 +593,8 @@ export class MatchScene {
         if (st)
           visual.mocap.update(delta, {
             state: st,
-            ball: bPos,
-            fallen: this.physics?.isFallen(pid) ?? false,
+            ball: this.lift?.ballFor(pid) ?? bPos,
+            fallen: !this.lift && (this.physics?.isFallen(pid) ?? false),
             ragdoll: this.physics?.ragdollOf(pid) ?? null,
             bump: this.physics?.bumpOf(pid) ?? null,
           });
@@ -698,7 +706,7 @@ export class MatchScene {
     const carrierPos = carrierId
       ? this.choreographer.getPlayerState(carrierId)?.currentPos
       : undefined;
-    this.cameras.update(delta, ballPos, carrierPos, bVel);
+    if (!this.lift) this.cameras.update(delta, ballPos, carrierPos, bVel);
 
     // Render frame (via Post-processing composer or standard renderer)
     if (this.postPipeline) {
@@ -745,6 +753,32 @@ export class MatchScene {
   /** Replays use the behind-goal camera (§14.7). */
   public setReplay(on: boolean, attackingGoalX: number) {
     this.cameras.setReplay(on, attackingGoalX);
+  }
+
+  /** The champions lift the league cup (after the last game's final whistle). Skippable: stopTrophyLift. */
+  public startTrophyLift(opts: TrophyLiftOptions) {
+    if (this.lift) return;
+    this.lift = new TrophyLift(this.players.allPlayers, (id) => this.choreographer.getPlayerState(id), opts);
+    this.lift.onLift = () => {
+      this.crowd.triggerGoal(opts.side);
+      this.standFlags.triggerGoal(opts.side);
+      this.pitchside.cue(opts.side === 'home' ? 'goalHome' : 'goalAway');
+    };
+    this.scene.add(this.lift.group);
+    this.ball.mesh.visible = false;
+    this.ball.shadow.visible = false;
+    this.players.allPlayers.forEach((v) => {
+      if (v.nameTag) v.nameTag.visible = false;
+    });
+  }
+
+  public get trophyLiftDone(): boolean {
+    return !!this.lift?.done;
+  }
+
+  public stopTrophyLift() {
+    this.lift?.dispose();
+    this.lift = null;
   }
 
   /** The away end's scoreboard: the score and the match minute. */
@@ -826,6 +860,11 @@ export class MatchScene {
   }
 
   public updateNameTags(carrierId: string | null, commentaryId: string | null, showAll: boolean) {
+    // No labels over the trophy lift.
+    if (this.lift) {
+      this.players.updateNameTags(null, null, false);
+      return;
+    }
     // Label whoever really has the ball, and never two tags on top of each other (REVIEW-M4 T10).
     const carrier = this.choreographer.carrierId ?? carrierId;
     let second = commentaryId && commentaryId !== carrier ? commentaryId : null;

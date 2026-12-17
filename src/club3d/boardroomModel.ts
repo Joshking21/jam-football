@@ -5,6 +5,7 @@
 // Blender (bx, by, bz) -> world (BOARD_CX - bx, bz, BOARD_CZ + by), i.e. the model turned half a turn about Y.
 import * as THREE from 'three';
 import { GlbRoomModel } from './roomModel';
+import { loadProp, setPropAt } from './props';
 import type { GameState } from '../core/types';
 
 export const BOARD_CX = -4.6;
@@ -70,8 +71,24 @@ export class BoardroomModel extends GlbRoomModel {
     });
   }
 
-  /** The season in the room: the whisky goes down through a losing run. */
+  /** The League / FA case file (Meshy folio) before the chairman while a case is open. */
+  private folio: THREE.Object3D | null = null;
+  private caseOpen = false;
+
+  protected override async loadExtras() {
+    const folio = await loadProp('models/props/folio.glb');
+    const papers = this.byName.get('live_owner_papers');
+    if (folio && papers) {
+      folio.name = 'meshy_folio';
+      setPropAt(folio, papers, new THREE.Vector3(0.42, 0, 0.12), 0.25);
+      this.folio = folio;
+    }
+    this.applyLivePieces();
+  }
+
+  /** The season in the room: the whisky goes down through a losing run; a case file on the table. */
   public override applyState(gs: GameState) {
+    this.caseOpen = !!gs.activeFACase;
     const mine = gs.fixtures
       .filter((f) => f.result && (f.homeId === gs.userClubId || f.awayId === gs.userClubId))
       .sort((a, b) => a.matchday - b.matchday);
@@ -95,5 +112,6 @@ export class BoardroomModel extends GlbRoomModel {
   private applyLivePieces() {
     const whisky = this.byName.get('live_decanter_whisky');
     if (whisky) whisky.scale.y = this.decanterFull;
+    if (this.folio) this.folio.visible = this.caseOpen;
   }
 }
