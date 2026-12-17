@@ -92,6 +92,8 @@ export class OfficeModel {
   private paper: { canvas: HTMLCanvasElement; tex: THREE.CanvasTexture; headline: string } | null =
     null;
   private phoneLight: THREE.Object3D | null = null;
+  /** Folder piles under the desk phone's footprint (hidden for good). */
+  private underPhone = new Set<string>();
   private phoneBlink = false;
   private cat: THREE.Object3D | null = null;
   private catLife: CatLife | null = null;
@@ -140,6 +142,14 @@ export class OfficeModel {
       phone.name = 'meshy_deskphone';
       setPropAt(phone, boxPhone);
       boxPhone.visible = false;
+      // The build's folder piles are scattered at random and some lie where the phone stands: those never show.
+      model.updateMatrixWorld(true);
+      const foot = new THREE.Box3().setFromObject(phone).expandByScalar(0.03);
+      foot.min.y = -Infinity;
+      foot.max.y = Infinity;
+      model.traverse((o) => {
+        if (/^live_folder_\d+_\d+$/.test(o.name) && foot.intersectsBox(new THREE.Box3().setFromObject(o))) this.underPhone.add(o.name);
+      });
       const handset = model.getObjectByName('live_phone_handset');
       if (handset) handset.visible = false;
     }
@@ -532,8 +542,10 @@ export class OfficeModel {
     const folders = [...this.byName.keys()]
       .filter((n) => /^live_folder_\d+_\d+$/.test(n))
       .sort(folderOrder);
-    const nFolders = Math.min(folders.length, 5 + Math.round(unread * 2.2));
-    folders.forEach((n, i) => (this.byName.get(n)!.visible = i < nFolders));
+    for (const n of this.underPhone) this.byName.get(n)!.visible = false;
+    const free = folders.filter((n) => !this.underPhone.has(n));
+    const nFolders = Math.min(free.length, 5 + Math.round(unread * 2.2));
+    free.forEach((n, i) => (this.byName.get(n)!.visible = i < nFolders));
 
     // Results, in order: cards for every fixture, a W/D/L sticker once played.
     const mine = gs.fixtures
