@@ -1,4 +1,4 @@
-﻿// Â§14.12.5 Skinned match players: procedural locomotion with planted feet, two-bone leg and arm IK,
+// Â§14.12.5 Skinned match players: procedural locomotion with planted feet, two-bone leg and arm IK,
 // kicks timed to the contact frame, headers, tackles, keeper dives and head look-at.
 // The rig is public/assets/models/player.glb (Mixamo bone names, T-pose rest, front +Z).
 // Everything is computed in the model's own space (the player's facing frame): +X left, +Y up,
@@ -23,6 +23,10 @@ export interface RigKit {
   number?: number;
   /** Height, build, hair, tattoos, tape (players only). */
   look?: PlayerLook;
+  /** Player height in cm (scales rig anatomically around y = 0 so 1.95 m CBs visibly tower over 1.70 m wingers). */
+  heightCm?: number;
+  isGK?: boolean;
+  isCaptain?: boolean;
 }
 
 export interface RigInput {
@@ -153,6 +157,7 @@ export class PlayerRig {
   private wStab = 0;
   private wDive = 0;
   private wCeleb = 0;
+  private wDismay = 0;
   private wFall = 0;
   private diveSide = 1;
   private lookYaw = 0;
@@ -215,8 +220,47 @@ export class PlayerRig {
 
     this.applyKit(kit, castShadow);
     this.addNumber(kit);
+    this.addAccessories(kit);
+    if (kit.heightCm && kit.heightCm > 140 && kit.heightCm < 220) {
+      const sy = THREE.MathUtils.clamp(kit.heightCm / 180, 0.92, 1.09);
+      const sxz = 1 + (sy - 1) * 0.45;
+      this.root.scale.set(sxz, sy, sxz);
+    }
     group.add(this.root);
     this.resetFeet();
+  }
+
+  /** Attach lightweight GK gloves and/or a captain's armband directly to the skeleton bones. */
+  private addAccessories(kit: RigKit) {
+    if (kit.isGK) {
+      const gloveMat = new THREE.MeshStandardMaterial({
+        color: '#f4f7fa',
+        emissive: '#1e293b',
+        emissiveIntensity: 0.1,
+        roughness: 0.55,
+      });
+      this.materials.push(gloveMat);
+      const gloveGeo = new THREE.BoxGeometry(0.085, 0.14, 0.055);
+      for (const boneName of ['LeftHand', 'RightHand'] as const) {
+        const b = this.bones[boneName];
+        if (!b) continue;
+        const m = new THREE.Mesh(gloveGeo, gloveMat);
+        m.position.set(0, 0.06, 0);
+        b.add(m);
+      }
+    }
+    if (kit.isCaptain && this.bones.LeftArm) {
+      const bandMat = new THREE.MeshStandardMaterial({
+        color: '#f2b705',
+        emissive: '#8a6200',
+        emissiveIntensity: 0.25,
+        roughness: 0.45,
+      });
+      this.materials.push(bandMat);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.055, 0.065, 12), bandMat);
+      band.position.set(0, 0.11, 0);
+      this.bones.LeftArm.add(band);
+    }
   }
 
   // --- Kit -----------------------------------------------------------------------------------------
@@ -609,6 +653,7 @@ export class PlayerRig {
     this.wStab = approach(this.wStab, s.isTackling && !s.slide ? 1 : 0, 12, dt);
     this.wDive = approach(this.wDive, s.isDiving ? 1 : 0, s.isDiving ? 12 : 3, dt);
     this.wCeleb = approach(this.wCeleb, s.isCelebrating ? 1 : 0, 5, dt);
+    this.wDismay = approach(this.wDismay, s.isDismayed ? 1 : 0, 4, dt);
     this.wFall = approach(this.wFall, inp.fallen ? 1 : 0, inp.fallen ? 12 : 5, dt);
     if (s.isDiving && this.wDive < 0.2) {
       const lat = Math.abs(velModel.x) > 0.3 ? velModel.x : this.toModel(_v2.copy(inp.ball)).x;
@@ -837,8 +882,12 @@ export class PlayerRig {
       let raise = 0; // 0 = down, 1 = straight up
       // Balance arm on the far side of a kick, both arms on a header.
       const balance = side === (this.kickFoot === 0 ? -1 : 1) ? this.wKick : 0;
-      abd += balance * 0.9 + this.wHead * 0.6 + this.wStab * 0.3;
-      swing += balance * 0.2;
+      abd += balance * 0.9 + this.wHead * 0.6 + this.wStab * 0.3 + this.wDismay * 0.38;
+      swing += balance * 0.2 - this.wDismay * 0.18;
+      // Dismayed conceding defenders: hands on hips, bent elbows, slumped shoulders.
+      if (this.wDismay > 0.01) {
+        elbow = elbow * (1 - this.wDismay) + 1.15 * this.wDismay;
+      }
       // Slide: the trailing hand goes down to the grass.
       if (this.wSlide > 0.01) {
         abd += this.wSlide * 0.5;

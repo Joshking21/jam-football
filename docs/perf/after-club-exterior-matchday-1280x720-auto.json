@@ -1,0 +1,4253 @@
+{
+  "meta": {
+    "scene": "club-exterior-matchday",
+    "size": "1280x720",
+    "quality": "auto",
+    "resolvedQuality": "Low",
+    "mode": "headless-gpu",
+    "timestamp": "2026-12-16T16:48:09.367Z",
+    "machine": {
+      "cpu": "Intel(R) Core(TM) i5-6300U CPU @ 2.40GHz (2 cores / 4 threads)",
+      "gpu": "Intel(R) HD Graphics 520 (Driver 27.20.100.8854)",
+      "ramGiB": 7.88,
+      "edgeVersion": "159.0.4402.55"
+    }
+  },
+  "report": {
+    "probeId": "__TOUCHLINE_PERF_PROBE_V1__",
+    "url": "http://127.0.0.1:5173/?screen=hub&club=c01&room=office&beat=wednesday_afternoon&tutorial=off&perf=1",
+    "viewport": {
+      "width": 1280,
+      "height": 720,
+      "dpr": 1
+    },
+    "activeScene": "club",
+    "rendererPixelRatio": 1,
+    "drawingBuffer": {
+      "width": 1280,
+      "height": 720
+    },
+    "durationMs": 20027,
+    "frameCount": 1045,
+    "fpsMedian": 59.88,
+    "fpsMean": 52.18,
+    "onePercentLowFps": 29.59,
+    "frameTimeMs": {
+      "p50": 16.7,
+      "p95": 33.5,
+      "p99": 33.8,
+      "max": 34,
+      "min": 15.1,
+      "mean": 19.15
+    },
+    "hitchesOver33Count": 119,
+    "hitchesOver50Count": 0,
+    "hitches": [
+      {
+        "tMs": 56,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 423,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 539,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 623,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 906,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 1256,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 1323,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 1406,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 1506,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 1756,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 2156,
+        "dtMs": 33.5,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 2373,
+        "dtMs": 33.8,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 2623,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 2789,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 2923,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 3289,
+        "dtMs": 33.1,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 3473,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 3589,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 3756,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 3922,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 4072,
+        "dtMs": 33.1,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 4156,
+        "dtMs": 33.5,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 4322,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 4407,
+        "dtMs": 34,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 4472,
+        "dtMs": 33.1,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 4689,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 4822,
+        "dtMs": 33.5,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 5322,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 5505,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 5639,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 5772,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 6189,
+        "dtMs": 33.5,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 6289,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 6422,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 6455,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 6489,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 6556,
+        "dtMs": 33.7,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 6622,
+        "dtMs": 33.1,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 6672,
+        "dtMs": 33.7,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 6739,
+        "dtMs": 33.5,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 6805,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 6872,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 6922,
+        "dtMs": 33.5,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 7322,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 7406,
+        "dtMs": 33.9,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 7523,
+        "dtMs": 34,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 7939,
+        "dtMs": 33.7,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 8089,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 8222,
+        "dtMs": 33.1,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 8539,
+        "dtMs": 33.9,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 8706,
+        "dtMs": 34,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 8838,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 8922,
+        "dtMs": 33.1,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 9155,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 9255,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 9472,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 9655,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 9889,
+        "dtMs": 33.7,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 10088,
+        "dtMs": 33.5,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 10388,
+        "dtMs": 33.1,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 10705,
+        "dtMs": 33.5,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 123,
+        "triangles": 419358
+      },
+      {
+        "tMs": 10755,
+        "dtMs": 33.1,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 123,
+        "triangles": 419358
+      },
+      {
+        "tMs": 10822,
+        "dtMs": 33.5,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 120,
+        "triangles": 373836
+      },
+      {
+        "tMs": 11055,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 120,
+        "triangles": 373836
+      },
+      {
+        "tMs": 11155,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 120,
+        "triangles": 373836
+      },
+      {
+        "tMs": 11238,
+        "dtMs": 33.8,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 120,
+        "triangles": 373836
+      },
+      {
+        "tMs": 11322,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 120,
+        "triangles": 373836
+      },
+      {
+        "tMs": 11388,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 120,
+        "triangles": 373836
+      },
+      {
+        "tMs": 11721,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 120,
+        "triangles": 373836
+      },
+      {
+        "tMs": 11988,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 114,
+        "triangles": 282792
+      },
+      {
+        "tMs": 12122,
+        "dtMs": 34,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 114,
+        "triangles": 282792
+      },
+      {
+        "tMs": 12189,
+        "dtMs": 33.9,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 111,
+        "triangles": 237270
+      },
+      {
+        "tMs": 12271,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 111,
+        "triangles": 237270
+      },
+      {
+        "tMs": 12522,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 111,
+        "triangles": 237270
+      },
+      {
+        "tMs": 12805,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 114,
+        "triangles": 282792
+      },
+      {
+        "tMs": 13639,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 117,
+        "triangles": 328314
+      },
+      {
+        "tMs": 13921,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 120,
+        "triangles": 373836
+      },
+      {
+        "tMs": 14121,
+        "dtMs": 33.1,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 120,
+        "triangles": 373836
+      },
+      {
+        "tMs": 14255,
+        "dtMs": 33.7,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 120,
+        "triangles": 373836
+      },
+      {
+        "tMs": 14722,
+        "dtMs": 33.9,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 14838,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 14905,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 15104,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 126,
+        "triangles": 464880
+      },
+      {
+        "tMs": 15321,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 15438,
+        "dtMs": 33.1,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 15554,
+        "dtMs": 33.5,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 15671,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 15788,
+        "dtMs": 33.9,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 15888,
+        "dtMs": 33.8,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 16004,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 16222,
+        "dtMs": 33.8,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 16288,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 16371,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 129,
+        "triangles": 510402
+      },
+      {
+        "tMs": 16471,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 16704,
+        "dtMs": 33.7,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 16771,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 16821,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 17188,
+        "dtMs": 33.3,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 17471,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 17571,
+        "dtMs": 33.8,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 17671,
+        "dtMs": 33.1,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 17771,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 17837,
+        "dtMs": 33.5,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 17937,
+        "dtMs": 33.7,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 18037,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 18121,
+        "dtMs": 33.4,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 18221,
+        "dtMs": 33.9,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 18321,
+        "dtMs": 33.8,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 18404,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 18504,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 18771,
+        "dtMs": 33.8,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 18887,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 18988,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 19120,
+        "dtMs": 33.2,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 19288,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 19588,
+        "dtMs": 33.7,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 19721,
+        "dtMs": 33.8,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 19837,
+        "dtMs": 33.5,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      },
+      {
+        "tMs": 19971,
+        "dtMs": 33.6,
+        "over50": false,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        },
+        "nearestDoor": null,
+        "programsBefore": 190,
+        "programsAfter": 190,
+        "programsDelta": 0,
+        "calls": 132,
+        "triangles": 555924
+      }
+    ],
+    "rendererSummary": {
+      "calls": {
+        "median": 126,
+        "max": 132
+      },
+      "triangles": {
+        "median": 464880,
+        "max": 555924
+      },
+      "passes": {
+        "median": 2,
+        "max": 2
+      },
+      "geometries": {
+        "max": 618
+      },
+      "textures": {
+        "max": 390
+      },
+      "programs": {
+        "start": 190,
+        "end": 190,
+        "max": 190,
+        "delta": 0
+      }
+    },
+    "heapSummary": {
+      "available": true,
+      "startMB": 183.19,
+      "endMB": 172.05,
+      "peakMB": 183.49,
+      "deltaMB": -11.14
+    },
+    "samples": [
+      {
+        "tMs": 0,
+        "calls": 103,
+        "triangles": 393212,
+        "passes": 1,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 183.19,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 1007,
+        "calls": 126,
+        "triangles": 464880,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 171.16,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 2023,
+        "calls": 126,
+        "triangles": 464880,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 157.58,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 3023,
+        "calls": 126,
+        "triangles": 464880,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 176.61,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 4039,
+        "calls": 126,
+        "triangles": 464880,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 170.08,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 5056,
+        "calls": 126,
+        "triangles": 464880,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 156.35,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 6072,
+        "calls": 132,
+        "triangles": 555924,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 175.75,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 7073,
+        "calls": 132,
+        "triangles": 555924,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 161.35,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 8089,
+        "calls": 132,
+        "triangles": 555924,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 155.78,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 9106,
+        "calls": 129,
+        "triangles": 510402,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 175.86,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 10121,
+        "calls": 126,
+        "triangles": 464880,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 163.14,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 11122,
+        "calls": 120,
+        "triangles": 373836,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 180.07,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 12122,
+        "calls": 114,
+        "triangles": 282792,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 163.86,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 13138,
+        "calls": 114,
+        "triangles": 282792,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 154.73,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 14154,
+        "calls": 120,
+        "triangles": 373836,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 173.05,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 15171,
+        "calls": 126,
+        "triangles": 464880,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 164.44,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 16188,
+        "calls": 129,
+        "triangles": 510402,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 183.49,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 17204,
+        "calls": 132,
+        "triangles": 555924,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 169.33,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 18221,
+        "calls": 132,
+        "triangles": 555924,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 162.71,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      },
+      {
+        "tMs": 19237,
+        "calls": 132,
+        "triangles": 555924,
+        "passes": 2,
+        "geometries": 618,
+        "textures": 390,
+        "programs": 190,
+        "heapUsedMB": 156.7,
+        "room": "exterior",
+        "pos": {
+          "x": 18.6,
+          "z": -0.75,
+          "yaw": -0.23
+        }
+      }
+    ],
+    "markers": [],
+    "spans": [
+      {
+        "phase": "download",
+        "name": "models/office/office.glb",
+        "startMs": 3976.5,
+        "endMs": 4609.4,
+        "durationMs": 632.9,
+        "extra": {
+          "bytes": 1117892
+        }
+      },
+      {
+        "phase": "download",
+        "name": "models/coach.glb",
+        "startMs": 4013.3,
+        "endMs": 4615,
+        "durationMs": 601.7,
+        "extra": {
+          "bytes": 562576
+        }
+      },
+      {
+        "phase": "download",
+        "name": "models/corridor/corridor.glb",
+        "startMs": 4547.2,
+        "endMs": 4782.4,
+        "durationMs": 235.2,
+        "extra": {
+          "bytes": 1486184
+        }
+      },
+      {
+        "phase": "glb-parse",
+        "name": "models/coach.glb",
+        "startMs": 4615,
+        "endMs": 5412.4,
+        "durationMs": 797.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/mocha_oak_veneer_rough-c20af34928.ktx2",
+        "startMs": 4672.4,
+        "endMs": 6234.7,
+        "durationMs": 1562.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/mocha_oak_veneer_nor-fc729afb69.ktx2",
+        "startMs": 4673,
+        "endMs": 6261.5,
+        "durationMs": 1588.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/mid_century_lounge_chair_arm_1k-e3f525c98f.ktx2",
+        "startMs": 4674.8,
+        "endMs": 6374.2,
+        "durationMs": 1699.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/mocha_oak_veneer_diff-a057859f8d.ktx2",
+        "startMs": 4669,
+        "endMs": 6487,
+        "durationMs": 1818
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/mid_century_lounge_chair_diff_1k-a813563d0f.ktx2",
+        "startMs": 4674.4,
+        "endMs": 6503.3,
+        "durationMs": 1828.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/modern_arm_chair_01_legs_diff_1k-b18cb1db14.ktx2",
+        "startMs": 4678.2,
+        "endMs": 6555.7,
+        "durationMs": 1877.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/modern_arm_chair_01_legs_arm_1k-4221d18d5e.ktx2",
+        "startMs": 4678.8,
+        "endMs": 6584.1,
+        "durationMs": 1905.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/mid_century_lounge_chair_nor_gl_1k-3245d08112.ktx2",
+        "startMs": 4677.6,
+        "endMs": 6587.6,
+        "durationMs": 1910
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/modern_arm_chair_01_pillow_diff_1k-4df5472073.ktx2",
+        "startMs": 4679.7,
+        "endMs": 6621.8,
+        "durationMs": 1942.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/modern_arm_chair_01_legs_nor_gl_1k-445b1c959c.ktx2",
+        "startMs": 4679.3,
+        "endMs": 6642,
+        "durationMs": 1962.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/modern_arm_chair_01_pillow_arm_1k-933ad34cbf.ktx2",
+        "startMs": 4680,
+        "endMs": 6649.7,
+        "durationMs": 1969.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/modern_arm_chair_01_pillow_nor_gl_1k-ccb6af5bd1.ktx2",
+        "startMs": 4680.5,
+        "endMs": 6686.1,
+        "durationMs": 2005.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/oak_veneer_01_rough-fcbb18b7a9.ktx2",
+        "startMs": 4681.3,
+        "endMs": 6701.5,
+        "durationMs": 2020.2
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/oak_veneer_01_diff-ddcfa45256.ktx2",
+        "startMs": 4680.9,
+        "endMs": 6705.6,
+        "durationMs": 2024.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/leather_oxblood-6752bded1c.ktx2",
+        "startMs": 4682.6,
+        "endMs": 6711.7,
+        "durationMs": 2029.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/leather_red_02_rough-232ce8ffa0.ktx2",
+        "startMs": 4688.5,
+        "endMs": 6722.3,
+        "durationMs": 2033.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/oak_veneer_01_nor-7c9d631951.ktx2",
+        "startMs": 4681.9,
+        "endMs": 6785.7,
+        "durationMs": 2103.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/clock_face-31af4cd724.ktx2",
+        "startMs": 4689.3,
+        "endMs": 6791.3,
+        "durationMs": 2102
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/newspaper-123fcc9cc6.ktx2",
+        "startMs": 4690.1,
+        "endMs": 6805.9,
+        "durationMs": 2115.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/leather_red_02_nor-b5e8803a4b.ktx2",
+        "startMs": 4688.9,
+        "endMs": 6806.5,
+        "durationMs": 2117.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/tactics_fallback-becc2333ce.ktx2",
+        "startMs": 4690.4,
+        "endMs": 6817.4,
+        "durationMs": 2127
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/tv_fallback-741245f80e.ktx2",
+        "startMs": 4690.8,
+        "endMs": 6820.2,
+        "durationMs": 2129.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/red_brick_03_diff-9a7f27f22d.ktx2",
+        "startMs": 4691.1,
+        "endMs": 6857,
+        "durationMs": 2165.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/n_wool-e435506eb7.ktx2",
+        "startMs": 4695.1,
+        "endMs": 6868.4,
+        "durationMs": 2173.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/red_brick_03_rough-20f295879f.ktx2",
+        "startMs": 4691.2,
+        "endMs": 6871,
+        "durationMs": 2179.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/n_cloth-802bd41eff.ktx2",
+        "startMs": 4694.5,
+        "endMs": 6907.6,
+        "durationMs": 2213.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/cork-e0c8439c52.ktx2",
+        "startMs": 4696,
+        "endMs": 6921.6,
+        "durationMs": 2225.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/red_brick_03_nor-aed0159b77.ktx2",
+        "startMs": 4694.1,
+        "endMs": 6922.9,
+        "durationMs": 2228.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wood_floor_worn_rough-dbebe41248.ktx2",
+        "startMs": 4697.6,
+        "endMs": 6927.4,
+        "durationMs": 2229.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/team_photo-c4deb3acd5.ktx2",
+        "startMs": 4698.5,
+        "endMs": 6934.8,
+        "durationMs": 2236.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wood_floor_worn_diff-00be24f740.ktx2",
+        "startMs": 4696.6,
+        "endMs": 6966.7,
+        "durationMs": 2270.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/painted_plaster_wall_rough-350819ab30.ktx2",
+        "startMs": 4699,
+        "endMs": 6969.7,
+        "durationMs": 2270.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wood_floor_worn_nor-98add9e59f.ktx2",
+        "startMs": 4698.1,
+        "endMs": 6972.7,
+        "durationMs": 2274.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/painted_plaster_wall_diff-18c9be7a6f.ktx2",
+        "startMs": 4698.8,
+        "endMs": 7003.4,
+        "durationMs": 2304.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/painted_plaster_wall_nor-5e11112e55.ktx2",
+        "startMs": 4699.2,
+        "endMs": 7003.7,
+        "durationMs": 2304.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/potted_plant_01_leaves_rough_1k-621129e70a.ktx2",
+        "startMs": 4699.5,
+        "endMs": 7035.4,
+        "durationMs": 2335.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/potted_plant_01_leaves_diff_1k-55d7be104b.ktx2",
+        "startMs": 4699.3,
+        "endMs": 7048.6,
+        "durationMs": 2349.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/potted_plant_01_pot_diff_1k-bed2cadae5.ktx2",
+        "startMs": 4699.9,
+        "endMs": 7071.6,
+        "durationMs": 2371.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/potted_plant_01_leaves_nor_gl_1k-a1d244a38e.ktx2",
+        "startMs": 4699.7,
+        "endMs": 7116.6,
+        "durationMs": 2416.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/rug_worn-a23f0a682d.ktx2",
+        "startMs": 4700.3,
+        "endMs": 7117.1,
+        "durationMs": 2416.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/potted_plant_01_pot_nor_gl_1k-e60d3502a2.ktx2",
+        "startMs": 4700.2,
+        "endMs": 7154.8,
+        "durationMs": 2454.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/potted_plant_01_pot_rough_1k-4b592c0b59.ktx2",
+        "startMs": 4700,
+        "endMs": 7165.8,
+        "durationMs": 2465.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/spines-e131c0b5c1.ktx2",
+        "startMs": 4700.8,
+        "endMs": 7171.7,
+        "durationMs": 2470.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/window_night-2bed6db5c5.ktx2",
+        "startMs": 4700.9,
+        "endMs": 7172.7,
+        "durationMs": 2471.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/tng_boards-4750472dc6.ktx2",
+        "startMs": 4805.7,
+        "endMs": 7188.1,
+        "durationMs": 2382.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/concrete_rough-32a16e8aa9.ktx2",
+        "startMs": 4807.1,
+        "endMs": 7219,
+        "durationMs": 2411.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/n_rug-ee28f8b479.ktx2",
+        "startMs": 4700.6,
+        "endMs": 7250.8,
+        "durationMs": 2550.2
+      },
+      {
+        "phase": "glb-parse",
+        "name": "models/office/office.glb",
+        "startMs": 4609.3,
+        "endMs": 7251.6,
+        "durationMs": 2642.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/concrete_diff-7410183107.ktx2",
+        "startMs": 4806.8,
+        "endMs": 11661.1,
+        "durationMs": 6854.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/concrete_nor-2114099126.ktx2",
+        "startMs": 4807.5,
+        "endMs": 11661.6,
+        "durationMs": 6854.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/dining_chair_02_diff_1k-dfe28a3e62.ktx2",
+        "startMs": 4807.8,
+        "endMs": 11835,
+        "durationMs": 7027.2
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/dining_chair_02_arm_1k-8f3683d432.ktx2",
+        "startMs": 4810.7,
+        "endMs": 11835.2,
+        "durationMs": 7024.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/drip_stains-4173f73b62.ktx2",
+        "startMs": 4812.8,
+        "endMs": 11846.2,
+        "durationMs": 7033.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/dining_chair_02_nor_gl_1k-5bc851f4b2.ktx2",
+        "startMs": 4811.3,
+        "endMs": 11873,
+        "durationMs": 7061.7
+      },
+      {
+        "phase": "rapier-wasm",
+        "name": "Room_office",
+        "startMs": 7348.3,
+        "endMs": 11896.7,
+        "durationMs": 4548.4
+      },
+      {
+        "phase": "rapier-collision",
+        "name": "Room_office",
+        "startMs": 11896.7,
+        "endMs": 12162,
+        "durationMs": 265.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/fire_alarm_diff_1k-f9200d2b7a.ktx2",
+        "startMs": 4814.4,
+        "endMs": 12180.7,
+        "durationMs": 7366.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/n_tng_boards-75858beccb.ktx2",
+        "startMs": 4806.2,
+        "endMs": 12183.1,
+        "durationMs": 7376.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/fire_alarm_nor_gl_1k-ec0822936a.ktx2",
+        "startMs": 4815.6,
+        "endMs": 12218.4,
+        "durationMs": 7402.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/grime_strip-c456354541.ktx2",
+        "startMs": 4815.9,
+        "endMs": 12230.2,
+        "durationMs": 7414.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/fire_alarm_arm_1k-f81aef2712.ktx2",
+        "startMs": 4815.3,
+        "endMs": 12238.3,
+        "durationMs": 7423
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/brown_leather_rough-bdfe7455c0.ktx2",
+        "startMs": 4816.4,
+        "endMs": 12248,
+        "durationMs": 7431.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/brown_leather_diff-8a3af8a2db.ktx2",
+        "startMs": 4816.1,
+        "endMs": 12289.3,
+        "durationMs": 7473.2
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/brown_leather_nor-3b63c488c8.ktx2",
+        "startMs": 4816.7,
+        "endMs": 12326.4,
+        "durationMs": 7509.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/painted_wooden_bench_diff_1k-68cb6da693.ktx2",
+        "startMs": 4817.1,
+        "endMs": 12348.8,
+        "durationMs": 7531.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/painted_wooden_bench_arm_1k-61bd96af1c.ktx2",
+        "startMs": 4817.4,
+        "endMs": 12382.6,
+        "durationMs": 7565.2
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/painted_wooden_bench_nor_gl_1k-9d4ca44cc6.ktx2",
+        "startMs": 4817.7,
+        "endMs": 12399.3,
+        "durationMs": 7581.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/potted_plant_02_pot_rough_1k-9cad02a1f3.ktx2",
+        "startMs": 4818.3,
+        "endMs": 12423.7,
+        "durationMs": 7605.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/potted_plant_02_pot_diff_1k-b3d88fb32e.ktx2",
+        "startMs": 4817.9,
+        "endMs": 12467.8,
+        "durationMs": 7649.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/potted_plant_02_pot_nor_gl_1k-0bcac4e3f7.ktx2",
+        "startMs": 4818.6,
+        "endMs": 12508.4,
+        "durationMs": 7689.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/potted_plant_02_leaves_diff_1k-19de9d61e5.ktx2",
+        "startMs": 4818.8,
+        "endMs": 12593.5,
+        "durationMs": 7774.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/potted_plant_02_leaves_rough_1k-5c03d5036f.ktx2",
+        "startMs": 4819.1,
+        "endMs": 12601.9,
+        "durationMs": 7782.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/potted_plant_02_leaves_nor_gl_1k-ca0a2577ea.ktx2",
+        "startMs": 4819.4,
+        "endMs": 12638.4,
+        "durationMs": 7819
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/rubber_tiles_diff-66fbd3cff4.ktx2",
+        "startMs": 4819.6,
+        "endMs": 12671.6,
+        "durationMs": 7852
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/rubber_tiles_rough-2e997ce617.ktx2",
+        "startMs": 4819.8,
+        "endMs": 12672.3,
+        "durationMs": 7852.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/rubber_tiles_nor-f53c4478ff.ktx2",
+        "startMs": 4820.1,
+        "endMs": 12716,
+        "durationMs": 7895.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/dirty_carpet_rough-607adad2dc.ktx2",
+        "startMs": 4820.6,
+        "endMs": 12720.9,
+        "durationMs": 7900.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/dirty_carpet_diff-961a07e41e.ktx2",
+        "startMs": 4820.4,
+        "endMs": 12755.8,
+        "durationMs": 7935.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/dirty_carpet_nor-deba9d6873.ktx2",
+        "startMs": 4820.9,
+        "endMs": 12813.9,
+        "durationMs": 7993
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/scuffs-9f39f28bf3.ktx2",
+        "startMs": 4821.1,
+        "endMs": 12837.7,
+        "durationMs": 8016.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/terrazzo_tiles_rough-017fb6ad5b.ktx2",
+        "startMs": 4821.7,
+        "endMs": 12858.1,
+        "durationMs": 8036.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/terrazzo_tiles_diff-c4f2497c76.ktx2",
+        "startMs": 4821.4,
+        "endMs": 12886.9,
+        "durationMs": 8065.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/terrazzo_tiles_nor-d3dc71e93a.ktx2",
+        "startMs": 4822,
+        "endMs": 12887.6,
+        "durationMs": 8065.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wall_clock_diff_1k-8c2be3bb94.ktx2",
+        "startMs": 4822.3,
+        "endMs": 12937.1,
+        "durationMs": 8114.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wall_clock_arm_1k-f5ad70166a.ktx2",
+        "startMs": 4822.6,
+        "endMs": 12939.1,
+        "durationMs": 8116.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wall_clock_nor_gl_1k-1c0985f5df.ktx2",
+        "startMs": 4822.9,
+        "endMs": 13001.3,
+        "durationMs": 8178.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wall_clock_glass_arm_1k-77e921a82a.ktx2",
+        "startMs": 4823.2,
+        "endMs": 13013.6,
+        "durationMs": 8190.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/WetFloorSign_01_diff_1k-47e4cf2670.ktx2",
+        "startMs": 4823.6,
+        "endMs": 13017.1,
+        "durationMs": 8193.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/WetFloorSign_01_arm_1k-3c0af4fbf1.ktx2",
+        "startMs": 4824,
+        "endMs": 13035.9,
+        "durationMs": 8211.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/WetFloorSign_01_nor_gl_1k-af7bc9e1fd.ktx2",
+        "startMs": 4824.5,
+        "endMs": 13054.7,
+        "durationMs": 8230.2
+      },
+      {
+        "phase": "glb-parse",
+        "name": "models/corridor/corridor.glb",
+        "startMs": 4782.3,
+        "endMs": 13055.4,
+        "durationMs": 8273.1
+      },
+      {
+        "phase": "warmup-p1-models",
+        "name": "office+corridor",
+        "startMs": 4543.7,
+        "endMs": 13064.9,
+        "durationMs": 8521.2
+      },
+      {
+        "phase": "tex-upload",
+        "name": "office",
+        "startMs": 13065.2,
+        "endMs": 13070.3,
+        "durationMs": 5.1,
+        "extra": {
+          "count": 56
+        }
+      },
+      {
+        "phase": "tex-upload",
+        "name": "corridor",
+        "startMs": 13072.2,
+        "endMs": 13399.4,
+        "durationMs": 327.2,
+        "extra": {
+          "count": 59
+        }
+      },
+      {
+        "phase": "rapier-collision",
+        "name": "Room_corridor",
+        "startMs": 13399.7,
+        "endMs": 13587.9,
+        "durationMs": 188.2
+      },
+      {
+        "phase": "shader-compile-draw",
+        "name": "office+corridor",
+        "startMs": 13602.8,
+        "endMs": 22250.3,
+        "durationMs": 8647.5,
+        "extra": {
+          "programsBefore": 18,
+          "programsAfter": 50,
+          "compiled": 32
+        }
+      },
+      {
+        "phase": "warmup-phase1-total",
+        "name": "office+corridor",
+        "startMs": 4542.7,
+        "endMs": 22251,
+        "durationMs": 17708.3
+      },
+      {
+        "phase": "download",
+        "name": "models/grounds/grounds.glb",
+        "startMs": 22262.1,
+        "endMs": 22379.7,
+        "durationMs": 117.6,
+        "extra": {
+          "bytes": 3574784
+        }
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/UCB_Lights_and_Glass_Transperent_baseColor-eabec4a854.ktx2",
+        "startMs": 22414.7,
+        "endMs": 22712.2,
+        "durationMs": 297.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/Kiri10_bodymat_metallicRoughness-f2c9ca9c81.ktx2",
+        "startMs": 22415.2,
+        "endMs": 23044,
+        "durationMs": 628.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/Kiri10_bodymat_specularf0-58e5665e9e.ktx2",
+        "startMs": 22415.7,
+        "endMs": 23045.2,
+        "durationMs": 629.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/UCB_Interiors_2_baseColor-d6b1147aba.ktx2",
+        "startMs": 22416.1,
+        "endMs": 23074.2,
+        "durationMs": 658.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/UCB_Interiors_2_metallicRoughness-ae3c9ddfe9.ktx2",
+        "startMs": 22416.8,
+        "endMs": 23074.6,
+        "durationMs": 657.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/UCB_BOTTOM_LT_baseColor-705abbd4d1.ktx2",
+        "startMs": 22417.3,
+        "endMs": 23093,
+        "durationMs": 675.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/UCB_BOTTOM_LT_metallicRoughness-8c71c72f02.ktx2",
+        "startMs": 22417.6,
+        "endMs": 23093.3,
+        "durationMs": 675.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/UCB_BOTTOM_LT_specularf0-58e5665e9e.ktx2",
+        "startMs": 22417.9,
+        "endMs": 23105,
+        "durationMs": 687.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/RB1c_Tire_1k_baseColor-6b9aca23f3.ktx2",
+        "startMs": 22418.2,
+        "endMs": 23115.1,
+        "durationMs": 696.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/RB1c_Tire_1k_metallicRoughness-41133ecf1b.ktx2",
+        "startMs": 22418.6,
+        "endMs": 23116,
+        "durationMs": 697.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/Numberplates_Misk_U_baseColor-97c5017aa8.ktx2",
+        "startMs": 22419.2,
+        "endMs": 23125,
+        "durationMs": 705.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/Carbadges_misc_U_baseColor-37534d8f90.ktx2",
+        "startMs": 22419.7,
+        "endMs": 23126.3,
+        "durationMs": 706.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/UCB_BOTTOM_metallicRoughness-c0cac7915d.ktx2",
+        "startMs": 22422.2,
+        "endMs": 23135.8,
+        "durationMs": 713.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/UCB_BOTTOM_baseColor-4df48e2ee0.ktx2",
+        "startMs": 22420.6,
+        "endMs": 23136.4,
+        "durationMs": 715.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/UCB_Interiors_1_metallicRoughness-f93c9a9bcf.ktx2",
+        "startMs": 22426.2,
+        "endMs": 23147.1,
+        "durationMs": 720.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/UCB_Interiors_1_baseColor-41dcc1b51b.ktx2",
+        "startMs": 22422.5,
+        "endMs": 23147.5,
+        "durationMs": 725
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/n_cloth-a81255d11e.ktx2",
+        "startMs": 22428.4,
+        "endMs": 23155.5,
+        "durationMs": 727.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/stand_seats-9792772717.ktx2",
+        "startMs": 22427.4,
+        "endMs": 23185.5,
+        "durationMs": 758.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/concrete_road_barrier_02_arm_1k-e352e5f795.ktx2",
+        "startMs": 22429.6,
+        "endMs": 23264.1,
+        "durationMs": 834.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/covered_car_diff_1k-688054f04d.ktx2",
+        "startMs": 22430.5,
+        "endMs": 23268.1,
+        "durationMs": 837.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/covered_car_arm_1k-28ed57420f.ktx2",
+        "startMs": 22430.9,
+        "endMs": 23271.2,
+        "durationMs": 840.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/concrete_road_barrier_02_diff_1k-37badaa02c.ktx2",
+        "startMs": 22429.1,
+        "endMs": 23421.4,
+        "durationMs": 992.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/covered_car_nor_gl_1k-60232b30ed.ktx2",
+        "startMs": 22431.4,
+        "endMs": 23436.6,
+        "durationMs": 1005.2
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/exterior_aircon_unit_01_diff_1k-e69ee381f5.ktx2",
+        "startMs": 22431.7,
+        "endMs": 23447.5,
+        "durationMs": 1015.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/exterior_aircon_unit_01_arm_1k-f7b86e15d1.ktx2",
+        "startMs": 22432.9,
+        "endMs": 23450,
+        "durationMs": 1017.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/concrete_road_barrier_02_nor_gl_1k-ffc2cce81c.ktx2",
+        "startMs": 22430,
+        "endMs": 23488,
+        "durationMs": 1058
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/exterior_aircon_unit_01_opacity_1k-c216af5da1.ktx2",
+        "startMs": 22434.3,
+        "endMs": 23500.9,
+        "durationMs": 1066.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/exterior_aircon_unit_01_nor_gl_1k-f0f8ae4537.ktx2",
+        "startMs": 22433.7,
+        "endMs": 23501.9,
+        "durationMs": 1068.2
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/exterior_aircon_unit_02_arm_1k-26239dfef3.ktx2",
+        "startMs": 22434.9,
+        "endMs": 23504.2,
+        "durationMs": 1069.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/exterior_aircon_unit_rusted_01_diff_1k-50ddb639ad.ktx2",
+        "startMs": 22435.6,
+        "endMs": 23515,
+        "durationMs": 1079.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/exterior_aircon_unit_02_nor_gl_1k-3939c409be.ktx2",
+        "startMs": 22435.3,
+        "endMs": 23515.8,
+        "durationMs": 1080.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/exterior_aircon_unit_rusted_01_nor_gl_1k-04ed9edf4c.ktx2",
+        "startMs": 22437.2,
+        "endMs": 23531.6,
+        "durationMs": 1094.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/exterior_aircon_unit_rusted_01_arm_1k-e71c683f77.ktx2",
+        "startMs": 22436.4,
+        "endMs": 23533.5,
+        "durationMs": 1097.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/exterior_aircon_unit_rusted_02_opacity_1k-4adc977d12.ktx2",
+        "startMs": 22437.7,
+        "endMs": 23533.9,
+        "durationMs": 1096.2
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/exterior_aircon_unit_rusted_02_arm_1k-24fabae54d.ktx2",
+        "startMs": 22438.3,
+        "endMs": 23538.2,
+        "durationMs": 1099.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/fire_hydrant_diff_1k-9bb147165f.ktx2",
+        "startMs": 22439,
+        "endMs": 23553.9,
+        "durationMs": 1114.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/fire_hydrant_arm_1k-c148f737b0.ktx2",
+        "startMs": 22439.8,
+        "endMs": 23565.3,
+        "durationMs": 1125.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/fire_hydrant_nor_gl_1k-ae21837e51.ktx2",
+        "startMs": 22440.5,
+        "endMs": 23582,
+        "durationMs": 1141.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/fire_hydrant_aged_arm_1k-069bc5d6fd.ktx2",
+        "startMs": 22441.7,
+        "endMs": 23585.6,
+        "durationMs": 1143.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/exterior_aircon_unit_rusted_02_nor_gl_1k-b03ef503c9.ktx2",
+        "startMs": 22438.7,
+        "endMs": 23587.1,
+        "durationMs": 1148.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/fire_hydrant_aged_diff_1k-fa945eb415.ktx2",
+        "startMs": 22441.1,
+        "endMs": 23588.8,
+        "durationMs": 1147.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/fire_hydrant_aged_nor_gl_1k-af06e91d1c.ktx2",
+        "startMs": 22442.4,
+        "endMs": 23603.8,
+        "durationMs": 1161.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/leaves-26d5fee682.ktx2",
+        "startMs": 22442.8,
+        "endMs": 23615.9,
+        "durationMs": 1173.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/metal_trash_can_diff_1k-04f824072d.ktx2",
+        "startMs": 22444.1,
+        "endMs": 23619.1,
+        "durationMs": 1175
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/metal_trash_can_arm_1k-9795b4b86c.ktx2",
+        "startMs": 22444.5,
+        "endMs": 23622,
+        "durationMs": 1177.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/metal_trash_can_nor_gl_1k-a42315af1b.ktx2",
+        "startMs": 22444.8,
+        "endMs": 23632.1,
+        "durationMs": 1187.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/metal_trash_can_rust_diff_1k-0fde03ec5d.ktx2",
+        "startMs": 22445.2,
+        "endMs": 23635.5,
+        "durationMs": 1190.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/metal_trash_can_rust_arm_1k-45cb8f7f6a.ktx2",
+        "startMs": 22445.4,
+        "endMs": 23639.7,
+        "durationMs": 1194.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/metal_trash_can_rust_nor_gl_1k-ac5ad51367.ktx2",
+        "startMs": 22445.7,
+        "endMs": 23650.2,
+        "durationMs": 1204.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/grass-c371050bdc.ktx2",
+        "startMs": 22443.4,
+        "endMs": 23655,
+        "durationMs": 1211.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/painted_wooden_bench_diff_1k-8988dd887f.ktx2",
+        "startMs": 22446.1,
+        "endMs": 23660.6,
+        "durationMs": 1214.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/painted_wooden_bench_arm_1k-3ca221979d.ktx2",
+        "startMs": 22446.7,
+        "endMs": 23664.2,
+        "durationMs": 1217.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/painted_wooden_bench_nor_gl_1k-f8e94a52f8.ktx2",
+        "startMs": 22447.8,
+        "endMs": 23668.5,
+        "durationMs": 1220.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/rectangular_paving_rough-6911437604.ktx2",
+        "startMs": 22449.1,
+        "endMs": 23683.9,
+        "durationMs": 1234.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/rectangular_paving_diff-67c4966444.ktx2",
+        "startMs": 22448.6,
+        "endMs": 23705,
+        "durationMs": 1256.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/plastic_crate_01_arm_1k-a22c3395d6.ktx2",
+        "startMs": 22452.4,
+        "endMs": 23712.5,
+        "durationMs": 1260.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/rectangular_paving_nor-8e21bc924b.ktx2",
+        "startMs": 22451.2,
+        "endMs": 23714.9,
+        "durationMs": 1263.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/plastic_crate_01_diff_1k-8c9e056832.ktx2",
+        "startMs": 22451.9,
+        "endMs": 23716,
+        "durationMs": 1264.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/plastic_crate_01_nor_gl_1k-43402f384a.ktx2",
+        "startMs": 22452.8,
+        "endMs": 23728.9,
+        "durationMs": 1276.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/security_camera_01_diff_1k-99a2e5c1e3.ktx2",
+        "startMs": 22453.2,
+        "endMs": 23732.7,
+        "durationMs": 1279.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/security_camera_01_arm_1k-ef2bbbc3b7.ktx2",
+        "startMs": 22453.7,
+        "endMs": 23735,
+        "durationMs": 1281.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/security_camera_01_nor_gl_1k-d4909c3105.ktx2",
+        "startMs": 22454.4,
+        "endMs": 23745,
+        "durationMs": 1290.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wood_floor_worn_diff-cea3e9b361.ktx2",
+        "startMs": 22457.7,
+        "endMs": 23749.9,
+        "durationMs": 1292.2
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wood_floor_worn_rough-1c7b2beef1.ktx2",
+        "startMs": 22458.3,
+        "endMs": 23751.4,
+        "durationMs": 1293.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wood_floor_worn_nor-b99f19d8e1.ktx2",
+        "startMs": 22459.9,
+        "endMs": 23760.6,
+        "durationMs": 1300.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/shrub_03_diff_1k-b48054910c.ktx2",
+        "startMs": 22460.6,
+        "endMs": 23764.5,
+        "durationMs": 1303.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/shrub_03_arm_1k-729a05f60d.ktx2",
+        "startMs": 22461.6,
+        "endMs": 23766.6,
+        "durationMs": 1305
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/shrub_03_nor_gl_1k-72678b862a.ktx2",
+        "startMs": 22462.1,
+        "endMs": 23779.5,
+        "durationMs": 1317.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/shrub_04_diff_1k-18ae832d6a.ktx2",
+        "startMs": 22462.6,
+        "endMs": 23783.1,
+        "durationMs": 1320.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/shrub_04_arm_1k-cf6377cc2c.ktx2",
+        "startMs": 22462.9,
+        "endMs": 23785.4,
+        "durationMs": 1322.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/shrub_04_nor_gl_1k-27d114431d.ktx2",
+        "startMs": 22463.6,
+        "endMs": 23801.4,
+        "durationMs": 1337.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/street_lamp_01_nor_gl_1k-1ae37859e6.ktx2",
+        "startMs": 22464.8,
+        "endMs": 23813.1,
+        "durationMs": 1348.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/street_lamp_01_diff_1k-1be9de66af.ktx2",
+        "startMs": 22464.1,
+        "endMs": 23817,
+        "durationMs": 1352.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/street_lamp_01_arm_1k-c76461a71a.ktx2",
+        "startMs": 22464.5,
+        "endMs": 23818.8,
+        "durationMs": 1354.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/street_lamp_02_diff_1k-ac6b5d31d1.ktx2",
+        "startMs": 22465.2,
+        "endMs": 23820.7,
+        "durationMs": 1355.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/street_lamp_02_arm_1k-469d7955cc.ktx2",
+        "startMs": 22465.5,
+        "endMs": 23823,
+        "durationMs": 1357.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/street_lamp_02_nor_gl_1k-fe30cc7989.ktx2",
+        "startMs": 22465.8,
+        "endMs": 23831.3,
+        "durationMs": 1365.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/asphalt_02_diff-8e7eb08e00.ktx2",
+        "startMs": 22466.3,
+        "endMs": 23834.1,
+        "durationMs": 1367.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/asphalt_02_rough-b8bde035e3.ktx2",
+        "startMs": 22466.8,
+        "endMs": 23836,
+        "durationMs": 1369.2
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/asphalt_02_nor-007968d47d.ktx2",
+        "startMs": 22467.4,
+        "endMs": 23847.1,
+        "durationMs": 1379.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/utility_box_01_arm_1k-d374a8e27a.ktx2",
+        "startMs": 22468.7,
+        "endMs": 23849.7,
+        "durationMs": 1381
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/APGRPA89_Bodymat_metallicRoughness-8ae2a618cd.ktx2",
+        "startMs": 22467.8,
+        "endMs": 23852.4,
+        "durationMs": 1384.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/utility_box_01_diff_1k-569d92a4ef.ktx2",
+        "startMs": 22468.3,
+        "endMs": 23855,
+        "durationMs": 1386.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/WetFloorSign_01_diff_1k-45cba01e42.ktx2",
+        "startMs": 22469.4,
+        "endMs": 23856.3,
+        "durationMs": 1386.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/WetFloorSign_01_arm_1k-c18ab3fde9.ktx2",
+        "startMs": 22469.7,
+        "endMs": 23861.1,
+        "durationMs": 1391.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/utility_box_01_nor_gl_1k-2a25eb983a.ktx2",
+        "startMs": 22469,
+        "endMs": 23866.8,
+        "durationMs": 1397.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wooden_picnic_table_bottom_diff_1k-3ae5936994.ktx2",
+        "startMs": 22470.5,
+        "endMs": 23869.5,
+        "durationMs": 1399
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/WetFloorSign_01_nor_gl_1k-a029700b27.ktx2",
+        "startMs": 22470.1,
+        "endMs": 23879.2,
+        "durationMs": 1409.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wooden_picnic_table_bottom_arm_1k-31742a691f.ktx2",
+        "startMs": 22472.2,
+        "endMs": 23883.3,
+        "durationMs": 1411.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wooden_picnic_table_bottom_nor_gl_1k-5b153e680f.ktx2",
+        "startMs": 22476.1,
+        "endMs": 23888.6,
+        "durationMs": 1412.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wooden_picnic_table_top_diff_1k-71e57ec993.ktx2",
+        "startMs": 22477.7,
+        "endMs": 23895.5,
+        "durationMs": 1417.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wooden_picnic_table_top_arm_1k-746f7a6719.ktx2",
+        "startMs": 22478.9,
+        "endMs": 23901.3,
+        "durationMs": 1422.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/n_grass-b9319e5bf2.ktx2",
+        "startMs": 22443.8,
+        "endMs": 23910,
+        "durationMs": 1466.2
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wooden_picnic_table_top_nor_gl_1k-7e3c13aa25.ktx2",
+        "startMs": 22480.3,
+        "endMs": 23910.4,
+        "durationMs": 1430.1
+      },
+      {
+        "phase": "glb-parse",
+        "name": "models/grounds/grounds.glb",
+        "startMs": 22379.7,
+        "endMs": 23911.9,
+        "durationMs": 1532.2
+      },
+      {
+        "phase": "download",
+        "name": "models/grounds/team_bus.glb",
+        "startMs": 23912.1,
+        "endMs": 23998.4,
+        "durationMs": 86.3,
+        "extra": {
+          "bytes": 102044
+        }
+      },
+      {
+        "phase": "download",
+        "name": "models/player.glb",
+        "startMs": 23977,
+        "endMs": 24002.7,
+        "durationMs": 25.7,
+        "extra": {
+          "bytes": 107552
+        }
+      },
+      {
+        "phase": "glb-parse",
+        "name": "models/grounds/team_bus.glb",
+        "startMs": 23998.4,
+        "endMs": 24008.8,
+        "durationMs": 10.4
+      },
+      {
+        "phase": "glb-parse",
+        "name": "models/player.glb",
+        "startMs": 24002.7,
+        "endMs": 24018,
+        "durationMs": 15.3
+      },
+      {
+        "phase": "download",
+        "name": "models/dressing/dressing.glb",
+        "startMs": 24009.2,
+        "endMs": 24108.1,
+        "durationMs": 98.9,
+        "extra": {
+          "bytes": 1348272
+        }
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/acoustic_fabric-dc3c6a36a9.ktx2",
+        "startMs": 24121.2,
+        "endMs": 24244.2,
+        "durationMs": 123
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/n_acoustic_fabric-b018da798b.ktx2",
+        "startMs": 24121.6,
+        "endMs": 24244.6,
+        "durationMs": 123
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/concrete_tiles_rough-9cdc185d79.ktx2",
+        "startMs": 24123.8,
+        "endMs": 24252.9,
+        "durationMs": 129.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/concrete_block_wall_rough-ea16439277.ktx2",
+        "startMs": 24126.8,
+        "endMs": 24270.6,
+        "durationMs": 143.8
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/concrete_tiles_nor-dc93642fba.ktx2",
+        "startMs": 24124.5,
+        "endMs": 24310.6,
+        "durationMs": 186.1
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/concrete_tiles_diff-22de72c7af.ktx2",
+        "startMs": 24122.1,
+        "endMs": 24377.8,
+        "durationMs": 255.7
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/concrete_block_wall_diff-b93cdeac4c.ktx2",
+        "startMs": 24125.2,
+        "endMs": 24427.5,
+        "durationMs": 302.3
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/concrete_block_wall_nor-8bf2e1bea9.ktx2",
+        "startMs": 24129.5,
+        "endMs": 24432.5,
+        "durationMs": 303
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/wicker-fdcc6dd608.ktx2",
+        "startMs": 24132.1,
+        "endMs": 24433,
+        "durationMs": 300.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/plastic_crate_01_diff_1k-ae56ab29b4.ktx2",
+        "startMs": 24130.7,
+        "endMs": 24466.3,
+        "durationMs": 335.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/plastic_crate_01_arm_1k-4cb0a664d6.ktx2",
+        "startMs": 24131,
+        "endMs": 24480.5,
+        "durationMs": 349.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/n_wicker-34dfdca5a6.ktx2",
+        "startMs": 24132.5,
+        "endMs": 24512.5,
+        "durationMs": 380
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/plastic_crate_01_nor_gl_1k-da20764c61.ktx2",
+        "startMs": 24131.4,
+        "endMs": 24514.5,
+        "durationMs": 383.1
+      },
+      {
+        "phase": "glb-parse",
+        "name": "models/dressing/dressing.glb",
+        "startMs": 24108.1,
+        "endMs": 24516.4,
+        "durationMs": 408.3
+      },
+      {
+        "phase": "download",
+        "name": "models/boardroom/boardroom.glb",
+        "startMs": 24516.9,
+        "endMs": 24552.8,
+        "durationMs": 35.9,
+        "extra": {
+          "bytes": 1013668
+        }
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/portrait_2-e6201c567b.ktx2",
+        "startMs": 24575.9,
+        "endMs": 24651.1,
+        "durationMs": 75.2
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/portrait_1-dd29a348c3.ktx2",
+        "startMs": 24572.3,
+        "endMs": 24666.7,
+        "durationMs": 94.4
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/Chandelier_02_diff_1k-b11c57a6d6.ktx2",
+        "startMs": 24570.7,
+        "endMs": 24701.9,
+        "durationMs": 131.2
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/n_leather-7b6c3d890c.ktx2",
+        "startMs": 24571.5,
+        "endMs": 24725.3,
+        "durationMs": 153.8
+      },
+      {
+        "phase": "tex-upload",
+        "name": "exterior",
+        "startMs": 24091.1,
+        "endMs": 24744.9,
+        "durationMs": 653.8,
+        "extra": {
+          "count": 146
+        }
+      },
+      {
+        "phase": "rapier-collision",
+        "name": "Room_exterior",
+        "startMs": 24745.1,
+        "endMs": 25220,
+        "durationMs": 474.9
+      },
+      {
+        "phase": "shader-compile-draw",
+        "name": "exterior+corridor",
+        "startMs": 25234,
+        "endMs": 30825.1,
+        "durationMs": 5591.1,
+        "extra": {
+          "programsBefore": 50,
+          "programsAfter": 76,
+          "compiled": 26
+        }
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/Chandelier_02_nor_gl_1k-9ee84d5358.ktx2",
+        "startMs": 24571.1,
+        "endMs": 30836,
+        "durationMs": 6264.9
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/Chandelier_02_arm_1k-c32283e7dc.ktx2",
+        "startMs": 24571,
+        "endMs": 30836.5,
+        "durationMs": 6265.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/portrait_4-77e76ca9f3.ktx2",
+        "startMs": 24576.7,
+        "endMs": 30861.4,
+        "durationMs": 6284.7
+      },
+      {
+        "phase": "glb-parse",
+        "name": "models/boardroom/boardroom.glb",
+        "startMs": 24552.8,
+        "endMs": 30862.2,
+        "durationMs": 6309.4
+      },
+      {
+        "phase": "download",
+        "name": "models/press/press.glb",
+        "startMs": 30862.7,
+        "endMs": 30897.4,
+        "durationMs": 34.7,
+        "extra": {
+          "bytes": 370320
+        }
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/SchoolChair_01_diff_1k-ff1002b212.ktx2",
+        "startMs": 30907.1,
+        "endMs": 30954.6,
+        "durationMs": 47.5
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/SchoolChair_01_arm_1k-95d3697b29.ktx2",
+        "startMs": 30907.9,
+        "endMs": 30963.5,
+        "durationMs": 55.6
+      },
+      {
+        "phase": "ktx2",
+        "name": "tex/SchoolChair_01_nor_gl_1k-e029bdf76e.ktx2",
+        "startMs": 30908.3,
+        "endMs": 30988.3,
+        "durationMs": 80
+      },
+      {
+        "phase": "glb-parse",
+        "name": "models/press/press.glb",
+        "startMs": 30897.4,
+        "endMs": 30989.5,
+        "durationMs": 92.1
+      },
+      {
+        "phase": "download",
+        "name": "models/tunnel/tunnel.glb",
+        "startMs": 30989.8,
+        "endMs": 31002.4,
+        "durationMs": 12.6,
+        "extra": {
+          "bytes": 319212
+        }
+      },
+      {
+        "phase": "glb-parse",
+        "name": "models/tunnel/tunnel.glb",
+        "startMs": 31002.4,
+        "endMs": 31012.2,
+        "durationMs": 9.8
+      },
+      {
+        "phase": "tex-upload",
+        "name": "dressing",
+        "startMs": 31386.4,
+        "endMs": 31584.9,
+        "durationMs": 198.5,
+        "extra": {
+          "count": 49
+        }
+      },
+      {
+        "phase": "rapier-collision",
+        "name": "Room_dressing",
+        "startMs": 31585.5,
+        "endMs": 31730.8,
+        "durationMs": 145.3
+      },
+      {
+        "phase": "shader-compile-draw",
+        "name": "dressing+corridor",
+        "startMs": 31811.6,
+        "endMs": 33975.9,
+        "durationMs": 2164.3,
+        "extra": {
+          "programsBefore": 76,
+          "programsAfter": 82,
+          "compiled": 6
+        }
+      },
+      {
+        "phase": "tex-upload",
+        "name": "boardroom",
+        "startMs": 34486.8,
+        "endMs": 34567.1,
+        "durationMs": 80.3,
+        "extra": {
+          "count": 24
+        }
+      },
+      {
+        "phase": "rapier-collision",
+        "name": "Room_boardroom",
+        "startMs": 34567.7,
+        "endMs": 34668.6,
+        "durationMs": 100.9
+      },
+      {
+        "phase": "shader-compile-draw",
+        "name": "boardroom+corridor",
+        "startMs": 34669.9,
+        "endMs": 34763.7,
+        "durationMs": 93.8,
+        "extra": {
+          "programsBefore": 82,
+          "programsAfter": 83,
+          "compiled": 1
+        }
+      },
+      {
+        "phase": "tex-upload",
+        "name": "press",
+        "startMs": 35279.8,
+        "endMs": 35318.9,
+        "durationMs": 39.1,
+        "extra": {
+          "count": 16
+        }
+      },
+      {
+        "phase": "rapier-collision",
+        "name": "Room_press",
+        "startMs": 35319.6,
+        "endMs": 35561.1,
+        "durationMs": 241.5
+      },
+      {
+        "phase": "shader-compile-draw",
+        "name": "press+corridor",
+        "startMs": 35562,
+        "endMs": 35594,
+        "durationMs": 32,
+        "extra": {
+          "programsBefore": 83,
+          "programsAfter": 83,
+          "compiled": 0
+        }
+      },
+      {
+        "phase": "tex-upload",
+        "name": "tunnel",
+        "startMs": 36108.3,
+        "endMs": 36152.3,
+        "durationMs": 44,
+        "extra": {
+          "count": 13
+        }
+      },
+      {
+        "phase": "rapier-collision",
+        "name": "Room_tunnel",
+        "startMs": 36152.4,
+        "endMs": 36195.8,
+        "durationMs": 43.4
+      },
+      {
+        "phase": "shader-compile-draw",
+        "name": "tunnel+corridor",
+        "startMs": 36497.4,
+        "endMs": 53266.3,
+        "durationMs": 16768.9,
+        "extra": {
+          "programsBefore": 83,
+          "programsAfter": 113,
+          "compiled": 30
+        }
+      },
+      {
+        "phase": "rapier-wasm",
+        "name": "Room_training",
+        "startMs": 274738,
+        "endMs": 274746.2,
+        "durationMs": 8.2
+      },
+      {
+        "phase": "rapier-collision",
+        "name": "Room_training",
+        "startMs": 274746.1,
+        "endMs": 275345.4,
+        "durationMs": 599.3
+      }
+    ]
+  }
+}

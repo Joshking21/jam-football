@@ -37,6 +37,8 @@ export class TacticsBoard {
   private ctx: CanvasRenderingContext2D;
   public texture: THREE.CanvasTexture;
   private last: { club: Club; players: Record<PlayerId, Player> } | null = null;
+  /** When physical 3D pawns stand on this board (office screen_table), omit duplicate 2D circles underneath them. */
+  public omitPawns = false;
   /** CSS pixels per board unit on the live board. Until the table reports it, guess from the window. */
   private k = typeof window !== 'undefined' ? (0.74 * window.innerHeight) / BH : 0.7;
 
@@ -70,12 +72,18 @@ export class TacticsBoard {
     this.redraw();
   }
 
+  public setOmitPawns(omit: boolean) {
+    if (this.omitPawns === omit) return;
+    this.omitPawns = omit;
+    this.redraw();
+  }
+
   private redraw() {
     const ctx = this.ctx;
     ctx.setTransform(S, 0, 0, S, 0, 0);
     this.drawSurface();
     this.drawPitch();
-    if (this.last) this.drawTeam(this.last.club, this.last.players);
+    if (this.last && !this.omitPawns) this.drawTeam(this.last.club, this.last.players);
     if (this.texture) this.texture.needsUpdate = true;
   }
 
@@ -94,23 +102,54 @@ export class TacticsBoard {
       if (player) {
         const slotOvr = ovrAt(player, slot.position);
         const natural = slotOvr >= getPrimaryOvr(player) - 2;
-        badge = { text: String(slotOvr), color: natural ? '#1E7B3C' : slotOvr >= 65 ? '#B7791F' : RED };
+        badge = {
+          text: String(slotOvr),
+          color: natural ? '#1E7B3C' : slotOvr >= 65 ? '#B7791F' : RED,
+        };
       }
-      this.drawColumn(x, y, STARTER, primary, secondary, String(player?.squadNumber ?? slot.slot + 1),
-        player ? player.lastName : slot.role, INK, badge);
+      this.drawColumn(
+        x,
+        y,
+        STARTER,
+        primary,
+        secondary,
+        String(player?.squadNumber ?? slot.slot + 1),
+        player ? player.lastName : slot.role,
+        INK,
+        badge,
+      );
     });
 
     (tactics.bench ?? []).slice(0, 8).forEach((id, i) => {
       const player = players[id];
-      this.drawColumn(BENCH_X0 + i * BENCH_DX, BENCH_Y, BENCH, primary, secondary,
-        String(player?.squadNumber ?? `B${i + 1}`), player ? player.lastName : `B${i + 1}`, INK);
+      this.drawColumn(
+        BENCH_X0 + i * BENCH_DX,
+        BENCH_Y,
+        BENCH,
+        primary,
+        secondary,
+        String(player?.squadNumber ?? `B${i + 1}`),
+        player ? player.lastName : `B${i + 1}`,
+        INK,
+      );
     });
 
     const injured = Object.values(players).find((p) => p.clubId === club.id && p.injury !== null);
     if (injured) {
       this.ctx.save();
       this.ctx.globalAlpha = 0.65;
-      this.drawColumn(TREAT_X, BENCH_Y, BENCH, RED, '#FFFFFF', '+', injured.lastName, RED, undefined, false);
+      this.drawColumn(
+        TREAT_X,
+        BENCH_Y,
+        BENCH,
+        RED,
+        '#FFFFFF',
+        '+',
+        injured.lastName,
+        RED,
+        undefined,
+        false,
+      );
       this.ctx.restore();
     }
   }
@@ -195,7 +234,13 @@ export class TacticsBoard {
   }
 
   /** LINE / PRESS markers and the width and focus arrows (the "with ball" view the live board opens on). */
-  private drawInstructionMarks(line: string, pressing: string, width: string, focus: string, trap: boolean) {
+  private drawInstructionMarks(
+    line: string,
+    pressing: string,
+    width: string,
+    focus: string,
+    trap: boolean,
+  ) {
     const ctx = this.ctx;
     const lineX = line === 'High' ? 0.33 : line === 'Deep' ? 0.16 : 0.24;
     const pressX = pressing === 'High' ? 0.8 : pressing === 'Low' ? 0.52 : 0.65;
@@ -229,8 +274,22 @@ export class TacticsBoard {
       }
       ctx.restore();
     };
-    if (width === 'Wide') arrows([[525, 80, 525, 40, 517, 48, 533, 48], [525, 588, 525, 628, 517, 620, 533, 620]], 0.6);
-    if (width === 'Narrow') arrows([[525, 40, 525, 80, 517, 72, 533, 72], [525, 628, 525, 588, 517, 596, 533, 596]], 0.6);
+    if (width === 'Wide')
+      arrows(
+        [
+          [525, 80, 525, 40, 517, 48, 533, 48],
+          [525, 588, 525, 628, 517, 620, 533, 620],
+        ],
+        0.6,
+      );
+    if (width === 'Narrow')
+      arrows(
+        [
+          [525, 40, 525, 80, 517, 72, 533, 72],
+          [525, 628, 525, 588, 517, 596, 533, 596],
+        ],
+        0.6,
+      );
     const fy = focus === 'Left' ? 120 : focus === 'Centre' ? 334 : focus === 'Right' ? 548 : 0;
     if (fy) arrows([[720, fy, 860, fy, 850, fy - 8, 850, fy + 8]], 0.7);
   }

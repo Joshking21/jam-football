@@ -1,5 +1,5 @@
 // Implements SPEC §11.6 Squad and §11.7 Player Profile matching docs/design/squad/
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useStore } from '../../state/store';
 import { Player, Position, AttributeKey } from '../../core/types';
 import { formatMoney } from '../../core/math';
@@ -45,6 +45,14 @@ export const SquadScreen: React.FC = () => {
     squadPlayers[0]?.id ??
     null;
   const selectedPlayer = squadPlayers.find((p) => p.id === currentSelectedId) ?? squadPlayers[0];
+
+  // Sync the live 3D Dressing Room player showcase whenever the selected squad player changes.
+  useEffect(() => {
+    if (!currentSelectedId) return;
+    window.dispatchEvent(
+      new CustomEvent('club3d:squad-select', { detail: { playerId: currentSelectedId } }),
+    );
+  }, [currentSelectedId]);
 
   // Counts for tabs
   const injuredCount = squadPlayers.filter((p) => p.injury !== null).length;
@@ -1115,7 +1123,9 @@ export const SquadScreen: React.FC = () => {
                     </div>
                     <div>
                       {selectedPlayer.stats.ratedApps > 0
-                        ? (selectedPlayer.stats.ratingSum / selectedPlayer.stats.ratedApps).toFixed(2)
+                        ? (selectedPlayer.stats.ratingSum / selectedPlayer.stats.ratedApps).toFixed(
+                            2,
+                          )
                         : '—'}
                       <span>avg rating</span>
                     </div>
@@ -1276,15 +1286,16 @@ export const SquadScreen: React.FC = () => {
                   }}
                 >
                   <div>
-                    <b>Discipline:</b> {selectedPlayer.disciplineRecord?.length ?? 0} incidents recorded
+                    <b>Discipline:</b> {selectedPlayer.disciplineRecord?.length ?? 0} incidents
+                    recorded
                   </div>
                   {selectedPlayer.injuryLog && selectedPlayer.injuryLog.length > 0 ? (
                     <div>
                       <b>Injuries:</b>{' '}
                       {selectedPlayer.injuryLog.slice(-3).map((inj, i) => (
                         <span key={i} style={{ marginRight: '8px' }}>
-                          MD{inj.matchday ?? '—'}: {inj.kind.replace(/_/g, ' ')} ({inj.matchdaysOut}w
-                          {inj.rushed ? ', rushed back' : ''})
+                          MD{inj.matchday ?? '—'}: {inj.kind.replace(/_/g, ' ')} ({inj.matchdaysOut}
+                          w{inj.rushed ? ', rushed back' : ''})
                         </span>
                       ))}
                     </div>

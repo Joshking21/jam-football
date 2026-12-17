@@ -1,0 +1,4279 @@
+{
+  "meta": {
+    "scene": "loading-direct-hub",
+    "size": "1920x1080",
+    "quality": "auto",
+    "mode": "headless-gpu",
+    "machine": {
+      "cpu": "Intel(R) Core(TM) i5-6300U CPU @ 2.40GHz (2 cores / 4 threads)",
+      "gpu": "Intel(R) HD Graphics 520 (Driver 27.20.100.8854)",
+      "ramGiB": 7.88,
+      "edgeVersion": "159.0.4402.55"
+    }
+  },
+  "loading": {
+    "directHubWalkableMs": 25317,
+    "memory": {
+      "clubWalkable": {
+        "totalWS_MB": 1374.7,
+        "totalPriv_MB": 1108.1,
+        "byType": {
+          "browser": {
+            "priv": 71.1,
+            "ws": 175.7,
+            "count": 1
+          },
+          "crashpad-handler": {
+            "priv": 3.2,
+            "ws": 15.2,
+            "count": 1
+          },
+          "utility": {
+            "priv": 31.5,
+            "ws": 83.1,
+            "count": 3
+          },
+          "gpu-process": {
+            "priv": 490.1,
+            "ws": 518.2,
+            "count": 1
+          },
+          "renderer": {
+            "priv": 512.2,
+            "ws": 582.5,
+            "count": 3
+          }
+        },
+        "count": 9
+      }
+    },
+    "phaseSummary": {
+      "download": {
+        "count": 7,
+        "totalMs": 2129.8,
+        "maxMs": 600.7,
+        "items": [
+          {
+            "phase": "download",
+            "name": "models/office/office.glb",
+            "startMs": 3731.4,
+            "endMs": 4332.1,
+            "durationMs": 600.7,
+            "extra": {
+              "bytes": 1117892
+            }
+          },
+          {
+            "phase": "download",
+            "name": "models/coach.glb",
+            "startMs": 3776.8,
+            "endMs": 4341.5,
+            "durationMs": 564.7,
+            "extra": {
+              "bytes": 562576
+            }
+          },
+          {
+            "phase": "download",
+            "name": "models/corridor/corridor.glb",
+            "startMs": 4270.1,
+            "endMs": 4485.2,
+            "durationMs": 215.1,
+            "extra": {
+              "bytes": 1486184
+            }
+          },
+          {
+            "phase": "download",
+            "name": "models/grounds/grounds.glb",
+            "startMs": 24682.3,
+            "endMs": 24849.5,
+            "durationMs": 167.2,
+            "extra": {
+              "bytes": 3574784
+            }
+          },
+          {
+            "phase": "download",
+            "name": "models/grounds/team_bus.glb",
+            "startMs": 29298.7,
+            "endMs": 29490.3,
+            "durationMs": 191.6,
+            "extra": {
+              "bytes": 102044
+            }
+          },
+          {
+            "phase": "download",
+            "name": "models/player.glb",
+            "startMs": 29442.3,
+            "endMs": 29518.4,
+            "durationMs": 76.1,
+            "extra": {
+              "bytes": 107552
+            }
+          },
+          {
+            "phase": "download",
+            "name": "models/dressing/dressing.glb",
+            "startMs": 29516.2,
+            "endMs": 29830.6,
+            "durationMs": 314.4,
+            "extra": {
+              "bytes": 1348272
+            }
+          }
+        ]
+      },
+      "glb-parse": {
+        "count": 6,
+        "totalMs": 16450.8,
+        "maxMs": 7322.4,
+        "items": [
+          {
+            "phase": "glb-parse",
+            "name": "models/coach.glb",
+            "startMs": 4341.5,
+            "endMs": 5930.2,
+            "durationMs": 1588.7
+          },
+          {
+            "phase": "glb-parse",
+            "name": "models/office/office.glb",
+            "startMs": 4331.9,
+            "endMs": 7371.4,
+            "durationMs": 3039.5
+          },
+          {
+            "phase": "glb-parse",
+            "name": "models/corridor/corridor.glb",
+            "startMs": 4485.2,
+            "endMs": 11807.6,
+            "durationMs": 7322.4
+          },
+          {
+            "phase": "glb-parse",
+            "name": "models/grounds/grounds.glb",
+            "startMs": 24849.5,
+            "endMs": 29298.1,
+            "durationMs": 4448.6
+          },
+          {
+            "phase": "glb-parse",
+            "name": "models/grounds/team_bus.glb",
+            "startMs": 29490.2,
+            "endMs": 29515.8,
+            "durationMs": 25.6
+          },
+          {
+            "phase": "glb-parse",
+            "name": "models/player.glb",
+            "startMs": 29518.4,
+            "endMs": 29544.4,
+            "durationMs": 26
+          }
+        ]
+      },
+      "ktx2": {
+        "count": 191,
+        "totalMs": 706111.6,
+        "maxMs": 7251.1,
+        "items": [
+          {
+            "phase": "ktx2",
+            "name": "tex/mocha_oak_veneer_rough-c20af34928.ktx2",
+            "startMs": 4372.7,
+            "endMs": 6538.3,
+            "durationMs": 2165.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/mocha_oak_veneer_nor-fc729afb69.ktx2",
+            "startMs": 4380.4,
+            "endMs": 6610.8,
+            "durationMs": 2230.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/mocha_oak_veneer_diff-a057859f8d.ktx2",
+            "startMs": 4371.2,
+            "endMs": 6637.6,
+            "durationMs": 2266.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/mid_century_lounge_chair_arm_1k-e3f525c98f.ktx2",
+            "startMs": 4385.3,
+            "endMs": 6705.2,
+            "durationMs": 2319.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/mid_century_lounge_chair_diff_1k-a813563d0f.ktx2",
+            "startMs": 4382.6,
+            "endMs": 6753.9,
+            "durationMs": 2371.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/mid_century_lounge_chair_nor_gl_1k-3245d08112.ktx2",
+            "startMs": 4386.1,
+            "endMs": 6769.2,
+            "durationMs": 2383.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/modern_arm_chair_01_legs_diff_1k-b18cb1db14.ktx2",
+            "startMs": 4386.8,
+            "endMs": 6797,
+            "durationMs": 2410.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/modern_arm_chair_01_legs_arm_1k-4221d18d5e.ktx2",
+            "startMs": 4387.5,
+            "endMs": 6802.9,
+            "durationMs": 2415.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/modern_arm_chair_01_legs_nor_gl_1k-445b1c959c.ktx2",
+            "startMs": 4388.4,
+            "endMs": 6822.6,
+            "durationMs": 2434.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/modern_arm_chair_01_pillow_diff_1k-4df5472073.ktx2",
+            "startMs": 4389.1,
+            "endMs": 6827.7,
+            "durationMs": 2438.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/modern_arm_chair_01_pillow_arm_1k-933ad34cbf.ktx2",
+            "startMs": 4389.9,
+            "endMs": 6851.6,
+            "durationMs": 2461.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/modern_arm_chair_01_pillow_nor_gl_1k-ccb6af5bd1.ktx2",
+            "startMs": 4391.7,
+            "endMs": 6860.1,
+            "durationMs": 2468.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/oak_veneer_01_rough-fcbb18b7a9.ktx2",
+            "startMs": 4393.1,
+            "endMs": 6869.7,
+            "durationMs": 2476.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/leather_oxblood-6752bded1c.ktx2",
+            "startMs": 4394.4,
+            "endMs": 6871.7,
+            "durationMs": 2477.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/oak_veneer_01_diff-ddcfa45256.ktx2",
+            "startMs": 4392.5,
+            "endMs": 6886.2,
+            "durationMs": 2493.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/oak_veneer_01_nor-7c9d631951.ktx2",
+            "startMs": 4393.8,
+            "endMs": 6888.7,
+            "durationMs": 2494.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/leather_red_02_rough-232ce8ffa0.ktx2",
+            "startMs": 4394.9,
+            "endMs": 6893.8,
+            "durationMs": 2498.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/clock_face-31af4cd724.ktx2",
+            "startMs": 4396,
+            "endMs": 6904.7,
+            "durationMs": 2508.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/newspaper-123fcc9cc6.ktx2",
+            "startMs": 4396.8,
+            "endMs": 6921.1,
+            "durationMs": 2524.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/leather_red_02_nor-b5e8803a4b.ktx2",
+            "startMs": 4395.5,
+            "endMs": 6921.5,
+            "durationMs": 2526
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/tactics_fallback-becc2333ce.ktx2",
+            "startMs": 4397.6,
+            "endMs": 6931.8,
+            "durationMs": 2534.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/tv_fallback-741245f80e.ktx2",
+            "startMs": 4398.2,
+            "endMs": 6932.4,
+            "durationMs": 2534.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/red_brick_03_nor-aed0159b77.ktx2",
+            "startMs": 4399.8,
+            "endMs": 6970.1,
+            "durationMs": 2570.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/red_brick_03_diff-9a7f27f22d.ktx2",
+            "startMs": 4398.7,
+            "endMs": 6971,
+            "durationMs": 2572.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/n_cloth-802bd41eff.ktx2",
+            "startMs": 4400.3,
+            "endMs": 7022.5,
+            "durationMs": 2622.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/red_brick_03_rough-20f295879f.ktx2",
+            "startMs": 4399.2,
+            "endMs": 7038.5,
+            "durationMs": 2639.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/n_wool-e435506eb7.ktx2",
+            "startMs": 4400.8,
+            "endMs": 7039.3,
+            "durationMs": 2638.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/cork-e0c8439c52.ktx2",
+            "startMs": 4401.5,
+            "endMs": 7054.5,
+            "durationMs": 2653
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/wood_floor_worn_rough-dbebe41248.ktx2",
+            "startMs": 4402.6,
+            "endMs": 7060.3,
+            "durationMs": 2657.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/wood_floor_worn_diff-00be24f740.ktx2",
+            "startMs": 4402,
+            "endMs": 7088.9,
+            "durationMs": 2686.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/wood_floor_worn_nor-98add9e59f.ktx2",
+            "startMs": 4402.9,
+            "endMs": 7121,
+            "durationMs": 2718.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/team_photo-c4deb3acd5.ktx2",
+            "startMs": 4403.7,
+            "endMs": 7131.9,
+            "durationMs": 2728.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/painted_plaster_wall_diff-18c9be7a6f.ktx2",
+            "startMs": 4404.3,
+            "endMs": 7140.4,
+            "durationMs": 2736.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/potted_plant_02_leaves_diff_1k-19de9d61e5.ktx2",
+            "startMs": 4544.9,
+            "endMs": 7177.1,
+            "durationMs": 2632.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/potted_plant_02_pot_rough_1k-9cad02a1f3.ktx2",
+            "startMs": 4542,
+            "endMs": 7187,
+            "durationMs": 2645
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/painted_wooden_bench_nor_gl_1k-9d4ca44cc6.ktx2",
+            "startMs": 4538.8,
+            "endMs": 7217.3,
+            "durationMs": 2678.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/potted_plant_02_leaves_rough_1k-5c03d5036f.ktx2",
+            "startMs": 4545.6,
+            "endMs": 7220.2,
+            "durationMs": 2674.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/painted_plaster_wall_rough-350819ab30.ktx2",
+            "startMs": 4404.8,
+            "endMs": 7220.5,
+            "durationMs": 2815.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/painted_plaster_wall_nor-5e11112e55.ktx2",
+            "startMs": 4405.5,
+            "endMs": 7268.5,
+            "durationMs": 2863
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/potted_plant_01_leaves_diff_1k-55d7be104b.ktx2",
+            "startMs": 4405.9,
+            "endMs": 7270.7,
+            "durationMs": 2864.8
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/potted_plant_01_leaves_rough_1k-621129e70a.ktx2",
+            "startMs": 4406.5,
+            "endMs": 7289.6,
+            "durationMs": 2883.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/potted_plant_01_leaves_nor_gl_1k-a1d244a38e.ktx2",
+            "startMs": 4407.5,
+            "endMs": 7300.4,
+            "durationMs": 2892.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/potted_plant_01_pot_diff_1k-bed2cadae5.ktx2",
+            "startMs": 4408.3,
+            "endMs": 7322.2,
+            "durationMs": 2913.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/potted_plant_01_pot_rough_1k-4b592c0b59.ktx2",
+            "startMs": 4408.8,
+            "endMs": 7322.7,
+            "durationMs": 2913.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/rug_worn-a23f0a682d.ktx2",
+            "startMs": 4410.1,
+            "endMs": 7344.3,
+            "durationMs": 2934.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/potted_plant_01_pot_nor_gl_1k-e60d3502a2.ktx2",
+            "startMs": 4409.4,
+            "endMs": 7353.1,
+            "durationMs": 2943.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/spines-e131c0b5c1.ktx2",
+            "startMs": 4411.1,
+            "endMs": 7361.3,
+            "durationMs": 2950.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/window_night-2bed6db5c5.ktx2",
+            "startMs": 4411.5,
+            "endMs": 7370.4,
+            "durationMs": 2958.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/n_rug-ee28f8b479.ktx2",
+            "startMs": 4410.5,
+            "endMs": 7370.6,
+            "durationMs": 2960.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/tng_boards-4750472dc6.ktx2",
+            "startMs": 4520.2,
+            "endMs": 10638.9,
+            "durationMs": 6118.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/concrete_diff-7410183107.ktx2",
+            "startMs": 4521.7,
+            "endMs": 10640.3,
+            "durationMs": 6118.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/concrete_rough-32a16e8aa9.ktx2",
+            "startMs": 4522.3,
+            "endMs": 10657.8,
+            "durationMs": 6135.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/concrete_nor-2114099126.ktx2",
+            "startMs": 4524.9,
+            "endMs": 10881.2,
+            "durationMs": 6356.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/n_tng_boards-75858beccb.ktx2",
+            "startMs": 4520.9,
+            "endMs": 10882.3,
+            "durationMs": 6361.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/dining_chair_02_diff_1k-dfe28a3e62.ktx2",
+            "startMs": 4526.2,
+            "endMs": 11145.4,
+            "durationMs": 6619.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/dining_chair_02_arm_1k-8f3683d432.ktx2",
+            "startMs": 4527,
+            "endMs": 11146.2,
+            "durationMs": 6619.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/drip_stains-4173f73b62.ktx2",
+            "startMs": 4528.6,
+            "endMs": 11169.5,
+            "durationMs": 6640.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/dining_chair_02_nor_gl_1k-5bc851f4b2.ktx2",
+            "startMs": 4527.7,
+            "endMs": 11182.1,
+            "durationMs": 6654.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/fire_alarm_arm_1k-f81aef2712.ktx2",
+            "startMs": 4529.6,
+            "endMs": 11240.6,
+            "durationMs": 6711
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/fire_alarm_diff_1k-f9200d2b7a.ktx2",
+            "startMs": 4529.2,
+            "endMs": 11255.3,
+            "durationMs": 6726.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/grime_strip-c456354541.ktx2",
+            "startMs": 4531.3,
+            "endMs": 11260.6,
+            "durationMs": 6729.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/fire_alarm_nor_gl_1k-ec0822936a.ktx2",
+            "startMs": 4530.5,
+            "endMs": 11283.9,
+            "durationMs": 6753.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/brown_leather_rough-bdfe7455c0.ktx2",
+            "startMs": 4532.3,
+            "endMs": 11296.2,
+            "durationMs": 6763.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/brown_leather_diff-8a3af8a2db.ktx2",
+            "startMs": 4531.9,
+            "endMs": 11318.5,
+            "durationMs": 6786.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/painted_wooden_bench_diff_1k-68cb6da693.ktx2",
+            "startMs": 4536.1,
+            "endMs": 11330.9,
+            "durationMs": 6794.8
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/painted_wooden_bench_arm_1k-61bd96af1c.ktx2",
+            "startMs": 4536.7,
+            "endMs": 11360.3,
+            "durationMs": 6823.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/brown_leather_nor-3b63c488c8.ktx2",
+            "startMs": 4532.9,
+            "endMs": 11366.5,
+            "durationMs": 6833.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/potted_plant_02_pot_nor_gl_1k-0bcac4e3f7.ktx2",
+            "startMs": 4542.7,
+            "endMs": 11388.2,
+            "durationMs": 6845.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/potted_plant_02_pot_diff_1k-b3d88fb32e.ktx2",
+            "startMs": 4541.4,
+            "endMs": 11404.7,
+            "durationMs": 6863.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/potted_plant_02_leaves_nor_gl_1k-ca0a2577ea.ktx2",
+            "startMs": 4546,
+            "endMs": 11423.8,
+            "durationMs": 6877.8
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/rubber_tiles_diff-66fbd3cff4.ktx2",
+            "startMs": 4546.5,
+            "endMs": 11426.6,
+            "durationMs": 6880.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/rubber_tiles_rough-2e997ce617.ktx2",
+            "startMs": 4547.1,
+            "endMs": 11429.6,
+            "durationMs": 6882.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/rubber_tiles_nor-f53c4478ff.ktx2",
+            "startMs": 4547.6,
+            "endMs": 11451.1,
+            "durationMs": 6903.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/dirty_carpet_rough-607adad2dc.ktx2",
+            "startMs": 4548.6,
+            "endMs": 11454.5,
+            "durationMs": 6905.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/dirty_carpet_diff-961a07e41e.ktx2",
+            "startMs": 4548.1,
+            "endMs": 11476.8,
+            "durationMs": 6928.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/dirty_carpet_nor-deba9d6873.ktx2",
+            "startMs": 4549.2,
+            "endMs": 11508,
+            "durationMs": 6958.8
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/terrazzo_tiles_rough-017fb6ad5b.ktx2",
+            "startMs": 4550.6,
+            "endMs": 11512.1,
+            "durationMs": 6961.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/terrazzo_tiles_diff-c4f2497c76.ktx2",
+            "startMs": 4550.2,
+            "endMs": 11513.2,
+            "durationMs": 6963
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/terrazzo_tiles_nor-d3dc71e93a.ktx2",
+            "startMs": 4551.2,
+            "endMs": 11544.3,
+            "durationMs": 6993.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/scuffs-9f39f28bf3.ktx2",
+            "startMs": 4549.6,
+            "endMs": 11589.6,
+            "durationMs": 7040
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/wall_clock_diff_1k-8c2be3bb94.ktx2",
+            "startMs": 4551.7,
+            "endMs": 11592.7,
+            "durationMs": 7041
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/wall_clock_arm_1k-f5ad70166a.ktx2",
+            "startMs": 4552.2,
+            "endMs": 11612.1,
+            "durationMs": 7059.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/wall_clock_nor_gl_1k-1c0985f5df.ktx2",
+            "startMs": 4552.7,
+            "endMs": 11627.3,
+            "durationMs": 7074.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/WetFloorSign_01_diff_1k-47e4cf2670.ktx2",
+            "startMs": 4553.6,
+            "endMs": 11633.3,
+            "durationMs": 7079.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/WetFloorSign_01_arm_1k-3c0af4fbf1.ktx2",
+            "startMs": 4554.1,
+            "endMs": 11676.8,
+            "durationMs": 7122.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/wall_clock_glass_arm_1k-77e921a82a.ktx2",
+            "startMs": 4553,
+            "endMs": 11711.9,
+            "durationMs": 7158.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/WetFloorSign_01_nor_gl_1k-af7bc9e1fd.ktx2",
+            "startMs": 4554.5,
+            "endMs": 11805.6,
+            "durationMs": 7251.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/Kiri10_bodymat_specularf0-58e5665e9e.ktx2",
+            "startMs": 24917,
+            "endMs": 25215.4,
+            "durationMs": 298.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/UCB_Lights_and_Glass_Transperent_baseColor-eabec4a854.ktx2",
+            "startMs": 24916,
+            "endMs": 25215.9,
+            "durationMs": 299.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/UCB_Interiors_2_metallicRoughness-ae3c9ddfe9.ktx2",
+            "startMs": 24918.1,
+            "endMs": 25224.5,
+            "durationMs": 306.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/UCB_Interiors_2_baseColor-d6b1147aba.ktx2",
+            "startMs": 24917.7,
+            "endMs": 25224.9,
+            "durationMs": 307.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/UCB_BOTTOM_LT_specularf0-58e5665e9e.ktx2",
+            "startMs": 24919.6,
+            "endMs": 25238.2,
+            "durationMs": 318.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/UCB_BOTTOM_LT_baseColor-705abbd4d1.ktx2",
+            "startMs": 24918.7,
+            "endMs": 25239.5,
+            "durationMs": 320.8
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/UCB_BOTTOM_LT_metallicRoughness-8c71c72f02.ktx2",
+            "startMs": 24919.2,
+            "endMs": 25245.9,
+            "durationMs": 326.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/RB1c_Tire_1k_baseColor-6b9aca23f3.ktx2",
+            "startMs": 24920.1,
+            "endMs": 25876.6,
+            "durationMs": 956.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/Numberplates_Misk_U_baseColor-97c5017aa8.ktx2",
+            "startMs": 24922.6,
+            "endMs": 26382,
+            "durationMs": 1459.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/RB1c_Tire_1k_metallicRoughness-41133ecf1b.ktx2",
+            "startMs": 24920.7,
+            "endMs": 26665.8,
+            "durationMs": 1745.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/Carbadges_misc_U_baseColor-37534d8f90.ktx2",
+            "startMs": 24926.3,
+            "endMs": 26729.2,
+            "durationMs": 1802.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/UCB_BOTTOM_baseColor-4df48e2ee0.ktx2",
+            "startMs": 24928.1,
+            "endMs": 26760.2,
+            "durationMs": 1832.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/Kiri10_bodymat_metallicRoughness-f2c9ca9c81.ktx2",
+            "startMs": 24916.4,
+            "endMs": 26795.9,
+            "durationMs": 1879.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/UCB_BOTTOM_metallicRoughness-c0cac7915d.ktx2",
+            "startMs": 24931.9,
+            "endMs": 26999.8,
+            "durationMs": 2067.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/UCB_Interiors_1_baseColor-41dcc1b51b.ktx2",
+            "startMs": 24932.8,
+            "endMs": 27010.5,
+            "durationMs": 2077.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/UCB_Interiors_1_metallicRoughness-f93c9a9bcf.ktx2",
+            "startMs": 24935.3,
+            "endMs": 27035.1,
+            "durationMs": 2099.8
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/n_cloth-a81255d11e.ktx2",
+            "startMs": 24938.1,
+            "endMs": 27148.4,
+            "durationMs": 2210.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/stand_seats-9792772717.ktx2",
+            "startMs": 24936.3,
+            "endMs": 27196.7,
+            "durationMs": 2260.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/concrete_road_barrier_02_diff_1k-37badaa02c.ktx2",
+            "startMs": 24939.9,
+            "endMs": 27803,
+            "durationMs": 2863.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/concrete_road_barrier_02_nor_gl_1k-ffc2cce81c.ktx2",
+            "startMs": 24941.1,
+            "endMs": 27867.7,
+            "durationMs": 2926.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/exterior_aircon_unit_02_nor_gl_1k-3939c409be.ktx2",
+            "startMs": 24948.5,
+            "endMs": 28000.3,
+            "durationMs": 3051.8
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/exterior_aircon_unit_02_arm_1k-26239dfef3.ktx2",
+            "startMs": 24947.4,
+            "endMs": 28019,
+            "durationMs": 3071.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/exterior_aircon_unit_01_diff_1k-e69ee381f5.ktx2",
+            "startMs": 24944,
+            "endMs": 28030.1,
+            "durationMs": 3086.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/covered_car_nor_gl_1k-60232b30ed.ktx2",
+            "startMs": 24943.3,
+            "endMs": 28191.7,
+            "durationMs": 3248.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/covered_car_arm_1k-28ed57420f.ktx2",
+            "startMs": 24942.8,
+            "endMs": 28201.2,
+            "durationMs": 3258.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/concrete_road_barrier_02_arm_1k-e352e5f795.ktx2",
+            "startMs": 24940.5,
+            "endMs": 28201.6,
+            "durationMs": 3261.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/covered_car_diff_1k-688054f04d.ktx2",
+            "startMs": 24941.9,
+            "endMs": 28208.7,
+            "durationMs": 3266.8
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/exterior_aircon_unit_01_arm_1k-f7b86e15d1.ktx2",
+            "startMs": 24944.8,
+            "endMs": 28214.1,
+            "durationMs": 3269.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/exterior_aircon_unit_01_opacity_1k-c216af5da1.ktx2",
+            "startMs": 24946.3,
+            "endMs": 28217,
+            "durationMs": 3270.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/exterior_aircon_unit_01_nor_gl_1k-f0f8ae4537.ktx2",
+            "startMs": 24945.6,
+            "endMs": 28270.2,
+            "durationMs": 3324.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/exterior_aircon_unit_rusted_01_arm_1k-e71c683f77.ktx2",
+            "startMs": 24950.3,
+            "endMs": 28280.8,
+            "durationMs": 3330.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/exterior_aircon_unit_rusted_01_diff_1k-50ddb639ad.ktx2",
+            "startMs": 24949.3,
+            "endMs": 28286,
+            "durationMs": 3336.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/exterior_aircon_unit_rusted_01_nor_gl_1k-04ed9edf4c.ktx2",
+            "startMs": 24951.3,
+            "endMs": 28294.1,
+            "durationMs": 3342.8
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/exterior_aircon_unit_rusted_02_arm_1k-24fabae54d.ktx2",
+            "startMs": 24952.7,
+            "endMs": 28298.5,
+            "durationMs": 3345.8
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/exterior_aircon_unit_rusted_02_opacity_1k-4adc977d12.ktx2",
+            "startMs": 24952,
+            "endMs": 28302,
+            "durationMs": 3350
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/exterior_aircon_unit_rusted_02_nor_gl_1k-b03ef503c9.ktx2",
+            "startMs": 24953.7,
+            "endMs": 28311,
+            "durationMs": 3357.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/fire_hydrant_nor_gl_1k-ae21837e51.ktx2",
+            "startMs": 24961.7,
+            "endMs": 28314.8,
+            "durationMs": 3353.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/fire_hydrant_arm_1k-c148f737b0.ktx2",
+            "startMs": 24961.1,
+            "endMs": 28315.9,
+            "durationMs": 3354.8
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/fire_hydrant_diff_1k-9bb147165f.ktx2",
+            "startMs": 24960.1,
+            "endMs": 28326.3,
+            "durationMs": 3366.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/leaves-26d5fee682.ktx2",
+            "startMs": 24964.9,
+            "endMs": 28344,
+            "durationMs": 3379.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/fire_hydrant_aged_arm_1k-069bc5d6fd.ktx2",
+            "startMs": 24963.8,
+            "endMs": 28348.5,
+            "durationMs": 3384.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/fire_hydrant_aged_nor_gl_1k-af06e91d1c.ktx2",
+            "startMs": 24964.4,
+            "endMs": 28355.8,
+            "durationMs": 3391.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/fire_hydrant_aged_diff_1k-fa945eb415.ktx2",
+            "startMs": 24962.2,
+            "endMs": 28389.2,
+            "durationMs": 3427
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/metal_trash_can_arm_1k-9795b4b86c.ktx2",
+            "startMs": 24969.6,
+            "endMs": 28392.9,
+            "durationMs": 3423.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/metal_trash_can_diff_1k-04f824072d.ktx2",
+            "startMs": 24967.6,
+            "endMs": 28399.1,
+            "durationMs": 3431.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/metal_trash_can_nor_gl_1k-a42315af1b.ktx2",
+            "startMs": 24977.7,
+            "endMs": 28419,
+            "durationMs": 3441.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/metal_trash_can_rust_diff_1k-0fde03ec5d.ktx2",
+            "startMs": 24978.9,
+            "endMs": 28428.1,
+            "durationMs": 3449.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/metal_trash_can_rust_arm_1k-45cb8f7f6a.ktx2",
+            "startMs": 24984.1,
+            "endMs": 28440.1,
+            "durationMs": 3456
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/painted_wooden_bench_diff_1k-8988dd887f.ktx2",
+            "startMs": 24985.4,
+            "endMs": 28444.8,
+            "durationMs": 3459.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/painted_wooden_bench_arm_1k-3ca221979d.ktx2",
+            "startMs": 24992.8,
+            "endMs": 28450.8,
+            "durationMs": 3458
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/grass-c371050bdc.ktx2",
+            "startMs": 24965.4,
+            "endMs": 28473.1,
+            "durationMs": 3507.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/painted_wooden_bench_nor_gl_1k-f8e94a52f8.ktx2",
+            "startMs": 24994.2,
+            "endMs": 28474.7,
+            "durationMs": 3480.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/metal_trash_can_rust_nor_gl_1k-ac5ad51367.ktx2",
+            "startMs": 24984.8,
+            "endMs": 28575,
+            "durationMs": 3590.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/rectangular_paving_diff-67c4966444.ktx2",
+            "startMs": 24994.7,
+            "endMs": 28728.2,
+            "durationMs": 3733.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/rectangular_paving_rough-6911437604.ktx2",
+            "startMs": 24995.2,
+            "endMs": 28742.2,
+            "durationMs": 3747
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/plastic_crate_01_diff_1k-8c9e056832.ktx2",
+            "startMs": 24996.3,
+            "endMs": 28746.4,
+            "durationMs": 3750.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/plastic_crate_01_arm_1k-a22c3395d6.ktx2",
+            "startMs": 24996.9,
+            "endMs": 28783.1,
+            "durationMs": 3786.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/rectangular_paving_nor-8e21bc924b.ktx2",
+            "startMs": 24995.6,
+            "endMs": 28935.6,
+            "durationMs": 3940
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/security_camera_01_diff_1k-99a2e5c1e3.ktx2",
+            "startMs": 24997.9,
+            "endMs": 28945.9,
+            "durationMs": 3948
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/security_camera_01_nor_gl_1k-d4909c3105.ktx2",
+            "startMs": 24998.9,
+            "endMs": 28957.8,
+            "durationMs": 3958.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/wood_floor_worn_diff-cea3e9b361.ktx2",
+            "startMs": 24999.4,
+            "endMs": 28962.8,
+            "durationMs": 3963.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/wood_floor_worn_rough-1c7b2beef1.ktx2",
+            "startMs": 25000.1,
+            "endMs": 28965.6,
+            "durationMs": 3965.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/plastic_crate_01_nor_gl_1k-43402f384a.ktx2",
+            "startMs": 24997.4,
+            "endMs": 29005,
+            "durationMs": 4007.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/security_camera_01_arm_1k-ef2bbbc3b7.ktx2",
+            "startMs": 24998.4,
+            "endMs": 29009,
+            "durationMs": 4010.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/wood_floor_worn_nor-b99f19d8e1.ktx2",
+            "startMs": 25000.5,
+            "endMs": 29028.3,
+            "durationMs": 4027.8
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/shrub_03_diff_1k-b48054910c.ktx2",
+            "startMs": 25001.3,
+            "endMs": 29032.9,
+            "durationMs": 4031.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/shrub_03_arm_1k-729a05f60d.ktx2",
+            "startMs": 25002.1,
+            "endMs": 29036.2,
+            "durationMs": 4034.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/shrub_03_nor_gl_1k-72678b862a.ktx2",
+            "startMs": 25003.1,
+            "endMs": 29059.2,
+            "durationMs": 4056.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/shrub_04_diff_1k-18ae832d6a.ktx2",
+            "startMs": 25004.2,
+            "endMs": 29067.7,
+            "durationMs": 4063.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/shrub_04_arm_1k-cf6377cc2c.ktx2",
+            "startMs": 25006.6,
+            "endMs": 29072.6,
+            "durationMs": 4066
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/shrub_04_nor_gl_1k-27d114431d.ktx2",
+            "startMs": 25007.3,
+            "endMs": 29087.6,
+            "durationMs": 4080.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/n_grass-b9319e5bf2.ktx2",
+            "startMs": 24966,
+            "endMs": 29114.1,
+            "durationMs": 4148.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/street_lamp_01_diff_1k-1be9de66af.ktx2",
+            "startMs": 25008,
+            "endMs": 29116.6,
+            "durationMs": 4108.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/street_lamp_01_arm_1k-c76461a71a.ktx2",
+            "startMs": 25008.6,
+            "endMs": 29118.5,
+            "durationMs": 4109.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/street_lamp_02_arm_1k-469d7955cc.ktx2",
+            "startMs": 25014.3,
+            "endMs": 29121,
+            "durationMs": 4106.7
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/street_lamp_02_diff_1k-ac6b5d31d1.ktx2",
+            "startMs": 25011.5,
+            "endMs": 29126.1,
+            "durationMs": 4114.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/street_lamp_01_nor_gl_1k-1ae37859e6.ktx2",
+            "startMs": 25009.8,
+            "endMs": 29129.8,
+            "durationMs": 4120
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/utility_box_01_diff_1k-569d92a4ef.ktx2",
+            "startMs": 25052.7,
+            "endMs": 29133.3,
+            "durationMs": 4080.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/APGRPA89_Bodymat_metallicRoughness-8ae2a618cd.ktx2",
+            "startMs": 25050.3,
+            "endMs": 29138.4,
+            "durationMs": 4088.1
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/asphalt_02_rough-b8bde035e3.ktx2",
+            "startMs": 25024.3,
+            "endMs": 29148.2,
+            "durationMs": 4123.9
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/asphalt_02_nor-007968d47d.ktx2",
+            "startMs": 25026.7,
+            "endMs": 29149.1,
+            "durationMs": 4122.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/asphalt_02_diff-8e7eb08e00.ktx2",
+            "startMs": 25018.1,
+            "endMs": 29152.3,
+            "durationMs": 4134.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/utility_box_01_arm_1k-d374a8e27a.ktx2",
+            "startMs": 25058.8,
+            "endMs": 29167.1,
+            "durationMs": 4108.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/street_lamp_02_nor_gl_1k-fe30cc7989.ktx2",
+            "startMs": 25015.5,
+            "endMs": 29168.8,
+            "durationMs": 4153.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/WetFloorSign_01_diff_1k-45cba01e42.ktx2",
+            "startMs": 25066.5,
+            "endMs": 29199.9,
+            "durationMs": 4133.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/WetFloorSign_01_arm_1k-c18ab3fde9.ktx2",
+            "startMs": 25067.2,
+            "endMs": 29204.6,
+            "durationMs": 4137.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/utility_box_01_nor_gl_1k-2a25eb983a.ktx2",
+            "startMs": 25061.9,
+            "endMs": 29210.7,
+            "durationMs": 4148.8
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/WetFloorSign_01_nor_gl_1k-a029700b27.ktx2",
+            "startMs": 25068.4,
+            "endMs": 29218,
+            "durationMs": 4149.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/wooden_picnic_table_bottom_nor_gl_1k-5b153e680f.ktx2",
+            "startMs": 25076.1,
+            "endMs": 29230.4,
+            "durationMs": 4154.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/wooden_picnic_table_bottom_diff_1k-3ae5936994.ktx2",
+            "startMs": 25070.2,
+            "endMs": 29231.6,
+            "durationMs": 4161.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/wooden_picnic_table_top_arm_1k-746f7a6719.ktx2",
+            "startMs": 25078.9,
+            "endMs": 29236.7,
+            "durationMs": 4157.8
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/wooden_picnic_table_bottom_arm_1k-31742a691f.ktx2",
+            "startMs": 25073.8,
+            "endMs": 29239.8,
+            "durationMs": 4166
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/wooden_picnic_table_top_diff_1k-71e57ec993.ktx2",
+            "startMs": 25078.4,
+            "endMs": 29241.7,
+            "durationMs": 4163.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/wooden_picnic_table_top_nor_gl_1k-7e3c13aa25.ktx2",
+            "startMs": 25079.5,
+            "endMs": 29291.5,
+            "durationMs": 4212
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/acoustic_fabric-dc3c6a36a9.ktx2",
+            "startMs": 29860.9,
+            "endMs": 29973.2,
+            "durationMs": 112.3
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/concrete_tiles_rough-9cdc185d79.ktx2",
+            "startMs": 29864.8,
+            "endMs": 29984.3,
+            "durationMs": 119.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/n_acoustic_fabric-b018da798b.ktx2",
+            "startMs": 29862.1,
+            "endMs": 30012.3,
+            "durationMs": 150.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/concrete_block_wall_rough-ea16439277.ktx2",
+            "startMs": 29867.6,
+            "endMs": 30023.8,
+            "durationMs": 156.2
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/concrete_tiles_diff-22de72c7af.ktx2",
+            "startMs": 29864,
+            "endMs": 30051.5,
+            "durationMs": 187.5
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/concrete_block_wall_nor-8bf2e1bea9.ktx2",
+            "startMs": 29868.4,
+            "endMs": 30094.8,
+            "durationMs": 226.4
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/concrete_block_wall_diff-b93cdeac4c.ktx2",
+            "startMs": 29866.2,
+            "endMs": 30134.8,
+            "durationMs": 268.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/plastic_crate_01_diff_1k-ae56ab29b4.ktx2",
+            "startMs": 29869.9,
+            "endMs": 30176.5,
+            "durationMs": 306.6
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/plastic_crate_01_arm_1k-4cb0a664d6.ktx2",
+            "startMs": 29876.6,
+            "endMs": 36324.6,
+            "durationMs": 6448
+          },
+          {
+            "phase": "ktx2",
+            "name": "tex/concrete_tiles_nor-dc93642fba.ktx2",
+            "startMs": 29865.4,
+            "endMs": 36324.8,
+            "durationMs": 6459.4
+          }
+        ]
+      },
+      "rapier-wasm": {
+        "count": 1,
+        "totalMs": 3458.9,
+        "maxMs": 3458.9,
+        "items": [
+          {
+            "phase": "rapier-wasm",
+            "name": "Room_office",
+            "startMs": 7444.3,
+            "endMs": 10903.2,
+            "durationMs": 3458.9
+          }
+        ]
+      },
+      "rapier-collision": {
+        "count": 3,
+        "totalMs": 1331.3,
+        "maxMs": 693.2,
+        "items": [
+          {
+            "phase": "rapier-collision",
+            "name": "Room_office",
+            "startMs": 10903.1,
+            "endMs": 11134.4,
+            "durationMs": 231.3
+          },
+          {
+            "phase": "rapier-collision",
+            "name": "Room_corridor",
+            "startMs": 13048.7,
+            "endMs": 13455.5,
+            "durationMs": 406.8
+          },
+          {
+            "phase": "rapier-collision",
+            "name": "Room_exterior",
+            "startMs": 30201.8,
+            "endMs": 30895,
+            "durationMs": 693.2
+          }
+        ]
+      },
+      "warmup-p1-models": {
+        "count": 1,
+        "totalMs": 7561.7,
+        "maxMs": 7561.7,
+        "items": [
+          {
+            "phase": "warmup-p1-models",
+            "name": "office+corridor",
+            "startMs": 4266.3,
+            "endMs": 11828,
+            "durationMs": 7561.7
+          }
+        ]
+      },
+      "tex-upload": {
+        "count": 3,
+        "totalMs": 1159.3,
+        "maxMs": 560.9,
+        "items": [
+          {
+            "phase": "tex-upload",
+            "name": "office",
+            "startMs": 11829.7,
+            "endMs": 12021.7,
+            "durationMs": 192,
+            "extra": {
+              "count": 56
+            }
+          },
+          {
+            "phase": "tex-upload",
+            "name": "corridor",
+            "startMs": 12642.1,
+            "endMs": 13048.5,
+            "durationMs": 406.4,
+            "extra": {
+              "count": 59
+            }
+          },
+          {
+            "phase": "tex-upload",
+            "name": "exterior",
+            "startMs": 29640.8,
+            "endMs": 30201.7,
+            "durationMs": 560.9,
+            "extra": {
+              "count": 146
+            }
+          }
+        ]
+      },
+      "shader-compile-draw": {
+        "count": 2,
+        "totalMs": 16579.2,
+        "maxMs": 11180.3,
+        "items": [
+          {
+            "phase": "shader-compile-draw",
+            "name": "office+corridor",
+            "startMs": 13490.2,
+            "endMs": 24670.5,
+            "durationMs": 11180.3,
+            "extra": {
+              "programsBefore": 18,
+              "programsAfter": 50,
+              "compiled": 32
+            }
+          },
+          {
+            "phase": "shader-compile-draw",
+            "name": "exterior+corridor",
+            "startMs": 30914.5,
+            "endMs": 36313.4,
+            "durationMs": 5398.9,
+            "extra": {
+              "programsBefore": 50,
+              "programsAfter": 76,
+              "compiled": 26
+            }
+          }
+        ]
+      },
+      "warmup-phase1-total": {
+        "count": 1,
+        "totalMs": 20405.8,
+        "maxMs": 20405.8,
+        "items": [
+          {
+            "phase": "warmup-phase1-total",
+            "name": "office+corridor",
+            "startMs": 4266.1,
+            "endMs": 24671.9,
+            "durationMs": 20405.8
+          }
+        ]
+      }
+    },
+    "markers": [
+      {
+        "label": "warmup:start:office+corridor:title=false",
+        "tMs": 2183,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 2,
+        "heapUsedMB": 29.67
+      },
+      {
+        "label": "span:download:models/office/office.glb:600.7ms",
+        "tMs": 2249,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 2,
+        "heapUsedMB": 26.12
+      },
+      {
+        "label": "span:download:models/coach.glb:564.7ms",
+        "tMs": 2259,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 2,
+        "heapUsedMB": 26.12
+      },
+      {
+        "label": "span:download:models/corridor/corridor.glb:215.1ms",
+        "tMs": 2402,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 2,
+        "heapUsedMB": 37.99
+      },
+      {
+        "label": "span:glb-parse:models/coach.glb:1588.7ms",
+        "tMs": 3847,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 2,
+        "heapUsedMB": 67.39
+      },
+      {
+        "label": "span:ktx2:tex/mocha_oak_veneer_rough-c20af34928.ktx2:2165.6ms",
+        "tMs": 4456,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 68.85
+      },
+      {
+        "label": "span:ktx2:tex/mocha_oak_veneer_nor-fc729afb69.ktx2:2230.4ms",
+        "tMs": 4528,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 69.34
+      },
+      {
+        "label": "span:ktx2:tex/mocha_oak_veneer_diff-a057859f8d.ktx2:2266.4ms",
+        "tMs": 4555,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 69.34
+      },
+      {
+        "label": "span:ktx2:tex/mid_century_lounge_chair_arm_1k-e3f525c98f.ktx2:2319.9ms",
+        "tMs": 4622,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 72.06
+      },
+      {
+        "label": "span:ktx2:tex/mid_century_lounge_chair_diff_1k-a813563d0f.ktx2:2371.3ms",
+        "tMs": 4671,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 72.06
+      },
+      {
+        "label": "span:ktx2:tex/mid_century_lounge_chair_nor_gl_1k-3245d08112.ktx2:2383.1ms",
+        "tMs": 4686,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 73.58
+      },
+      {
+        "label": "span:ktx2:tex/modern_arm_chair_01_legs_diff_1k-b18cb1db14.ktx2:2410.2ms",
+        "tMs": 4714,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 73.58
+      },
+      {
+        "label": "span:ktx2:tex/modern_arm_chair_01_legs_arm_1k-4221d18d5e.ktx2:2415.4ms",
+        "tMs": 4720,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 73.58
+      },
+      {
+        "label": "span:ktx2:tex/modern_arm_chair_01_legs_nor_gl_1k-445b1c959c.ktx2:2434.2ms",
+        "tMs": 4740,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 76.68
+      },
+      {
+        "label": "span:ktx2:tex/modern_arm_chair_01_pillow_diff_1k-4df5472073.ktx2:2438.6ms",
+        "tMs": 4745,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 76.68
+      },
+      {
+        "label": "span:ktx2:tex/modern_arm_chair_01_pillow_arm_1k-933ad34cbf.ktx2:2461.7ms",
+        "tMs": 4769,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 76.68
+      },
+      {
+        "label": "span:ktx2:tex/modern_arm_chair_01_pillow_nor_gl_1k-ccb6af5bd1.ktx2:2468.4ms",
+        "tMs": 4777,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 76.68
+      },
+      {
+        "label": "span:ktx2:tex/oak_veneer_01_rough-fcbb18b7a9.ktx2:2476.6ms",
+        "tMs": 4787,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 76.68
+      },
+      {
+        "label": "span:ktx2:tex/leather_oxblood-6752bded1c.ktx2:2477.3ms",
+        "tMs": 4789,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 76.68
+      },
+      {
+        "label": "span:ktx2:tex/oak_veneer_01_diff-ddcfa45256.ktx2:2493.7ms",
+        "tMs": 4803,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 79.78
+      },
+      {
+        "label": "span:ktx2:tex/oak_veneer_01_nor-7c9d631951.ktx2:2494.9ms",
+        "tMs": 4806,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 79.78
+      },
+      {
+        "label": "span:ktx2:tex/leather_red_02_rough-232ce8ffa0.ktx2:2498.9ms",
+        "tMs": 4811,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 79.78
+      },
+      {
+        "label": "span:ktx2:tex/clock_face-31af4cd724.ktx2:2508.7ms",
+        "tMs": 4822,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 79.78
+      },
+      {
+        "label": "span:ktx2:tex/newspaper-123fcc9cc6.ktx2:2524.3ms",
+        "tMs": 4838,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 79.78
+      },
+      {
+        "label": "span:ktx2:tex/leather_red_02_nor-b5e8803a4b.ktx2:2526ms",
+        "tMs": 4839,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 79.78
+      },
+      {
+        "label": "span:ktx2:tex/tactics_fallback-becc2333ce.ktx2:2534.2ms",
+        "tMs": 4849,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 83.93
+      },
+      {
+        "label": "span:ktx2:tex/tv_fallback-741245f80e.ktx2:2534.2ms",
+        "tMs": 4850,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 83.93
+      },
+      {
+        "label": "span:ktx2:tex/red_brick_03_nor-aed0159b77.ktx2:2570.3ms",
+        "tMs": 4887,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 83.93
+      },
+      {
+        "label": "span:ktx2:tex/red_brick_03_diff-9a7f27f22d.ktx2:2572.3ms",
+        "tMs": 4888,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 83.93
+      },
+      {
+        "label": "span:ktx2:tex/n_cloth-802bd41eff.ktx2:2622.2ms",
+        "tMs": 4940,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 86.28
+      },
+      {
+        "label": "span:ktx2:tex/red_brick_03_rough-20f295879f.ktx2:2639.3ms",
+        "tMs": 4956,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 86.28
+      },
+      {
+        "label": "span:ktx2:tex/n_wool-e435506eb7.ktx2:2638.5ms",
+        "tMs": 4956,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 86.28
+      },
+      {
+        "label": "span:ktx2:tex/cork-e0c8439c52.ktx2:2653ms",
+        "tMs": 4972,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 86.28
+      },
+      {
+        "label": "span:ktx2:tex/wood_floor_worn_rough-dbebe41248.ktx2:2657.7ms",
+        "tMs": 4977,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 86.28
+      },
+      {
+        "label": "span:ktx2:tex/wood_floor_worn_diff-00be24f740.ktx2:2686.9ms",
+        "tMs": 5006,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 88.57
+      },
+      {
+        "label": "span:ktx2:tex/wood_floor_worn_nor-98add9e59f.ktx2:2718.1ms",
+        "tMs": 5038,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 88.57
+      },
+      {
+        "label": "span:ktx2:tex/team_photo-c4deb3acd5.ktx2:2728.2ms",
+        "tMs": 5049,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 88.57
+      },
+      {
+        "label": "span:ktx2:tex/painted_plaster_wall_diff-18c9be7a6f.ktx2:2736.1ms",
+        "tMs": 5058,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 90.56
+      },
+      {
+        "label": "span:ktx2:tex/potted_plant_02_leaves_diff_1k-19de9d61e5.ktx2:2632.2ms",
+        "tMs": 5094,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 90.56
+      },
+      {
+        "label": "span:ktx2:tex/potted_plant_02_pot_rough_1k-9cad02a1f3.ktx2:2645ms",
+        "tMs": 5104,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 90.56
+      },
+      {
+        "label": "span:ktx2:tex/painted_wooden_bench_nor_gl_1k-9d4ca44cc6.ktx2:2678.5ms",
+        "tMs": 5135,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 93.35
+      },
+      {
+        "label": "span:ktx2:tex/potted_plant_02_leaves_rough_1k-5c03d5036f.ktx2:2674.6ms",
+        "tMs": 5137,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 93.35
+      },
+      {
+        "label": "span:ktx2:tex/painted_plaster_wall_rough-350819ab30.ktx2:2815.7ms",
+        "tMs": 5138,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 93.35
+      },
+      {
+        "label": "span:ktx2:tex/painted_plaster_wall_nor-5e11112e55.ktx2:2863ms",
+        "tMs": 5186,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 95.06
+      },
+      {
+        "label": "span:ktx2:tex/potted_plant_01_leaves_diff_1k-55d7be104b.ktx2:2864.8ms",
+        "tMs": 5188,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 95.06
+      },
+      {
+        "label": "span:ktx2:tex/potted_plant_01_leaves_rough_1k-621129e70a.ktx2:2883.1ms",
+        "tMs": 5207,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 95.06
+      },
+      {
+        "label": "span:ktx2:tex/potted_plant_01_leaves_nor_gl_1k-a1d244a38e.ktx2:2892.9ms",
+        "tMs": 5218,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 95.06
+      },
+      {
+        "label": "span:ktx2:tex/potted_plant_01_pot_diff_1k-bed2cadae5.ktx2:2913.9ms",
+        "tMs": 5239,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 98.61
+      },
+      {
+        "label": "span:ktx2:tex/potted_plant_01_pot_rough_1k-4b592c0b59.ktx2:2913.9ms",
+        "tMs": 5240,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 98.61
+      },
+      {
+        "label": "span:ktx2:tex/rug_worn-a23f0a682d.ktx2:2934.2ms",
+        "tMs": 5261,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 98.61
+      },
+      {
+        "label": "span:ktx2:tex/potted_plant_01_pot_nor_gl_1k-e60d3502a2.ktx2:2943.7ms",
+        "tMs": 5270,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 98.61
+      },
+      {
+        "label": "span:ktx2:tex/spines-e131c0b5c1.ktx2:2950.2ms",
+        "tMs": 5278,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 98.61
+      },
+      {
+        "label": "span:ktx2:tex/window_night-2bed6db5c5.ktx2:2958.9ms",
+        "tMs": 5288,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 98.61
+      },
+      {
+        "label": "span:ktx2:tex/n_rug-ee28f8b479.ktx2:2960.1ms",
+        "tMs": 5288,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 98.61
+      },
+      {
+        "label": "span:glb-parse:models/office/office.glb:3039.5ms",
+        "tMs": 5289,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 3,
+        "heapUsedMB": 98.61
+      },
+      {
+        "label": "span:ktx2:tex/tng_boards-4750472dc6.ktx2:6118.7ms",
+        "tMs": 8556,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 17,
+        "heapUsedMB": 109.19
+      },
+      {
+        "label": "span:ktx2:tex/concrete_diff-7410183107.ktx2:6118.6ms",
+        "tMs": 8557,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 17,
+        "heapUsedMB": 109.19
+      },
+      {
+        "label": "span:ktx2:tex/concrete_rough-32a16e8aa9.ktx2:6135.5ms",
+        "tMs": 8575,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 17,
+        "heapUsedMB": 109.19
+      },
+      {
+        "label": "span:ktx2:tex/concrete_nor-2114099126.ktx2:6356.3ms",
+        "tMs": 8798,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 95.69
+      },
+      {
+        "label": "span:ktx2:tex/n_tng_boards-75858beccb.ktx2:6361.4ms",
+        "tMs": 8799,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 95.69
+      },
+      {
+        "label": "span:rapier-wasm:Room_office:3458.9ms",
+        "tMs": 8820,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 95.69
+      },
+      {
+        "label": "span:rapier-collision:Room_office:231.3ms",
+        "tMs": 9052,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 99.31
+      },
+      {
+        "label": "span:ktx2:tex/dining_chair_02_diff_1k-dfe28a3e62.ktx2:6619.2ms",
+        "tMs": 9063,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 99.31
+      },
+      {
+        "label": "span:ktx2:tex/dining_chair_02_arm_1k-8f3683d432.ktx2:6619.2ms",
+        "tMs": 9063,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 99.31
+      },
+      {
+        "label": "span:ktx2:tex/drip_stains-4173f73b62.ktx2:6640.9ms",
+        "tMs": 9087,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 99.31
+      },
+      {
+        "label": "span:ktx2:tex/dining_chair_02_nor_gl_1k-5bc851f4b2.ktx2:6654.4ms",
+        "tMs": 9099,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 99.31
+      },
+      {
+        "label": "span:ktx2:tex/fire_alarm_arm_1k-f81aef2712.ktx2:6711ms",
+        "tMs": 9158,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 104.49
+      },
+      {
+        "label": "span:ktx2:tex/fire_alarm_diff_1k-f9200d2b7a.ktx2:6726.1ms",
+        "tMs": 9173,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 104.49
+      },
+      {
+        "label": "span:ktx2:tex/grime_strip-c456354541.ktx2:6729.3ms",
+        "tMs": 9178,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 104.49
+      },
+      {
+        "label": "span:ktx2:tex/fire_alarm_nor_gl_1k-ec0822936a.ktx2:6753.4ms",
+        "tMs": 9201,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 106.97
+      },
+      {
+        "label": "span:ktx2:tex/brown_leather_rough-bdfe7455c0.ktx2:6763.9ms",
+        "tMs": 9213,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 106.97
+      },
+      {
+        "label": "span:ktx2:tex/brown_leather_diff-8a3af8a2db.ktx2:6786.6ms",
+        "tMs": 9236,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 106.97
+      },
+      {
+        "label": "span:ktx2:tex/painted_wooden_bench_diff_1k-68cb6da693.ktx2:6794.8ms",
+        "tMs": 9248,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 106.97
+      },
+      {
+        "label": "span:ktx2:tex/painted_wooden_bench_arm_1k-61bd96af1c.ktx2:6823.6ms",
+        "tMs": 9277,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 110.6
+      },
+      {
+        "label": "span:ktx2:tex/brown_leather_nor-3b63c488c8.ktx2:6833.6ms",
+        "tMs": 9284,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 110.6
+      },
+      {
+        "label": "span:ktx2:tex/potted_plant_02_pot_nor_gl_1k-0bcac4e3f7.ktx2:6845.5ms",
+        "tMs": 9305,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 110.6
+      },
+      {
+        "label": "span:ktx2:tex/potted_plant_02_pot_diff_1k-b3d88fb32e.ktx2:6863.3ms",
+        "tMs": 9322,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 110.6
+      },
+      {
+        "label": "span:ktx2:tex/potted_plant_02_leaves_nor_gl_1k-ca0a2577ea.ktx2:6877.8ms",
+        "tMs": 9341,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 112.44
+      },
+      {
+        "label": "span:ktx2:tex/rubber_tiles_diff-66fbd3cff4.ktx2:6880.1ms",
+        "tMs": 9344,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 112.44
+      },
+      {
+        "label": "span:ktx2:tex/rubber_tiles_rough-2e997ce617.ktx2:6882.5ms",
+        "tMs": 9347,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 112.44
+      },
+      {
+        "label": "span:ktx2:tex/rubber_tiles_nor-f53c4478ff.ktx2:6903.5ms",
+        "tMs": 9368,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 112.44
+      },
+      {
+        "label": "span:ktx2:tex/dirty_carpet_rough-607adad2dc.ktx2:6905.9ms",
+        "tMs": 9372,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 112.44
+      },
+      {
+        "label": "span:ktx2:tex/dirty_carpet_diff-961a07e41e.ktx2:6928.7ms",
+        "tMs": 9394,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 115.43
+      },
+      {
+        "label": "span:ktx2:tex/dirty_carpet_nor-deba9d6873.ktx2:6958.8ms",
+        "tMs": 9425,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 115.43
+      },
+      {
+        "label": "span:ktx2:tex/terrazzo_tiles_rough-017fb6ad5b.ktx2:6961.5ms",
+        "tMs": 9429,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 115.43
+      },
+      {
+        "label": "span:ktx2:tex/terrazzo_tiles_diff-c4f2497c76.ktx2:6963ms",
+        "tMs": 9430,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 115.43
+      },
+      {
+        "label": "span:ktx2:tex/terrazzo_tiles_nor-d3dc71e93a.ktx2:6993.1ms",
+        "tMs": 9461,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 117.73
+      },
+      {
+        "label": "span:ktx2:tex/scuffs-9f39f28bf3.ktx2:7040ms",
+        "tMs": 9507,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 117.73
+      },
+      {
+        "label": "span:ktx2:tex/wall_clock_diff_1k-8c2be3bb94.ktx2:7041ms",
+        "tMs": 9510,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 117.73
+      },
+      {
+        "label": "span:ktx2:tex/wall_clock_arm_1k-f5ad70166a.ktx2:7059.9ms",
+        "tMs": 9529,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 121.78
+      },
+      {
+        "label": "span:ktx2:tex/wall_clock_nor_gl_1k-1c0985f5df.ktx2:7074.6ms",
+        "tMs": 9544,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 121.78
+      },
+      {
+        "label": "span:ktx2:tex/WetFloorSign_01_diff_1k-47e4cf2670.ktx2:7079.7ms",
+        "tMs": 9550,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 121.78
+      },
+      {
+        "label": "span:ktx2:tex/WetFloorSign_01_arm_1k-3c0af4fbf1.ktx2:7122.7ms",
+        "tMs": 9594,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 124.69
+      },
+      {
+        "label": "span:ktx2:tex/wall_clock_glass_arm_1k-77e921a82a.ktx2:7158.9ms",
+        "tMs": 9629,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 124.69
+      },
+      {
+        "label": "span:ktx2:tex/WetFloorSign_01_nor_gl_1k-af7bc9e1fd.ktx2:7251.1ms",
+        "tMs": 9723,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 119.54
+      },
+      {
+        "label": "span:glb-parse:models/corridor/corridor.glb:7322.4ms",
+        "tMs": 9725,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 119.54
+      },
+      {
+        "label": "span:warmup-p1-models:office+corridor:7561.7ms",
+        "tMs": 9745,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 119.54
+      },
+      {
+        "label": "span:tex-upload:office:192ms",
+        "tMs": 9939,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 121.91
+      },
+      {
+        "label": "span:tex-upload:corridor:406.4ms",
+        "tMs": 10966,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 122.66
+      },
+      {
+        "label": "span:rapier-collision:Room_corridor:406.8ms",
+        "tMs": 11373,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 18,
+        "heapUsedMB": 125.17
+      },
+      {
+        "label": "span:shader-compile-draw:office+corridor:11180.3ms",
+        "tMs": 22588,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 132.26
+      },
+      {
+        "label": "span:warmup-phase1-total:office+corridor:20405.8ms",
+        "tMs": 22589,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 132.26
+      },
+      {
+        "label": "warmup:phase1-end",
+        "tMs": 22589,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 132.26
+      },
+      {
+        "label": "span:download:models/grounds/grounds.glb:167.2ms",
+        "tMs": 22767,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 137.82
+      },
+      {
+        "label": "loading:curtain-lifted",
+        "tMs": 23122,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 156.55
+      },
+      {
+        "label": "span:ktx2:tex/Kiri10_bodymat_specularf0-58e5665e9e.ktx2:298.4ms",
+        "tMs": 23133,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 156.55
+      },
+      {
+        "label": "span:ktx2:tex/UCB_Lights_and_Glass_Transperent_baseColor-eabec4a854.ktx2:299.9ms",
+        "tMs": 23133,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 156.55
+      },
+      {
+        "label": "span:ktx2:tex/UCB_Interiors_2_metallicRoughness-ae3c9ddfe9.ktx2:306.4ms",
+        "tMs": 23142,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 156.55
+      },
+      {
+        "label": "span:ktx2:tex/UCB_Interiors_2_baseColor-d6b1147aba.ktx2:307.2ms",
+        "tMs": 23142,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 156.55
+      },
+      {
+        "label": "span:ktx2:tex/UCB_BOTTOM_LT_specularf0-58e5665e9e.ktx2:318.6ms",
+        "tMs": 23155,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 156.55
+      },
+      {
+        "label": "span:ktx2:tex/UCB_BOTTOM_LT_baseColor-705abbd4d1.ktx2:320.8ms",
+        "tMs": 23157,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 156.55
+      },
+      {
+        "label": "span:ktx2:tex/UCB_BOTTOM_LT_metallicRoughness-8c71c72f02.ktx2:326.7ms",
+        "tMs": 23163,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 156.55
+      },
+      {
+        "label": "span:ktx2:tex/RB1c_Tire_1k_baseColor-6b9aca23f3.ktx2:956.5ms",
+        "tMs": 23794,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 135.88
+      },
+      {
+        "label": "span:ktx2:tex/Numberplates_Misk_U_baseColor-97c5017aa8.ktx2:1459.4ms",
+        "tMs": 24299,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 137.58
+      },
+      {
+        "label": "span:ktx2:tex/RB1c_Tire_1k_metallicRoughness-41133ecf1b.ktx2:1745.1ms",
+        "tMs": 24583,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 138.1
+      },
+      {
+        "label": "span:ktx2:tex/Carbadges_misc_U_baseColor-37534d8f90.ktx2:1802.9ms",
+        "tMs": 24646,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 138.27
+      },
+      {
+        "label": "span:ktx2:tex/UCB_BOTTOM_baseColor-4df48e2ee0.ktx2:1832.1ms",
+        "tMs": 24677,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 138.27
+      },
+      {
+        "label": "span:ktx2:tex/Kiri10_bodymat_metallicRoughness-f2c9ca9c81.ktx2:1879.5ms",
+        "tMs": 24713,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 138.61
+      },
+      {
+        "label": "span:ktx2:tex/UCB_BOTTOM_metallicRoughness-c0cac7915d.ktx2:2067.9ms",
+        "tMs": 24919,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 140.4
+      },
+      {
+        "label": "span:ktx2:tex/UCB_Interiors_1_baseColor-41dcc1b51b.ktx2:2077.7ms",
+        "tMs": 24928,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 140.4
+      },
+      {
+        "label": "span:ktx2:tex/UCB_Interiors_1_metallicRoughness-f93c9a9bcf.ktx2:2099.8ms",
+        "tMs": 24952,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 140.4
+      },
+      {
+        "label": "span:ktx2:tex/n_cloth-a81255d11e.ktx2:2210.3ms",
+        "tMs": 25066,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 141.17
+      },
+      {
+        "label": "span:ktx2:tex/stand_seats-9792772717.ktx2:2260.4ms",
+        "tMs": 25114,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 141.17
+      },
+      {
+        "label": "span:ktx2:tex/concrete_road_barrier_02_diff_1k-37badaa02c.ktx2:2863.1ms",
+        "tMs": 25720,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 145.58
+      },
+      {
+        "label": "span:ktx2:tex/concrete_road_barrier_02_nor_gl_1k-ffc2cce81c.ktx2:2926.6ms",
+        "tMs": 25785,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 146.31
+      },
+      {
+        "label": "span:ktx2:tex/exterior_aircon_unit_02_nor_gl_1k-3939c409be.ktx2:3051.8ms",
+        "tMs": 25917,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 147.31
+      },
+      {
+        "label": "span:ktx2:tex/exterior_aircon_unit_02_arm_1k-26239dfef3.ktx2:3071.6ms",
+        "tMs": 25936,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 147.31
+      },
+      {
+        "label": "span:ktx2:tex/exterior_aircon_unit_01_diff_1k-e69ee381f5.ktx2:3086.1ms",
+        "tMs": 25947,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 147.31
+      },
+      {
+        "label": "span:ktx2:tex/covered_car_nor_gl_1k-60232b30ed.ktx2:3248.4ms",
+        "tMs": 26109,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 148.92
+      },
+      {
+        "label": "span:ktx2:tex/covered_car_arm_1k-28ed57420f.ktx2:3258.4ms",
+        "tMs": 26118,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 148.92
+      },
+      {
+        "label": "span:ktx2:tex/concrete_road_barrier_02_arm_1k-e352e5f795.ktx2:3261.1ms",
+        "tMs": 26119,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 148.92
+      },
+      {
+        "label": "span:ktx2:tex/covered_car_diff_1k-688054f04d.ktx2:3266.8ms",
+        "tMs": 26126,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 148.92
+      },
+      {
+        "label": "span:ktx2:tex/exterior_aircon_unit_01_arm_1k-f7b86e15d1.ktx2:3269.3ms",
+        "tMs": 26131,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 148.92
+      },
+      {
+        "label": "span:ktx2:tex/exterior_aircon_unit_01_opacity_1k-c216af5da1.ktx2:3270.7ms",
+        "tMs": 26134,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 148.92
+      },
+      {
+        "label": "span:ktx2:tex/exterior_aircon_unit_01_nor_gl_1k-f0f8ae4537.ktx2:3324.6ms",
+        "tMs": 26187,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 152.63
+      },
+      {
+        "label": "span:ktx2:tex/exterior_aircon_unit_rusted_01_arm_1k-e71c683f77.ktx2:3330.5ms",
+        "tMs": 26198,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 152.63
+      },
+      {
+        "label": "span:ktx2:tex/exterior_aircon_unit_rusted_01_diff_1k-50ddb639ad.ktx2:3336.7ms",
+        "tMs": 26203,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 152.63
+      },
+      {
+        "label": "span:ktx2:tex/exterior_aircon_unit_rusted_01_nor_gl_1k-04ed9edf4c.ktx2:3342.8ms",
+        "tMs": 26211,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 152.63
+      },
+      {
+        "label": "span:ktx2:tex/exterior_aircon_unit_rusted_02_arm_1k-24fabae54d.ktx2:3345.8ms",
+        "tMs": 26216,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 152.63
+      },
+      {
+        "label": "span:ktx2:tex/exterior_aircon_unit_rusted_02_opacity_1k-4adc977d12.ktx2:3350ms",
+        "tMs": 26219,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 152.63
+      },
+      {
+        "label": "span:ktx2:tex/exterior_aircon_unit_rusted_02_nor_gl_1k-b03ef503c9.ktx2:3357.3ms",
+        "tMs": 26228,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 152.63
+      },
+      {
+        "label": "span:ktx2:tex/fire_hydrant_nor_gl_1k-ae21837e51.ktx2:3353.1ms",
+        "tMs": 26232,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 152.63
+      },
+      {
+        "label": "span:ktx2:tex/fire_hydrant_arm_1k-c148f737b0.ktx2:3354.8ms",
+        "tMs": 26233,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 152.63
+      },
+      {
+        "label": "span:ktx2:tex/fire_hydrant_diff_1k-9bb147165f.ktx2:3366.2ms",
+        "tMs": 26243,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 153.22
+      },
+      {
+        "label": "span:ktx2:tex/leaves-26d5fee682.ktx2:3379.1ms",
+        "tMs": 26261,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 153.22
+      },
+      {
+        "label": "span:ktx2:tex/fire_hydrant_aged_arm_1k-069bc5d6fd.ktx2:3384.7ms",
+        "tMs": 26266,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 153.22
+      },
+      {
+        "label": "span:ktx2:tex/fire_hydrant_aged_nor_gl_1k-af06e91d1c.ktx2:3391.4ms",
+        "tMs": 26273,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 153.22
+      },
+      {
+        "label": "span:ktx2:tex/fire_hydrant_aged_diff_1k-fa945eb415.ktx2:3427ms",
+        "tMs": 26306,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 153.77
+      },
+      {
+        "label": "span:ktx2:tex/metal_trash_can_arm_1k-9795b4b86c.ktx2:3423.3ms",
+        "tMs": 26310,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 153.77
+      },
+      {
+        "label": "span:ktx2:tex/metal_trash_can_diff_1k-04f824072d.ktx2:3431.5ms",
+        "tMs": 26316,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 153.77
+      },
+      {
+        "label": "span:ktx2:tex/metal_trash_can_nor_gl_1k-a42315af1b.ktx2:3441.3ms",
+        "tMs": 26336,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 153.77
+      },
+      {
+        "label": "span:ktx2:tex/metal_trash_can_rust_diff_1k-0fde03ec5d.ktx2:3449.2ms",
+        "tMs": 26345,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 153.77
+      },
+      {
+        "label": "span:ktx2:tex/metal_trash_can_rust_arm_1k-45cb8f7f6a.ktx2:3456ms",
+        "tMs": 26357,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 154.19
+      },
+      {
+        "label": "span:ktx2:tex/painted_wooden_bench_diff_1k-8988dd887f.ktx2:3459.4ms",
+        "tMs": 26362,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 154.19
+      },
+      {
+        "label": "span:ktx2:tex/painted_wooden_bench_arm_1k-3ca221979d.ktx2:3458ms",
+        "tMs": 26368,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 154.19
+      },
+      {
+        "label": "span:ktx2:tex/grass-c371050bdc.ktx2:3507.7ms",
+        "tMs": 26390,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 154.19
+      },
+      {
+        "label": "span:ktx2:tex/painted_wooden_bench_nor_gl_1k-f8e94a52f8.ktx2:3480.5ms",
+        "tMs": 26392,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 154.19
+      },
+      {
+        "label": "span:ktx2:tex/metal_trash_can_rust_nor_gl_1k-ac5ad51367.ktx2:3590.2ms",
+        "tMs": 26492,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 155.22
+      },
+      {
+        "label": "span:ktx2:tex/rectangular_paving_diff-67c4966444.ktx2:3733.5ms",
+        "tMs": 26645,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 157.15
+      },
+      {
+        "label": "span:ktx2:tex/rectangular_paving_rough-6911437604.ktx2:3747ms",
+        "tMs": 26659,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 157.15
+      },
+      {
+        "label": "span:ktx2:tex/plastic_crate_01_diff_1k-8c9e056832.ktx2:3750.1ms",
+        "tMs": 26664,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 157.15
+      },
+      {
+        "label": "span:ktx2:tex/plastic_crate_01_arm_1k-a22c3395d6.ktx2:3786.2ms",
+        "tMs": 26700,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 157.71
+      },
+      {
+        "label": "span:ktx2:tex/rectangular_paving_nor-8e21bc924b.ktx2:3940ms",
+        "tMs": 26853,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 158.92
+      },
+      {
+        "label": "span:ktx2:tex/security_camera_01_diff_1k-99a2e5c1e3.ktx2:3948ms",
+        "tMs": 26863,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 158.92
+      },
+      {
+        "label": "span:ktx2:tex/security_camera_01_nor_gl_1k-d4909c3105.ktx2:3958.9ms",
+        "tMs": 26875,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 158.92
+      },
+      {
+        "label": "span:ktx2:tex/wood_floor_worn_diff-cea3e9b361.ktx2:3963.4ms",
+        "tMs": 26880,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 158.92
+      },
+      {
+        "label": "span:ktx2:tex/wood_floor_worn_rough-1c7b2beef1.ktx2:3965.5ms",
+        "tMs": 26883,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 158.92
+      },
+      {
+        "label": "span:ktx2:tex/plastic_crate_01_nor_gl_1k-43402f384a.ktx2:4007.6ms",
+        "tMs": 26922,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 159.36
+      },
+      {
+        "label": "span:ktx2:tex/security_camera_01_arm_1k-ef2bbbc3b7.ktx2:4010.6ms",
+        "tMs": 26926,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 159.36
+      },
+      {
+        "label": "span:ktx2:tex/wood_floor_worn_nor-b99f19d8e1.ktx2:4027.8ms",
+        "tMs": 26945,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 159.36
+      },
+      {
+        "label": "span:ktx2:tex/shrub_03_diff_1k-b48054910c.ktx2:4031.6ms",
+        "tMs": 26950,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 159.36
+      },
+      {
+        "label": "span:ktx2:tex/shrub_03_arm_1k-729a05f60d.ktx2:4034.1ms",
+        "tMs": 26953,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 159.36
+      },
+      {
+        "label": "span:ktx2:tex/shrub_03_nor_gl_1k-72678b862a.ktx2:4056.1ms",
+        "tMs": 26976,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 159.79
+      },
+      {
+        "label": "span:ktx2:tex/shrub_04_diff_1k-18ae832d6a.ktx2:4063.5ms",
+        "tMs": 26985,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 159.79
+      },
+      {
+        "label": "span:ktx2:tex/shrub_04_arm_1k-cf6377cc2c.ktx2:4066ms",
+        "tMs": 26990,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 159.79
+      },
+      {
+        "label": "span:ktx2:tex/shrub_04_nor_gl_1k-27d114431d.ktx2:4080.3ms",
+        "tMs": 27005,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 159.79
+      },
+      {
+        "label": "span:ktx2:tex/n_grass-b9319e5bf2.ktx2:4148.1ms",
+        "tMs": 27031,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 161.69
+      },
+      {
+        "label": "span:ktx2:tex/street_lamp_01_diff_1k-1be9de66af.ktx2:4108.6ms",
+        "tMs": 27034,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 161.69
+      },
+      {
+        "label": "span:ktx2:tex/street_lamp_01_arm_1k-c76461a71a.ktx2:4109.9ms",
+        "tMs": 27036,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 161.69
+      },
+      {
+        "label": "span:ktx2:tex/street_lamp_02_arm_1k-469d7955cc.ktx2:4106.7ms",
+        "tMs": 27038,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 161.69
+      },
+      {
+        "label": "span:ktx2:tex/street_lamp_02_diff_1k-ac6b5d31d1.ktx2:4114.6ms",
+        "tMs": 27043,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 161.69
+      },
+      {
+        "label": "span:ktx2:tex/street_lamp_01_nor_gl_1k-1ae37859e6.ktx2:4120ms",
+        "tMs": 27047,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 161.69
+      },
+      {
+        "label": "span:ktx2:tex/utility_box_01_diff_1k-569d92a4ef.ktx2:4080.6ms",
+        "tMs": 27051,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 161.69
+      },
+      {
+        "label": "span:ktx2:tex/APGRPA89_Bodymat_metallicRoughness-8ae2a618cd.ktx2:4088.1ms",
+        "tMs": 27056,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 161.69
+      },
+      {
+        "label": "span:ktx2:tex/asphalt_02_rough-b8bde035e3.ktx2:4123.9ms",
+        "tMs": 27065,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 161.69
+      },
+      {
+        "label": "span:ktx2:tex/asphalt_02_nor-007968d47d.ktx2:4122.4ms",
+        "tMs": 27066,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 161.69
+      },
+      {
+        "label": "span:ktx2:tex/asphalt_02_diff-8e7eb08e00.ktx2:4134.2ms",
+        "tMs": 27069,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 161.69
+      },
+      {
+        "label": "span:ktx2:tex/utility_box_01_arm_1k-d374a8e27a.ktx2:4108.3ms",
+        "tMs": 27084,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 162.59
+      },
+      {
+        "label": "span:ktx2:tex/street_lamp_02_nor_gl_1k-fe30cc7989.ktx2:4153.3ms",
+        "tMs": 27086,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 162.59
+      },
+      {
+        "label": "span:ktx2:tex/WetFloorSign_01_diff_1k-45cba01e42.ktx2:4133.4ms",
+        "tMs": 27117,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 162.59
+      },
+      {
+        "label": "span:ktx2:tex/WetFloorSign_01_arm_1k-c18ab3fde9.ktx2:4137.4ms",
+        "tMs": 27122,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 162.59
+      },
+      {
+        "label": "span:ktx2:tex/utility_box_01_nor_gl_1k-2a25eb983a.ktx2:4148.8ms",
+        "tMs": 27128,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 162.59
+      },
+      {
+        "label": "span:ktx2:tex/WetFloorSign_01_nor_gl_1k-a029700b27.ktx2:4149.6ms",
+        "tMs": 27135,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 162.98
+      },
+      {
+        "label": "span:ktx2:tex/wooden_picnic_table_bottom_nor_gl_1k-5b153e680f.ktx2:4154.3ms",
+        "tMs": 27148,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 162.98
+      },
+      {
+        "label": "span:ktx2:tex/wooden_picnic_table_bottom_diff_1k-3ae5936994.ktx2:4161.4ms",
+        "tMs": 27149,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 162.98
+      },
+      {
+        "label": "span:ktx2:tex/wooden_picnic_table_top_arm_1k-746f7a6719.ktx2:4157.8ms",
+        "tMs": 27154,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 162.98
+      },
+      {
+        "label": "span:ktx2:tex/wooden_picnic_table_bottom_arm_1k-31742a691f.ktx2:4166ms",
+        "tMs": 27157,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 162.98
+      },
+      {
+        "label": "span:ktx2:tex/wooden_picnic_table_top_diff_1k-71e57ec993.ktx2:4163.3ms",
+        "tMs": 27159,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 162.98
+      },
+      {
+        "label": "span:ktx2:tex/wooden_picnic_table_top_nor_gl_1k-7e3c13aa25.ktx2:4212ms",
+        "tMs": 27209,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 163.58
+      },
+      {
+        "label": "span:glb-parse:models/grounds/grounds.glb:4448.6ms",
+        "tMs": 27215,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 163.58
+      },
+      {
+        "label": "span:download:models/grounds/team_bus.glb:191.6ms",
+        "tMs": 27407,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 165.92
+      },
+      {
+        "label": "span:glb-parse:models/grounds/team_bus.glb:25.6ms",
+        "tMs": 27433,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 165.92
+      },
+      {
+        "label": "span:download:models/player.glb:76.1ms",
+        "tMs": 27436,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 165.92
+      },
+      {
+        "label": "span:glb-parse:models/player.glb:26ms",
+        "tMs": 27462,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 168.15
+      },
+      {
+        "label": "span:download:models/dressing/dressing.glb:314.4ms",
+        "tMs": 27748,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 166.33
+      },
+      {
+        "label": "span:ktx2:tex/acoustic_fabric-dc3c6a36a9.ktx2:112.3ms",
+        "tMs": 27890,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 175.37
+      },
+      {
+        "label": "span:ktx2:tex/concrete_tiles_rough-9cdc185d79.ktx2:119.5ms",
+        "tMs": 27901,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 175.37
+      },
+      {
+        "label": "span:ktx2:tex/n_acoustic_fabric-b018da798b.ktx2:150.2ms",
+        "tMs": 27929,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 175.37
+      },
+      {
+        "label": "span:ktx2:tex/concrete_block_wall_rough-ea16439277.ktx2:156.2ms",
+        "tMs": 27941,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 177.65
+      },
+      {
+        "label": "span:ktx2:tex/concrete_tiles_diff-22de72c7af.ktx2:187.5ms",
+        "tMs": 27969,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 177.65
+      },
+      {
+        "label": "span:ktx2:tex/concrete_block_wall_nor-8bf2e1bea9.ktx2:226.4ms",
+        "tMs": 28012,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 179.55
+      },
+      {
+        "label": "span:ktx2:tex/concrete_block_wall_diff-b93cdeac4c.ktx2:268.6ms",
+        "tMs": 28052,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 179.55
+      },
+      {
+        "label": "span:ktx2:tex/plastic_crate_01_diff_1k-ae56ab29b4.ktx2:306.6ms",
+        "tMs": 28094,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 181.96
+      },
+      {
+        "label": "span:tex-upload:exterior:560.9ms",
+        "tMs": 28119,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 181.96
+      },
+      {
+        "label": "span:rapier-collision:Room_exterior:693.2ms",
+        "tMs": 28812,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 50,
+        "heapUsedMB": 172.79
+      },
+      {
+        "label": "span:shader-compile-draw:exterior+corridor:5398.9ms",
+        "tMs": 34231,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 76,
+        "heapUsedMB": 176.03
+      },
+      {
+        "label": "span:ktx2:tex/plastic_crate_01_arm_1k-4cb0a664d6.ktx2:6448ms",
+        "tMs": 34242,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 76,
+        "heapUsedMB": 176.03
+      },
+      {
+        "label": "span:ktx2:tex/concrete_tiles_nor-dc93642fba.ktx2:6459.4ms",
+        "tMs": 34242,
+        "room": "office",
+        "pos": {
+          "x": -12,
+          "z": 5.8,
+          "yaw": 0
+        },
+        "programs": 76,
+        "heapUsedMB": 176.03
+      }
+    ]
+  }
+}

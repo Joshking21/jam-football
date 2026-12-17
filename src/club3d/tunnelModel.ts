@@ -15,6 +15,8 @@ import { createCrowd, type CrowdBundle } from '../render3d/crowd';
 import { TunnelCover } from './tunnelCover';
 import { createDugouts, type DugoutsBundle } from '../render3d/dugouts';
 import { createTunnelLineup, type TunnelLineup } from './tunnelLineup';
+import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
+import { createContactShadow, pickNativeClip } from './rigUtil';
 
 /** The match stadium is laid out round the centre spot; in the club world the centre spot is here (pitch level). */
 export const PITCH_CENTRE = new THREE.Vector3(10.5, -0.6, 63);
@@ -75,6 +77,8 @@ export class TunnelModel extends GlbRoomModel {
   /** Matchday: both teams lined up in the tunnel before kick-off. */
   private lineup: TunnelLineup | null = null;
   private sun: THREE.DirectionalLight | null = null;
+  private coachZ = 2;
+  private stewardMixer: THREE.AnimationMixer | null = null;
 
   constructor(group: THREE.Group) {
     super(group, {
@@ -103,6 +107,43 @@ export class TunnelModel extends GlbRoomModel {
     if (this.ground) this.ground.group.visible = visible;
   }
 
+  /**
+   * Occlusion-cull heavy stadium bowl parts that are mathematically hidden behind the 3 m concrete tunnel walls.
+   * Looking down the tunnel (z < 18) only the pitch and far stand fall inside the tunnel mouth's sightline;
+   * side stands, corners, pylons and goals appear smoothly before the coach reaches the mouth (z = 26).
+   */
+  public setCoachZ(z: number) {
+    this.coachZ = z;
+    this.applyGroundOcclusion();
+  }
+
+  private applyGroundOcclusion() {
+    if (!this.ground) return;
+    const z = this.coachZ;
+    const nearMouth = z >= 18.0;
+    const pastMouth = z >= 27.2;
+    const st = this.ground.stadium.group;
+    const near = st.getObjectByName('stand_near');
+    const left = st.getObjectByName('stand_left');
+    const right = st.getObjectByName('stand_right');
+    const corners = st.getObjectByName('stadium_corners');
+    const pylons = st.getObjectByName('stadium_pylons');
+    if (near) near.visible = pastMouth;
+    if (left) left.visible = nearMouth;
+    if (right) right.visible = nearMouth;
+    // Each stand's seats are their own mesh (stadium.ts buildSeats): hidden with the stand.
+    const seats = (k: string) => st.getObjectByName(`Seats_${k}`);
+    const sn = seats('near');
+    const sl = seats('left');
+    const sr = seats('right');
+    if (sn) sn.visible = pastMouth;
+    if (sl) sl.visible = nearMouth;
+    if (sr) sr.visible = nearMouth;
+    if (corners) corners.visible = nearMouth;
+    if (pylons) pylons.visible = nearMouth;
+    this.ground.goals.group.visible = nearMouth;
+  }
+
   public override applyState(gs: GameState) {
     const club = gs.clubs[gs.userClubId];
     if (club?.founded) this.founded = club.founded;
@@ -111,8 +152,9 @@ export class TunnelModel extends GlbRoomModel {
       .filter((f) => !f.result && (f.homeId === gs.userClubId || f.awayId === gs.userClubId))
       .sort((a, b) => a.matchday - b.matchday)[0];
     const oppId = next ? (next.homeId === gs.userClubId ? next.awayId : next.homeId) : null;
-    const opp = oppId ? gs.clubs[oppId] ?? null : null;
-    const changed = (club && club.id !== this.club?.id) || (this.ground?.full && opp?.id !== this.opponent?.id);
+    const opp = oppId ? (gs.clubs[oppId] ?? null) : null;
+    const changed =
+      (club && club.id !== this.club?.id) || (this.ground?.full && opp?.id !== this.opponent?.id);
     if (club) this.club = club;
     this.opponent = opp;
     this.paintCover();
@@ -144,6 +186,31 @@ export class TunnelModel extends GlbRoomModel {
     this.drawPlate();
   }
 
+  protected override async loadExtras() {
+    // Live rigged Tunnel Steward posted outside the tunnel mouth on the pitch apron (clear of the 3 m walkway).
+    const stewardGltf = await loadModelAsset('models/pitchside/steward.glb');
+    if (!stewardGltf || !this.model) return;
+    const root = cloneModelScene(stewardGltf);
+    root.name = 'live_tunnel_steward';
+    root.position.set(13.15, -0.6, 27.15);
+    root.rotation.y = -Math.PI * 0.35;
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.castShadow = true;
+      m.receiveShadow = true;
+    });
+    root.add(createContactShadow(0.46, 0.46, 0.44, 0.018));
+    const clip = pickNativeClip(stewardGltf.animations, ['Watch', 'Stand', 'Idle']);
+    if (clip) {
+      const mixer = new THREE.AnimationMixer(root);
+      const act = mixer.clipAction(clip);
+      act.play();
+      this.stewardMixer = mixer;
+    }
+    this.group.add(root);
+  }
+
   /** The pitch's texture and the world rectangle it covers (x0, z0, x1, z1): the grass blades take its colours. */
   public groundMap(): { map: THREE.Texture; rect: THREE.Vector4 } | null {
     const m = this.ground?.pitch.mesh;
@@ -151,7 +218,15 @@ export class TunnelModel extends GlbRoomModel {
     if (!m || !map) return null;
     const g = (m.geometry as THREE.PlaneGeometry).parameters;
     const c = PITCH_CENTRE;
-    return { map, rect: new THREE.Vector4(c.x - g.width / 2, c.z - g.height / 2, c.x + g.width / 2, c.z + g.height / 2) };
+    return {
+      map,
+      rect: new THREE.Vector4(
+        c.x - g.width / 2,
+        c.z - g.height / 2,
+        c.x + g.width / 2,
+        c.z + g.height / 2,
+      ),
+    };
   }
 
   /**
@@ -207,6 +282,7 @@ export class TunnelModel extends GlbRoomModel {
       this.group.add(this.lineup.group);
     }
     this.groundVersion++;
+    this.applyGroundOcclusion();
     // Floodlights: a spot from each pylon head onto the centre spot (on at night).
     for (const head of stadium.floodlightPositions) {
       const s = new THREE.SpotLight('#fff6e8', 0, 260, Math.PI / 6, 0.5, 2);
@@ -224,6 +300,7 @@ export class TunnelModel extends GlbRoomModel {
 
   public override update(dt: number, beat: TimeOfDayBeat) {
     super.update(dt, beat);
+    this.stewardMixer?.update(dt);
     this.ground?.crowd?.update(dt);
     this.lineup?.update(dt);
   }
@@ -247,7 +324,9 @@ export class TunnelModel extends GlbRoomModel {
     if (this.sun) {
       const dn = BEAT_LIGHT[beat];
       this.sun.intensity = dn === 'night' ? 0.25 : beat === 'wednesday_afternoon' ? 2.8 : 2.0;
-      this.sun.color.set(dn === 'night' ? '#8fa6d8' : beat === 'wednesday_afternoon' ? '#ffd7a8' : '#f2f4ff');
+      this.sun.color.set(
+        dn === 'night' ? '#8fa6d8' : beat === 'wednesday_afternoon' ? '#ffd7a8' : '#f2f4ff',
+      );
     }
   }
 
@@ -277,6 +356,11 @@ export class TunnelModel extends GlbRoomModel {
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.flipY = false;
-    mesh.material = new THREE.MeshStandardMaterial({ map: tex, metalness: 0.9, roughness: 0.25, side: THREE.DoubleSide });
+    mesh.material = new THREE.MeshStandardMaterial({
+      map: tex,
+      metalness: 0.9,
+      roughness: 0.25,
+      side: THREE.DoubleSide,
+    });
   }
 }

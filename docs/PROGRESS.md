@@ -548,3 +548,147 @@ REVIEW REQUESTED: M4 (third pass)
   - Remaining `club-*-low` rooms beyond `office-still` and `office-orbit`: `ClubScene` does not read `settings.quality` (identical `87` draws / `53,270` tris confirmed on `office`), and additional `club-*-low` Edge launches timed out during synchronous `warmUp()` under `1.75 GiB` free system RAM.
   - Corridor walk tunnel turnaround & return leg: multi-second shader-compile freezes consumed most of the 30 s capture window, reaching `x = 0.86` (3 doors) at `1080p`, `x = 7.14` (4 doors) at `720p`, and `x = -9.59` (1 door) visible.
   - Windows Edge process memory on `match-default` (`default` quality) and visible runs: PowerShell process filter returned empty on the initial `match-default default` run (JS heap was still recorded via `performance.memory`, and Edge process memory was captured on `match-default low` at both resolutions).
+
+## 2026-12-16 · Speed Step 1: Cap pixel ratio at 1 and verify MSAA (`gemini/speed`)
+- Changed: src/club3d/ClubScene.ts, src/render3d/MatchScene.ts, src/config/balance.ts, docs/screens/perf/step1/*.png, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/vitest/vitest.mjs run --minWorkers=1 --maxWorkers=2`: PASS (61/61 files, 408/408 tests)
+  - Visual comparison (`docs/screens/perf/step1/{office,corridor,match}-{before,after}.png` + all 8 baseline room captures via `CAPTURE_GPU=1 node tools/dev/capture.mjs`): PASS — identical look, crisp edges, zero aliasing regression.
+  - Measurements (`1920x1080`, `default` quality, Intel HD 520):
+    - Headless (`dpr=1/1`): office `5.00 fps` (during Phase 2 background compile, `progs 74->83`), corridor `9.87 fps` (`p50=101.3 ms`, `max=679.4 ms` down from `4,949.5 ms`), match broadcast `14.95 fps` (`p50=66.9 ms`).
+    - Visible desktop window (`dpr=1.5/1`, `1275x646` drawing buffer vs `1912x969` before): corridor **`20.04 fps`** (up from `4.00 fps`, `p50 249.8 -> 49.9 ms`, `max 1,416.3 -> 517.3 ms`), match broadcast **`14.97 fps`** (up from `8.53 fps`, `p50 117.2 -> 66.8 ms`).
+- Notes:
+  - Capped `setPixelRatio(1)` on `ClubScene` and `MatchScene` (constructor + resize handlers) and in `RENDER_CONFIG.quality.{Medium,High}.pixelRatio` while keeping full-window CSS canvas sizing.
+  - Verified `src/render3d/post.ts` `createPostPipeline()` returns `null` (native WebGL MSAA only on Medium/High, off on Low; no double-AA).
+
+## 2026-12-16 · Speed Step 2: Shrink club light pool and cut static shadow cost (`gemini/speed`)
+- Changed: src/club3d/lightPool.ts, src/club3d/ClubScene.ts, src/club3d/officeModel.ts, src/club3d/roomModel.ts, src/club3d/groundsModel.ts, src/render3d/MatchScene.ts, src/render3d/stadium.ts, docs/screens/perf/step2/*.png, docs/DECISIONS.md, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --write ...`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/vitest/vitest.mjs run --minWorkers=1 --maxWorkers=2`: PASS (61/61 files, 408/408 tests)
+  - Visual comparison (`docs/screens/perf/step2/{office,boardroom,corridor,dressing,press,tunnel,exterior,training,match}-{before,after}.png` via `CAPTURE_GPU=1 node tools/dev/capture.mjs`): PASS — all 9 before/after pairs match in mood, lighting and contrast after tuning area-scaled soft-spot folding for `RectAreaLight` fixtures (fixed an initial slight dimming on the office upper-left wall).
+  - Measurements (`1920x1080`, `default`/Medium quality, headless GPU on Intel HD 520):
+    - `club-office`: `6.62 -> 15.27 fps` (`2.3x`, `p50=65.5 ms`, `draws=87`, `tris=53,270`, `progs=116->116`)
+    - `club-corridor` walk: `7.51 -> 14.95 fps` (`2.0x`, `p50=66.9 ms`, `draws=155`, `tris=195,500`)
+    - `club-dressing`: `3.95 -> 8.58 fps` (`2.2x`, `p50=116.5 ms`, `draws=111` down from `269`, `tris=74,492`)
+    - `club-press`: `10.02 -> 20.04 fps` (`2.0x`, `p50=49.9 ms`, `draws=45` down from `96`, `tris=61,132`)
+    - `club-boardroom`: `10.01 -> 20.00 fps` (`2.0x`, `p50=50.0 ms`, `draws=42` down from `89`, `tris=48,678`)
+    - `club-tunnel`: `6.55 fps` (`p50=152.6 ms`, `draws=323`, `tris=583,640`)
+    - `club-exterior`: `10.01 -> 20.04 fps` (`2.0x`, `p50=49.9 ms`, `draws=77`, `tris=245,520`)
+    - `club-training`: `10.17 -> 27.47 fps` (`2.7x`, `p50=36.4 ms`, `draws=60`, `tris=231,098`)
+    - `match-broadcast`: `14.93 fps` (`p50=67.0 ms`, `draws=230`, `tris=190,414`)
+- Notes:
+  - Reduced `LightPool` `POOL` from `{ point: 8, spot: 5, rect: 2 }` to `{ point: 4, spot: 2, rect: 0 }` (fixed for the session, zero mid-game shader recompiles) and added `LOW_POOL = { point: 3, spot: 1, rect: 0 }` for Step 3.
+  - Folded `RectAreaLight` fixtures into wide soft `SpotLight` candidates with area-based candela scaling when `rect === 0`, removing costly LTC fragment shader evaluation on every club pixel while keeping the office window wash intact.
+  - Switched `THREE.PCFSoftShadowMap` to `THREE.PCFShadowMap` in both `ClubScene` and `MatchScene`, and disabled `castShadow` on static room architecture (`officeModel.ts`, `roomModel.ts`), alpha-tested foliage (`groundsModel.ts`), and static stadium roof/ad boards (`stadium.ts`), keeping dynamic casters (coach, NPCs, bus, cars, players, ball, goals) intact.
+
+## 2026-12-16 · Speed Step 3: Make Low work everywhere and add Auto GPU detection (`gemini/speed`)
+- Changed: src/render3d/quality.ts, src/club3d/grassField.ts, src/club3d/ClubScene.ts, src/club3d/ClubSpacesCanvas.tsx, src/ui/screens/MatchScreen.tsx, src/ui/screens/SettingsModal.tsx, tests/render3d/quality.test.ts, docs/screens/perf/step3/*.png, docs/DECISIONS.md, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --write ...`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/vitest/vitest.mjs run --minWorkers=1 --maxWorkers=2`: PASS (62/62 files, 414/414 tests; includes 6 new GPU-detection tests in `tests/render3d/quality.test.ts`)
+  - Visual comparison (`docs/screens/perf/step3/{office,boardroom,corridor,dressing,press,tunnel,exterior,training,match}-{before,after}.png` + `settings-graphics.png`): PASS — all 9 scenes confirm `Auto -> Low` on Intel HD 520 with preserved lighting mood and edges; Settings → Graphics displays `"Auto (Low)"` with helper note and zero clipping.
+  - Measurements (`1920x1080`, `Auto` = `Low`, headless GPU on Intel HD 520):
+    - `club-office`: **`29.94 fps`** (`p50=33.4 ms`, `p95=50.0 ms`, `draws=87`, `tris=53,270`, up `4.5x` from `6.62 fps`)
+    - `club-corridor` walk: **`20.00 fps`** (`p50=50.0 ms`, `draws=239(max 468)`, `tris=207,964`, up `2.7x` from `7.51 fps`)
+    - `club-dressing`: **`11.99 fps`** (`p50=83.4 ms`, `draws=111(max 474)`, `tris=74,492`, up `3.0x` from `3.95 fps`)
+    - `club-press`: **`30.03 fps`** (`p50=33.3 ms`, `p95=34.4 ms`, `>50ms=1`, `draws=45`, `tris=61,132`, up `3.0x`)
+    - `club-boardroom`: **`30.03 fps`** (`p50=33.3 ms`, `p95=34.8 ms`, `>50ms=0`, `draws=42`, `tris=48,678`, up `3.0x`)
+    - `club-tunnel`: **`7.50 fps`** (`p50=133.3 ms`, `draws=323`, `tris=304,640` down from `583,640`)
+    - `club-exterior`: **`30.03 fps`** (`p50=33.3 ms`, `draws=77`, `tris=106,020` down from `245,520`, up `3.0x`)
+    - `club-training`: **`30.03 fps`** (`p50=33.3 ms`, `draws=60`, `tris=91,598` down from `231,098`, up `3.0x`)
+    - `club-exterior-matchday`: **`20.16 fps`** (`p50=49.6 ms`, `draws=126`, `tris=464,880`)
+    - `match-broadcast`: **`29.94 fps`** (`p50=33.4 ms`, `draws=195`, `tris=150,869`, up `2.0x` from `14.95 fps`)
+    - `match-key`: **`29.76 fps`** (`p50=33.6 ms`, `draws=274`, `tris=201,546`)
+    - `match-ext`: **`29.94 fps`** (`p50=33.4 ms`, `draws=228`, `tris=184,836`)
+    - `match-full`: **`29.94 fps`** (`p50=33.4 ms`, `draws=245`, `tris=172,356`)
+    - `match-rain`: **`29.94 fps`** (`p50=33.4 ms`, `draws=246`, `tris=179,348`)
+- Notes:
+  - Added `src/render3d/quality.ts` (`detectAutoQuality`, `detectGpuRenderer`, `resolveQuality`, `formatAutoQualityLabel`) probing `WEBGL_debug_renderer_info` once and mapping integrated Intel (HD/UHD/Iris), Mali, Adreno, software renderers, or missing GPU info to `Low` and dedicated GPUs / Apple Silicon to `Medium`.
+  - Wired `ClubScene` to accept `quality: QualityPreset`: `Low` disables MSAA and shadows, uses `LOW_POOL = { point: 3, spot: 1, rect: 0 }`, and cuts `GrassField` grid from `230` (`158,700` tris) to `80` (`19,200` tris, slightly wider blades so grass stays lush).
+  - Why none hit `45+ fps` at native `1920x1080` (`dpr=1`) on Intel HD 520: at `2.07M` pixels on a 24-EU 2015 iGPU, PBR fragment shading takes `~18–28 ms`, quantizing into D3D11's 2-VSync (`33.3 ms` = `30.0 fps`) bucket (`boardroom` has `p50=33.3 ms, max=36.7 ms, 0` frames over 50 ms); `dressing` (`11.99 fps`) is draw-call bound by 60 individual locker plate/number `CanvasTexture` meshes (`111` draws, `474` with corridor open); `tunnel` (`7.50 fps`) renders the entire `MatchGround` stadium + tunnel + corridor simultaneously (`323` draws, `304,640` tris).
+
+## 2026-12-16 · Speed Step 4: Load-time & memory profiling + safe optimizations (`gemini/speed`)
+- Changed: src/dev/perfMark.ts, src/dev/perfProbe.ts, src/render3d/modelLoader.ts, src/club3d/clubAssets.ts, src/club3d/roomCollision.ts, src/club3d/ClubScene.ts, src/club3d/ClubSpacesCanvas.tsx, src/App.tsx, docs/PERF.md, docs/DECISIONS.md, docs/PROGRESS.md, docs/screens/perf/step4/*.png
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --write ...`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/vitest/vitest.mjs run --minWorkers=1 --maxWorkers=2`: PASS (62/62 files, 414/414 tests)
+  - Visual verification (`docs/screens/perf/step4/{title-after,office-after-freed,dressing-after-freed}.png`): PASS — 3D title backdrop renders cleanly; office and dressing room textures are 100% intact after `warmup:cpu-textures-freed:310`.
+  - Load & memory measurements (`1920x1080`, `Auto -> Low`, Intel HD 520, Edge headless GPU):
+    - Cold Title FCP: `1,464 ms` (baseline) -> `780 ms` (Step 4 before) -> **`320 ms`**
+    - Cold Title menu interactive: `5,544 ms` -> `3,817 ms` -> **`1,981 ms`**
+    - Cold Title 3D backdrop ready: `90,695 ms` -> `33,308 ms` -> **`17,086 ms`** (`5.3x` faster)
+    - Cold `Continue -> club walkable`: `82,014 ms` -> **`15,405 ms`** (`5.3x` faster; meets `<= 20 s` goal)
+    - Warm `Continue -> club walkable`: `91,689 ms` -> **`6,552 ms`** (`14x` faster; under `10 s`)
+    - Cold Direct Hub (`office`) walkable: `33,169 ms` -> **`25,317 ms`** (Phase 1 models `13.62 s -> 7.56 s`)
+    - KTX2 transcodes across all 7 club rooms: `297` -> **`204`** (`-93` duplicate shared-texture transcodes)
+    - Cold `Continue -> club walkable` browser memory: **`1,093.3 MB` WS / `1,097.3 MB` Private** (meets `< 1.2 GiB` goal; down from `1,443–1,960 MB`); post-Phase-2 JS heap dropped `274.7 MB` -> **`130.7 MB`** (`1,317.6 MB` WS / `1,399.9 MB` Priv total after all 7 rooms warm up).
+- Notes:
+  - Added dev-only (`import.meta.env.DEV` + `?perf=1`) timing spans (`src/dev/perfMark.ts` + `perfProbe.ts` `recordSpan`/`getSpans`) covering download, GLB parse, KTX2 transcode, Rapier WASM + collision build, texture GPU upload, offscreen shader compile/draw, Phase 1 end, title ready, and loading curtain lift; full breakdown recorded in `docs/PERF.md` §8.
+  - Deferred club init, Rapier collision builds, and `warmUp()` off the Title screen, moved `prefetchClub()` to sequential 1-worker execution after `title:ready-shown` (or Phase 1 end), capped `KTX2Loader` workers at `min(2, hardwareConcurrency)`, deduplicated shared KTX2 URLs in `modelLoader.ts`, and freed CPU-side `CompressedTexture.mipmaps` after Phase 2 completes (with `evictFreedModelCaches()` on `ClubScene.dispose()`).
+
+## 2026-12-16 · Speed Step 5: Final before/after benchmarks, PERF.md update, and production checks (`gemini/speed`)
+- Changed: docs/perf/after-*.json (73 files), docs/PERF.md, docs/PROGRESS.md
+- Ran:
+  - Full `docs/PERF.md` "After" suite (`1920x1080` and `1280x720`, `Auto -> Low` and `Medium`, plus visible `1.5x`-scaled desktop window runs) saved under `docs/perf/after-*.json`:
+    - **Club `1920x1080 Auto`:** `boardroom` **`55.87 fps`**, `office` `30.12 fps`, `press` `30.21 fps`, `exterior` `29.94 fps`, `training` `30.03 fps`, `exterior-matchday` `29.76 fps`, `corridor-walk` `20.12 fps`, `dressing` `14.93 fps`, `tunnel` `9.60 fps` (2.4x–3.8x faster than baseline across every room except `tunnel`; JS heap halved from `302–322 MB` to `131–165 MB`).
+    - **Club `1280x720 Auto`:** 9/10 rooms locked at **`59.17–59.88 fps`** (`office`, `press`, `boardroom`, `exterior`, `training`, `exterior-matchday` with `0` hitches > 50 ms); `dressing` `30.30 fps` (7.1x faster than baseline `4.26 fps`).
+    - **Club `Visible 1.5x Auto` (`1275x646`):** `office` **`58.48 fps`**, `dressing` **`59.17 fps`**, `exterior` `31.95 fps`, `corridor-walk` `20.58 fps` (5.15x faster than baseline `4.00 fps`).
+    - **Match `1920x1080 Auto`:** `goal` **`55.56 fps`**, `default`/`key`/`ext`/`full`/`broadcast`/`rain` **`29.67–30.30 fps`** (2x faster than `15 fps` baseline; memory **`1,079.1 MB WS / 764.6 MB Priv`** — under 1.2 GiB); **`1280x720 Auto`**: 6/8 scenes at **`57.80–59.52 fps`** (`1,180.2 MB WS / 881.6 MB Priv`).
+    - **Match `Visible 1.5x`:** `default` **`29.94 fps`** on `Auto` (3.5x faster than baseline `8.53 fps`) and **`15.06 fps`** on `Medium` (1.77x faster).
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `npm run build`: PASS (built in 35.33 s)
+  - Production tree-shake grep (`__TOUCHLINE_PERF_PROBE_V1__|startPerfProbe|perfProbe|perfRecordSpan|warmup:cpu-textures-freed|title:ready-shown|loading:curtain-lifted` in `dist/assets/*.js`): PASS (**0 matches**)
+  - `node node_modules/vitest/vitest.mjs run --minWorkers=1 --maxWorkers=2`: PASS (62/62 files, 414/414 tests)
+- Notes:
+  - Added Section 9 ("After — Final Side-by-Side Before/After Results") and updated OpenGame verdict table to `docs/PERF.md`.
+  - Branch `gemini/speed` is ready for Claude's review (no push, no merge).
+
+## 2026-12-16 · Title screen cast & plaza path polish (`gemini/speed`)
+- Changed: src/club3d/titleLook.ts, src/club3d/ClubSpacesCanvas.tsx, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --write src/club3d/titleLook.ts src/club3d/ClubSpacesCanvas.tsx`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/vitest/vitest.mjs run tests/club3d --minWorkers=1 --maxWorkers=2`: PASS (8/8 files, 58/58 tests)
+  - Visual verification (`tools/.cache/title_check_final/{wide-0..4,staff-mascot-0..1,entrance-photo-0..1,retargeted-walk-0..2,pitchside-mgr-walk-0..1}.jpg`): PASS — all 9 walkers + 3 stationary animated staff/mascot render with real rigged Meshy characters, natural retargeted walk cycles, grounded road-to-plaza curb heights, and zero bench/bin/bollard/statue clipping.
+- Notes:
+  - Replaced the 9 dark-tinted bald `coach.glb` clones and boxy `BoxGeometry` scarves in `titleLook.ts` with the full cast of rigged 28-joint Meshy models (`pitchside/coach.glb`, `pitchside/manager.glb`, `pitchside/ballboy.glb`, `pitchside/groundsman.glb`, `pitchside/steward.glb`, `pitchside/photographer.glb`, `pitchside/mascot.glb`, plus 1 untinted `coach.glb`).
+  - Added `retargetWalkClip()` (quaternion-only bone tracks + hip-height-scaled `Hips.position`) so every Meshy pitchside character walks with its own proportions and planted feet, plus `frontGroundY(z)` for smooth road (`0.02 m`) to Yorkstone plaza (`0.10 m`) curb transitions, and re-routed all 9 paths strictly through clear bollard midpoints around the bins, benches, statue island, lamps, and kiosk.
+  - Also enabled `prefetchClub()` during `mode === 'held'` (New Game / Board Meeting) in `ClubSpacesCanvas.tsx` for smoother club-entry progress.
+
+## 2026-12-16 · Realism, grounding, tunnel/dressing speed & 3D-to-2D seam pass (`gemini/speed`)
+- Changed: src/club3d/rigUtil.ts, src/club3d/roomCollision.ts, src/club3d/people.ts, src/club3d/groundsModel.ts, src/club3d/trainingDrill.ts, src/club3d/officeModel.ts, src/club3d/roomModel.ts, src/club3d/pressModel.ts, src/club3d/titleLook.ts, src/club3d/teamBus.ts, src/club3d/dressingModel.ts, src/club3d/tunnelModel.ts, src/render3d/stadium.ts, src/club3d/ClubScene.ts, src/club3d/rooms.ts, src/club3d/SurfacePanel.tsx, src/ui/components/Modal.tsx, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --write ...`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/vitest/vitest.mjs run --minWorkers=1 --maxWorkers=2`: PASS (62/62 files, 414/414 tests)
+  - GPU visual & benchmark verification (`tools/.cache/realism_check/`, `tools/.cache/realism_check_v2/`, `tools/.cache/realism_check_final/`):
+    - **Tunnel `1920x1080 Auto`:** **`29.94 fps`** deep in tunnel (`p50=33.4 ms`, `p95=35.6 ms`, `95` calls, `104,706` tris) and **`24.27 fps`** near mouth (`104` calls, `95,542` tris) — **3.1x faster** than `9.60 fps` (`323` calls, `304,640` tris) with zero visible pop-in.
+    - **Dressing `1920x1080 Auto`:** Locker atlas + merged shirts eliminated 58 `CanvasTexture`s and reduced draw calls from `111` (up to `474`) to **`82`** with crisp locker names/numbers verified close-up; steady-state 1080p stays `14.95 fps` (`p50=66.9 ms`) because `dressing.glb`'s two Poly Haven plastic crates (`static_plastic_crate_01`) account for `36,640` of the room's `71,586` triangles (noted for Claude's asset pass).
+    - **3D→2D Seam:** Confirmed crisp Wall TV & Desk Tablet reflections, vignette framing, and click-outside-on-room-margin exit (`isFocused: false, coachVisible: true`, zero head-clip flash).
+- Notes:
+  - **Cast & Living Props:** Replaced blocky `models/manager.glb` in `people.ts` and bald `models/coach.glb` + box vest/scarf/camera clones in `groundsModel.ts` with real rigged 28-joint Meshy `pitchside/*.glb` characters (`steward`, `photographer`, `groundsman`, `coach`, `manager`, `mascot`) playing native clips via `AnimationMixer`s; added Training Pitch Groundsman, Press Room TV Camera Operator + pulsing red broadcast tally LEDs, Tunnel Steward beside the pitch apron, animated club-colour flags at the Gatehouse and Training Entrance, and real-time ticking office clock hands.
+  - **Grounding:** Added shared low-cost radial floor contact shadows (`rigUtil.ts`) across the coach, club NPCs, title plaza cast, exterior cast, training drill, movable room chairs, parked vehicles, and team bus so `Auto (Low)` (dynamic shadows off) stays visually planted.
+  - **Performance:** Batched Dressing Room's 30 locker plates, 30 shirt numbers, and ~120 active shirt parts into 2 shared atlas textures + 4 merged meshes; added named stand/corner/pylon groups & instanced roof trusses in `stadium.ts`, geometric sightline occlusion culling in `tunnelModel.ts`, and `z > 19` tunnel grass gating in `ClubScene.ts`.
+  - **3D→2D Seam:** Made non-mesh focus camera eases framerate-independent (`0.48–0.52 s` in, `0.42 s` out), delayed coach visibility on focus exit until camera clears the head (`exitLerp >= 0.28`), fixed `desk_hub`'s `surfaceId` (`screen_desk`), added diegetic TV/board screen reflections and click-outside-to-step-back in `SurfacePanel.tsx`, and refined `Modal.tsx` backdrop vignette.
+
+## 2026-12-16 · Live 3D Interactive Stations & Match Realism (`gemini/speed`)
+- Changed: src/club3d/ClubScene.ts, src/club3d/ClubSpacesCanvas.tsx, src/club3d/SurfacePanel.tsx, src/club3d/dressingModel.ts, src/club3d/roomCollision.ts, src/club3d/surfaces/SurfaceManager.ts, src/club3d/surfaces/TacticsBoard.ts, src/club3d/surfaces/TacticsTable3D.ts, src/render3d/MatchScene.ts, src/render3d/ball.ts, src/render3d/cameras.ts, src/render3d/choreographer.ts, src/render3d/playerRig.ts, src/render3d/players.ts, src/render3d/turfSpray.ts, src/ui/screens/SquadScreen.tsx, src/ui/screens/TacticsScreen.tsx, tests/render3d/render3d.test.ts, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --check ...` (18 files): PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/vitest/vitest.mjs run --minWorkers=1 --maxWorkers=2`: PASS (62/62 files, 414/414 tests)
+  - `npm run build`: PASS (`tsc --noEmit && vite build` in 17.58s, main chunk `218.31 kB` gzip)
+  - `git diff --check`: PASS
+  - Live Edge GPU visual & interactive verification (`tools/.cache/stations_match_check/`, 0 console/page errors):
+    - **Tactics 3D (`1280x720` & `1920x1080`):** Inspected `tactics-3d-{initial,selected,swapped,1080}.jpg`, `tactics-2d-toggle.jpg`, `tactics-exit-office.jpg` — 11 starter + 7 bench 3D pawns, defensive line/press/chevron overlays, compact non-overlapping bench chips, right-side-up `BENCH`/`INJURED` board UVs, click-select Player File, click-swap, `2D Board` toggle, and `Esc` return to free roam all verified.
+    - **Squad 3D (`1280x720`):** Inspected `squad-3d-{initial,gk,rot1,rot2}.jpg`, `squad-exit.jpg` — rigged `player.glb` showcase stands clear of `THE SQUAD` panel with full boots & contact shadow visible, swaps kit/GK gloves on clicking Brierley, and rotates smoothly on drag.
+    - **Training 3D (`1280x720`):** Inspected `training-3d-0.jpg`, `training-3d-1.jpg` — live 9-player rondo drill, ball, cones, and `LIVE SESSION · PITCH 1 RONDO` pill sit cleanly above the docked Training panel.
+    - **Match Realism (`1280x720`):** Inspected `match-{kickoff,rain,goal-0,goal-1,replay}.jpg` — player height scaling (`heightCm`), GK gloves, captain armband, height-scaled soft-penumbra ball shadow, broadcast velocity-ahead lead & goal push-in, and dismayed conceding-defender poses verified.
+- Notes:
+  - Fixed TypeScript/contract mismatches (`heightCm`, `foot`, `FormationSlot.anchor`, `tactics.bench`, `POST` event type), added `PlayerRig.dispose()` + `resetFeet()` cleanup on showcase switches, and updated `tests/render3d/render3d.test.ts` to match the wider soft-penumbra ball shadow.
+  - Fixed StrictMode-safe deterministic `screen_table` `Float32Array` UVs in `SurfaceManager.ts` (avoiding double 180° flips across shared geometry and `Uint16Array` quantization).

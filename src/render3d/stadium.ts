@@ -128,7 +128,11 @@ export function createStadium(
    *  multiplied by the colour, so it's done here). */
   const lit = (c: THREE.ColorRepresentation, k = 1) =>
     new THREE.Color(c).multiply(bounce).multiplyScalar(fill * k);
-  const concreteMat = new THREE.MeshStandardMaterial({ color: concrete, roughness: 0.92, emissive: lit(concrete, 0.9) });
+  const concreteMat = new THREE.MeshStandardMaterial({
+    color: concrete,
+    roughness: 0.92,
+    emissive: lit(concrete, 0.9),
+  });
   const roofMat = new THREE.MeshStandardMaterial({
     color: 0x2a2d33,
     roughness: 0.7,
@@ -137,10 +141,18 @@ export function createStadium(
   });
   // The underside of a roof: pale sheeting, lit from below by the pitch and by its own downlights.
   const soffitColor = new THREE.Color(0x8a8c90);
-  const soffitMat = new THREE.MeshStandardMaterial({ color: soffitColor, roughness: 0.8, emissive: lit(soffitColor, 1.8) });
+  const soffitMat = new THREE.MeshStandardMaterial({
+    color: soffitColor,
+    roughness: 0.8,
+    emissive: lit(soffitColor, 1.8),
+  });
   // The rear wall under the roof catches the downlights: paler, and lit more than open concrete.
   const rearColor = concrete.clone().lerp(new THREE.Color(0x9a958c), 0.35);
-  const rearMat = new THREE.MeshStandardMaterial({ color: rearColor, roughness: 0.9, emissive: lit(rearColor, 1.6) });
+  const rearMat = new THREE.MeshStandardMaterial({
+    color: rearColor,
+    roughness: 0.9,
+    emissive: lit(rearColor, 1.6),
+  });
   const downlightMat = new THREE.MeshStandardMaterial({
     color: 0xfff4e2,
     emissive: new THREE.Color(0xfff1dc),
@@ -293,7 +305,8 @@ export function createStadium(
     const half = s.length / 2;
     const cell = 1.15;
     const cells = Math.floor(s.length / cell);
-    const letters = s.key === 'far' ? seatLettering(seatWord(homeClub.shortName), cells, s.rows) : null;
+    const letters =
+      s.key === 'far' ? seatLettering(seatWord(homeClub.shortName), cells, s.rows) : null;
     // Each row's seat colours (null = an aisle): the treads carry them, and so do the seat backs, which stand
     // against the next row's riser and are most of what you see of a stand from pitch level.
     const notch = opts.notch?.stand === s.key ? opts.notch : undefined;
@@ -327,7 +340,9 @@ export function createStadium(
         row.push(
           taken
             ? pal[Math.floor(hash01(c, r, sIdx + 7) * pal.length)]!
-            : (lettered ? letterColor : seatColor).clone().multiplyScalar(0.86 + hash01(c + 3, r, sIdx + 11) * 0.22),
+            : (lettered ? letterColor : seatColor)
+                .clone()
+                .multiplyScalar(0.86 + hash01(c + 3, r, sIdx + 11) * 0.22),
         );
       }
       const back = y0 + 0.1; // the seat backs stand from just above the tread below
@@ -352,7 +367,13 @@ export function createStadium(
         if (!col) {
           // Concrete steps, a yellow nosing on each.
           quad(P(xa, y1, z0), P(xb, y1, z0), P(xb, y1, z1), P(xa, y1, z1), aisleColor);
-          quad(P(xa, y1 + 0.005, z0), P(xb, y1 + 0.005, z0), P(xb, y1 + 0.005, z0 + 0.07), P(xa, y1 + 0.005, z0 + 0.07), nosingColor);
+          quad(
+            P(xa, y1 + 0.005, z0),
+            P(xb, y1 + 0.005, z0),
+            P(xb, y1 + 0.005, z0 + 0.07),
+            P(xa, y1 + 0.005, z0 + 0.07),
+            nosingColor,
+          );
         } else quad(P(xa, y1, z0), P(xb, y1, z0), P(xb, y1, z1), P(xa, y1, z1), col);
       }
       prev = row;
@@ -364,16 +385,19 @@ export function createStadium(
     g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     g.computeVertexNormals();
     geoms.push(g);
+    const standGroup = new THREE.Group();
+    standGroup.name = `stand_${s.key}`;
+    group.add(standGroup);
     const mesh = new THREE.Mesh(g, standMat);
     mesh.receiveShadow = quality !== 'Low';
-    group.add(mesh);
+    standGroup.add(mesh);
 
     const depth = standDepth(s);
     const top = standTop(s);
     const place = (mesh: THREE.Mesh, x: number, y: number, z: number) => {
       standToWorld(s, x, y, z, mesh.position);
       mesh.rotation.y = s.yaw;
-      group.add(mesh);
+      standGroup.add(mesh);
     };
 
     // Front wall with a club-colour fascia and a thin trim line (either side of a notch, if there is one).
@@ -393,7 +417,8 @@ export function createStadium(
     if (notch) {
       // The block behind the tunnel's face, up to the first row that runs over it.
       let firstRow = 0;
-      while (firstRow < s.rows && s.frontWall + (firstRow + 1) * s.rowRise < notch.height) firstRow++;
+      while (firstRow < s.rows && s.frontWall + (firstRow + 1) * s.rowRise < notch.height)
+        firstRow++;
       const backZ = firstRow * s.rowDepth;
       const blockH = s.frontWall + firstRow * s.rowRise + 0.02;
       const blockD = backZ - notch.front;
@@ -451,7 +476,7 @@ export function createStadium(
       // Shape lies in its XY plane: map shape x → stand z, shape y → height, extrude → stand x.
       standToWorld(s, side * (s.length / 2) + (side > 0 ? 0 : 0.4), 0, 0, m.position);
       m.rotation.set(0, s.yaw - Math.PI / 2, 0);
-      group.add(m);
+      standGroup.add(m);
     });
 
     if (s.roof) {
@@ -462,7 +487,7 @@ export function createStadium(
       const roofMesh = new THREE.Mesh(roof, roofMat);
       place(roofMesh, 0, roofY, depth - overhang / 2);
       roofMesh.rotation.x = 0; // flat; the fascia gives it a face
-      roofMesh.castShadow = quality !== 'Low';
+      roofMesh.castShadow = false;
       const fascia = new THREE.BoxGeometry(s.length + 1, 1.3, 0.25);
       geoms.push(fascia);
       // The far stand's fascia carries the ground's name, facing the pitch (and the TV camera).
@@ -486,7 +511,12 @@ export function createStadium(
         }
       }
       // Box faces: +x, -x, +y, -y, +z, -z. The pitch side is local -z.
-      place(new THREE.Mesh(fascia, [fasciaMat, fasciaMat, fasciaMat, fasciaMat, fasciaMat, faceMat]), 0, roofY - 0.3, depth - overhang);
+      place(
+        new THREE.Mesh(fascia, [fasciaMat, fasciaMat, fasciaMat, fasciaMat, fasciaMat, faceMat]),
+        0,
+        roofY - 0.3,
+        depth - overhang,
+      );
       // Soffit under the sheeting, and two rows of downlights over the seats.
       const soffit = new THREE.PlaneGeometry(s.length + 0.8, overhang - 0.4);
       soffit.rotateX(Math.PI / 2); // faces down
@@ -507,11 +537,11 @@ export function createStadium(
           standToWorld(s, x, roofY - 0.24, depth * (row === 0 ? 0.3 : 0.7), tmp);
           lamps.setMatrixAt(row * perRow + i, lm.compose(tmp, lq, one));
         }
-      group.add(lamps);
+      standGroup.add(lamps);
       const strip = new THREE.BoxGeometry(s.length - 2, 0.12, 0.12);
       geoms.push(strip);
       place(new THREE.Mesh(strip, stripMat), 0, roofY - 0.25, depth - overhang + 0.4);
-      // Roof trusses along the back.
+      // Roof trusses along the back (separate meshes: the baked AO is matched mesh for mesh).
       const trussCount = Math.round(s.length / 14);
       const truss = new THREE.CylinderGeometry(0.18, 0.18, roofY, 8);
       geoms.push(truss);
@@ -530,6 +560,9 @@ export function createStadium(
   });
 
   // Corner blocks close the gaps between the stands (offices, lit windows).
+  const cornersGroup = new THREE.Group();
+  cornersGroup.name = 'stadium_corners';
+  group.add(cornersGroup);
   const cornerH = 13.5;
   const corner = new THREE.BoxGeometry(17, cornerH, 20);
   const windows = new THREE.BoxGeometry(17.05, 1.1, 20.05);
@@ -546,14 +579,17 @@ export function createStadium(
       const m = new THREE.Mesh(corner, cornerMats);
       m.position.set(sx * 65.5, cornerH / 2, sz * 48);
       m.receiveShadow = quality !== 'Low';
-      group.add(m);
+      cornersGroup.add(m);
       const w = new THREE.Mesh(windows, windowMat);
       w.position.set(sx * 65.5, cornerH - 3.5, sz * 48);
-      group.add(w);
+      cornersGroup.add(w);
     }),
   );
 
   // Floodlight pylons on the corner blocks (SPEC §14.2).
+  const pylonsGroup = new THREE.Group();
+  pylonsGroup.name = 'stadium_pylons';
+  group.add(pylonsGroup);
   const floodlightPositions: THREE.Vector3[] = [
     new THREE.Vector3(-62, 42, -42),
     new THREE.Vector3(62, 42, -42),
@@ -573,14 +609,14 @@ export function createStadium(
     pole.scale.y = 39.4 / 42;
     pole.position.set(pos.x * 1.012, 39.4 / 2, pos.z * 1.012);
     pole.castShadow = quality === 'High';
-    group.add(pole);
+    pylonsGroup.add(pole);
     const head = new THREE.Mesh(headGeom, steelMat);
     head.position.copy(pos);
     head.lookAt(tmp.set(0, 0, 0));
     const face = new THREE.Mesh(faceGeom, grilleMat);
     face.position.set(0, 0, 0.51);
     head.add(face);
-    group.add(head);
+    pylonsGroup.add(head);
     head.updateMatrix();
     headMatrices.push(head.matrix.clone());
   });
@@ -627,7 +663,7 @@ export function createStadium(
     mesh.position.copy(pos);
     mesh.position.y = 0.5;
     mesh.rotation.y = rotY;
-    mesh.castShadow = quality !== 'Low';
+    mesh.castShadow = false;
     group.add(mesh);
   };
   createAdStrip(113, new THREE.Vector3(0, 0, 38), Math.PI);
@@ -655,7 +691,11 @@ export function createStadium(
   const apron = new THREE.PlaneGeometry(150, 110);
   apron.rotateX(-Math.PI / 2);
   geoms.push(apron);
-  const apronMat = new THREE.MeshStandardMaterial({ color: 0x24302a, roughness: 0.95, emissive: lit(0x24302a, 0.6) });
+  const apronMat = new THREE.MeshStandardMaterial({
+    color: 0x24302a,
+    roughness: 0.95,
+    emissive: lit(0x24302a, 0.6),
+  });
   const apronMesh = new THREE.Mesh(apron, apronMat);
   apronMesh.position.y = -0.02;
   apronMesh.receiveShadow = quality !== 'Low';
@@ -719,7 +759,13 @@ function seatLettering(text: string, cells: number, rows: number): boolean[] | n
   // Block letters (5 x 7 seats each, scaled to the stand), a seat's gap between them, centred.
   const h = Math.min(rows - 4, Math.round(rows * 0.62));
   const gap = Math.max(1, Math.round(h / 7));
-  const w = Math.max(3, Math.min(Math.round((h * 5) / 7), Math.floor((cells * 0.86 - gap * (letters.length - 1)) / letters.length)));
+  const w = Math.max(
+    3,
+    Math.min(
+      Math.round((h * 5) / 7),
+      Math.floor((cells * 0.86 - gap * (letters.length - 1)) / letters.length),
+    ),
+  );
   const total = letters.length * w + (letters.length - 1) * gap;
   const x0 = Math.floor((cells - total) / 2);
   const y0 = Math.floor((rows - h) / 2);
@@ -768,7 +814,12 @@ const BLOCK_FONT: Record<string, string[]> = {
 };
 
 /** The club's name across a roof fascia, on the club colour. */
-function fasciaTexture(name: string, primary: THREE.Color, secondary: THREE.Color, length: number): THREE.Texture | null {
+function fasciaTexture(
+  name: string,
+  primary: THREE.Color,
+  secondary: THREE.Color,
+  length: number,
+): THREE.Texture | null {
   const w = 2048;
   const hgt = Math.max(32, Math.round((w * 1.3) / length));
   const canvas = createSafeCanvas(w, hgt);

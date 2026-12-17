@@ -106,7 +106,7 @@ export function createPlayers(
     const look = player ? lookForPlayer(player, isGK, resolvedKit.shirt) : undefined;
     const skinColor = new THREE.Color(look?.skin ?? RENDER_CONFIG.skinTones[skinToneIdx]);
     const hairColor = new THREE.Color(look?.hair ?? RENDER_CONFIG.hairColors[hairColorIdx]);
-    if (look) pGroup.scale.setScalar(look.height);
+    // Height is scaled in the rig from heightCm (playerRig.ts), not here: doing both would apply it twice.
 
     const skinMaterial = new THREE.MeshStandardMaterial({
       color: skinColor,
@@ -298,6 +298,12 @@ export function createPlayers(
         hair: '#' + hairColor.getHexString(),
         number: player ? num : undefined,
         look,
+        heightCm: player?.heightCm,
+        isGK,
+        isCaptain:
+          !!player &&
+          ((side === 'home' && homeClub.tactics.captain === player.id) ||
+            (side === 'away' && awayClub.tactics.captain === player.id)),
       },
       footed: player?.foot ?? 'Right',
     };

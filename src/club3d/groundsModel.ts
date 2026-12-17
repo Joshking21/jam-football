@@ -12,6 +12,7 @@ import { TrainingDrill, drillForBeat, type DrillKind } from './trainingDrill';
 import type { Player } from '../core/types';
 import { TeamBusController } from './teamBus';
 import { generateCrestSvg, CLUB_EMBLEMS } from '../assets/procedural/crest';
+import { createAnimatedFlag, createContactShadow, pickNativeClip } from './rigUtil';
 import type { Club, GameState } from '../core/types';
 import type { TimeOfDayBeat } from './types';
 
@@ -29,7 +30,8 @@ function makeSignMaterial(
   draw: (g: CanvasRenderingContext2D, w: number, h: number) => void,
   emissive = 0.16,
 ): THREE.MeshStandardMaterial {
-  if (typeof document === 'undefined') return new THREE.MeshStandardMaterial({ color: '#101828', roughness: 0.4 });
+  if (typeof document === 'undefined')
+    return new THREE.MeshStandardMaterial({ color: '#101828', roughness: 0.4 });
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -55,7 +57,12 @@ export class GroundsModel extends GlbRoomModel {
   private trophyWon = false;
   private sacked = false;
   private club: Club | null = null;
-  private nextOpponent: { name: string; matchday: number; isHome: boolean; kickOff: string } | null = null;
+  private nextOpponent: {
+    name: string;
+    matchday: number;
+    isHome: boolean;
+    kickOff: string;
+  } | null = null;
 
   /** Players in a rondo on the near training pitch (trainingDrill.ts). */
   private drill: TrainingDrill | null = null;
@@ -87,6 +94,8 @@ export class GroundsModel extends GlbRoomModel {
   private beaconMat: THREE.MeshStandardMaterial | null = null;
   private beaconT = 0;
   private gableCrest: THREE.Mesh | null = null;
+  private castMixers: THREE.AnimationMixer[] = [];
+  private flags: { group: THREE.Group; update: (t: number) => void }[] = [];
 
   constructor(group: THREE.Group) {
     super(group, {
@@ -206,7 +215,7 @@ export class GroundsModel extends GlbRoomModel {
         m.depthWrite = true;
         m.side = THREE.DoubleSide;
         m.needsUpdate = true;
-        (o as THREE.Mesh).castShadow = true;
+        (o as THREE.Mesh).castShadow = false;
       }
       if (m && /^Foliage/.test(m.name)) addWind(m, 0.28, 10);
       if (m?.name === 'Net') addWind(m, 0.05, 2.4);
@@ -217,8 +226,51 @@ export class GroundsModel extends GlbRoomModel {
       }
     });
 
+    // Grounding AO shadows under parked vehicles so Low mode (shadows off) keeps cars planted on tarmac.
+    for (const [name, obj] of this.byName) {
+      if (name === 'live_manager_car' || /^live_staff_car_\d+$/.test(name)) {
+        const box = new THREE.Box3().setFromObject(obj);
+        if (!box.isEmpty()) {
+          const size = box.getSize(new THREE.Vector3());
+          const centre = box.getCenter(new THREE.Vector3());
+          const localCenter = obj.worldToLocal(new THREE.Vector3(centre.x, 0.022, centre.z));
+          const sh = createContactShadow(
+            Math.max(1.0, size.x * 0.56),
+            Math.max(1.0, size.z * 0.56),
+            0.52,
+            localCenter.y,
+          );
+          sh.position.x = localCenter.x;
+          sh.position.z = localCenter.z;
+          obj.add(sh);
+        }
+      }
+    }
+
+    // Swaying club-colour pennants at the Security Gatehouse & Training Ground entrance.
+    this.buildFlags();
+
     this.drawAllSigns();
     this.applyLivePieces();
+  }
+
+  private buildFlags() {
+    for (const f of this.flags) this.group.remove(f.group);
+    this.flags = [];
+    const cc = clubColors();
+    const primary = this.club?.colors.primary ?? cc.primary;
+    const secondary = this.club?.colors.secondary ?? cc.secondary;
+    const spots: [number, number, number, number][] = [
+      [16.8, 0, -21.1, 3.0], // beside Security Gatehouse (clear of brick fence pier)
+      [34.2, 0, -42.4, 2.7], // Training Ground entrance
+    ];
+    for (const [x, y, z, h] of spots) {
+      const f = createAnimatedFlag(primary, secondary, h, 0.78, 0.46);
+      f.group.position.set(x, y, z);
+      f.group.rotation.y = Math.PI * 0.15;
+      this.group.add(f.group);
+      this.flags.push(f);
+    }
   }
 
   /**
@@ -226,9 +278,24 @@ export class GroundsModel extends GlbRoomModel {
    * rondo drill, the Matchday Team Bus (team_bus.glb), Gate Steward, and matchday autograph hunters.
    */
   protected override async loadExtras() {
-    const [playerGltf, coachGltf] = await Promise.all([
+    const [
+      playerGltf,
+      stewardGltf,
+      photoGltf,
+      groundsmanGltf,
+      ballboyGltf,
+      pitchCoachGltf,
+      pitchMgrGltf,
+      mascotGltf,
+    ] = await Promise.all([
       loadModelAsset('models/player.glb'),
-      loadModelAsset('models/coach.glb'),
+      loadModelAsset('models/pitchside/steward.glb'),
+      loadModelAsset('models/pitchside/photographer.glb'),
+      loadModelAsset('models/pitchside/groundsman.glb'),
+      loadModelAsset('models/pitchside/ballboy.glb'),
+      loadModelAsset('models/pitchside/coach.glb'),
+      loadModelAsset('models/pitchside/manager.glb'),
+      loadModelAsset('models/pitchside/mascot.glb'),
     ]);
 
     // 1. Load Matchday Team Bus (team_bus.glb)
@@ -242,11 +309,17 @@ export class GroundsModel extends GlbRoomModel {
       this.buildBronzeStatue(playerGltf);
     }
 
-    // 3. Gate Steward & Matchday Autograph Hunters / Press Photographer
-    if (coachGltf) {
-      this.buildGateSteward(coachGltf);
-      this.buildAutographPenCrowd(coachGltf);
-    }
+    // 3. Real rigged Meshy Gate Steward, Training Groundsman & Matchday Autograph Pen Cast
+    if (stewardGltf) this.buildGateSteward(stewardGltf);
+    if (groundsmanGltf) this.buildTrainingGroundsman(groundsmanGltf);
+    this.buildAutographPenCrowd({
+      ballboy: ballboyGltf,
+      groundsman: groundsmanGltf,
+      coach: pitchCoachGltf,
+      manager: pitchMgrGltf,
+      mascot: mascotGltf,
+      photographer: photoGltf,
+    });
     this.applyLivePieces();
   }
 
@@ -354,7 +427,10 @@ export class GroundsModel extends GlbRoomModel {
     const c = new THREE.Color();
     for (let i = 0; i < pp.count; i++) {
       const mottle =
-        0.5 + 0.5 * Math.sin(pp.getX(i) * 9.1 + pp.getY(i) * 6.3) * Math.sin(pp.getZ(i) * 7.7 - pp.getY(i) * 3.1);
+        0.5 +
+        0.5 *
+          Math.sin(pp.getX(i) * 9.1 + pp.getY(i) * 6.3) *
+          Math.sin(pp.getZ(i) * 7.7 - pp.getY(i) * 3.1);
       const k = THREE.MathUtils.clamp(Math.max(0, n.getY(i)) * 0.85 + mottle * 0.45 - 0.2, 0, 0.9);
       c.copy(bronze).lerp(verd, k);
       col.set([c.r, c.g, c.b], i * 3);
@@ -376,66 +452,93 @@ export class GroundsModel extends GlbRoomModel {
   private buildGateSteward(gltf: NonNullable<Awaited<ReturnType<typeof loadModelAsset>>>) {
     const root = cloneModelScene(gltf);
     root.name = 'live_gate_steward';
-    root.position.set(16.6, 0, -24.1);
+    // Posted just east of the gatehouse & boom pedestal (gatehouse spans x 14.25..16.75, z -24..-21.8).
+    root.position.set(17.4, 0, -24.4);
     root.rotation.y = Math.PI * 0.85;
     root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
       m.castShadow = true;
-      const mat = (m.material as THREE.MeshStandardMaterial)?.clone?.();
-      if (mat) {
-        mat.color.set('#384654');
-        m.material = mat;
-      }
+      m.receiveShadow = true;
     });
-    // High-vis steward vest torso cue
-    const vest = new THREE.Mesh(
-      new THREE.BoxGeometry(0.44, 0.52, 0.28),
-      new THREE.MeshStandardMaterial({ color: '#d4e21a', roughness: 0.75 }),
-    );
-    vest.position.set(0, 1.24, 0);
-    root.add(vest);
+    root.add(createContactShadow(0.46, 0.46, 0.46, 0.018));
+    const clip = pickNativeClip(gltf.animations, ['Watch', 'Stand', 'Idle']);
+    if (clip) {
+      const mixer = new THREE.AnimationMixer(root);
+      const act = mixer.clipAction(clip);
+      act.play();
+      mixer.update(Math.random() * clip.duration);
+      this.castMixers.push(mixer);
+    }
     this.group.add(root);
     this.steward = root;
   }
 
-  private buildAutographPenCrowd(gltf: NonNullable<Awaited<ReturnType<typeof loadModelAsset>>>) {
-    const c = clubColors();
-    const spots: [number, number, string, boolean][] = [
-      [23.8, -10.1, '#5d6a80', false],
-      [25.2, -10.0, '#7a6252', false],
-      [26.7, -10.2, '#4a4f58', false],
-      [28.3, -10.0, '#6e7d70', false],
-      [30.1, -10.1, '#2a2c31', true], // press photographer with camera flash!
+  private buildTrainingGroundsman(gltf: NonNullable<Awaited<ReturnType<typeof loadModelAsset>>>) {
+    const root = cloneModelScene(gltf);
+    root.name = 'live_training_groundsman';
+    // Tending the edge of the near training pitch, clear of the rondo drill (50, -62, r=6.6) and coach spawn (30, -44).
+    root.position.set(41.2, 0, -55.0);
+    root.rotation.y = Math.PI * 0.28;
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.castShadow = true;
+      m.receiveShadow = true;
+    });
+    root.add(createContactShadow(0.46, 0.46, 0.44, 0.02));
+    const clip = pickNativeClip(gltf.animations, ['Work', 'Stand', 'Idle']);
+    if (clip) {
+      const mixer = new THREE.AnimationMixer(root);
+      const act = mixer.clipAction(clip);
+      act.timeScale = 0.85;
+      act.play();
+      mixer.update(Math.random() * clip.duration);
+      this.castMixers.push(mixer);
+    }
+    this.group.add(root);
+  }
+
+  private buildAutographPenCrowd(cast: {
+    ballboy: Awaited<ReturnType<typeof loadModelAsset>>;
+    groundsman: Awaited<ReturnType<typeof loadModelAsset>>;
+    coach: Awaited<ReturnType<typeof loadModelAsset>>;
+    manager: Awaited<ReturnType<typeof loadModelAsset>>;
+    mascot: Awaited<ReturnType<typeof loadModelAsset>>;
+    photographer: Awaited<ReturnType<typeof loadModelAsset>>;
+  }) {
+    const spots: {
+      x: number;
+      z: number;
+      gltf: Awaited<ReturnType<typeof loadModelAsset>>;
+      preferred: string[];
+    }[] = [
+      { x: 23.8, z: -10.1, gltf: cast.coach ?? cast.manager, preferred: ['Talk', 'Stand', 'Idle'] },
+      { x: 25.3, z: -10.0, gltf: cast.mascot, preferred: ['Wave', 'Cheer', 'Idle'] },
+      { x: 26.8, z: -10.2, gltf: cast.groundsman, preferred: ['Stand', 'Work', 'Idle'] },
+      { x: 28.4, z: -10.0, gltf: cast.manager ?? cast.coach, preferred: ['Talk', 'Stand', 'Idle'] },
+      { x: 30.1, z: -10.1, gltf: cast.photographer, preferred: ['Shoot', 'Crouch', 'Idle'] },
     ];
-    for (const [x, z, coat, isPhotog] of spots) {
-      const root = cloneModelScene(gltf);
-      root.position.set(x, 0, z);
+    for (const s of spots) {
+      if (!s.gltf) continue;
+      const root = cloneModelScene(s.gltf);
+      root.position.set(s.x, 0, s.z);
       root.rotation.y = 0; // facing +Z toward the Team Bus drop-off bay
       root.traverse((o) => {
         const m = o as THREE.Mesh;
         if (!m.isMesh) return;
         m.castShadow = false;
-        const mat = (m.material as THREE.MeshStandardMaterial)?.clone?.();
-        if (mat) {
-          mat.color.set(coat);
-          m.material = mat;
-        }
+        m.receiveShadow = true;
       });
-      if (isPhotog) {
-        const cam = new THREE.Mesh(
-          new THREE.BoxGeometry(0.20, 0.14, 0.22),
-          new THREE.MeshStandardMaterial({ color: '#111318', roughness: 0.4 }),
-        );
-        cam.position.set(0, 1.52, 0.24);
-        root.add(cam);
-      } else {
-        const scarf = new THREE.Mesh(
-          new THREE.BoxGeometry(0.32, 0.10, 0.28),
-          new THREE.MeshStandardMaterial({ color: x > 26 ? c.secondary : c.primary, roughness: 0.9 }),
-        );
-        scarf.position.set(0, 1.44, 0.02);
-        root.add(scarf);
+      root.add(createContactShadow(0.45, 0.45, 0.44, 0.018));
+      const clip = pickNativeClip(s.gltf.animations, s.preferred);
+      if (clip) {
+        const mixer = new THREE.AnimationMixer(root);
+        const act = mixer.clipAction(clip);
+        act.timeScale = 0.9 + Math.random() * 0.18;
+        act.play();
+        mixer.update(Math.random() * clip.duration);
+        this.castMixers.push(mixer);
       }
       this.matchdayCrowd.add(root);
     }
@@ -650,10 +753,16 @@ export class GroundsModel extends GlbRoomModel {
         0.18,
       );
 
-    setSign('screen_staff_only_sign', utilitySign('PLAYERS & STAFF ONLY', 'NO PUBLIC ACCESS', '#121923', '#d97706'));
+    setSign(
+      'screen_staff_only_sign',
+      utilitySign('PLAYERS & STAFF ONLY', 'NO PUBLIC ACCESS', '#121923', '#d97706'),
+    );
     setSign('screen_back_door_sign', utilitySign('PLAYERS & STAFF ENTRANCE'));
     setSign('screen_manager_bay_sign', utilitySign('FIRST TEAM MANAGER', 'RESERVED BAY'));
-    setSign('screen_training_sign', utilitySign('TRAINING PITCHES →', undefined, '#14261c', '#d4e21a'));
+    setSign(
+      'screen_training_sign',
+      utilitySign('TRAINING PITCHES →', undefined, '#14261c', '#d4e21a'),
+    );
 
     // 7. Permanent gable roundel crest (visible during daytime free-roam; TitleLook layers its glowing night disc 1 cm forward)
     if (typeof document !== 'undefined') {
@@ -670,7 +779,7 @@ export class GroundsModel extends GlbRoomModel {
       if (!this.gableCrest) {
         this.gableCrest = new THREE.Mesh(new THREE.CircleGeometry(0.92, 48), mat);
         this.gableCrest.name = 'gable_crest_day';
-        this.gableCrest.position.set(-16.0, 13.30, -11.91);
+        this.gableCrest.position.set(-16.0, 13.3, -11.91);
         this.gableCrest.rotation.y = Math.PI;
         this.group.add(this.gableCrest);
       } else {
@@ -685,7 +794,9 @@ export class GroundsModel extends GlbRoomModel {
           g.drawImage(img, 64, 52, 384, 408);
           tex.needsUpdate = true;
         };
-        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(generateCrestSvg(code, primary, secondary, emblem));
+        img.src =
+          'data:image/svg+xml;charset=utf-8,' +
+          encodeURIComponent(generateCrestSvg(code, primary, secondary, emblem));
       }
     }
   }
@@ -697,10 +808,16 @@ export class GroundsModel extends GlbRoomModel {
     const night = BEAT_LIGHT[beat] === 'night';
     this.teamBus.update(dt, night);
 
-    // Blink harbour crane red aviation warning beacons at ~0.6 Hz
+    // Blink harbour crane red aviation warning beacons at ~0.6 Hz & animate rigged cast + flags
     this.beaconT += dt;
+    for (const mx of this.castMixers) mx.update(dt);
+    for (const f of this.flags) f.update(this.beaconT);
     if (this.beaconMat) {
-      this.beaconMat.emissiveIntensity = night ? (Math.sin(this.beaconT * 3.8) > 0.25 ? 8.5 : 0.4) : 0.2;
+      this.beaconMat.emissiveIntensity = night
+        ? Math.sin(this.beaconT * 3.8) > 0.25
+          ? 8.5
+          : 0.4
+        : 0.2;
     }
 
     // Proximity-animated Staff Pass-Gate, Front Glass Doors, Back Players' Door & Security Boom Barrier
@@ -735,9 +852,9 @@ export class GroundsModel extends GlbRoomModel {
 
     // Gate Steward turns smoothly toward the coach & offers a quiet greeting once per beat
     if (this.steward) {
-      const dist = Math.hypot(p.x - 16.6, p.z - -24.1);
+      const dist = Math.hypot(p.x - 17.4, p.z - -24.4);
       if (dist < 10) {
-        const wantYaw = Math.atan2(p.x - 16.6, p.z - -24.1);
+        const wantYaw = Math.atan2(p.x - 17.4, p.z - -24.4);
         let dy = wantYaw - this.steward.rotation.y;
         dy = Math.atan2(Math.sin(dy), Math.cos(dy));
         this.steward.rotation.y += dy * Math.min(1, dt * 3.5);
@@ -762,9 +879,12 @@ export class GroundsModel extends GlbRoomModel {
   }
 
   private stewardGreeting(beat: TimeOfDayBeat): string {
-    if (beat === 'matchday') return 'Gate Steward: "Big crowd building out front, gaffer. Good luck tonight."';
-    if (beat === 'friday_evening') return 'Gate Steward: "Late one tonight, boss? Floodlights are all checked."';
-    if (beat === 'wednesday_afternoon') return 'Gate Steward: "Afternoon boss — lads are already out on pitch one."';
+    if (beat === 'matchday')
+      return 'Gate Steward: "Big crowd building out front, gaffer. Good luck tonight."';
+    if (beat === 'friday_evening')
+      return 'Gate Steward: "Late one tonight, boss? Floodlights are all checked."';
+    if (beat === 'wednesday_afternoon')
+      return 'Gate Steward: "Afternoon boss — lads are already out on pitch one."';
     return 'Gate Steward: "Morning boss. Sharp air off the harbour today."';
   }
 
@@ -773,7 +893,9 @@ export class GroundsModel extends GlbRoomModel {
     const night = BEAT_LIGHT[beat] === 'night';
     if (this.sun) {
       this.sun.intensity = night ? 0.25 : beat === 'wednesday_afternoon' ? 2.8 : 2.0;
-      this.sun.color.set(night ? '#8fa6d8' : beat === 'wednesday_afternoon' ? '#ffd7a8' : '#f2f4ff');
+      this.sun.color.set(
+        night ? '#8fa6d8' : beat === 'wednesday_afternoon' ? '#ffd7a8' : '#f2f4ff',
+      );
     }
     this.windows.forEach((m) => (m.emissiveIntensity = night ? 1.15 : 0.06));
     const scene = this.group.parent as THREE.Scene | null;
@@ -804,7 +926,8 @@ export class GroundsModel extends GlbRoomModel {
         name: oppClub?.name ?? 'Opponent',
         matchday: next.matchday,
         isHome,
-        kickOff: next.kickoff === 'Night' ? '19:45' : next.kickoff === 'Evening' ? '17:30' : '15:00',
+        kickOff:
+          next.kickoff === 'Night' ? '19:45' : next.kickoff === 'Evening' ? '17:30' : '15:00',
       };
     }
     // Show floral wreaths at statue after finishing 1st or completing a trophy-worthy season
@@ -843,7 +966,13 @@ export class GroundsModel extends GlbRoomModel {
 
     // Staff car occupancy varies realistically by weekly beat
     const staffShow =
-      beat === 'wednesday_afternoon' ? 5 : beat === 'monday_morning' ? 3 : beat === 'matchday' ? 2 : 1;
+      beat === 'wednesday_afternoon'
+        ? 5
+        : beat === 'monday_morning'
+          ? 3
+          : beat === 'matchday'
+            ? 2
+            : 1;
     for (const idx of [0, 1, 3, 4, 6]) {
       const car = this.byName.get(`live_staff_car_${idx}`);
       if (car) car.visible = [0, 1, 3, 4, 6].indexOf(idx) < staffShow;

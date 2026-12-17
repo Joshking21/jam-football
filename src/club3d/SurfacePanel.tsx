@@ -44,7 +44,14 @@ interface Props {
   onExit: () => void;
 }
 
-export const SurfacePanel: React.FC<Props> = ({ screen, aspect, laid, settled, onRect, onExit }) => {
+export const SurfacePanel: React.FC<Props> = ({
+  screen,
+  aspect,
+  laid,
+  settled,
+  onRect,
+  onExit,
+}) => {
   const ref = useRef<HTMLDivElement>(null);
   const Screen = SCREENS[screen];
 
@@ -77,21 +84,248 @@ export const SurfacePanel: React.FC<Props> = ({ screen, aspect, laid, settled, o
   if (!Screen) return null;
   // On the desk the screens are the coach's tablet: wider margins let its bezel and the desk round it show, and the
   // glass gets the room's light (the user, 5 Dec: "blend with the desk... look authentic").
-  const tablet = SCREEN_SURFACES[screen]?.surfaceId === 'screen_desk' && laid;
+  const surfaceId = SCREEN_SURFACES[screen]?.surfaceId;
+  const tablet = surfaceId === 'screen_desk' && laid;
+  const wallTv = surfaceId === 'screen_tv' && laid;
+  const isTraining3D = screen === 'training';
+  const isSquad3D = screen === 'squad';
+  const boardSurface =
+    (surfaceId === 'screen_squad_board' ||
+      surfaceId === 'screen_brief_board' ||
+      surfaceId === 'screen_week_board') &&
+    laid;
   const top = tablet ? `calc(${TOP}px + 3.5vh)` : `${TOP}px`;
   const side = tablet ? `max(${SIDE}px, 7vw)` : `${SIDE}px`;
   const bottom = tablet ? `calc(${BOTTOM}px + 2.5vh)` : `${BOTTOM}px`;
   const width = `min(calc(100vw - 2 * ${side}), calc((100vh - ${top} - ${bottom}) * ${aspect.toFixed(4)}))`;
 
+  // Live 3D Training Pitch dock: keeps the top ~34% panoramic pitch & rondo drill open and live.
+  if (isTraining3D) {
+    return (
+      <div
+        style={{
+          position: 'fixed',
+          inset: 0,
+          pointerEvents: 'none',
+          zIndex: 50,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+          padding: '0 12px 62px 12px',
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            top: 20,
+            left: 375,
+            pointerEvents: 'none',
+            opacity: settled ? 0.92 : 0,
+            transition: 'opacity 220ms ease',
+            background: 'rgba(8, 12, 18, 0.72)',
+            borderLeft: '3px solid var(--club-secondary, #F2B705)',
+            color: '#E9ECEA',
+            padding: '6px 12px',
+            borderRadius: '3px',
+            fontFamily: "var(--font-head, 'Barlow Condensed', sans-serif)",
+            fontSize: '12px',
+            letterSpacing: '0.08em',
+            textTransform: 'uppercase',
+          }}
+        >
+          Live Session · Pitch 1 Rondo
+        </div>
+        <div
+          ref={ref}
+          className="surface-panel"
+          style={{
+            position: 'relative',
+            width: 'min(calc(100vw - 24px), 1260px)',
+            height: 'min(58vh, 520px)',
+            background: 'rgba(11, 15, 22, 0.92)',
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+            borderRadius: '6px',
+            boxShadow: '0 0 0 1px rgba(255,255,255,0.12), 0 18px 48px rgba(0,0,0,0.6)',
+            opacity: settled ? 1 : 0,
+            transform: settled ? 'translateY(0)' : 'translateY(14px)',
+            transition:
+              'opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 240ms cubic-bezier(0.22, 1, 0.36, 1)',
+            pointerEvents: settled ? 'auto' : 'none',
+          }}
+        >
+          <Suspense fallback={null}>
+            <Screen />
+          </Suspense>
+        </div>
+        <button
+          type="button"
+          onClick={onExit}
+          style={{
+            position: 'absolute',
+            bottom: 18,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            pointerEvents: settled ? 'auto' : 'none',
+            opacity: settled ? 0.85 : 0,
+            transition: 'opacity 220ms ease',
+            background: 'rgba(8, 10, 14, 0.8)',
+            border: '1px solid rgba(255,255,255,0.14)',
+            borderRadius: '4px',
+            padding: '5px 12px',
+            color: '#E9ECEA',
+            fontFamily: "var(--font-head, 'Barlow Condensed', sans-serif)",
+            fontSize: '12px',
+            letterSpacing: '0.08em',
+            textTransform: 'uppercase',
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+          }}
+        >
+          <kbd
+            style={{
+              background: 'rgba(255,255,255,0.12)',
+              borderRadius: '3px',
+              padding: '1px 5px',
+              fontSize: '10px',
+              fontFamily: 'inherit',
+            }}
+          >
+            Esc
+          </kbd>
+          Back to training ground
+        </button>
+      </div>
+    );
+  }
+
+  // Live 3D Squad Player Showcase dock: keeps the left ~30% open for the live 3D player in front of the lockers.
+  if (isSquad3D) {
+    return (
+      <div
+        style={{
+          position: 'fixed',
+          inset: 0,
+          pointerEvents: 'none',
+          zIndex: 50,
+          display: 'flex',
+          alignItems: 'stretch',
+          justifyContent: 'flex-end',
+          padding: `${TOP}px 22px 62px 30vw`,
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            left: '15vw',
+            bottom: 72,
+            transform: 'translateX(-50%)',
+            pointerEvents: 'none',
+            opacity: settled ? 0.82 : 0,
+            transition: 'opacity 220ms ease',
+            background: 'rgba(8, 12, 18, 0.72)',
+            border: '1px solid rgba(255,255,255,0.12)',
+            color: '#D8E0EA',
+            padding: '4px 12px',
+            borderRadius: '999px',
+            fontFamily: "var(--font-head, 'Barlow Condensed', sans-serif)",
+            fontSize: '11px',
+            letterSpacing: '0.08em',
+            textTransform: 'uppercase',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          Drag player to rotate
+        </div>
+        <div
+          ref={ref}
+          className="surface-panel"
+          style={{
+            position: 'relative',
+            width: '100%',
+            height: '100%',
+            background: 'rgba(11, 15, 22, 0.92)',
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+            borderRadius: '6px',
+            boxShadow: '0 0 0 1px rgba(255,255,255,0.12), 0 18px 48px rgba(0,0,0,0.6)',
+            opacity: settled ? 1 : 0,
+            transform: settled ? 'translateX(0)' : 'translateX(14px)',
+            transition:
+              'opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 240ms cubic-bezier(0.22, 1, 0.36, 1)',
+            pointerEvents: settled ? 'auto' : 'none',
+          }}
+        >
+          <Suspense fallback={null}>
+            <Screen />
+          </Suspense>
+        </div>
+        <button
+          type="button"
+          onClick={onExit}
+          style={{
+            position: 'absolute',
+            bottom: 18,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            pointerEvents: settled ? 'auto' : 'none',
+            opacity: settled ? 0.85 : 0,
+            transition: 'opacity 220ms ease',
+            background: 'rgba(8, 10, 14, 0.8)',
+            border: '1px solid rgba(255,255,255,0.14)',
+            borderRadius: '4px',
+            padding: '5px 12px',
+            color: '#E9ECEA',
+            fontFamily: "var(--font-head, 'Barlow Condensed', sans-serif)",
+            fontSize: '12px',
+            letterSpacing: '0.08em',
+            textTransform: 'uppercase',
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+          }}
+        >
+          <kbd
+            style={{
+              background: 'rgba(255,255,255,0.12)',
+              borderRadius: '3px',
+              padding: '1px 5px',
+              fontSize: '10px',
+              fontFamily: 'inherit',
+            }}
+          >
+            Esc
+          </kbd>
+          Back to dressing room
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div
+      onClick={(e) => {
+        // Clicking the live 3D room margin outside the screen steps smoothly back into free roam.
+        if (settled && e.target === e.currentTarget) onExit();
+      }}
       style={{
         position: 'fixed',
-        inset: `${top} ${side} ${bottom}`,
+        inset: 0,
+        padding: `${top} ${side} ${bottom}`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        pointerEvents: 'none',
+        pointerEvents: settled ? 'auto' : 'none',
+        background: settled
+          ? 'radial-gradient(ellipse 72% 72% at 50% 50%, rgba(5, 8, 14, 0) 48%, rgba(5, 8, 14, 0.36) 100%)'
+          : 'none',
+        transition: 'background 240ms ease',
         zIndex: 50,
       }}
     >
@@ -112,11 +346,12 @@ export const SurfacePanel: React.FC<Props> = ({ screen, aspect, laid, settled, o
           boxShadow: tablet
             ? 'none'
             : laid
-              ? '0 0 0 1px rgba(255,255,255,0.06), 0 0 24px rgba(0,0,0,0.35)'
-              : '0 0 0 1px rgba(255,255,255,0.1), 0 18px 48px rgba(0,0,0,0.6)',
+              ? '0 0 0 1px rgba(255,255,255,0.08), 0 0 28px rgba(0,0,0,0.4)'
+              : '0 0 0 1px rgba(255,255,255,0.12), 0 20px 52px rgba(0,0,0,0.62)',
           opacity: settled ? 1 : 0,
-          transform: settled ? 'none' : 'translateY(6px)',
-          transition: 'opacity 220ms ease, transform 220ms ease',
+          transform: settled ? 'scale(1) translateY(0)' : 'scale(0.985) translateY(5px)',
+          transition:
+            'opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
           pointerEvents: settled ? 'auto' : 'none',
         }}
       >
@@ -143,13 +378,45 @@ export const SurfacePanel: React.FC<Props> = ({ screen, aspect, laid, settled, o
             }}
           />
         )}
+        {wallTv && (
+          // Subtle anti-glare glass reflection across the wall TV screen.
+          <div
+            aria-hidden
+            style={{
+              position: 'absolute',
+              inset: 0,
+              pointerEvents: 'none',
+              borderRadius: 'inherit',
+              background:
+                'linear-gradient(125deg, rgba(220,235,255,0.055) 0%, rgba(220,235,255,0.015) 26%, rgba(220,235,255,0) 44%)',
+              boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.5), inset 0 0 18px rgba(0,0,0,0.24)',
+              zIndex: 5,
+            }}
+          />
+        )}
+        {boardSurface && (
+          // Overhead room light wash on wall briefing / squad / training boards.
+          <div
+            aria-hidden
+            style={{
+              position: 'absolute',
+              inset: 0,
+              pointerEvents: 'none',
+              borderRadius: 'inherit',
+              background:
+                'linear-gradient(180deg, rgba(255,248,232,0.045) 0%, rgba(255,248,232,0) 24%, rgba(0,0,0,0.08) 100%)',
+              boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.35)',
+              zIndex: 5,
+            }}
+          />
+        )}
       </div>
       <button
         type="button"
         onClick={onExit}
         style={{
           position: 'absolute',
-          bottom: `-${BOTTOM - 18}px`,
+          bottom: 18,
           left: '50%',
           transform: 'translateX(-50%)',
           pointerEvents: settled ? 'auto' : 'none',

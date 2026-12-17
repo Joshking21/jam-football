@@ -227,6 +227,10 @@ export interface TacticsTableMode {
   settled: boolean;
   onBoardRect: (rect: { x: number; y: number; w: number; h: number } | null) => void;
   onExit: () => void;
+  /** Physical 3D angled tabletop mode (default true; toggles cleanly to flat 2D board). */
+  mode3D?: boolean;
+  onToggleMode3D?: (on: boolean) => void;
+  selectedPawn?: { kind: 'starter' | 'bench'; index: number } | null;
 }
 
 export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table }) => {
@@ -255,6 +259,32 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
   // Selection state
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
   const [selectedBenchIndex, setSelectedBenchIndex] = useState<number | null>(null);
+
+  // Sync 3D pawn click selection with the right-hand Player File inspector.
+  const pawnSelKind = table?.selectedPawn?.kind ?? null;
+  const pawnSelIdx = table?.selectedPawn?.index ?? null;
+  useEffect(() => {
+    if (!table?.mode3D) return;
+    if (pawnSelKind === 'starter' && pawnSelIdx !== null) {
+      setSelectedSlot(pawnSelIdx);
+      setSelectedBenchIndex(null);
+    } else if (pawnSelKind === 'bench' && pawnSelIdx !== null) {
+      setSelectedBenchIndex(pawnSelIdx);
+      setSelectedSlot(null);
+    } else if (pawnSelKind === null) {
+      setSelectedSlot(null);
+      setSelectedBenchIndex(null);
+    }
+  }, [table?.mode3D, pawnSelKind, pawnSelIdx]);
+
+  // Set-piece diagrams & opposition scouting overlay use the classic 2D board.
+  const onToggleMode3D = table?.onToggleMode3D;
+  useEffect(() => {
+    if (!table?.mode3D || !onToggleMode3D) return;
+    if (activeDivider === 'setpieces' || boardTab === 'opp') {
+      onToggleMode3D(false);
+    }
+  }, [activeDivider, boardTab, table?.mode3D, onToggleMode3D]);
   const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
   const [dragOverSlot, setDragOverSlot] = useState<number | null>(null);
   const [selectedOppSlot, setSelectedOppSlot] = useState<number | null>(null);
@@ -711,10 +741,11 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
         gridTemplateColumns: 'minmax(0, 1fr) minmax(400px, 34%)',
         gap: '16px',
         height: '100%',
-        padding: '14px 18px',
+        padding: table ? '64px 18px 14px 18px' : '14px 18px',
         backgroundColor: table ? 'transparent' : 'var(--desk, #100E0C)',
         overflow: 'hidden',
         boxSizing: 'border-box',
+        pointerEvents: table?.mode3D ? 'none' : 'auto',
       }}
     >
       {/* ============================================================== */}
@@ -726,8 +757,12 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
           flexDirection: 'column',
           height: '100%',
           minWidth: 0,
+          pointerEvents: table?.mode3D ? 'none' : 'auto',
           // On the table the board is smaller and centred, so the bezel, table and floor frame it
-          ...(table && { justifyContent: 'center', alignItems: 'center' }),
+          ...(table && {
+            justifyContent: table.mode3D ? 'space-between' : 'center',
+            alignItems: 'center',
+          }),
         }}
       >
         {/* Frame Top Edge: Folder Tabs & Ball Switch (or Set Piece Tabs) */}
@@ -737,6 +772,7 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '0 8px 4px 8px',
+            pointerEvents: 'auto',
             ...(table && { width: TABLE_BOARD_W, boxSizing: 'border-box' as const }),
           }}
         >
@@ -974,14 +1010,23 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
             backgroundColor: 'var(--board, #E9ECEA)',
             overflow: 'hidden',
             ...(table
-              ? {
-                  // On the table: the 3D bezel is the frame. Fade in once the camera has settled over it.
-                  flex: 'none',
-                  width: TABLE_BOARD_W,
-                  opacity: table.settled ? 1 : 0,
-                  pointerEvents: table.settled ? ('auto' as const) : ('none' as const),
-                  transition: 'opacity 220ms ease',
-                }
+              ? table.mode3D
+                ? {
+                    // 3D Physical Tactics Table: leave the viewport open to the real 3D table & draggable pawns!
+                    flex: 'none',
+                    width: TABLE_BOARD_W,
+                    opacity: 0,
+                    pointerEvents: 'none' as const,
+                    visibility: 'hidden' as const,
+                  }
+                : {
+                    // On the table: the 3D bezel is the frame. Fade in once the camera has settled over it.
+                    flex: 'none',
+                    width: TABLE_BOARD_W,
+                    opacity: table.settled ? 1 : 0,
+                    pointerEvents: table.settled ? ('auto' as const) : ('none' as const),
+                    transition: 'opacity 220ms ease',
+                  }
               : {
                   flex: 1,
                   borderRadius: '6px',
@@ -2188,9 +2233,12 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
           <div
             style={{
               width: TABLE_BOARD_W,
-              height: '28px',
+              height: '32px',
               display: 'flex',
               alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+              pointerEvents: table.settled ? 'auto' : 'none',
               opacity: table.settled ? 1 : 0,
               transition: 'opacity 220ms ease',
             }}
@@ -2201,11 +2249,11 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '8px',
-                height: '24px',
+                height: '26px',
                 padding: '0 10px 0 4px',
                 border: '1px solid rgba(255,255,255,0.16)',
                 borderRadius: '4px',
-                background: 'rgba(12,14,18,0.82)',
+                background: 'rgba(12,14,18,0.84)',
                 color: '#E9ECEA',
                 fontFamily: 'var(--font-head)',
                 fontWeight: 600,
@@ -2228,6 +2276,80 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
               </kbd>
               Back to the office
             </button>
+            {table.mode3D && (
+              <span
+                style={{
+                  fontSize: '11px',
+                  color: '#D8E0EA',
+                  background: 'rgba(10, 14, 22, 0.72)',
+                  padding: '3px 10px',
+                  borderRadius: '999px',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  fontFamily: 'var(--font-head)',
+                  letterSpacing: '0.05em',
+                  textTransform: 'uppercase',
+                }}
+              >
+                Drag or click 3D pawns to swap
+              </span>
+            )}
+            {table.onToggleMode3D && (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  background: 'rgba(10, 14, 22, 0.84)',
+                  border: '1px solid rgba(255,255,255,0.16)',
+                  borderRadius: '4px',
+                  padding: '2px',
+                  gap: '2px',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (activeDivider === 'setpieces') setActiveDivider('buildup');
+                    if (boardTab === 'opp') setBoardTab('us');
+                    table.onToggleMode3D?.(true);
+                  }}
+                  style={{
+                    height: '22px',
+                    padding: '0 8px',
+                    border: 'none',
+                    borderRadius: '3px',
+                    background: table.mode3D ? 'var(--club-secondary, #F2B705)' : 'transparent',
+                    color: table.mode3D ? '#0B0F16' : '#CBD5E1',
+                    fontFamily: 'var(--font-head)',
+                    fontWeight: 700,
+                    fontSize: '11px',
+                    letterSpacing: '0.06em',
+                    textTransform: 'uppercase',
+                    cursor: 'pointer',
+                  }}
+                >
+                  3D Table
+                </button>
+                <button
+                  type="button"
+                  onClick={() => table.onToggleMode3D?.(false)}
+                  style={{
+                    height: '22px',
+                    padding: '0 8px',
+                    border: 'none',
+                    borderRadius: '3px',
+                    background: !table.mode3D ? 'var(--club-secondary, #F2B705)' : 'transparent',
+                    color: !table.mode3D ? '#0B0F16' : '#CBD5E1',
+                    fontFamily: 'var(--font-head)',
+                    fontWeight: 700,
+                    fontSize: '11px',
+                    letterSpacing: '0.06em',
+                    textTransform: 'uppercase',
+                    cursor: 'pointer',
+                  }}
+                >
+                  2D Board
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           /* Marker Tray Under the Frame */
@@ -2290,6 +2412,7 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
           height: '100%',
           overflowY: 'auto',
           position: 'relative',
+          pointerEvents: 'auto',
           ...(table && {
             // The clipboard is brought to the table once the coach is looking down at it.
             opacity: table.settled ? 1 : 0,

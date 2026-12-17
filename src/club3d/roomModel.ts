@@ -9,6 +9,7 @@ import { assetUrl } from '../assets/registry';
 import type { GameState } from '../core/types';
 import type { TimeOfDayBeat } from './types';
 import { addWind } from './wind';
+import { createContactShadow } from './rigUtil';
 
 /** What every room model gives the scene (rooms.ts puts it on group.userData.model). */
 export interface RoomModelLike {
@@ -28,7 +29,8 @@ export function scaleLights(root: THREE.Object3D, light: number, ambient: number
     const l = o as THREE.Light;
     if (!l.isLight || l.userData.noPresence) return; // lights a room sets itself (floodlights, the sun)
     if (capture || l.userData.base === undefined) l.userData.base = l.intensity;
-    l.intensity = l.userData.base * ((l as THREE.HemisphereLight).isHemisphereLight ? ambient : light);
+    l.intensity =
+      l.userData.base * ((l as THREE.HemisphereLight).isHemisphereLight ? ambient : light);
   });
 }
 
@@ -62,7 +64,12 @@ export interface RoomModelOptions {
   /** A window onto the pitch: a rect light through it, and its picture swapped by time of day. */
   window?: {
     images: Record<DayNight, string>;
-    light: { width: number; height: number; color: Record<DayNight, string>; intensity: Record<DayNight, number> };
+    light: {
+      width: number;
+      height: number;
+      color: Record<DayNight, string>;
+      intensity: Record<DayNight, number>;
+    };
   };
   /** Soft fill so corners never go black. */
   ambient: Record<DayNight, { color: string; intensity: number }>;
@@ -77,7 +84,11 @@ export class GlbRoomModel implements RoomModelLike {
   protected model: THREE.Object3D | null = null;
   protected byName = new Map<string, THREE.Object3D>();
   private lights = new THREE.Group();
-  private ruleLights: { rule: LightRule; light: THREE.Light; glow: THREE.MeshStandardMaterial[] }[] = [];
+  private ruleLights: {
+    rule: LightRule;
+    light: THREE.Light;
+    glow: THREE.MeshStandardMaterial[];
+  }[] = [];
   private windowMat: THREE.MeshBasicMaterial | null = null;
   private windowTex: Partial<Record<DayNight, THREE.Texture>> = {};
   private windowLight: THREE.RectAreaLight | null = null;
@@ -114,8 +125,8 @@ export class GlbRoomModel implements RoomModelLike {
       if (!mesh.isMesh) return;
       const n = mesh.name;
       const mat = mesh.material as THREE.MeshStandardMaterial;
-      const glassy = /glass|crystal|water|whisky|window_view|screen_|light_/i.test(n + (mat?.name ?? ''));
-      mesh.castShadow = !glassy;
+      // Static room scenery receives shadows from dynamic characters without recasting every frame.
+      mesh.castShadow = false;
       mesh.receiveShadow = !n.startsWith('light_');
       if (mat?.name === 'ClubPrimary') mat.color.set(club.primary);
       if (mat?.name === 'ClubSecondary') mat.color.set(club.secondary);
@@ -138,7 +149,29 @@ export class GlbRoomModel implements RoomModelLike {
     });
 
     if (this.opts.hide) {
-      for (const [n, o] of this.byName) if (this.opts.hide.test(n) && (o as THREE.Mesh).isMesh) o.visible = false;
+      for (const [n, o] of this.byName)
+        if (this.opts.hide.test(n) && (o as THREE.Mesh).isMesh) o.visible = false;
+    }
+    // Soft floor AO shadows under movable/featured chairs so rooms stay grounded when dynamic shadows are off on Low.
+    for (const [n, obj] of this.byName) {
+      if (/^(meshy_chair_[a-z0-9]+|live_chair_owner)$/.test(n)) {
+        const box = new THREE.Box3().setFromObject(obj);
+        if (!box.isEmpty()) {
+          const size = box.getSize(new THREE.Vector3());
+          const centre = box.getCenter(new THREE.Vector3());
+          const floorY = Math.max(0, box.min.y) + 0.014;
+          const localCenter = obj.worldToLocal(new THREE.Vector3(centre.x, floorY, centre.z));
+          const sh = createContactShadow(
+            Math.max(0.3, size.x * 0.46),
+            Math.max(0.3, size.z * 0.46),
+            0.34,
+            localCenter.y,
+          );
+          sh.position.x = localCenter.x;
+          sh.position.z = localCenter.z;
+          obj.add(sh);
+        }
+      }
     }
     this.buildLights();
     this.buildWindow();
@@ -161,7 +194,9 @@ export class GlbRoomModel implements RoomModelLike {
       return c.multiplyScalar(1 / objs.length);
     };
     for (const rule of this.opts.lights) {
-      const hits = [...this.byName.values()].filter((o) => (o as THREE.Mesh).isMesh && rule.match.test(o.name));
+      const hits = [...this.byName.values()].filter(
+        (o) => (o as THREE.Mesh).isMesh && rule.match.test(o.name),
+      );
       if (!hits.length) continue;
       const glow = [
         ...new Set(hits.map((h) => (h as THREE.Mesh).material as THREE.MeshStandardMaterial)),

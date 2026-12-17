@@ -53,6 +53,7 @@ export function drillForBeat(plan: TrainingPlan | undefined, beat: TimeOfDayBeat
   const id = plan?.schedule?.[slot] ?? (slot === 'd6' ? 'light' : 'small_sided');
   return DRILL[id] ?? 'rondo';
 }
+import { createContactShadow } from './rigUtil';
 
 const BALL_R = 0.11;
 const KICK_LEAD = 0.32;
@@ -187,6 +188,7 @@ export class TrainingDrill {
         look,
       };
       const rig = new PlayerRig({ gltf }, k, group, p.foot ?? 'Right', true);
+      group.add(createContactShadow(0.44, 0.44, 0.42, 0.02));
       const state: PlayerSteeringState = {
         currentPos: at.clone(),
         targetPos: at.clone(),

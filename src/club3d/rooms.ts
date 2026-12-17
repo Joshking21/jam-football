@@ -115,7 +115,7 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
       {
         id: 'door_office',
         name: 'Manager Office',
-        position: [-12.0, 1.1, 1.40],
+        position: [-12.0, 1.1, 1.4],
         radius: 1.1,
         room: 'corridor',
         opens: { room: 'office', screen: 'hub' },
@@ -129,7 +129,7 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
       {
         id: 'door_boardroom',
         name: 'Boardroom',
-        position: [-6.6, 1.1, 1.40],
+        position: [-6.6, 1.1, 1.4],
         radius: 1.1,
         room: 'corridor',
         opens: { room: 'boardroom' },
@@ -143,7 +143,7 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
       {
         id: 'door_dressing',
         name: 'Dressing Room',
-        position: [1.5, 1.1, 1.40],
+        position: [1.5, 1.1, 1.4],
         radius: 1.1,
         room: 'corridor',
         opens: { room: 'dressing', screen: 'squad' },
@@ -157,7 +157,7 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
       {
         id: 'door_tunnel',
         name: 'Tunnel to the Pitch',
-        position: [10.5, 1.1, 1.40],
+        position: [10.5, 1.1, 1.4],
         radius: 1.1,
         room: 'corridor',
         opens: { room: 'tunnel' },
@@ -171,7 +171,7 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
       {
         id: 'door_press',
         name: 'Press Room',
-        position: [-5.0, 1.1, -2.90],
+        position: [-5.0, 1.1, -2.9],
         radius: 1.1,
         room: 'corridor',
         opens: { room: 'press' },
@@ -231,7 +231,9 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
         radius: 0.9,
         room: 'office',
         sit: {
-          yaw: -Math.PI / 2, seatY: 0.02, pull: 0.74,
+          yaw: -Math.PI / 2,
+          seatY: 0.02,
+          pull: 0.74,
           backrest: { back: 0.7, height: 1.15, halfWidth: 0.29 },
         },
       },
@@ -248,7 +250,7 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
           normal: [0, 1, 0],
           kind: 'rest',
         },
-        surfaceId: 'desk_surface',
+        surfaceId: 'screen_desk',
         focusView: {
           position: [-15.5, 2.3, 6.5],
           target: [-10.3, 0.9, 6.5],
@@ -328,7 +330,12 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
         position: [-4.65, 0, 2.88],
         radius: 0.9,
         room: 'boardroom',
-        sit: { yaw: 0, seatY: -0.06, pull: 0.38, backrest: { back: 0.22, height: 0.97, halfWidth: 0.2 } },
+        sit: {
+          yaw: 0,
+          seatY: -0.06,
+          pull: 0.38,
+          backrest: { back: 0.22, height: 0.97, halfWidth: 0.2 },
+        },
       },
       {
         id: 'board_table',
@@ -336,7 +343,7 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
         position: [-4.65, 0.76, 3.8],
         radius: 1.4,
         room: 'boardroom',
-        
+
         touch: {
           hand: 'auto',
           point: [-4.65, 0.78, 3.45],
@@ -546,7 +553,12 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
         position: [-5.55, 0.26, -10.24],
         radius: 0.9,
         room: 'press',
-        sit: { yaw: 0, seatY: -0.06, pull: 0.33, backrest: { back: 0.22, height: 0.97, halfWidth: 0.2 } },
+        sit: {
+          yaw: 0,
+          seatY: -0.06,
+          pull: 0.33,
+          backrest: { back: 0.22, height: 0.97, halfWidth: 0.2 },
+        },
       },
       {
         id: 'press_table',
