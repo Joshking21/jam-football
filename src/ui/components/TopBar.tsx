@@ -325,23 +325,18 @@ export const TopBar: React.FC = () => {
         )}
       </div>
       {!tablet && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 58,
-            left: 22,
-            zIndex: 70,
-            fontFamily: 'var(--font-head)',
-            fontSize: 11,
-            letterSpacing: '0.12em',
-            color: 'rgba(232, 236, 242, 0.45)',
-            opacity: peek ? 0 : 1,
-            transition: 'opacity var(--dur-fast) ease',
-            pointerEvents: 'none',
-          }}
+        // A quiet pull-tab at the top edge: says the menu is there and opens it on a click (H, controls, lives
+        // bottom-left with the controls strip).
+        <button
+          type="button"
+          className="club-menu-handle"
+          onClick={() => (peek ? setPeek(false) : show())}
+          aria-expanded={peek}
+          style={{ opacity: peek ? 0 : undefined, pointerEvents: peek ? 'none' : 'auto' }}
         >
-          TAB · CLUB MENU&nbsp;&nbsp;&nbsp;H · CONTROLS
-        </div>
+          <kbd>Tab</kbd>
+          Club Menu
+        </button>
       )}
 
       {/* The rundown: slides down from the top edge. */}

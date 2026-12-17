@@ -724,6 +724,309 @@ a {
   align-items: center;
   gap: 6px;
 }
+/* TopBar: the quiet top-centre pull-tab for the club menu (Tab). */
+.club-menu-handle {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 24px;
+  padding: 0 12px 0 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  background: rgba(8, 10, 14, 0.55);
+  color: rgba(232, 236, 242, 0.62);
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0.8;
+  transition: opacity var(--dur-fast, 140ms) ease, color var(--dur-fast, 140ms) ease;
+}
+.club-menu-handle:hover {
+  opacity: 1;
+  color: #f3f6fb;
+}
+.club-menu-handle kbd {
+  font-family: inherit;
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.13);
+}
+
+/* The small "[H] Controls" pill left once the strip fades (ClubSpacesCanvas ControlsHint). */
+.world-controls-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 11px 0 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+  background: rgba(8, 10, 14, 0.66);
+  color: rgba(238, 241, 245, 0.88);
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.world-controls-pill .world-key {
+  min-width: 20px;
+  height: 19px;
+  font-size: 11px;
+}
+
+/* Pause menu (Esc with nothing left to step back from). A programme-cover panel: the club's name small, PAUSED big,
+   the choices as plain condensed type with the club's colour drawn under the one you're on. */
+.pause-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-left: clamp(24px, 9vw, 160px);
+  background: linear-gradient(90deg, rgba(4, 6, 11, 0.86) 0%, rgba(4, 6, 11, 0.62) 38%, rgba(4, 6, 11, 0.18) 70%);
+  animation: pause-in 180ms var(--ease-snap, ease) both;
+}
+@keyframes pause-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.pause-menu__panel {
+  width: min(460px, calc(100vw - 48px));
+  border-left: 3px solid var(--club-secondary, #f2b705);
+  padding: 6px 0 6px 26px;
+  color: #eef1f5;
+}
+.pause-menu__kicker {
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(238, 241, 245, 0.6);
+}
+.pause-menu__title {
+  font-family: var(--font-head);
+  font-size: 64px;
+  line-height: 0.95;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  margin: 2px 0 18px;
+}
+.pause-menu__items {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.pause-menu__item {
+  position: relative;
+  background: none;
+  border: none;
+  padding: 6px 0;
+  color: rgba(238, 241, 245, 0.78);
+  font-family: var(--font-head);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 140ms ease, transform 140ms ease;
+}
+.pause-menu__item::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 3px;
+  height: 3px;
+  width: 100%;
+  background: var(--club-secondary, #f2b705);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 160ms var(--ease-snap, ease);
+}
+.pause-menu__item:hover,
+.pause-menu__item:focus-visible {
+  color: #fff;
+  outline: none;
+  transform: translateX(4px);
+}
+.pause-menu__item:hover::after,
+.pause-menu__item:focus-visible::after {
+  transform: scaleX(1);
+}
+.pause-menu__keys {
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: rgba(10, 14, 22, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  width: min(640px, calc(100vw - 80px));
+}
+.pause-menu__foot {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: rgba(238, 241, 245, 0.55);
+}
+
+/* Theo's visual guide: a small coach card bottom-left that never blocks the club (TutorialCoachMark.tsx). */
+.coach-card {
+  position: fixed;
+  left: 24px;
+  z-index: 95;
+  width: min(360px, calc(100vw - 48px));
+  padding: 14px 16px 12px;
+  background: rgba(10, 13, 19, 0.93);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 3px solid var(--club-secondary, #f2b705);
+  border-radius: 4px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  color: #eef1f5;
+  pointer-events: auto;
+  animation: coach-in 260ms var(--ease-snap, ease) both;
+}
+@keyframes coach-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.coach-card__head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.coach-card__who {
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(238, 241, 245, 0.55);
+}
+.coach-card__headline {
+  font-family: var(--font-head);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.coach-card__text {
+  margin: 10px 0 12px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: rgba(238, 241, 245, 0.88);
+}
+.coach-card__foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.coach-card__dots {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+}
+.coach-card__dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+.coach-card__dots span.is-past {
+  background: rgba(255, 255, 255, 0.45);
+}
+.coach-card__dots span.is-on {
+  width: 18px;
+  border-radius: 4px;
+  background: var(--club-secondary, #f2b705);
+}
+.coach-card__hide,
+.coach-card__next {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 3px;
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.coach-card__hide {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(238, 241, 245, 0.7);
+}
+.coach-card__next {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: var(--club-secondary, #f2b705);
+  color: #0b0f16;
+}
+.coach-card__next kbd {
+  font-family: inherit;
+  font-size: 9.5px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.14);
+}
+
+/* Controls reference card (pause menu, Settings > Controls & Camera). */
+.controls-ref {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px 22px;
+}
+.controls-ref__group {
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--club-secondary, #f2b705);
+  margin-bottom: 8px;
+}
+.controls-ref__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 7px;
+  font-size: 13px;
+  color: rgba(238, 241, 245, 0.86);
+}
+.controls-ref__row .world-key {
+  flex: none;
+  font-size: 11px;
+  height: 21px;
+}
 
 /* ---------------------------------------------------------------------------------------------------------------
    Title (docs/design/title/README.md, title.png). The 3D club at night is behind (ClubSpacesCanvas, title mode);
@@ -1016,4 +1319,22 @@ body.reduce-motion .title__tonight {
     transform: none;
     transition: opacity 200ms ease;
   }
+}
+
+/* Settings > Graphics > Show FPS Counter (FpsCounter.tsx). */
+.fps-counter {
+  position: fixed;
+  top: 56px;
+  right: 20px;
+  z-index: 2000;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #9ef0b8;
+  font: 700 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  pointer-events: none;
+}
+.fps-counter span {
+  opacity: 0.6;
+  font-size: 10px;
 }

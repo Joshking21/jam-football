@@ -4,7 +4,8 @@ import { useStore } from '@/state/store';
 import { Modal } from '@/ui/components/Modal';
 import { Button } from '@/ui/components/Button';
 import { ConfirmPanel } from '@/ui/components/ConfirmPanel';
-import { Volume2, Gamepad2, Monitor, Eye, Database } from 'lucide-react';
+import { Volume2, Gamepad2, Mouse, Monitor, Eye, Database } from 'lucide-react';
+import { ControlsReference } from '@/ui/components/ControlsReference';
 import {
   SaveMeta,
   listAllSaves,
@@ -20,7 +21,7 @@ import { applyClubTheme } from '@/config/clubThemes';
 import { audioEngine } from '@/audio';
 import { formatAutoQualityLabel } from '@/render3d/quality';
 
-type SettingsTab = 'audio' | 'gameplay' | 'graphics' | 'accessibility' | 'data';
+type SettingsTab = 'audio' | 'gameplay' | 'controls' | 'graphics' | 'accessibility' | 'data';
 
 const SLOT_ORDER = ['autosave', 'slot-1', 'slot-2', 'slot-3'];
 
@@ -40,6 +41,7 @@ export const SettingsModal: React.FC = () => {
   const setKnocksSetting = useStore((state) => state.setKnocksSetting);
   const showToast = useStore((state) => state.showToast);
   const checkAutosave = useStore((state) => state.checkAutosave);
+  const replayTutorial = useStore((state) => state.replayTutorial);
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('audio');
   const [pendingConfirm, setPendingConfirm] = useState<PendingSettingsConfirm | null>(null);
@@ -154,6 +156,7 @@ export const SettingsModal: React.FC = () => {
           {[
             { id: 'audio', label: 'Audio', icon: <Volume2 size={16} /> },
             { id: 'gameplay', label: 'Gameplay', icon: <Gamepad2 size={16} /> },
+            { id: 'controls', label: 'Controls & Camera', icon: <Mouse size={16} /> },
             { id: 'graphics', label: 'Graphics', icon: <Monitor size={16} /> },
             { id: 'accessibility', label: 'Accessibility', icon: <Eye size={16} /> },
             { id: 'data', label: 'Save Data', icon: <Database size={16} /> },
@@ -265,6 +268,66 @@ export const SettingsModal: React.FC = () => {
                 onChange={(checked) => updateSettings({ confirmInstant: checked })}
               />
 
+              <ChoiceRow
+                label="Club Navigation"
+                sublabel="How you get to a room picked from the menu or a number key"
+                value={settings.clubNavigation}
+                options={[
+                  ['walk', 'Walk between rooms'],
+                  ['instant', 'Instant jump'],
+                ]}
+                onChange={(v) => updateSettings({ clubNavigation: v })}
+              />
+
+              <ToggleRow
+                label="Auto-Skip Repeat Cutscenes"
+                sublabel="Skip the matchday bus arrival once you have seen it"
+                checked={settings.autoSkipCutscenes}
+                onChange={(checked) => updateSettings({ autoSkipCutscenes: checked })}
+              />
+
+              <ChoiceRow
+                label="Controls Hint Bar"
+                sublabel="The keys along the bottom of the club (H shows or hides them)"
+                value={settings.controlsHint}
+                options={[
+                  ['auto', 'Auto-hide'],
+                  ['always', 'Always'],
+                  ['minimal', 'Minimal'],
+                ]}
+                onChange={(v) => updateSettings({ controlsHint: v })}
+              />
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '16px',
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: 500, fontSize: '14px' }}>Visual Guide</div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
+                    {gameState
+                      ? "Theo's eight tips, from the start"
+                      : 'Start or load a career to replay the guide'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={!gameState}
+                  onClick={() => {
+                    replayTutorial();
+                    closeSettings();
+                    showToast("Theo's guide is back, bottom-left.", 'success');
+                  }}
+                  style={choiceStyle(false, !gameState)}
+                >
+                  Replay Visual Guide
+                </button>
+              </div>
+
               {/* In-Match Knock Response (§12.19.1) */}
               <div>
                 <label
@@ -306,6 +369,77 @@ export const SettingsModal: React.FC = () => {
                     );
                   })}
                 </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'controls' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              <div>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    marginBottom: '6px',
+                    fontSize: '14px',
+                  }}
+                >
+                  <span style={{ fontWeight: 500 }}>Mouse Look Sensitivity</span>
+                  <span style={{ color: 'var(--text-dim)', fontVariantNumeric: 'tabular-nums' }}>
+                    {settings.lookSensitivity.toFixed(1)}x
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0.4"
+                  max="2"
+                  step="0.1"
+                  value={settings.lookSensitivity}
+                  aria-label="Mouse look sensitivity"
+                  onChange={(e) => updateSettings({ lookSensitivity: parseFloat(e.target.value) })}
+                  style={{ width: '100%', accentColor: 'var(--accent)', cursor: 'pointer' }}
+                />
+              </div>
+
+              <ToggleRow
+                label="Invert Camera Y"
+                sublabel="Moving the mouse up looks down"
+                checked={settings.invertY}
+                onChange={(checked) => updateSettings({ invertY: checked })}
+              />
+
+              <ChoiceRow
+                label="Look Mode"
+                sublabel="Right-Drag Only keeps the cursor free while you look around"
+                value={settings.lookMode}
+                options={[
+                  ['lockAndDrag', 'Click Lock + Right-Drag'],
+                  ['dragOnly', 'Right-Drag Only'],
+                ]}
+                onChange={(v) => updateSettings({ lookMode: v })}
+              />
+
+              <ChoiceRow
+                label="Follow Camera Distance"
+                sublabel="How far behind you the camera sits (the wheel still zooms)"
+                value={settings.followDistance}
+                options={[
+                  ['close', 'Close'],
+                  ['default', 'Default'],
+                  ['wide', 'Wide'],
+                ]}
+                onChange={(v) => updateSettings({ followDistance: v })}
+              />
+
+              <div
+                style={{
+                  background: '#0d1118',
+                  border: '1px solid var(--border)',
+                  borderRadius: 'var(--radius-s)',
+                  padding: '14px 16px',
+                }}
+              >
+                <ControlsReference dragOnly={settings.lookMode === 'dragOnly'} />
               </div>
             </div>
           )}
@@ -354,9 +488,21 @@ export const SettingsModal: React.FC = () => {
                 </p>
               </div>
 
+              <ChoiceRow
+                label="Shadows"
+                sublabel="High is sharper and costs more; Low quality always turns them off"
+                value={settings.shadows}
+                options={[
+                  ['off', 'Off'],
+                  ['standard', 'Standard'],
+                  ['high', 'High'],
+                ]}
+                onChange={(v) => updateSettings({ shadows: v })}
+              />
+
               <ToggleRow
                 label="Show FPS Counter"
-                sublabel="Display rendering frame rate during 3D match view"
+                sublabel="Frame rate in the corner, in the club and in 3D matches"
                 checked={settings.fps}
                 onChange={(checked) => updateSettings({ fps: checked })}
               />
@@ -367,7 +513,7 @@ export const SettingsModal: React.FC = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <ToggleRow
                 label="Reduce Motion"
-                sublabel="Disable camera sweeps, pulses and slide transitions"
+                sublabel="Disable camera sweeps, pulses and slide transitions (room walks: Gameplay)"
                 checked={settings.reduceMotion}
                 onChange={(checked) => updateSettings({ reduceMotion: checked })}
               />
@@ -384,6 +530,17 @@ export const SettingsModal: React.FC = () => {
                 sublabel="Use blue/orange high-contrast attribute and match rating scales"
                 checked={settings.colorblind}
                 onChange={(checked) => updateSettings({ colorblind: checked })}
+              />
+
+              <ChoiceRow
+                label="Dialogue Captions"
+                sublabel="Size of the spoken lines and stewards' announcements in the club"
+                value={settings.captionSize}
+                options={[
+                  ['standard', 'Standard'],
+                  ['large', 'Large'],
+                ]}
+                onChange={(v) => updateSettings({ captionSize: v })}
               />
             </div>
           )}
@@ -694,3 +851,59 @@ const ToggleRow: React.FC<{
     </button>
   </div>
 );
+
+const choiceStyle = (active: boolean, disabled = false): React.CSSProperties => ({
+  padding: '8px 14px',
+  borderRadius: 'var(--radius-s)',
+  background: active ? 'var(--accent)' : 'var(--surface-3)',
+  color: active ? 'var(--accent-ink)' : 'var(--text)',
+  fontWeight: 600,
+  fontSize: '13px',
+  border: 'none',
+  cursor: disabled ? 'not-allowed' : 'pointer',
+  opacity: disabled ? 0.5 : 1,
+  whiteSpace: 'nowrap',
+});
+
+function ChoiceRow<T extends string>({
+  label,
+  sublabel,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  sublabel?: string;
+  value: T;
+  options: [T, string][];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div>
+      <div style={{ fontWeight: 600, fontSize: '14px' }}>{label}</div>
+      {sublabel && (
+        <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginBottom: '8px' }}>
+          {sublabel}
+        </div>
+      )}
+      <div
+        role="radiogroup"
+        aria-label={label}
+        style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}
+      >
+        {options.map(([id, text]) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={value === id}
+            onClick={() => onChange(id)}
+            style={choiceStyle(value === id)}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

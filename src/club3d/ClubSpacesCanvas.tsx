@@ -6,6 +6,8 @@ import type { Hotspot } from './types';
 import type { ScreenRect } from './tableMode';
 import type { PawnRef, ProjectedPawnLabel } from './surfaces/TacticsTable3D';
 import { deOverlap, estimateChipWidth } from './labelLayout';
+import { escapeTaken, installEscapeTracker } from '../ui/escapeStack';
+import { PauseMenu } from '../ui/components/PauseMenu';
 import { SurfacePanel, hasSurfacePanel } from './SurfacePanel';
 import { isSurfaceScreen } from './liveSurfaces';
 import { prefetchClub, onClubDownload } from './clubAssets';
@@ -102,6 +104,7 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
     const scene = new ClubScene(containerRef.current, quality, modeRef.current === 'title');
     sceneRef.current = scene;
     scene.setFreeRoam(true);
+    scene.applySettings(useStore.getState().settings);
     // Dev captures inspect the scene (tools/dev/capture.mjs).
     if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV)
       (window as unknown as { __club3d?: ClubScene }).__club3d = scene;
@@ -243,18 +246,34 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
     };
   }, []);
 
+  // Controls & Camera / shadows / auto-skip settings go straight to the scene.
   useEffect(() => {
+    if (settings) sceneRef.current?.applySettings(settings);
+  }, [settings]);
+
+  // The one Esc order (escapeStack.ts): a modal or a screen that used the key wins; then the scene steps back (a
+  // surface, a cutscene, a plain chair); the browser's own Esc releases the mouse; otherwise the pause menu opens.
+  const [pauseOpen, setPauseOpen] = useState(false);
+  useEffect(() => {
+    installEscapeTracker();
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName)) {
+      if (e.key !== 'Escape' || mode !== 'club') return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName)) return;
+      if (escapeTaken(e)) return;
+      if (sceneRef.current?.handleEscape()) {
+        e.preventDefault();
         return;
       }
-      if (e.key === 'Escape' && focusedHotspot && !e.defaultPrevented) {
-        sceneRef.current?.exitFocus();
-      }
+      if (document.pointerLockElement) return;
+      e.preventDefault();
+      setPauseOpen(true);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [focusedHotspot]);
+  }, [mode]);
+  useEffect(() => {
+    if (mode !== 'club') setPauseOpen(false);
+  }, [mode]);
 
   const prevModeRef = useRef(mode);
   const prevScreenRef = useRef(screen);
@@ -301,7 +320,7 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
       // Toggling settings while already in club should never teleport the manager away from where they're roaming.
       if (prevMode === mode && prevScreen === screen) return;
 
-      const walksEnabled = settings?.reduceMotion ? false : true;
+      const walksEnabled = settings?.clubNavigation !== 'instant';
       if (isSurfaceScreen(screen)) sceneRef.current.openScreen(screen, walksEnabled);
       else sceneRef.current.goToScreen(screen, walksEnabled);
     }
@@ -364,7 +383,11 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
               return (
                 <div
                   key={l.key}
-                  title={injured ? `Injured: ${l.injuredOut} matchday(s) out` : `Suspended: ${l.suspended} match(es)`}
+                  title={
+                    injured
+                      ? `Injured: ${l.injuredOut} matchday(s) out`
+                      : `Suspended: ${l.suspended} match(es)`
+                  }
                   style={{
                     position: 'absolute',
                     left: l.x,
@@ -404,7 +427,9 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
                   <span style={{ maxWidth: '64px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {l.name.toUpperCase()}
                   </span>
-                  <span style={{ opacity: 0.75 }}>{injured ? `${l.injuredOut}w` : `${l.suspended}m`}</span>
+                  <span style={{ opacity: 0.75 }}>
+                    {injured ? `${l.injuredOut}w` : `${l.suspended}m`}
+                  </span>
                 </div>
               );
             }
@@ -475,7 +500,13 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
                 {l.suspended > 0 ? (
                   <span
                     title={`Suspended: ${l.suspended} match(es)`}
-                    style={{ width: 7, height: 10, borderRadius: '1px', background: '#D93A2B', flex: 'none' }}
+                    style={{
+                      width: 7,
+                      height: 10,
+                      borderRadius: '1px',
+                      background: '#D93A2B',
+                      flex: 'none',
+                    }}
                   />
                 ) : l.yellows > 0 ? (
                   <span
@@ -582,7 +613,9 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
                 color: '#F3F6FB',
                 padding: '8px 18px',
                 fontFamily: 'Inter, sans-serif',
-                fontSize: '13.5px',
+                fontSize: settings?.captionSize === 'large' ? '17px' : '13.5px',
+                maxWidth: 'min(860px, calc(100vw - 48px))',
+                textAlign: 'center',
                 letterSpacing: '0.01em',
                 borderRadius: '3px',
                 boxShadow: '0 6px 22px rgba(0, 0, 0, 0.45)',
@@ -605,9 +638,15 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
           )}
 
           {/* Controls: shown for the first minute in the club, then faded; H brings them back. */}
-          {!focusedHotspot && <ControlsHint />}
+          {!focusedHotspot && (
+            <ControlsHint
+              mode={settings?.controlsHint ?? 'auto'}
+              dragOnly={settings?.lookMode === 'dragOnly'}
+            />
+          )}
         </div>
       )}
+      {mode === 'club' && pauseOpen && <PauseMenu onClose={() => setPauseOpen(false)} />}
     </>
   );
 };
@@ -636,27 +675,41 @@ const Keycap: React.FC<{ k: string }> = ({ k }) => <kbd className="world-key">{k
  * scene's "[E] · Sit at the desk" / "[W/A/S/D] · Stand up" and lays it out.
  */
 const WorldPrompt: React.FC<{ text: string }> = ({ text }) => {
-  const m = /^\[([^\]]+)\]\s*·\s*(.*)$/.exec(text);
-  const key = m ? m[1]! : 'E';
-  const label = m ? m[2]! : text;
+  // One or more "[KEY] · label" pairs ("[E] · Use Manager Desk [F / WASD] · Stand up").
+  const pairs = [...text.matchAll(/\[([^\]]+)\]\s*·\s*([^[]*)/g)].map(
+    (m) => [m[1]!, m[2]!.trim()] as const,
+  );
+  const shown = pairs.length ? pairs : ([['E', text]] as const);
   return (
     <div
       className="world-chip world-prompt"
       style={{ position: 'absolute', bottom: 92, left: '50%', transform: 'translateX(-50%)' }}
     >
-      <Keycap k={key === 'W/A/S/D' ? 'WASD' : key} />
-      <span>{label}</span>
+      {shown.map(([key, label], i) => (
+        <React.Fragment key={i}>
+          {i > 0 && <span style={{ opacity: 0.35, margin: '0 2px' }}>|</span>}
+          <Keycap k={key === 'W/A/S/D' ? 'WASD' : key} />
+          <span>{label}</span>
+        </React.Fragment>
+      ))}
     </div>
   );
 };
 
 const CONTROLS_MS = 60_000;
 
-/** The controls, for the first minute of a session in the club; then they fade, and H toggles them. */
-const ControlsHint: React.FC = () => {
-  const [shown, setShown] = useState(true);
+/**
+ * The controls strip, for the first minute of a session in the club (or always, or never: Settings > Gameplay); H
+ * toggles it. Once it fades, a small "[H] Controls" pill stays bottom-left so the keys are never lost.
+ */
+const ControlsHint: React.FC<{ mode: 'auto' | 'always' | 'minimal'; dragOnly: boolean }> = ({
+  mode,
+  dragOnly,
+}) => {
+  const [shown, setShown] = useState(mode !== 'minimal');
   useEffect(() => {
-    const t = setTimeout(() => setShown(false), CONTROLS_MS);
+    setShown(mode !== 'minimal');
+    const t = mode === 'auto' ? setTimeout(() => setShown(false), CONTROLS_MS) : 0;
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (
@@ -670,36 +723,61 @@ const ControlsHint: React.FC = () => {
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      clearTimeout(t);
+      if (t) clearTimeout(t);
       window.removeEventListener('keydown', onKey);
     };
-  }, []);
+  }, [mode]);
   const items: [string, string][] = [
     ['WASD', 'Walk'],
     ['Shift', 'Run'],
-    ['Click', 'Look'],
+    [dragOnly ? 'Right-Drag' : 'Click / Right-Drag', 'Look'],
     ['Wheel', 'Zoom'],
-    ['E', 'Use'],
-    ['Esc', 'Cursor'],
+    ['E', 'Use / Sit'],
+    ['Tab', 'Menu'],
+    ['1–9', 'Quick Jump'],
+    ['Space', 'Skip'],
+    ['H', 'Hide'],
   ];
   return (
-    <div
-      className="world-controls"
-      style={{
-        position: 'absolute',
-        bottom: 26,
-        left: '50%',
-        transform: `translateX(-50%) translateY(${shown ? 0 : 8}px)`,
-        opacity: shown ? 1 : 0,
-        transition: 'opacity 600ms ease, transform 600ms ease',
-      }}
-    >
-      {items.map(([k, label]) => (
-        <span key={k}>
-          <Keycap k={k} />
-          {label}
-        </span>
-      ))}
-    </div>
+    <>
+      <div
+        className="world-controls"
+        style={{
+          position: 'absolute',
+          bottom: 26,
+          left: '50%',
+          maxWidth: 'calc(100vw - 340px)',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          rowGap: '8px',
+          transform: `translateX(-50%) translateY(${shown ? 0 : 8}px)`,
+          opacity: shown ? 1 : 0,
+          transition: 'opacity 600ms ease, transform 600ms ease',
+        }}
+      >
+        {items.map(([k, label]) => (
+          <span key={k}>
+            <Keycap k={k} />
+            {label}
+          </span>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="world-controls-pill"
+        onClick={() => setShown(true)}
+        style={{
+          position: 'absolute',
+          left: 20,
+          bottom: 22,
+          opacity: shown ? 0 : 0.85,
+          pointerEvents: shown ? 'none' : 'auto',
+          transition: 'opacity 400ms ease',
+        }}
+      >
+        <Keycap k="H" />
+        Controls
+      </button>
+    </>
   );
 };

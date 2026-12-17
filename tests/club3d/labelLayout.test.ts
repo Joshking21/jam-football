@@ -24,10 +24,14 @@ describe('tactics pawn chip de-overlap', () => {
     const out = deOverlap(boxes);
     for (let i = 0; i < boxes.length; i++)
       for (let j = i + 1; j < boxes.length; j++)
-        expect(overlaps(boxes[i]!, boxes[j]!, out.get(boxes[i]!.key)!, out.get(boxes[j]!.key)!)).toBe(false);
+        expect(
+          overlaps(boxes[i]!, boxes[j]!, out.get(boxes[i]!.key)!, out.get(boxes[j]!.key)!),
+        ).toBe(false);
   });
 
   it('estimates wider chips for longer names', () => {
-    expect(estimateChipWidth('CB OKONKWO-SMITH 71', false)).toBeGreaterThan(estimateChipWidth('CB LI 71', false));
+    expect(estimateChipWidth('CB OKONKWO-SMITH 71', false)).toBeGreaterThan(
+      estimateChipWidth('CB LI 71', false),
+    );
   });
 });

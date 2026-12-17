@@ -187,7 +187,16 @@ export const SurfacePanel: React.FC<Props> = ({
           >
             {dockTall ? '\u25BE Expand Pitch' : '\u25B4 Expand Clipboard'}
           </button>
-          <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', borderRadius: 'inherit', display: 'flex', flexDirection: 'column' }}>
+          <div
+            style={{
+              flex: 1,
+              minHeight: 0,
+              overflow: 'hidden',
+              borderRadius: 'inherit',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
             <Suspense fallback={null}>
               <Screen />
             </Suspense>

@@ -5,6 +5,7 @@ import { TitleScreen } from './ui/screens/TitleScreen';
 import { Toast } from './ui/components/Toast';
 import { TopBar } from './ui/components/TopBar';
 import { TutorialCoachMark } from './ui/components/TutorialCoachMark';
+import { FpsCounter } from './ui/components/FpsCounter';
 import { applySettingsToDom } from './state/settings';
 import { audioEngine } from './audio/engine';
 import { ErrorBoundary } from './ui/components/ErrorBoundary';
@@ -153,6 +154,7 @@ export const App: React.FC = () => {
     page = (
       <>
         <MatchScreen />
+        <TutorialCoachMark />
         {modals}
       </>
     );
@@ -194,6 +196,7 @@ export const App: React.FC = () => {
       {world}
       <Suspense fallback={null}>{page}</Suspense>
       <Toast />
+      <FpsCounter />
     </div>
   );
 };
