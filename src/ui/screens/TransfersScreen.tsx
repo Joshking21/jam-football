@@ -830,7 +830,9 @@ export const TransfersScreen: React.FC = () => {
         {/* MIDDLE COLUMN: Scout's Report Sheet */}
         {/* ======================================================== */}
         <div style={{ position: 'relative', height: '100%', overflow: 'hidden' }}>
+          {/* scout-sheet: the report restacks itself when the sheet is narrow (global.css). */}
           <div
+            className="scout-sheet"
             style={{
               position: 'relative',
               height: '100%',
@@ -845,6 +847,7 @@ export const TransfersScreen: React.FC = () => {
           >
             {/* Letterhead */}
             <div
+              className="scout-letterhead"
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -883,9 +886,9 @@ export const TransfersScreen: React.FC = () => {
 
             {/* Player Bio Header */}
             <div
+              className="scout-bio"
               style={{
                 display: 'grid',
-                gridTemplateColumns: '140px 1fr auto',
                 gap: 20,
                 marginTop: 16,
                 paddingBottom: 14,
@@ -934,7 +937,7 @@ export const TransfersScreen: React.FC = () => {
               </div>
 
               {/* Bio Details */}
-              <div>
+              <div className="scout-bio-text" style={{ minWidth: 0 }}>
                 <h2
                   style={{
                     fontFamily: 'Barlow Condensed, sans-serif',
@@ -1084,9 +1087,7 @@ export const TransfersScreen: React.FC = () => {
             </div>
 
             {/* Attributes Grid */}
-            <div
-              style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginTop: 14 }}
-            >
+            <div className="scout-attrs" style={{ display: 'grid', gap: 24, marginTop: 14 }}>
               {/* Technical */}
               <div>
                 <div

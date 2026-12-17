@@ -1,4 +1,4 @@
-// A management screen laid on a live surface (SPEC §11.25.3, liveSurfaces.ts): a DOM panel at the surface's aspect,
+// A management screen laid on a live surface (SPEC §11.25.3, liveSurfaces.ts): a DOM panel filling the free screen,
 // placed under the top bar, whose rect the scene uses to put the surface exactly beneath it. It fades in once the
 // camera has settled. Rooms without the surface mesh yet show the same panel centred over the room.
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
@@ -35,6 +35,8 @@ export function hasSurfacePanel(screen: string): boolean {
 const TOP = 66;
 const SIDE = 28;
 const BOTTOM = 80; // Continue bottom-right, the "Esc · back" chip bottom-centre
+/** On very wide windows the panel stops growing, so lines of text stay readable. */
+const MAX_PANEL_W = 1640;
 
 interface Props {
   screen: string;
@@ -96,10 +98,15 @@ export const SurfacePanel: React.FC<Props> = ({
       surfaceId === 'screen_brief_board' ||
       surfaceId === 'screen_week_board') &&
     laid;
-  const top = tablet ? `calc(${TOP}px + 3.5vh)` : `${TOP}px`;
-  const side = tablet ? `max(${SIDE}px, 7vw)` : `${SIDE}px`;
-  const bottom = tablet ? `calc(${BOTTOM}px + 2.5vh)` : `${BOTTOM}px`;
-  const width = `min(calc(100vw - 2 * ${side}), calc((100vh - ${top} - ${bottom}) * ${aspect.toFixed(4)}))`;
+  // The panel fills the free screen between the top bar and Continue (the user, 17 Dec: "cover most of the screen
+  // ... more space to show its full content"). It no longer keeps the surface's aspect: the camera still lays the
+  // surface at the panel's height (tableMode.ts), so the device sits behind the panel and the room shows round it.
+  const top = `${TOP}px`;
+  const side = `${SIDE}px`;
+  const bottom = `${BOTTOM}px`;
+  const width = `min(calc(100vw - 2 * ${side}), ${MAX_PANEL_W}px)`;
+  const height = `calc(100vh - ${top} - ${bottom})`;
+  void aspect;
 
   const room = SCREEN_SURFACES[screen]?.room;
 
@@ -299,13 +306,13 @@ export const SurfacePanel: React.FC<Props> = ({
         style={{
           position: 'relative',
           width,
-          aspectRatio: `${aspect}`,
+          height,
           background: 'var(--bg, #0B0F16)',
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
           // A tablet's display has softly rounded corners (about 1% of its width); the bezel round it is real 3D.
-          borderRadius: tablet ? '0.9% / 1.45%' : laid ? '3px' : '6px',
+          borderRadius: tablet ? '10px' : laid ? '3px' : '6px',
           // On a surface the room is the frame; centred over a room, a soft edge lifts it off the scene.
           boxShadow: tablet
             ? 'none'

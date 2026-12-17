@@ -471,6 +471,51 @@ a {
   }
 }
 
+/* Scout's report sheet: on the desk tablet the sheet is under 300px wide, so the bio header
+   stacks (photo and rating on top, name and details full width below) and the attribute
+   lists go to one column, instead of running past the sheet's right edge. */
+.scout-sheet {
+  container: scoutsheet / inline-size;
+}
+
+.scout-bio {
+  grid-template-columns: 140px minmax(0, 1fr) auto;
+}
+
+.scout-attrs {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+@container scoutsheet (max-width: 560px) {
+  .scout-bio {
+    grid-template-columns: 140px minmax(0, 1fr);
+  }
+
+  .scout-bio > .scout-bio-text {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .scout-bio-text h2 {
+    font-size: 34px !important; /* the heading's size is set inline */
+    overflow-wrap: anywhere;
+  }
+
+  .scout-attrs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scout-letterhead {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 6px;
+  }
+
+  .scout-letterhead > :last-child {
+    text-align: left !important;
+  }
+}
+
 /* Hub mini table: club codes when the column is too narrow for names. */
 .mini-table {
   container-type: inline-size;
