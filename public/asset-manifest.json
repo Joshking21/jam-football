@@ -118,6 +118,12 @@
     "models/players/keeper_kit.png": {
       "bytes": 83030
     },
+    "models/players/referee.glb": {
+      "bytes": 440068
+    },
+    "models/players/referee_kit.png": {
+      "bytes": 106580
+    },
     "models/players/slim.glb": {
       "bytes": 914704
     },

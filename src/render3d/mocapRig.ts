@@ -30,6 +30,8 @@ const BACKPEDAL_SPEED = 1.6;
 const SHUFFLE_SPEED = 1.5;
 const KICK_FADE = 0.12;
 const YAW_SAMPLES = 30;
+const _down = new THREE.Vector3(0, -1, 0);
+const _flagDir = new THREE.Vector3(-0.18, -0.8, 0.55).normalize();
 /** The palm's side in the rest pose (world y): Meshy's A-pose has the palms facing up-and-in. */
 const PALM_Y = 1;
 /** Bones the ragdoll simulates; the rest keep their last local rotation. */
@@ -70,6 +72,8 @@ export interface MocapBody {
   skinLum: number;
   /** Keeper gloves on the hands: leave the hands as modelled. */
   gloves?: boolean;
+  /** Linear-light mid tone of the texture's red shirt and yellow shorts/socks (default: the players'). */
+  kitLum?: [number, number];
   /** Corrections to the model's proportions (Meshy heads and hands come out large): bone scales. */
   tune?: { head?: number; hands?: number };
 }
@@ -77,6 +81,10 @@ export interface MocapBody {
 export interface MocapOptions {
   kit?: RigKit;
   heightScale?: number;
+  /** Side-steps when moving sideways (keepers always; linesmen along their line). */
+  sidestep?: boolean;
+  /** A prop held in the right hand (a linesman's flag): stick along its local -Y from the grip at its origin. */
+  flag?: THREE.Object3D;
   /** Width and depth of the torso (1 = as modelled). */
   build?: [number, number];
   castShadow?: boolean;
@@ -188,6 +196,8 @@ export class MocapRig {
   private printTex: THREE.Texture | null = null;
   private seed: number;
   private isGK: boolean;
+  private sidestep: boolean;
+  private flag: THREE.Object3D | null = null;
   private baseScale: THREE.Vector3;
   // Ragdoll state.
   private rdOffset = new Map<string, THREE.Quaternion>();
@@ -202,6 +212,11 @@ export class MocapRig {
     this.group = group;
     this.seed = o.seed ?? 0;
     this.isGK = !!kit?.isGK;
+    this.sidestep = this.isGK || !!o.sidestep;
+    if (o.flag) {
+      this.flag = o.flag;
+      group.add(o.flag);
+    }
     this.root = cloneModelScene(body.gltf) as THREE.Group;
     this.root.name = 'MocapRig';
     const hs = o.heightScale ?? 1;
@@ -403,7 +418,7 @@ export class MocapRig {
     this.wBack = approach(this.wBack, backing, 6, dt);
     if (backing) this.backSide = approach(this.backSide, THREE.MathUtils.clamp(lat * 1.6, -1, 1), 4, dt);
     // A keeper sets his feet and shuffles across his goal rather than turning to run.
-    const shuffling = this.isGK && !backing && Math.abs(lat) > 0.75 && speed > 0.3 && speed < 3 ? 1 : 0;
+    const shuffling = this.sidestep && !backing && Math.abs(lat) > 0.75 && speed > 0.3 && speed < 3 ? 1 : 0;
     this.wSide = approach(this.wSide, shuffling, 6, dt);
 
     // --- Events that start one-shots ---
@@ -618,6 +633,20 @@ export class MocapRig {
         neck.quaternion.premultiply(_q);
       }
     }
+    if (this.flag) this.placeFlag();
+  }
+
+  /** The flag in his right hand: grip at the hand, the stick down and a little forward and out. */
+  private placeFlag() {
+    const hand = this.bones.get('RightHand');
+    const f = this.flag;
+    if (!hand || !f || !f.parent) return;
+    this.root.updateMatrixWorld(true);
+    hand.getWorldPosition(_v);
+    f.parent.worldToLocal(_v);
+    f.position.copy(_v);
+    // In the group's frame he faces +Z and his right is -X.
+    f.quaternion.setFromUnitVectors(_down, _flagDir);
   }
 
   private settleArms(speed: number, k: number) {
@@ -961,6 +990,7 @@ function kitMaterial(
     uSocks: { value: new THREE.Color(kit.socks) },
     uSkin: { value: new THREE.Color(kit.skin) },
     uSkinRef: { value: body.skinLum },
+    uKitRef: { value: new THREE.Vector2(...(body.kitLum ?? [0.106, 0.34])) },
     uAxis: { value: up },
     uFwd: { value: fwd },
     uRight: { value: right },
@@ -989,7 +1019,7 @@ function kitMaterial(
       .replace(
         '#include <common>',
         `#include <common>
-uniform vec3 uShirt; uniform vec3 uShorts; uniform vec3 uSocks; uniform vec3 uSkin; uniform float uSkinRef;
+uniform vec3 uShirt; uniform vec3 uShorts; uniform vec3 uSocks; uniform vec3 uSkin; uniform float uSkinRef; uniform vec2 uKitRef;
 uniform vec3 uAxis; uniform vec3 uFwd; uniform vec3 uRight; uniform float uKnee;
 uniform sampler2D uKitMask; uniform sampler2D uPrint; uniform float uPrintOn; uniform vec4 uPrintBox; uniform float uMirror;
 uniform vec3 uWristL; uniform vec3 uWristR; uniform vec3 uArmL; uniform vec3 uArmR; uniform float uHands;
@@ -1005,14 +1035,18 @@ varying vec3 vBP; varying vec3 vBN;`,
   float lum = dot(c, vec3(0.299, 0.587, 0.114));
   float h = dot(vBP, uAxis);
   vec3 low = h < uKnee ? uSocks : uShorts;
-  c = mix(c, uShirt * clamp(lum / 0.106, 0.0, 2.2), km.r);
-  c = mix(c, low * clamp(lum / 0.34, 0.0, 2.2), km.g);
+  c = mix(c, uShirt * clamp(lum / uKitRef.x, 0.0, 2.2), km.r);
+  c = mix(c, low * clamp(lum / uKitRef.y, 0.0, 2.2), km.g);
   // Past each wrist (in forearm lengths), within a forearm's length of it.
   vec3 dl = vBP - uWristL; vec3 dr = vBP - uWristR;
   float fl2 = dot(uArmL, uArmL); float fr2 = dot(uArmR, uArmR);
+  // Along the forearm's line past the wrist (in forearm lengths) and close to that line: the hand, not the thigh
+  // or shorts it hangs beside in the rest pose.
+  float al = dot(dl, uArmL) / fl2; float ar = dot(dr, uArmR) / fr2;
+  float pl = length(dl - uArmL * al) / sqrt(fl2); float pr = length(dr - uArmR * ar) / sqrt(fr2);
   float hand = uHands * max(
-    smoothstep(0.04, 0.1, dot(dl, uArmL) / fl2) * (1.0 - smoothstep(0.85, 1.0, length(dl) / sqrt(fl2))),
-    smoothstep(0.04, 0.1, dot(dr, uArmR) / fr2) * (1.0 - smoothstep(0.85, 1.0, length(dr) / sqrt(fr2))));
+    smoothstep(0.04, 0.1, al) * (1.0 - smoothstep(0.8, 0.95, al)) * (1.0 - smoothstep(0.28, 0.36, pl)),
+    smoothstep(0.04, 0.1, ar) * (1.0 - smoothstep(0.8, 0.95, ar)) * (1.0 - smoothstep(0.28, 0.36, pr)));
   c = mix(c, uSkin * clamp(lum / uSkinRef, 0.0, 1.8), km.b * 0.9);
   // The texture's palms are far paler than its arms: keep the hands' shading but squash it toward his tone.
   c = mix(c, uSkin * clamp(pow(lum / uSkinRef, 0.3), 0.75, 1.12), hand * 0.95);
@@ -1022,13 +1056,13 @@ varying vec3 vBP; varying vec3 vBN;`,
     vec2 p = vec2(0.5 + 0.5 * across, (h - uPrintBox.z) / (uPrintBox.w - uPrintBox.z));
     if (p.x > 0.0 && p.x < 1.0 && p.y > 0.0 && p.y < 1.0) {
       vec4 pr = texture2D(uPrint, vec2(p.x, p.y));
-      c = mix(c, pr.rgb * clamp(lum / 0.106, 0.5, 1.3), pr.a);
+      c = mix(c, pr.rgb * clamp(lum / uKitRef.x, 0.5, 1.3), pr.a);
     }
   }
   diffuseColor.rgb = c;
 }`,
       );
   };
-  m.customProgramCacheKey = () => 'mocap-kit-5';
+  m.customProgramCacheKey = () => 'mocap-kit-7';
   return { mat: m, uniforms: u as Record<string, THREE.IUniform> };
 }

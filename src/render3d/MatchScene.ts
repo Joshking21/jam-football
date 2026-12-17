@@ -9,6 +9,8 @@ import { createStandFlags, StandFlagsBundle } from './standFlags';
 import { createBall, BallBundle } from './ball';
 import { createPlayers, PlayersBundle, upgradePlayersToRigs } from './players';
 import { MocapRig, clipsForBody, hipsHeight, type MocapBody } from './mocapRig';
+import { makeFlag, refereeColour, REFEREE_SKIN_LUM } from './officialsLook';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { assetUrl } from '../assets/registry';
 import { loadModelAsset } from './modelLoader';
 import { createCameras, CameraBundle } from './cameras';
@@ -312,9 +314,11 @@ export class MatchScene {
         : Promise.resolve(null);
     };
     const names = ['slim', 'stocky', 'keeper'] as const;
-    const [models, masks] = await Promise.all([
+    const [models, masks, refModel, refMask] = await Promise.all([
       Promise.all(names.map((n) => loadModelAsset(`models/players/${n}.glb`))),
       Promise.all(names.map(loadMask)),
+      loadModelAsset('models/players/referee.glb').catch(() => null),
+      loadMask('referee'),
     ]);
     if (this.isDisposed || models.some((m) => !m)) return;
     const slim = models[0]!;
@@ -361,9 +365,53 @@ export class MatchScene {
         v.mocap = rig;
       } catch (e) {
         console.warn('Recorded-move player failed, keeping the procedural rig:', e);
-        break;
+        return;
       }
     }
+    if (refModel) this.officialsToMocap(refModel, refMask, slim, slimHips, all.map((v) => v.rigKit!.shirt));
+  }
+
+  /**
+   * The referee and linesmen: one Meshy body (shares the players' clips), each official his own skin tone and
+   * height; the linesmen side-step along their line with a flag. Kit in the classic colour furthest from every shirt
+   * on the pitch (keepers included).
+   */
+  private officialsToMocap(gltf: GLTF, mask: THREE.Texture | null, slim: GLTF, slimHips: number, shirts: string[]) {
+    const box = new THREE.Box3().setFromObject(gltf.scene);
+    const stature = Math.max(1, box.max.y - box.min.y);
+    const body: MocapBody = {
+      gltf,
+      clips: clipsForBody(slim.animations, hipsHeight(gltf) / slimHips),
+      mask,
+      skinLum: REFEREE_SKIN_LUM,
+      kitLum: [0.21, 0.61],
+      tune: { head: 0.9, hands: 0.88 },
+    };
+    const colour = refereeColour(shirts);
+    const dark = new THREE.Color(colour).getHSL({ h: 0, s: 0, l: 0 }).l < 0.25;
+    const offs = [this.players.referee, ...this.players.linesmen];
+    const SKINS = ['#C99876', '#8D5A3B', '#E3B896'];
+    const HEIGHTS = [1.8, 1.76, 1.84];
+    offs.forEach((v, i) => {
+      const base = v.rigKit;
+      if (!base) return;
+      const kit = { ...base, shirt: colour, shirt2: colour, shorts: '#141519', socks: dark ? '#141519' : colour, skin: SKINS[i]!, isGK: false, heightCm: HEIGHTS[i]! * 100 };
+      try {
+        const rig = new MocapRig(body, v.group, {
+          kit,
+          heightScale: HEIGHTS[i]! / stature,
+          build: [i === 1 ? 1.03 : 1, 1],
+          castShadow: this.quality !== 'Low',
+          seed: 0.2 + i * 0.3,
+          flag: i > 0 ? makeFlag() : undefined,
+        });
+        v.rig?.dispose();
+        v.rig = undefined;
+        v.mocap = rig;
+      } catch (e) {
+        console.warn('Recorded-move official failed, keeping the procedural rig:', e);
+      }
+    });
   }
 
   private officials = new Map<string, PlayerSteeringState>();
@@ -405,10 +453,19 @@ export class MatchScene {
     s.velocity.lerp(desired, k);
     s.speed = s.velocity.length();
     s.currentPos.addScaledVector(s.velocity, dt);
-    // Face the ball (officials side-step and backpedal rather than turn their backs on play).
+    // Face the ball (officials side-step and backpedal rather than turn their backs on play); the recorded-move
+    // officials run where they're going once they're moving properly (a linesman sooner), as real ones do.
     const fx = ball.x - s.currentPos.x;
     const fz = ball.z - s.currentPos.z;
-    const face = Math.atan2(fx, fz);
+    let face = Math.atan2(fx, fz);
+    if (v.mocap && s.speed > 0.5) {
+      const ref = v.id === this.players.referee.id;
+      const w = THREE.MathUtils.smoothstep(s.speed, ref ? 2.5 : 1.4, ref ? 4 : 2.4);
+      const run = Math.atan2(s.velocity.x, s.velocity.z);
+      let dd = run - face;
+      dd = Math.atan2(Math.sin(dd), Math.cos(dd));
+      face += dd * w;
+    }
     let d = face - s.facingAngle;
     d = Math.atan2(Math.sin(d), Math.cos(d));
     s.facingAngle += Math.max(-4 * dt, Math.min(4 * dt, d));
@@ -530,7 +587,8 @@ export class MatchScene {
     });
     for (const off of [this.players.referee, ...this.players.linesmen]) {
       const st = this.officialState(off, bPos, delta);
-      if (off.rig) off.rig.update(delta, { state: st, ball: bPos, fallen: false });
+      if (off.mocap) off.mocap.update(delta, { state: st, ball: bPos, fallen: false });
+      else if (off.rig) off.rig.update(delta, { state: st, ball: bPos, fallen: false });
     }
 
     // Update scene dynamic parts
