@@ -93,6 +93,7 @@ export class OfficeModel {
   private phoneLight: THREE.Object3D | null = null;
   private phoneBlink = false;
   private cat: THREE.Object3D | null = null;
+  private catLife: CatLife | null = null;
   private t = 0;
   private pendingState: GameState | null = null;
 
@@ -129,6 +130,7 @@ export class OfficeModel {
       cat.name = 'meshy_cat_model';
       cat.position.set(0.02, -0.004, -0.03);
       catSpot.add(cat);
+      if (catGltf.animations.length) this.catLife = new CatLife(cat, catGltf.animations);
     }
     // The tactics table's Meshy cabinet (build_pitchside.py 'tactable'), fitted under the build's bezel and screen
     // (build_office.py: centre Blender (0, 1.4), i.e. model space (0, 0, -1.4)).
@@ -641,7 +643,8 @@ export class OfficeModel {
     if (!this.model) return;
     this.t += dt;
     if (this.phoneLight && this.phoneBlink) this.phoneLight.visible = Math.sin(this.t * 6) > -0.2;
-    if (this.cat) {
+    if (this.catLife) this.catLife.update(dt);
+    else if (this.cat) {
       // The cat breathes in its sleep.
       const s = Math.sin(this.t * 1.6);
       this.cat.scale.set(1, 1 + s * 0.02, 1 + s * 0.012);
@@ -674,4 +677,70 @@ function clubColors(): { primary: string; secondary: string } {
     primary: cs.getPropertyValue('--club-primary').trim() || '#8b1a1a',
     secondary: cs.getPropertyValue('--club-secondary').trim() || '#eeeae0',
   };
+}
+
+/**
+ * The office cat asleep on the desk (tools/blender/rig_cat.py): always breathing; now and then an ear flicks, the
+ * tail tip twitches, it gives a sleepy stretch, and once in a long while it lifts its head to look about and settles.
+ * Each clip keys only its own bones (the exporter samples all of them, so the rest are dropped here), so they overlap.
+ */
+class CatLife {
+  private mixer: THREE.AnimationMixer;
+  private actions = new Map<string, THREE.AnimationAction>();
+  private timers = new Map<string, number>();
+  private static OWN: Record<string, string[]> = {
+    Breathe: ['body'],
+    EarFlick: ['ear.R', 'earR'],
+    EarFlickL: ['ear.L', 'earL'],
+    TailTwitch: ['tail.3', 'tail.4', 'tail3', 'tail4'],
+    LookUp: ['neck', 'head', 'ear.R', 'ear.L', 'earR', 'earL'],
+    Stretch: ['neck', 'head', 'body'],
+  };
+  /** Seconds between plays: [min, max]. */
+  private static EVERY: Record<string, [number, number]> = {
+    EarFlick: [7, 18],
+    EarFlickL: [9, 22],
+    TailTwitch: [10, 26],
+    Stretch: [45, 90],
+    LookUp: [60, 140],
+  };
+
+  constructor(root: THREE.Object3D, clips: THREE.AnimationClip[]) {
+    this.mixer = new THREE.AnimationMixer(root);
+    for (const c of clips) {
+      const own = CatLife.OWN[c.name];
+      if (!own) continue;
+      const clip = c.clone();
+      // Track names are 'bone.property'; three's sanitizer turns 'ear.R' into 'earR'.
+      clip.tracks = clip.tracks.filter((t) => own.includes(t.name.slice(0, t.name.lastIndexOf('.'))));
+      const a = this.mixer.clipAction(clip);
+      if (c.name === 'Breathe') {
+        a.play();
+        a.time = Math.random() * clip.duration;
+      } else {
+        a.setLoop(THREE.LoopOnce, 1);
+        a.clampWhenFinished = false;
+        const [lo, hi] = CatLife.EVERY[c.name]!;
+        this.timers.set(c.name, lo * 0.3 + Math.random() * hi * 0.5);
+      }
+      this.actions.set(c.name, a);
+    }
+  }
+
+  update(dt: number) {
+    for (const [name, left] of this.timers) {
+      const t = left - dt;
+      if (t > 0) {
+        this.timers.set(name, t);
+        continue;
+      }
+      const a = this.actions.get(name)!;
+      // The head moves are never two at once.
+      const busy = (name === 'LookUp' || name === 'Stretch') && [this.actions.get('LookUp'), this.actions.get('Stretch')].some((x) => x?.isRunning());
+      if (!busy) a.reset().play();
+      const [lo, hi] = CatLife.EVERY[name]!;
+      this.timers.set(name, busy ? 3 : lo + Math.random() * (hi - lo));
+    }
+    this.mixer.update(dt);
+  }
 }
