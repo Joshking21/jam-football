@@ -1,4 +1,4 @@
-// SPEC §14.3 (v1.8 rewrite): the match director.
+// SPEC Â§14.3 (v1.8 rewrite): the match director.
 // The sim's events are coarse: each spans several seconds and includes the time a player spends on
 // the ball. The director turns them into continuous football:
 //  - one ball timeline built from every event in order (so seeks and replays are exact),
@@ -6,7 +6,7 @@
 //    where the next event starts,
 //  - pressing, runs into the box, set-piece layouts, kick-offs and goal celebrations,
 //  - steering with acceleration limits; a big jump in time snaps everyone into place.
-// Physics (§14.12) drives bodies toward the targets computed here.
+// Physics (Â§14.12) drives bodies toward the targets computed here.
 import * as THREE from 'three';
 import {
   MatchEvent,
@@ -50,7 +50,14 @@ export interface PlayerSteeringState {
   kickHigh?: boolean;
   /** A real tackle on the ball (slide), as opposed to a pressing stab. */
   slide?: boolean;
+  /** Taking a throw-in: seconds from the release (negative while he holds it overhead). */
+  throwDt?: number;
+  /** Stand facing this way (rad) while slow, instead of toward the ball (a throw-in taker under the ball). */
+  faceAngle?: number;
 }
+
+/** Height of the ball held overhead for a throw-in (both hands, just behind the head). */
+export const THROW_H = 1.94;
 
 export interface TeamTacticsInput {
   formation: Formation;
@@ -106,9 +113,14 @@ export interface Plan {
   ballTouching: boolean;
   /** For GOAL: when the ball actually crosses the line (the shot plan's arrival). */
   celebrateFrom: number;
+  /** A pass or cross that is really the throw-in after a THROW_IN (thrown from overhead, not kicked). */
+  thrown?: boolean;
+  /** Where the throw-in is taken from (on the touchline). */
+  throwSpot?: THREE.Vector3;
 }
 
 const BALL_R = 0.11;
+const smoothstep01 = (x: number) => x * x * (3 - 2 * x);
 const G = 9.81;
 const tmpA = new THREE.Vector3();
 const tmpB = new THREE.Vector3();
@@ -145,6 +157,8 @@ export class Choreographer {
   public activePlan: Plan | null = null;
   /** True on a frame where time jumped and everyone was snapped into place. */
   public jumped = false;
+  /** How far the throw-in taker has lifted the ball (0 on the grass, 1 overhead). */
+  private throwLift = 0;
   /** The ball segment active at the current time (physics launches the real ball from it). */
   public activeSeg: BallSeg | null = null;
 
@@ -215,14 +229,15 @@ export class Choreographer {
         s.speed = 0;
         const dx = this.ballPos.x - s.currentPos.x;
         const dz = this.ballPos.z - s.currentPos.z;
-        if (dx * dx + dz * dz > 0.1) s.facingAngle = Math.atan2(dx, dz);
+        if (s.faceAngle !== undefined) s.facingAngle = s.faceAngle;
+        else if (dx * dx + dz * dz > 0.1) s.facingAngle = Math.atan2(dx, dz);
       });
     }
     this.steer(delta, jump);
   }
 
   // ---------------------------------------------------------------------------
-  // Planning: events → ball segments and plans
+  // Planning: events â†’ ball segments and plans
   // ---------------------------------------------------------------------------
 
   private planUpTo(pt: number) {
@@ -423,6 +438,16 @@ export class Choreographer {
     };
     plan.setPiece = restart[type] ?? null;
     if (type === 'KICKOFF') from.set(0, BALL_R, 0);
+    // The taker's first pass or cross after a THROW_IN, from the line: that is the throw.
+    if (!plan.setPiece && ev.playerId && ['PASS', 'PASS_FAIL', 'CROSS', 'LONG_BALL', 'THROUGH_BALL'].includes(type)) {
+      let lastBall: Plan | null = null;
+      for (let i = this.plans.length - 1; i >= 0 && !lastBall; i--) if (this.plans[i]!.ballTouching) lastBall = this.plans[i]!;
+      const spot = lastBall?.throwSpot;
+      if (lastBall && spot && lastBall.kicker === ev.playerId && Math.hypot(from.x - spot.x, from.z - spot.z) < 3) {
+        plan.thrown = true;
+        from.set(spot.x, BALL_R, spot.z);
+      }
+    }
 
     let kickT = base;
     if (plan.setPiece) {
@@ -432,6 +457,52 @@ export class Choreographer {
           ? DIRECTOR.setPieceDelay.freeKickMaxSec
           : DIRECTOR.setPieceDelay.maxSec;
       kickT = base + Math.min(cap, ev.duration * DIRECTOR.setPieceDelay.share);
+      if (plan.setPiece === 'throw' && to.distanceTo(from) < 1) {
+        // The sim's THROW_IN has no destination: the taker has the ball at the line for the whole event (he gets
+        // there, picks it up and holds it overhead); the throw itself is his next pass or cross (`thrown` below).
+        const holdEnd = nextBall && nextBall.t > base ? nextBall.t : end;
+        const nf = nextBall?.from ? toScene3(nextBall.from.x, nextBall.from.y) : null;
+        const own = !!nf && nextBall!.playerId === ev.playerId && Math.hypot(nf.x - from.x, nf.z - from.z) < 3;
+        if (nf && !own) {
+          // The next touch is someone else's (the throw was intercepted, or went straight to a team-mate's touch):
+          // he throws it there, arriving as that touch happens.
+          const dist = Math.hypot(nf.x - from.x, nf.z - from.z);
+          const ft = clamp(dist / (DIRECTOR.speed.throwIn + Math.min(6, dist * 0.15)), 0.4, 2.5);
+          const throwT = Math.max(base + 1.5, holdEnd - ft);
+          this.pushSeg({ kind: 'hold', t0: base, t1: throwT, from: from.clone(), to: from.clone(), apex: 0, curve: 0 });
+          this.pushSeg({
+            kind: 'flight',
+            t0: throwT,
+            t1: throwT + ft,
+            from: new THREE.Vector3(from.x, THROW_H, from.z),
+            to: new THREE.Vector3(nf.x, BALL_R, nf.z),
+            apex: DIRECTOR.apex.throwBase + dist * DIRECTOR.apex.throwPerMetre,
+            curve: 0,
+          });
+          plan.kickT = throwT;
+          plan.flightEnd = throwT + ft;
+          plan.landing = new THREE.Vector3(nf.x, BALL_R, nf.z);
+          plan.receiver = nextBall!.playerId ?? null;
+          plan.throwSpot = from.clone();
+          this.plans.push(plan);
+          return;
+        }
+        this.pushSeg({ kind: 'hold', t0: base, t1: holdEnd, from: from.clone(), to: from.clone(), apex: 0, curve: 0 });
+        plan.kickT = holdEnd;
+        plan.flightEnd = holdEnd;
+        plan.landing = from.clone();
+        plan.throwSpot = from.clone();
+        this.plans.push(plan);
+        return;
+      }
+      if (plan.setPiece === 'throw' && ev.playerId) {
+        // A throw with its own destination (not what the sim sends today): time for his run and the lift first.
+        const k = this.states.get(ev.playerId);
+        // ~4 m/s on average: he eases off as he arrives at the line. Then ~0.5 s to lift it and a moment overhead.
+        const run = k ? Math.hypot(k.currentPos.x - from.x, k.currentPos.z - from.z) / 4 : 0;
+        const latest = Math.min(ev.t + ev.duration * 0.75, (next ? next.t : Infinity) - 1.2);
+        kickT = Math.max(kickT, Math.min(base + run + 1.6, latest));
+      }
       this.pushSeg({
         kind: 'hold',
         t0: base,
@@ -508,11 +579,16 @@ export class Choreographer {
         ? S.loftedBase + dist * S.loftedPerMetre
         : S.groundBase + dist * S.groundPerMetre;
       if (type === 'THROUGH_BALL') speed = S.through;
-      if (type === 'THROW_IN') speed = S.throwIn;
+      const isThrow = type === 'THROW_IN' || !!plan.thrown;
+      if (isThrow) {
+        // A long throw carries a little quicker than a short one; from over his head, not off the grass.
+        speed = S.throwIn + Math.min(6, dist * 0.15);
+        from.y = THROW_H;
+      }
       // Real flight time; if it runs past the event, the next touch waits for it.
       const ft = clamp(dist / speed, 0.3, 4.5);
       let apex = 0;
-      if (type === 'THROW_IN') apex = DIRECTOR.apex.throwBase + dist * DIRECTOR.apex.throwPerMetre;
+      if (isThrow) apex = DIRECTOR.apex.throwBase + dist * DIRECTOR.apex.throwPerMetre;
       else if (lofted) {
         apex = clamp(
           (G * ft * ft) / 8,
@@ -532,7 +608,7 @@ export class Choreographer {
       ) {
         landing.y = nextBall.type === 'CLAIM' ? 2.1 : 1.7; // met in the air
       }
-      const curve = plan.cross ? (from.z > 0 ? -1 : 1) * Math.min(3, dist * 0.08) : 0;
+      const curve = plan.cross && !isThrow ? (from.z > 0 ? -1 : 1) * Math.min(3, dist * 0.08) : 0;
       this.pushSeg({
         kind: 'flight',
         t0: kickT,
@@ -842,6 +918,18 @@ export class Choreographer {
     return found;
   }
 
+  /** Plans that started in [from, to], oldest first (the officials read the last few seconds of play). */
+  public plansBetween(from: number, to: number): Plan[] {
+    const out: Plan[] = [];
+    for (let i = this.plans.length - 1; i >= 0; i--) {
+      const p = this.plans[i]!;
+      if (p.t > to) continue;
+      if (p.t < from) break;
+      out.push(p);
+    }
+    return out.reverse();
+  }
+
   /** The latest plan at or before pt that moved the ball (for kicker/receiver roles). */
   private ballPlanAt(pt: number): Plan | null {
     for (let i = this.plans.length - 1; i >= 0; i--) {
@@ -890,6 +978,30 @@ export class Choreographer {
     return out.copy(s.from);
   }
 
+  /**
+   * A throw-in: the ball waits on the grass at the line until the taker reaches it, then he lifts it over his head
+   * (~0.45 s) and holds it there until he throws (the flight starts at THROW_H).
+   */
+  private liftForThrow(seg: BallSeg, pt: number, delta: number) {
+    const p = this.ballPlanAt(pt);
+    if (seg.kind === 'flight' && p && (p.setPiece === 'throw' || p.thrown) && seg.t0 === p.kickT && this.throwLift < 1 && !this.throwFixed.has(seg)) {
+      // He never got it all the way up (arrived late): the throw starts from where the ball really was.
+      this.throwFixed.add(seg);
+      seg.from.y = BALL_R + (THROW_H - BALL_R) * smoothstep01(this.throwLift);
+      this.evalSeg(seg, pt, this.ballPos);
+    }
+    if (seg.kind !== 'hold' || !p || p.setPiece !== 'throw' || pt >= p.kickT) {
+      if (seg.kind !== 'flight') this.throwLift = 0;
+      return;
+    }
+    const k = p.kicker ? this.states.get(p.kicker) : undefined;
+    const near = !!k && Math.hypot(k.currentPos.x - seg.from.x, k.currentPos.z - seg.from.z) < 1.1;
+    if (this.jumped) this.throwLift = 1;
+    else this.throwLift = near ? Math.min(1, this.throwLift + delta / 0.45) : Math.max(0, this.throwLift - delta / 0.3);
+    this.ballPos.y = BALL_R + (THROW_H - BALL_R) * smoothstep01(this.throwLift);
+  }
+  private throwFixed = new WeakSet<BallSeg>();
+
   private updateBall(pt: number, delta: number) {
     const prev = tmpA.copy(this.ballPos);
     let seg: BallSeg | null = null;
@@ -907,6 +1019,7 @@ export class Choreographer {
     if (seg) {
       this.evalSeg(seg, pt, this.ballPos);
       if (seg.kind === 'carry' || seg.kind === 'hold') this.carrierId = seg.holderId ?? null;
+      this.liftForThrow(seg, pt, delta);
     } else if (last) {
       this.ballPos.copy(segRest(last));
       if (this.ballPos.y > BALL_R + 0.02) this.ballPos.y = BALL_R; // never hang in the air
@@ -948,6 +1061,8 @@ export class Choreographer {
       s.kickHigh = false;
       s.slide = false;
       s.urgent = false;
+      s.throwDt = undefined;
+      s.faceAngle = undefined;
     });
 
     const goalOn = !!plan && plan.type === 'GOAL' && pt >= plan.celebrateFrom;
@@ -989,7 +1104,27 @@ export class Choreographer {
 
     // 7. Ball roles: kicker, receiver, carrier.
     if (bplan) {
-      if (bplan.kicker && pt < bplan.kickT + 0.25) {
+      const throwing = bplan.setPiece === 'throw' || !!bplan.thrown;
+      if (bplan.kicker && throwing && pt < bplan.kickT + 0.7) {
+        // Throw-in: he stands on the line under the ball (held just behind his head), facing where it goes; no kick.
+        // During the THROW_IN he holds it (facing the next pass's target once it is known); the thrown pass releases.
+        const k = this.states.get(bplan.kicker);
+        const spot = bplan.throwSpot ?? (this.activeSeg?.kind === 'hold' ? this.activeSeg.from : null);
+        if (k) {
+          k.urgent = pt < bplan.kickT;
+          const at = spot ?? ball;
+          const nb = bplan.thrown ? null : this.nextThrowTarget(bplan);
+          const far = bplan.landing && Math.hypot(bplan.landing.x - at.x, bplan.landing.z - at.z) > 1 ? bplan.landing : null;
+          const land = nb ?? far ?? tmpB.set(at.x, 0, 0);
+          tmpC.subVectors(land, at).setY(0);
+          if (tmpC.lengthSq() < 0.01) tmpC.set(0, 0, at.z > 0 ? -1 : 1);
+          tmpC.normalize();
+          if (pt < bplan.kickT) k.targetPos.set(at.x + tmpC.x * 0.2, 0, at.z + tmpC.z * 0.2);
+          else k.targetPos.copy(k.currentPos);
+          k.faceAngle = Math.atan2(tmpC.x, tmpC.z);
+          k.throwDt = pt - bplan.kickT;
+        }
+      } else if (bplan.kicker && pt < bplan.kickT + 0.25) {
         const k = this.states.get(bplan.kicker);
         if (k) {
           k.urgent = true;
@@ -1036,6 +1171,18 @@ export class Choreographer {
     }
   }
 
+  /** Where the throw-in will go: the taker's next pass or cross (the events are known ahead of the timeline). */
+  private nextThrowTarget(p: Plan): THREE.Vector3 | null {
+    for (const e of this.events) {
+      if (e.t <= p.t) continue;
+      if (e.t - p.t > 30) break;
+      if (!e.from) continue;
+      if (e.playerId !== p.kicker || !e.to) return null;
+      return tmpA.copy(toScene3(e.to.x, e.to.y));
+    }
+    return null;
+  }
+
   private anticipate(pt: number) {
     for (const e of this.events) {
       if (e.t <= pt) continue;
@@ -1058,7 +1205,7 @@ export class Choreographer {
     return side === 'home' ? this.homeTactics : this.awayTactics;
   }
 
-  /** Own attacking frame (ax 0 = own goal line, 105 = opponent's) → scene. */
+  /** Own attacking frame (ax 0 = own goal line, 105 = opponent's) â†’ scene. */
   private ownToScene(side: Side, ax: number, ay: number, out: THREE.Vector3): THREE.Vector3 {
     const right = attacksToward105(side, this.half);
     const x = right ? ax : 105 - ax;
@@ -1447,7 +1594,9 @@ export class Choreographer {
   private face(s: PlayerSteeringState, delta: number, towardBall: boolean, pid?: string) {
     let target: number | null = null;
     if (!towardBall && pid && s.speed > 1.2 && this.watchesBall(s, pid)) towardBall = true;
-    if (s.speed > 1.2 && !towardBall) {
+    if (s.faceAngle !== undefined && s.speed <= 1.2) {
+      target = s.faceAngle;
+    } else if (s.speed > 1.2 && !towardBall) {
       target = Math.atan2(s.velocity.x, s.velocity.z);
     } else {
       tmpC.subVectors(this.ballPos, s.currentPos);
@@ -1571,7 +1720,7 @@ export class Choreographer {
     });
     if (jump) return;
 
-    // Separation between players (light: bodies in §14.12 do real contact).
+    // Separation between players (light: bodies in Â§14.12 do real contact).
     const list = Array.from(this.states.values());
     const R = S.separation;
     for (let i = 0; i < list.length; i++) {

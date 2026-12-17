@@ -63,6 +63,28 @@ export interface MocapInput extends RigInput {
   bump?: MocapBump | null;
 }
 
+/** Where an arm is sent by a gesture (an official's signal). */
+export type ArmAim =
+  /** Arm straight along a world direction (pointing, flag out, arm up). */
+  | { kind: 'dir'; dir: THREE.Vector3 }
+  /** The wrist to a world point. */
+  | { kind: 'point'; p: THREE.Vector3 }
+  /** Fingers at the lips (blowing the whistle). */
+  | { kind: 'mouth' };
+
+/**
+ * A held signal: `main` is the signalling arm (left or right chosen from the direction, unless `side` says), `off` the
+ * other arm. With `flag`, a linesman's flag moves to the signalling hand and lines up with the arm.
+ */
+export interface Gesture {
+  main?: ArmAim | null;
+  off?: ArmAim | null;
+  side?: 'Left' | 'Right';
+  flag?: boolean;
+}
+
+type ArmState = { w: number; aim: ArmAim | null };
+
 export interface MocapBody {
   gltf: GLTF;
   /** The shared clips, already matched to this body (Hips height scaled). */
@@ -92,6 +114,8 @@ export interface MocapOptions {
   number?: number;
   /** A stable per-player number 0..1, to pick between alternative moves. */
   seed?: number;
+  /** An official: no sprint-stop lunge when he pulls up. */
+  official?: boolean;
 }
 
 /** The slim clips matched to another body: same rotations, Hips travel scaled by the ratio of the hip heights. */
@@ -197,7 +221,16 @@ export class MocapRig {
   private seed: number;
   private isGK: boolean;
   private sidestep: boolean;
+  private official: boolean;
   private flag: THREE.Object3D | null = null;
+  private flagSide: 'Left' | 'Right' = 'Right';
+  // Gestures (officials' signals) and the throw-in hold, posed on the arms by a two-bone reach.
+  private gesture: Gesture | null = null;
+  private mainSide: 'Left' | 'Right' = 'Right';
+  private mainArm: ArmState = { w: 0, aim: null };
+  private offArm: ArmState = { w: 0, aim: null };
+  private wThrow = 0;
+  private throwPitch = 0;
   private baseScale: THREE.Vector3;
   // Ragdoll state.
   private rdOffset = new Map<string, THREE.Quaternion>();
@@ -213,6 +246,7 @@ export class MocapRig {
     this.seed = o.seed ?? 0;
     this.isGK = !!kit?.isGK;
     this.sidestep = this.isGK || !!o.sidestep;
+    this.official = !!o.official;
     if (o.flag) {
       this.flag = o.flag;
       group.add(o.flag);
@@ -436,7 +470,7 @@ export class MocapRig {
     }
     this.wasDiving = s.isDiving;
     // Pulling up from a sprint.
-    if (!this.shot && this.speedPrev > 5.6 && this.accel < -7 && !s.kickDt) this.startShot('SprintStop', { from: 0.35, end: 1.2, fadeIn: 0.1 });
+    if (!this.shot && !this.official && this.speedPrev > 5.6 && this.accel < -7 && !s.kickDt) this.startShot('SprintStop', { from: 0.35, end: 1.2, fadeIn: 0.1 });
     // A sharp cut at running pace: plant and turn (the recorded cut turns ~95 deg; see the yaw correction below).
     if (this.lastFacing !== null) {
       let d = s.facingAngle - this.lastFacing;
@@ -579,7 +613,8 @@ export class MocapRig {
     this.swayV.x += (-k * this.sway.x - c * this.swayV.x) * dt;
     this.swayV.y += (-k * this.sway.y - c * this.swayV.y) * dt;
     this.sway.addScaledVector(this.swayV, dt);
-    this.root.rotation.x = this.sway.x;
+    this.throwPitch = approach(this.throwPitch, this.throwLean(s.throwDt), 9, dt);
+    this.root.rotation.x = this.sway.x + this.throwPitch;
     // During a recorded cut the clip turns the body itself; keep his facing the game's by taking the clip's own turn
     // back out, and let the game's turn arrive on the clip's timing (so the plant and the turn line up).
     let yawFix = 0;
@@ -616,10 +651,13 @@ export class MocapRig {
     // mannequin. Standing, walking and jogging, they are brought in to hang by his sides (a few degrees out, more as
     // he runs) and the wrists straighten. Not during one-off moves or the keeper's ready crouch.
     this.settleArms(speed, (1 - over) * (1 - this.wSide));
+    // Signals and the throw-in: arms placed on top of whatever the clips did.
+    this.poseArms(dt, s, inp.ball);
 
-    // Head follows the ball (yaw only, within a comfortable range), less while kicking or sprinting.
+    // Head follows the ball (yaw only, within a comfortable range), less while kicking or sprinting. Not with the
+    // ball over his head for a throw (its bearing is meaningless there).
     const head = this.bones.get('Head');
-    if (head && over < 0.5) {
+    if (head && over < 0.5 && this.wThrow < 0.3) {
       _v.copy(inp.ball).sub(s.currentPos);
       const wantYaw = Math.atan2(_v.x, _v.z) - s.facingAngle;
       const yaw = THREE.MathUtils.clamp(Math.atan2(Math.sin(wantYaw), Math.cos(wantYaw)), -1.0, 1.0);
@@ -636,17 +674,184 @@ export class MocapRig {
     if (this.flag) this.placeFlag();
   }
 
-  /** The flag in his right hand: grip at the hand, the stick down and a little forward and out. */
+  /** Hold a signal (null to drop it); the arms ease up in ~0.25 s and back down. */
+  public setGesture(g: Gesture | null) {
+    this.gesture = g;
+  }
+
+  /** A wrist's world position and the forearm's direction through it (for a card held in the hand). */
+  public handFrame(side: 'Left' | 'Right', pos: THREE.Vector3, dir: THREE.Vector3): boolean {
+    if (!this.bones.get(`${side}Hand`)) return false;
+    pos.copy(this.P(`${side}Hand`));
+    dir.copy(pos).sub(this.P(`${side}ForeArm`)).normalize();
+    return true;
+  }
+
+  /** The signalling arm's weight (0 = at rest, 1 = fully up). */
+  public get signalWeight(): number {
+    return this.mainArm.w;
+  }
+
+  /** The side holding the signal. */
+  public get signalSide(): 'Left' | 'Right' {
+    return this.mainSide;
+  }
+
+  /** Lean of the whole body for a throw-in (rad, + = forward): back as he winds up, forward through the release. */
+  private throwLean(dt: number | undefined): number {
+    if (dt === undefined) return 0;
+    if (dt < 0) return -0.17 * smooth((dt + 0.75) / 0.6);
+    return 0.2 * smooth(dt / 0.12) * (1 - smooth((dt - 0.15) / 0.5));
+  }
+
+  /**
+   * Official's signals and the throw-in. Each arm is solved as two bones (upper arm, forearm) reaching for a wrist
+   * target with the elbow toward a pole, then blended over the clip's pose by its weight.
+   */
+  private poseArms(dt: number, s: MocapInput['state'], ball: THREE.Vector3) {
+    // The throw-in hold: both hands on the ball over his head, then the arms follow it through.
+    const tdt = s.throwDt;
+    const overhead = tdt !== undefined && tdt < 0 && Math.hypot(ball.x - s.currentPos.x, ball.z - s.currentPos.z) < 0.8;
+    const through = tdt !== undefined && tdt >= 0 && tdt < 0.6;
+    this.wThrow = approach(this.wThrow, overhead || through ? 1 : 0, overhead || through ? 7 : 3, dt);
+
+    const g = this.gesture;
+    const fwd = _v.set(Math.sin(s.facingAngle), 0, Math.cos(s.facingAngle));
+    const left = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    // The signalling hand: chosen afresh only once the arm is down again (no swapping hands mid-signal).
+    if (g?.main && this.mainArm.w < 0.05) {
+      let side: 'Left' | 'Right' = g.side ?? 'Right';
+      if (!g.side && g.main.kind !== 'mouth') {
+        const d = g.main.kind === 'dir' ? g.main.dir : new THREE.Vector3().subVectors(g.main.p, s.currentPos);
+        const lat = d.x * left.x + d.z * left.z;
+        side = lat > 0.25 * Math.hypot(d.x, d.z) ? 'Left' : 'Right';
+      }
+      this.mainSide = side;
+      if (g.flag && this.flag) this.flagSide = side;
+    }
+    if (!g?.main && this.mainArm.w < 0.05) this.flagSide = 'Right';
+    const ease = (a: ArmState, aim: ArmAim | null | undefined) => {
+      if (aim) a.aim = aim;
+      a.w = approach(a.w, aim ? 1 : 0, aim ? 4.5 : 3.2, dt);
+    };
+    ease(this.mainArm, g?.main);
+    ease(this.offArm, g?.off);
+    if (this.wThrow < 0.01 && this.mainArm.w < 0.01 && this.offArm.w < 0.01) return;
+
+    this.root.updateMatrixWorld(true);
+    const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(this.group.getWorldQuaternion(_q)).setY(0).normalize();
+    const lw = new THREE.Vector3(fw.z, 0, -fw.x);
+    const up = THREE.Object3D.DEFAULT_UP;
+    const sides = [['Left', 1], ['Right', -1]] as const;
+    if (this.wThrow > 0.01) {
+      for (const [sd, sg] of sides) {
+        const T = new THREE.Vector3();
+        if (overhead || (tdt !== undefined && tdt < 0)) {
+          // Palms on the sides of the ball, wrists a little under and behind it.
+          T.copy(ball).addScaledVector(lw, sg * 0.13).addScaledVector(up, -0.06).addScaledVector(fw, -0.03);
+        } else {
+          // Follow-through: arms out in front, dropping as the throw finishes.
+          const sh = this.P(`${sd}Arm`);
+          const t = tdt ?? 0.6;
+          T.copy(sh).addScaledVector(fw, 0.55).addScaledVector(up, 0.3 - t * 0.9).addScaledVector(lw, sg * 0.08);
+        }
+        const pole = lw.clone().multiplyScalar(sg).addScaledVector(fw, 0.7).addScaledVector(up, -0.2);
+        this.reachArm(sd, T, this.wThrow, pole);
+      }
+    }
+    for (const [arm, isMain] of [[this.mainArm, true], [this.offArm, false]] as const) {
+      if (arm.w < 0.01 || !arm.aim) continue;
+      const sd: 'Left' | 'Right' = isMain ? this.mainSide : this.mainSide === 'Left' ? 'Right' : 'Left';
+      const sg = sd === 'Left' ? 1 : -1;
+      const sh = this.P(`${sd}Arm`);
+      const reach = this.P(`${sd}ForeArm`).distanceTo(sh) + this.P(`${sd}Hand`).distanceTo(this.P(`${sd}ForeArm`));
+      const T = new THREE.Vector3();
+      let pole: THREE.Vector3;
+      if (arm.aim.kind === 'dir') {
+        T.copy(sh).addScaledVector(arm.aim.dir, reach * 0.985);
+        pole = new THREE.Vector3().copy(_down).addScaledVector(fw, -0.4).addScaledVector(lw, sg * 0.3);
+      } else if (arm.aim.kind === 'point') {
+        T.copy(arm.aim.p);
+        pole = new THREE.Vector3().copy(_down).addScaledVector(lw, sg * 0.6);
+      } else {
+        // The whistle: the wrist just under and in front of the mouth, the elbow out and down.
+        const head = this.P('Head');
+        T.copy(head).addScaledVector(fw, 0.15).addScaledVector(up, -0.03).addScaledVector(lw, sg * 0.02);
+        pole = lw.clone().multiplyScalar(sg).addScaledVector(_down, 0.9);
+      }
+      this.reachArm(sd, T, smooth(arm.w), pole);
+    }
+  }
+
+  /** Two-bone reach: the wrist toward `target` (world), the elbow toward `pole`, blended by `w`. */
+  private reachArm(sd: 'Left' | 'Right', target: THREE.Vector3, w: number, pole: THREE.Vector3) {
+    const arm = this.bones.get(`${sd}Arm`);
+    const fore = this.bones.get(`${sd}ForeArm`);
+    const hand = this.bones.get(`${sd}Hand`);
+    if (!arm || !fore || !hand || !arm.parent || !fore.parent || w < 0.005) return;
+    const qa0 = arm.quaternion.clone();
+    const qf0 = fore.quaternion.clone();
+    const S = this.P(`${sd}Arm`);
+    const E = this.P(`${sd}ForeArm`);
+    const H = this.P(`${sd}Hand`);
+    const l1 = E.distanceTo(S);
+    const l2 = H.distanceTo(E);
+    const toT = target.clone().sub(S);
+    const d = THREE.MathUtils.clamp(toT.length(), Math.abs(l1 - l2) + 0.02, (l1 + l2) * 0.999);
+    const dir = toT.lengthSq() > 1e-8 ? toT.normalize() : _down.clone();
+    const n = pole.clone().addScaledVector(dir, -pole.dot(dir));
+    if (n.lengthSq() < 1e-6) n.copy(_down).addScaledVector(dir, -_down.dot(dir));
+    n.normalize();
+    const cosA = THREE.MathUtils.clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);
+    const sinA = Math.sqrt(1 - cosA * cosA);
+    const E1 = S.clone().addScaledVector(dir, l1 * cosA).addScaledVector(n, l1 * sinA);
+    // Upper arm: swing the shoulder-to-elbow line onto the solved elbow.
+    this.swingBone(arm, E.clone().sub(S).normalize(), E1.sub(S).normalize());
+    arm.updateMatrixWorld(true);
+    // Forearm: swing elbow-to-wrist onto the target (clamped to reach).
+    const E2 = this.P(`${sd}ForeArm`);
+    const H2 = this.P(`${sd}Hand`);
+    const T1 = S.clone().addScaledVector(dir, d);
+    this.swingBone(fore, H2.sub(E2).normalize(), T1.sub(E2).normalize());
+    const qa1 = arm.quaternion.clone();
+    const qf1 = fore.quaternion.clone();
+    arm.quaternion.copy(qa0).slerp(qa1, w);
+    fore.quaternion.copy(qf0).slerp(qf1, w);
+    arm.updateMatrixWorld(true);
+  }
+
+  /** Rotate a bone (in world terms) so its direction `from` turns onto `to`. */
+  private swingBone(bone: THREE.Bone, from: THREE.Vector3, to: THREE.Vector3) {
+    if (!bone.parent) return;
+    bone.parent.getWorldQuaternion(_q);
+    _q2.setFromUnitVectors(from, to);
+    const inv = _q.clone().invert();
+    bone.quaternion.premultiply(_q).premultiply(_q2).premultiply(inv);
+  }
+
+  /**
+   * The flag: in the right hand, hanging down a little forward and out; for a signal it moves to the signalling hand
+   * and runs on along the arm (the stick from the palm, ~7 cm past the wrist).
+   */
   private placeFlag() {
-    const hand = this.bones.get('RightHand');
+    const sd = this.flagSide;
+    const hand = this.bones.get(`${sd}Hand`);
     const f = this.flag;
     if (!hand || !f || !f.parent) return;
     this.root.updateMatrixWorld(true);
-    hand.getWorldPosition(_v);
-    f.parent.worldToLocal(_v);
-    f.position.copy(_v);
-    // In the group's frame he faces +Z and his right is -X.
-    f.quaternion.setFromUnitVectors(_down, _flagDir);
+    const wrist = this.P(`${sd}Hand`);
+    const along = wrist.clone().sub(this.P(`${sd}ForeArm`)).normalize();
+    const parentQ = f.parent.getWorldQuaternion(new THREE.Quaternion());
+    // In the group's frame he faces +Z and his right is -X; the left hand holds it mirrored.
+    const hang = _flagDir.clone();
+    if (sd === 'Left') hang.x = -hang.x;
+    const sig = this.gesture?.flag || this.mainArm.w > 0.01 ? (this.flagSide === this.mainSide ? smooth(this.mainArm.w) : 0) : 0;
+    const armLocal = along.clone().applyQuaternion(parentQ.clone().invert());
+    const dirL = hang.lerp(armLocal, sig).normalize();
+    const grip = wrist.addScaledVector(along, 0.07 * sig);
+    f.parent.worldToLocal(grip);
+    f.position.copy(grip);
+    f.quaternion.setFromUnitVectors(_down, dirL);
   }
 
   private settleArms(speed: number, k: number) {

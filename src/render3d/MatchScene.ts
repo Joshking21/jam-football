@@ -10,6 +10,7 @@ import { createBall, BallBundle } from './ball';
 import { createPlayers, PlayersBundle, upgradePlayersToRigs } from './players';
 import { MocapRig, clipsForBody, hipsHeight, type MocapBody } from './mocapRig';
 import { makeFlag, refereeColour, REFEREE_SKIN_LUM } from './officialsLook';
+import { officialCues, type OfficialCue } from './officialSignals';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { assetUrl } from '../assets/registry';
 import { loadModelAsset } from './modelLoader';
@@ -403,6 +404,7 @@ export class MatchScene {
           build: [i === 1 ? 1.03 : 1, 1],
           castShadow: this.quality !== 'Low',
           seed: 0.2 + i * 0.3,
+          official: true,
           flag: i > 0 ? makeFlag() : undefined,
         });
         v.rig?.dispose();
@@ -415,12 +417,49 @@ export class MatchScene {
   }
 
   private officials = new Map<string, PlayerSteeringState>();
+  private card: THREE.Mesh | null = null;
+  private cardMats: Record<'yellow' | 'red', THREE.MeshStandardMaterial> | null = null;
+
+  /** The card in the referee's raised hand: shown once the arm is most of the way up, held square to the player. */
+  private placeCard(kind: 'yellow' | 'red' | undefined) {
+    const rig = this.players.referee.mocap;
+    if (!kind || !rig || rig.signalWeight < 0.6) {
+      if (this.card) this.card.visible = false;
+      return;
+    }
+    if (!this.card || !this.cardMats) {
+      this.cardMats = {
+        yellow: new THREE.MeshStandardMaterial({ color: '#F2D21B', roughness: 0.45, side: THREE.DoubleSide }),
+        red: new THREE.MeshStandardMaterial({ color: '#D3121F', roughness: 0.45, side: THREE.DoubleSide }),
+      };
+      this.card = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.105), this.cardMats.yellow);
+      this.card.castShadow = true;
+      this.card.name = 'RefereeCard';
+      this.scene.add(this.card);
+    }
+    const pos = this.tmpCardP;
+    const along = this.tmpCardD;
+    if (!rig.handFrame(rig.signalSide, pos, along)) return;
+    const g = this.players.referee.group;
+    const fwd = this.tmpCardF.set(Math.sin(g.rotation.y), 0, Math.cos(g.rotation.y));
+    fwd.addScaledVector(along, -fwd.dot(along)).normalize();
+    const x = this.tmpCardX.crossVectors(along, fwd).normalize();
+    this.card.material = this.cardMats[kind];
+    this.card.position.copy(pos).addScaledVector(along, 0.12);
+    this.card.quaternion.setFromRotationMatrix(this.tmpCardM.makeBasis(x, along, fwd));
+    this.card.visible = true;
+  }
+  private tmpCardP = new THREE.Vector3();
+  private tmpCardD = new THREE.Vector3();
+  private tmpCardF = new THREE.Vector3();
+  private tmpCardX = new THREE.Vector3();
+  private tmpCardM = new THREE.Matrix4();
 
   /**
    * Officials (§14.2): the referee trails play on the diagonal, ~12 m off the ball; each linesman
    * follows the ball along his touchline. Steered here, so the rig gets a real velocity.
    */
-  private officialState(v: Player3DVisual, ball: THREE.Vector3, dt: number): PlayerSteeringState {
+  private officialState(v: Player3DVisual, ball: THREE.Vector3, dt: number, cue?: OfficialCue): PlayerSteeringState {
     let s = this.officials.get(v.id);
     if (!s) {
       s = {
@@ -445,9 +484,13 @@ export class MatchScene {
       const ownHalf = zLine < 0 ? bx < 0 : bx > 0;
       s.targetPos.set(ownHalf ? bx : 0, 0, zLine);
     }
+    // A signal can send him somewhere (level with the offside player, to the corner flag, up to a booked player).
+    if (cue?.target) s.targetPos.set(cue.target.x, 0, cue.target.z);
     const to = this.tmpV.subVectors(s.targetPos, s.currentPos).setY(0);
     const dist = to.length();
-    const want = dist < 1.5 ? 0 : Math.min(7, dist * 0.6);
+    // Sent by a signal (to a booked player, level with an offside, to the corner flag): a brisk run, not a sprint
+    // (pulling up from a sprint plays the players' sprint-stop lunge, which looks absurd on an official).
+    const want = dist < 1.5 ? 0 : Math.min(cue?.target ? 5 : 7, dist * 0.6);
     const desired = dist > 1e-3 ? to.multiplyScalar(want / dist) : to.set(0, 0, 0);
     const k = 1 - Math.exp(-3 * dt);
     s.velocity.lerp(desired, k);
@@ -457,7 +500,7 @@ export class MatchScene {
     // officials run where they're going once they're moving properly (a linesman sooner), as real ones do.
     const fx = ball.x - s.currentPos.x;
     const fz = ball.z - s.currentPos.z;
-    let face = Math.atan2(fx, fz);
+    let face = cue?.face !== undefined && s.speed < 1.5 ? cue.face : Math.atan2(fx, fz);
     if (v.mocap && s.speed > 0.5) {
       const ref = v.id === this.players.referee.id;
       const w = THREE.MathUtils.smoothstep(s.speed, ref ? 2.5 : 1.4, ref ? 4 : 2.4);
@@ -585,11 +628,25 @@ export class MatchScene {
         ragdoll: this.physics?.ragdollOf(pid) ?? null,
       });
     });
-    for (const off of [this.players.referee, ...this.players.linesmen]) {
-      const st = this.officialState(off, bPos, delta);
-      if (off.mocap) off.mocap.update(delta, { state: st, ball: bPos, fallen: false });
-      else if (off.rig) off.rig.update(delta, { state: st, ball: bPos, fallen: false });
-    }
+    // Officials' signals (throw-ins, offside, fouls, cards, corners, goal kicks...) from the last seconds of play.
+    const ref = this.players.referee;
+    const cues = officialCues({
+      pt: this.currentPt,
+      plans: this.choreographer.plansBetween(this.currentPt - 12, this.currentPt),
+      ball: bPos,
+      referee: ref.group.position,
+      linesmen: this.players.linesmen.map((l) => l.group.position),
+      playerPos: (id) => this.choreographer.getPlayerState(id)?.currentPos ?? null,
+    });
+    [ref, ...this.players.linesmen].forEach((off, i) => {
+      const cue = i === 0 ? cues.referee : cues.linesmen[i - 1];
+      const st = this.officialState(off, bPos, delta, cue);
+      if (off.mocap) {
+        off.mocap.setGesture(cue?.gesture ?? null);
+        off.mocap.update(delta, { state: st, ball: bPos, fallen: false });
+      } else if (off.rig) off.rig.update(delta, { state: st, ball: bPos, fallen: false });
+    });
+    this.placeCard(cues.referee.card);
 
     // Update scene dynamic parts
     this.goals.update(delta);
@@ -846,6 +903,7 @@ export class MatchScene {
     this.trample = null;
     this.environment?.dispose();
     this.postPipeline?.dispose();
+    if (this.cardMats) Object.values(this.cardMats).forEach((m) => m.dispose());
 
     // Clean up Three.js scene
     this.scene.traverse((obj) => {

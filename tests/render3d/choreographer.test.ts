@@ -163,6 +163,34 @@ describe('Match director (SPEC §14.3 v1.8)', () => {
     expect(dived).toBe(true);
   });
 
+  it('takes a throw-in from over the head: lifted, held, thrown, never kicked', () => {
+    const ch = new Choreographer(tactics(homeLineup), tactics(awayLineup), paces);
+    const taker = homeLineup[2]!;
+    // As the engine sends it: THROW_IN = the taker has it at the line (no destination); his next pass is the throw.
+    ch.setEvents([
+      ev({ seq: 1, t: 40, type: 'THROW_IN', side: 'home', playerId: taker, from: { x: 60, y: 0 }, to: { x: 60, y: 0 }, duration: 10 }),
+      ev({ seq: 2, t: 50, type: 'PASS', side: 'home', playerId: taker, targetId: homeLineup[6], from: { x: 60, y: 0 }, to: { x: 70, y: 12 }, duration: 4 }),
+    ]);
+    let kicked = false;
+    let held = false;
+    let thrown = false;
+    let maxHeld = 0;
+    for (let t = 39.5; t < 53; t += 1 / 60) {
+      ch.update(1 / 60, t, null, 1);
+      const s = ch.getPlayerState(taker)!;
+      if (s.isKicking || s.kickDt !== undefined) kicked = true;
+      if (s.throwDt !== undefined && s.throwDt < 0) {
+        maxHeld = Math.max(maxHeld, ch.ballPos.y);
+        if (ch.ballPos.y > 1.9 && Math.hypot(s.currentPos.x - ch.ballPos.x, s.currentPos.z - ch.ballPos.z) < 0.6) held = true;
+      }
+      if (s.throwDt !== undefined && s.throwDt > 0.1 && ch.ballPos.y > 1) thrown = true;
+    }
+    expect(kicked).toBe(false);
+    expect(held).toBe(true);
+    expect(maxHeld).toBeLessThanOrEqual(2.05);
+    expect(thrown).toBe(true);
+  });
+
   it('keeps players apart', () => {
     const ch = new Choreographer(tactics(homeLineup), tactics(awayLineup), paces);
     ch.update(0.016, 0, null, 1); // first frame snaps everyone into place

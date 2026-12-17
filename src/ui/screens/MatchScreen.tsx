@@ -336,8 +336,10 @@ export const MatchScreen: React.FC = () => {
       quality,
     });
     sceneRef.current = scene;
-    if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV)
+    if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
       (window as unknown as { __matchScene?: MatchScene }).__matchScene = scene;
+      (window as unknown as { __matchPlayback?: MatchPlayback }).__matchPlayback = playback;
+    }
 
     const input: MatchInput = {
       fixtureId: fixture.id,
@@ -363,7 +365,14 @@ export const MatchScreen: React.FC = () => {
 
       const firstGoal = allEvents.find((e) => e.type === 'GOAL') ?? allEvents[0];
 
-      if (captureState === 'kickoff') {
+      if (captureState.startsWith('ev:')) {
+        // Dev capture: ?state=ev:<TYPE>:<n> opens just before the n-th event of that type (officials' signals).
+        const [, type, n] = captureState.split(':');
+        const hit = allEvents.filter((e) => e.type === type)[Number(n) || 0];
+        const t = hit ? Math.max(0, hit.t - 2) : 0;
+        playback.seek(t);
+        setPlaybackState((prev) => ({ ...prev, pt: t, half: hit?.half ?? 1, score: playback.getScoreAt(t) }));
+      } else if (captureState === 'kickoff') {
         playback.seek(0);
         setPlaybackState((prev) => ({ ...prev, pt: 0, half: 1, score: { home: 0, away: 0 } }));
       } else if (captureState === 'goal') {
