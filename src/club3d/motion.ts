@@ -318,6 +318,16 @@ export class PersonMotion {
     return true;
   }
 
+  /** How far into a gesture he is (0: none, 1: fully in it): arm corrections ease off by this. */
+  public get gestureWeight(): number {
+    return this.gest?.w ?? 0;
+  }
+
+  /** Walking speed now (m/s, eased). */
+  public get currentSpeed(): number {
+    return this.speed;
+  }
+
   /** The gesture playing now (for tests and the dev bench), or null. */
   public get gesture(): string | null {
     return this.gest?.name ?? null;

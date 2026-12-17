@@ -3,9 +3,15 @@
 // groundsman walking the training-ground touchline. Each stands in his room in world coordinates and only runs
 // while his room is on screen. Walkers go up and down their path with Meshy's own walk cycle (in place, moved here),
 // stop at each end for a look round, and wait if the coach is in their way.
+// They move on the coach's own set (coach.glb: an idle with the arms hanging by the sides, walk, small gestures),
+// matched by bone name, under the same life layer as the coach (motion.ts: breathing, glances, head turns); their
+// own Meshy idles held the hands out in front like a mannequin. Theo keeps his own Shout and Clap.
 import * as THREE from 'three';
 import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
 import { tintMaterial } from '../render3d/pitchside';
+import { clipsForBody, hipsHeight } from '../render3d/mocapRig';
+import { restPalms, restWeight, settleArms, type ArmRest } from '../render3d/armRest';
+import { PersonMotion } from './motion';
 import type { RoomId } from './types';
 
 type Model = 'coach' | 'manager' | 'ceo' | 'steward' | 'groundsman';
@@ -19,21 +25,31 @@ interface Spec {
   face: [number, number];
   /** Walks to and fro along this (first point = `at`). */
   path?: [number, number][];
-  /** Standing clips to cycle; the first is the usual one. */
-  idles: string[];
+  /** Small gestures he makes now and then while standing (coach.glb clip names). */
+  fidgets: string[];
+  /** Someone he stands and talks with (their id): they take turns, and look at each other. */
+  partner?: string;
+  /** How his arms hang at rest: his own build and clothes (armRest.ts). */
+  arms: ArmRest;
+  /** What he mostly looks at when nothing else takes his eye (x, height, z): Theo at the tactics board. */
+  gaze?: [number, number, number];
 }
 
 const RED: Partial<Record<Model, true>> = { coach: true, manager: true, ceo: true };
 const WALK_SPEED = 1.15; // m/s: matches Meshy's walk cycle stride at timeScale 1
 
+/** Theo: a coach's easy stance in a tracksuit top. Chairman: a paunch under a suit jacket, arms rest further out.
+ * Chief executive: close by her sides. Steward: a padded coat and hi-vis vest. Groundsman: a working man's hang. */
+const THEO: ArmRest = { out: 8, elbow: 14, palmBack: 0.35 };
+
 const SPECS: Spec[] = [
   // Office: Theo at the tactics table (centre -13.4, 6.5), on the window side, looking down at the board.
-  { id: 'theo_office', model: 'coach', room: 'office', at: [-13.6, 8.35], face: [-13.4, 6.5], idles: ['Watch'] },
+  { id: 'theo_office', model: 'coach', room: 'office', at: [-13.6, 8.35], face: [-13.4, 6.5], fidgets: ['ScratchHead', 'RubHands', 'LookAround', 'HandOnHip'], arms: THEO, gaze: [-13.4, 0.9, 6.6] },
   // Dressing room: Theo by the brief board at the front, facing the lockers.
-  { id: 'theo_dressing', model: 'coach', room: 'dressing', at: [5.4, 3.2], face: [4, 7.5], idles: ['Watch', 'Shout'] },
+  { id: 'theo_dressing', model: 'coach', room: 'dressing', at: [5.4, 3.2], face: [4, 7.5], fidgets: ['HandOnHip', 'LookAround', 'RubHands'], arms: THEO },
   // Boardroom: the chairman at the window, the chief executive beside him.
-  { id: 'chairman', model: 'manager', room: 'boardroom', at: [-3.2, 9.85], face: [-3.5, 11], idles: ['Watch'] },
-  { id: 'ceo', model: 'ceo', room: 'boardroom', at: [-2.3, 9.2], face: [-3.2, 9.9], idles: ['Watch'] },
+  { id: 'chairman', model: 'manager', room: 'boardroom', at: [-3.2, 9.85], face: [-3.5, 11], fidgets: ['HandOnHip', 'LookAround'], partner: 'ceo', arms: { out: 11, elbow: 14, palmBack: 0.3 } },
+  { id: 'ceo', model: 'ceo', room: 'boardroom', at: [-2.3, 9.2], face: [-3.2, 9.9], fidgets: ['RubHands', 'LookAround'], partner: 'chairman', arms: { out: 8, elbow: 12, palmBack: 0.25 } },
   // Corridor: a steward walking its length (32 x 4.5 m, z -3.0..1.5), keeping to the car-park side.
   {
     id: 'steward_corridor',
@@ -45,10 +61,11 @@ const SPECS: Spec[] = [
       [-13.5, -1.9],
       [12.5, -1.9],
     ],
-    idles: ['Watch', 'Easy'],
+    fidgets: ['LookAround'],
+    arms: { out: 13, elbow: 14, palmBack: 0.35 },
   },
   // Training: Theo on the touchline coaching; the groundsman walking the pitch just inside the near touchline.
-  { id: 'theo_training', model: 'coach', room: 'training', at: [57, -54], face: [48, -72], idles: ['Watch', 'Shout', 'Clap'] },
+  { id: 'theo_training', model: 'coach', room: 'training', at: [57, -54], face: [48, -72], fidgets: ['HandOnHip', 'LookAround'], arms: THEO },
   {
     id: 'groundsman',
     model: 'groundsman',
@@ -59,7 +76,8 @@ const SPECS: Spec[] = [
       [38, -46.3],
       [104, -46.3],
     ],
-    idles: ['Watch'],
+    fidgets: ['LookAround', 'ScratchHead'],
+    arms: { out: 10, elbow: 16, palmBack: 0.4 },
   },
 ];
 
@@ -68,18 +86,29 @@ interface Person {
   root: THREE.Group;
   mixer: THREE.AnimationMixer;
   actions: Map<string, THREE.AnimationAction>;
-  current: THREE.AnimationAction | null;
+  motion: PersonMotion;
+  head: THREE.Object3D | null;
+  bones: Map<string, THREE.Object3D>;
+  palms: Map<string, THREE.Vector3>;
   yaw: number;
   /** Path leg: index of the point he's heading for, and his direction along the path. */
   next: number;
   dir: 1 | -1;
   /** Seconds left standing at the end of a leg (0: walking). */
   pause: number;
-  /** Seconds until the next idle change. */
-  nextIdle: number;
+  /** Seconds he keeps looking at the coach, once he has noticed him. */
+  noticed: number;
+  /** Was the coach near last frame (so a fresh arrival is noticed once, not every frame). */
+  near: boolean;
+  /** His own clock (seconds), for slow habits like looking away from his work now and then. */
+  clock: number;
 }
 
 const _v = new THREE.Vector3();
+const _h = new THREE.Vector3();
+/** Their own Meshy clips they keep (Theo's touchline calls); everything else comes from the coach's set. */
+const OWN = ['Shout', 'Clap'];
+const COACH = ['Idle', 'Walk', 'QuickWalk', 'Agree', 'Listen', 'TalkOpen', 'LookAround', 'ScratchHead', 'HandOnHip', 'RubHands'];
 
 export class StaffPeople {
   readonly group = new THREE.Group();
@@ -87,6 +116,8 @@ export class StaffPeople {
   private materials: THREE.Material[] = [];
   /** People not wanted right now (Theo at training with nobody training). */
   private hidden = new Set<string>();
+  /** Talking pairs: who speaks, and for how much longer. */
+  private talks = new Map<string, { speaker: string; left: number }>();
 
   constructor(private colour: THREE.Color) {
     this.group.name = 'StaffPeople';
@@ -94,12 +125,22 @@ export class StaffPeople {
 
   async load() {
     const models = [...new Set(SPECS.map((s) => s.model))];
-    const gltfs = new Map(
-      await Promise.all(models.map(async (m) => [m, await loadModelAsset(`models/pitchside/${m}.glb`)] as const)),
-    );
+    const [coach, ...loaded] = await Promise.all([
+      loadModelAsset('models/coach.glb'),
+      ...models.map((m) => loadModelAsset(`models/pitchside/${m}.glb`)),
+    ]);
+    const gltfs = new Map(models.map((m, i) => [m, loaded[i]] as const));
+    const coachClips = coach ? coach.animations.filter((c) => COACH.includes(c.name)) : [];
+    const clipCache = new Map<Model, THREE.AnimationClip[]>();
     SPECS.forEach((spec, i) => {
       const gltf = gltfs.get(spec.model);
       if (!gltf) return;
+      let clips = clipCache.get(spec.model);
+      if (!clips) {
+        const mine = gltf.animations.filter((c) => OWN.includes(c.name));
+        clips = coach ? [...clipsForBody(coachClips, hipsHeight(gltf) / hipsHeight(coach)), ...mine] : gltf.animations;
+        clipCache.set(spec.model, clips);
+      }
       const body = cloneModelScene(gltf);
       body.traverse((o) => {
         const mesh = o as THREE.Mesh;
@@ -111,42 +152,54 @@ export class StaffPeople {
           mesh.material = m;
         }
       });
+      const bones = new Map<string, THREE.Object3D>();
+      body.traverse((o) => {
+        if ((o as THREE.Bone).isBone) bones.set(o.name, o);
+      });
+      const palms = restPalms((n) => bones.get(n));
       const mixer = new THREE.AnimationMixer(body);
       const actions = new Map<string, THREE.AnimationAction>();
-      gltf.animations.forEach((clip) => actions.set(clip.name, mixer.clipAction(clip)));
+      for (const c of clips) {
+        const a = mixer.clipAction(c);
+        a.timeScale = 0.92 + ((i * 0.13) % 0.16);
+        actions.set(c.name, a);
+      }
       const root = new THREE.Group();
       root.name = `staff_${spec.id}`;
       root.add(body);
       root.position.set(spec.at[0], 0, spec.at[1]);
       const yaw = Math.atan2(spec.face[0] - spec.at[0], spec.face[1] - spec.at[1]);
       root.rotation.y = yaw;
+      const motion = new PersonMotion(root, body, actions, clips);
+      motion.fidgets = spec.fidgets;
       const p: Person = {
         spec,
         root,
         mixer,
         actions,
-        current: null,
+        motion,
+        head: body.getObjectByName('Head') ?? null,
+        bones,
+        palms,
         yaw,
         next: 1,
         dir: 1,
         pause: 2 + ((i * 1.7) % 4),
-        nextIdle: 6 + ((i * 3.1) % 9),
+        noticed: 0,
+        near: false,
+        clock: i * 7.3,
       };
-      this.play(p, spec.idles[0]!, 0);
-      if (p.current) p.current.time = ((i * 0.37) % 1) * p.current.getClip().duration;
-      mixer.timeScale = 0.9 + ((i * 0.13) % 0.2);
+      // Each idle starts at its own point so two of them never breathe in step.
+      const idle = actions.get('Idle');
+      if (idle) idle.time = ((i * 0.37) % 1) * idle.getClip().duration;
+      motion.update(1 / 60);
+      motion.beforeMixer();
       mixer.update(0);
+      motion.afterMixer(1 / 60);
+      this.restArms(p);
       this.group.add(root);
       this.people.push(p);
     });
-  }
-
-  private play(p: Person, name: string, fade = 0.35) {
-    const a = p.actions.get(name);
-    if (!a || a === p.current) return;
-    a.reset().play();
-    if (p.current) p.current.crossFadeTo(a, fade, false);
-    p.current = a;
   }
 
   /** Hide or show one of them (by id prefix): e.g. Theo off the training pitch when nobody trains. */
@@ -155,39 +208,103 @@ export class StaffPeople {
     else this.hidden.add(id);
   }
 
-  /** What one of them is doing now (the clip's name), and where he stands: for others to react to. */
+  /** What one of them is doing now (the gesture's name, else Idle), and where he stands: for others to react to. */
   clipOf(id: string): { clip: string | null; at: THREE.Vector3 } | null {
     const p = this.people.find((q) => q.spec.id === id);
     if (!p || !p.root.visible) return null;
-    return { clip: p.current?.getClip().name ?? null, at: p.root.position };
+    return { clip: p.motion.gesture ?? 'Idle', at: p.root.position };
   }
 
   /** Theo shouts at, or claps, what he sees (the training drill's moments). */
   react(id: string, clip: 'Shout' | 'Clap') {
     const p = this.people.find((q) => q.spec.id === id);
     if (!p || p.spec.path) return;
-    this.play(p, clip, 0.2);
-    p.nextIdle = clip === 'Shout' ? 3 : 2;
+    p.motion.playGesture(clip);
   }
 
   update(dt: number, shown: ReadonlySet<RoomId>, coach: THREE.Vector3 | null) {
+    const coachHead = coach ? _h.copy(coach).setY(1.65) : null;
     for (const p of this.people) {
       const on = shown.has(p.spec.room) && !this.hidden.has(p.spec.id);
       p.root.visible = on;
       if (!on) continue;
       const path = p.spec.path;
       if (path) this.walk(p, path, dt, coach);
-      else {
-        p.nextIdle -= dt;
-        if (p.nextIdle <= 0) {
-          const ids = p.spec.idles;
-          // Mostly the usual stance; now and then one of the others.
-          const pick = Math.random() < 0.65 || ids.length === 1 ? ids[0]! : ids[1 + Math.floor(Math.random() * (ids.length - 1))]!;
-          this.play(p, pick);
-          p.nextIdle = 5 + Math.random() * 8;
-        }
-      }
+      this.attend(p, dt, coachHead);
+      p.motion.update(dt);
+      p.motion.beforeMixer();
       p.mixer.update(dt);
+      p.motion.afterMixer(dt);
+      this.restArms(p);
+    }
+    this.talk(dt);
+  }
+
+  /**
+   * Where he looks: at the coach for a few seconds when he comes close (and again now and then while he stays), at
+   * his partner while they talk, else wherever the life layer's glances take him.
+   */
+  private attend(p: Person, dt: number, coachHead: THREE.Vector3 | null) {
+    const pos = p.root.position;
+    const near = !!coachHead && Math.hypot(coachHead.x - pos.x, coachHead.z - pos.z) < 3.2;
+    if (near && !p.near) p.noticed = 2.5 + Math.random() * 2;
+    else if (near && p.noticed <= 0 && Math.random() < dt / 9) p.noticed = 1.5 + Math.random() * 1.5;
+    p.near = near;
+    p.noticed = Math.max(0, p.noticed - dt);
+    if (p.noticed > 0 && coachHead) {
+      p.motion.lookAt = (p.motion.lookAt ?? new THREE.Vector3()).copy(coachHead);
+      return;
+    }
+    const mate = p.spec.partner && this.people.find((q) => q.spec.id === p.spec.partner);
+    if (mate && mate.root.visible && mate.head) {
+      const t = this.talks.get(this.pairKey(p));
+      // Listening: eyes on the speaker; speaking: on the listener most of the time.
+      if (t && (t.speaker !== p.spec.id || Math.sin(t.left * 1.3) > -0.4)) {
+        p.motion.lookAt = (p.motion.lookAt ?? new THREE.Vector3()).copy(mate.head.getWorldPosition(_v));
+        return;
+      }
+    }
+    // His usual thing to look at, except for a glance away now and then.
+    const g = p.spec.gaze;
+    if (g && Math.sin((p.clock += dt) * 0.21) > -0.55) {
+      p.motion.lookAt = (p.motion.lookAt ?? new THREE.Vector3()).set(g[0], g[1], g[2]);
+      return;
+    }
+    p.motion.lookAt = null;
+  }
+
+  /** Arms hanging by his sides, wrists straight, palms to the thighs; eased off while he gestures or claps. */
+  private restArms(p: Person) {
+    settleArms((n) => p.bones.get(n), p.root, p.palms, p.motion.currentSpeed, restWeight(p.motion.gesture, p.motion.gestureWeight), p.spec.arms);
+  }
+
+  private pairKey(p: Person): string {
+    return [p.spec.id, p.spec.partner ?? ''].sort().join('+');
+  }
+
+  /** Standing pairs talk in turns: one speaks with his hands (TalkOpen), the other listens and now and then agrees. */
+  private talk(dt: number) {
+    for (const p of this.people) {
+      if (!p.spec.partner || !p.root.visible || p.spec.id > p.spec.partner) continue;
+      const mate = this.people.find((q) => q.spec.id === p.spec.partner);
+      if (!mate || !mate.root.visible) continue;
+      const key = this.pairKey(p);
+      let t = this.talks.get(key);
+      if (!t) {
+        t = { speaker: Math.random() < 0.5 ? p.spec.id : mate.spec.id, left: 0 };
+        this.talks.set(key, t);
+      }
+      t.left -= dt;
+      if (t.left > 0) continue;
+      // A new turn: usually the other one answers; sometimes a pause with nobody speaking.
+      t.speaker = Math.random() < 0.75 ? (t.speaker === p.spec.id ? mate.spec.id : p.spec.id) : t.speaker;
+      t.left = 4 + Math.random() * 5;
+      const speaker = t.speaker === p.spec.id ? p : mate;
+      const listener = speaker === p ? mate : p;
+      if (speaker.noticed > 0) continue;
+      speaker.motion.playGesture(Math.random() < 0.7 ? 'TalkOpen' : 'Listen');
+      // The listener answers a beat later, not on the same frame.
+      if (Math.random() < 0.55) setTimeout(() => listener.motion.playGesture(Math.random() < 0.6 ? 'Agree' : 'Listen'), 900 + Math.random() * 900);
     }
   }
 
@@ -195,8 +312,6 @@ export class StaffPeople {
     const pos = p.root.position;
     if (p.pause > 0) {
       p.pause -= dt;
-      this.play(p, p.spec.idles[0]!);
-      if (p.pause <= 0) this.play(p, 'Walk');
       return;
     }
     const [tx, tz] = path[p.next]!;
@@ -207,12 +322,8 @@ export class StaffPeople {
       const cx = coach.x - pos.x;
       const cz = coach.z - pos.z;
       const ahead = (cx * _v.x + cz * _v.z) / Math.max(dist, 1e-3);
-      if (ahead > 0 && ahead < 2.2 && cx * cx + cz * cz < 2.2 * 2.2) {
-        this.play(p, p.spec.idles[0]!, 0.25);
-        return;
-      }
+      if (ahead > 0 && ahead < 2.2 && cx * cx + cz * cz < 2.2 * 2.2) return;
     }
-    this.play(p, 'Walk', 0.3);
     const want = Math.atan2(_v.x, _v.z);
     let d = want - p.yaw;
     d = Math.atan2(Math.sin(d), Math.cos(d));

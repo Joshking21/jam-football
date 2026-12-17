@@ -159,7 +159,10 @@ vec3 psHsv(vec3 c) {
   float sat = smoothstep(0.42, 0.6, h.y) * smoothstep(0.08, 0.18, h.z);
   ${
     red
-      ? `float kr = sat * max(1.0 - smoothstep(0.02, 0.045, h.x), smoothstep(0.93, 0.955, h.x));
+      ? // Only strong, bright reds: skin in shadow and lips are red-hued at 0.4-0.6 saturation and went club colour.
+        // Judged on the texture's own (sRGB) values, where those thresholds were measured.
+        `vec3 hs = psHsv(pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)));
+  float kr = smoothstep(0.58, 0.7, hs.y) * smoothstep(0.2, 0.32, hs.z) * max(1.0 - smoothstep(0.02, 0.045, hs.x), smoothstep(0.93, 0.955, hs.x));
   diffuseColor.rgb = mix(diffuseColor.rgb, uRed * clamp(h.z / 0.6, 0.0, 1.5), kr);`
       : ''
   }

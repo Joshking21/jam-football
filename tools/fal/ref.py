@@ -578,6 +578,36 @@ REFS = {
             "shorts, socks, gloves or boots. No jewellery."
         ),
     },
+    "reporter-priya": {
+        "dir": "P9-reporters",
+        "size": [768, 1344],
+        "seeds": [901],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "An ordinary British Indian woman aged 38, a football reporter for a regional sports website, photographed like a plain staff ID photo: not a model, not glamorous, not a fashion shoot, light everyday make-up only. Warm brown skin with real skin texture, dark brown hair pulled back in a low ponytail, thin dark-rimmed rectangular glasses, small plain stud earrings, an alert, slightly sceptical closed-mouth expression. Average build. Wearing a plain navy single-breasted blazer, open, over a plain cream crew-neck top, plain charcoal straight-leg trousers, plain black flat leather shoes. No lanyard, no badge, no text, no brand logos anywhere. No bag, nothing in her hands."
+        ),
+    },
+    "reporter-joe": {
+        "dir": "P9-reporters",
+        "size": [768, 1344],
+        "seeds": [902],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "An ordinary white English man aged 56, a long-serving football reporter for a small local newspaper, not a model, not a fashion shoot. Ruddy fair skin with broken veins on the cheeks, thinning sandy-grey hair combed to one side, a grey moustache, wire-rimmed glasses, heavy-lidded tired eyes, a dry closed-mouth half smile. Soft heavy build with a round paunch. Wearing a slightly rumpled plain brown wool sports jacket, open, over a plain pale blue button-down shirt with the top button undone and no tie, plain grey trousers, plain brown leather lace-up shoes. No lanyard, no badge, no pattern, no text, no brand logos anywhere. Nothing in his hands."
+        ),
+    },
+    "reporter-femi": {
+        "dir": "P9-reporters",
+        "size": [768, 1344],
+        "seeds": [903],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "An ordinary Black British man aged 31, a football reporter for a local radio station, not a model, not a fashion shoot. Dark brown skin with real skin texture, short black hair in a neat low fade, a short full black beard, friendly attentive closed-mouth expression. Lean average build. Wearing a plain olive green zip-up bomber jacket, open, over a plain mid-grey crew-neck jumper, plain dark blue jeans, plain white low-top trainers with no logos. No headphones, no lanyard, no badge, no text, no brand logos anywhere. Nothing in his hands."
+        ),
+    },
     "staff-suit-man": {
         "dir": "P4-staff",
         "size": [768, 1344],

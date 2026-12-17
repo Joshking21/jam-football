@@ -17,10 +17,11 @@ import type { GameState, Kit, Player } from '../core/types';
 import { resolveMatchKits } from '../core/match/kits';
 import { loadModelAsset } from '../render3d/modelLoader';
 import { clipsForBody, dressBody, hipsHeight, type DressedBody } from '../render3d/mocapRig';
-import { bodyFor, buildFor, loadPlayerBodies, type BodyName, type PlayerBody } from '../render3d/playerBodies';
+import { armsFor, bodyFor, buildFor, loadPlayerBodies, type BodyName, type PlayerBody } from '../render3d/playerBodies';
 import { lookForPlayer } from '../render3d/playerLook';
 import type { RigKit } from '../render3d/playerRig';
 import { PersonMotion, rotateInCharFrame } from './motion';
+import { restPalms, restWeight, settleArms } from '../render3d/armRest';
 import { hipOffset, sitAmount, SIT_CLIP_SECONDS, SIT_REACH } from './sit';
 import type { RoomId, TimeOfDayBeat } from './types';
 
@@ -84,6 +85,8 @@ interface Man {
   spot: Spot;
   group: THREE.Group;
   dressed: DressedBody;
+  /** Each palm's direction in its hand bone, from the rest pose (armRest.restPalms). */
+  palms: Map<string, THREE.Vector3>;
   mixer: THREE.AnimationMixer;
   actions: Map<string, THREE.AnimationAction>;
   motion: PersonMotion;
@@ -317,6 +320,7 @@ export class SquadPeople {
     }
     const motion = new PersonMotion(group, dressed.root, actions, clips);
     motion.fidgets = [];
+    const palms = restPalms((n) => dressed.bones.get(n));
     const hips = hipsHeight(body.gltf) * heightScale;
     const man: Man = {
       player: p,
@@ -329,6 +333,7 @@ export class SquadPeople {
       actions,
       motion,
       head: dressed.bones.get('Head') ?? null,
+      palms,
       reach: SIT_REACH * (hips / 0.9955),
       drop: hips - (BENCH_TOP + HIP_OVER_SEAT * (hips / 0.95)),
       pose: 'stand',
@@ -429,6 +434,8 @@ export class SquadPeople {
       m.motion.beforeMixer();
       m.mixer.update(dt);
       m.motion.afterMixer(dt);
+      // Standing and walking: arms hanging by his sides, palms to the thighs (not while gesturing or seated).
+      settleArms((n) => m.dressed.bones.get(n), m.group, m.palms, m.motion.currentSpeed, restWeight(m.motion.gesture, m.motion.gestureWeight) * (1 - m.hands), armsFor(m.body));
       this.handsOnThighs(m, dt);
       this.headLayer(m, dt);
     }
