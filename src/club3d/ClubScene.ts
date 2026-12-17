@@ -833,6 +833,7 @@ export class ClubScene {
     const angled = this.isAngled3DFocus();
     const mesh = this.surfaceMesh();
     if ((mesh || angled) && this.coachPerson) this.coachPerson.group.visible = false;
+    this.hideDeskCat(this.focusHotspot.surfaceId === 'screen_desk');
     if (angled) {
       if (angled === 'squad3d') {
         const dressing = this.loadedRooms.get('dressing')?.userData.model as
@@ -952,6 +953,7 @@ export class ClubScene {
     const mesh = this.surfaceMesh();
     const angled = this.isAngled3DFocus();
     if ((mesh || angled) && this.coachPerson) this.coachPerson.group.visible = false;
+    this.hideDeskCat(hotspot.surfaceId === 'screen_desk');
     if (angled === 'squad3d') {
       const dressing = this.loadedRooms.get('dressing')?.userData.model as
         | DressingModel
@@ -965,6 +967,15 @@ export class ClubScene {
     if (document.pointerLockElement) document.exitPointerLock();
     this.clearKeys();
     if (this.onFocusChange) this.onFocusChange(true, hotspot);
+  }
+
+  /**
+   * The office cat sleeps on the desk beside the tablet. In the top-down tablet shot it sits right under the lens
+   * and reads as a dark blob in the corner, so it steps out of that one shot and is back when he leaves the desk.
+   */
+  private hideDeskCat(hide: boolean) {
+    const cat = this.loadedRooms.get('office')?.getObjectByName('meshy_cat');
+    if (cat) cat.visible = !hide;
   }
 
   /** Focus a hotspot in the current room by id (used by ?focus= for captures). */
@@ -986,6 +997,7 @@ export class ClubScene {
     this.focusLerp = 0;
     this.setTableSettled(false);
     this.onSurfaceInfo?.(null);
+    this.hideDeskCat(false);
     const dressing = this.loadedRooms.get('dressing')?.userData.model as DressingModel | undefined;
     dressing?.setSquadShowcase(false);
     this.surfaceManager.setTable3DVisible(true);

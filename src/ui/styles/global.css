@@ -165,6 +165,26 @@ a {
   min-height: 0;
 }
 
+/* Screens inside a panel size themselves from the panel (@container surface), not the window: the desk
+   tablet is only about 660 x 410px on a 1280-wide laptop. */
+.surface-panel {
+  container: surface / size;
+}
+
+/* Scrolling content fades out above the bottom edge, so a row cut by the edge reads as "more below". */
+.surface-panel .app-content-area {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  padding-bottom: 36px;
+}
+
+/* On a short panel the league ticker cost a tenth of the height and sat on the last row: leave it out. */
+@container surface (max-height: 560px) {
+  .ticker-container {
+    display: none !important; /* the ticker sets display inline */
+  }
+}
+
 .app-content-area {
   flex: 1;
   overflow-y: auto;
