@@ -308,6 +308,7 @@ export function createPlayers(
         number: player ? num : undefined,
         look,
         heightCm: player?.heightCm,
+        age: player?.age,
         isGK,
         isCaptain:
           !!player &&

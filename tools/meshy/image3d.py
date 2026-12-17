@@ -64,8 +64,10 @@ if __name__ == "__main__":
     ap.add_argument("--tris", type=int, default=15000)
     ap.add_argument("--height", type=float, default=1.8)
     ap.add_argument("--pose", default="a-pose", help="'' for props and animals (no pose)")
+    ap.add_argument("--account", type=int, default=1, help="1: MESHY_API_KEY, 2: MESHY_API_KEY_2 (a rig can only be animated "
+                    "from the account that made it)")
     a = ap.parse_args()
-    key = need_key(load_env(), "MESHY_API_KEY")
+    key = need_key(load_env(), "MESHY_API_KEY" if a.account == 1 else f"MESHY_API_KEY_{a.account}")
     before = balance(key)
     print(f"balance: {before} credits")
     if a.cmd == "balance":

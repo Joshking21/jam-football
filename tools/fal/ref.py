@@ -468,6 +468,62 @@ REFS = {
             "black studded football boots. No numbers, no badges, no stripes, no text, no brand logos anywhere. Bare clean arms with no tattoos. No jewellery."
         ),
     },
+    # More player bodies for variety (user, 17 Dec): one Meshy body each, red/yellow kit for the colour mask.
+    "player-twists": {
+        "dir": "P8-players",
+        "size": [768, 1344],
+        "seeds": [801],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "A Ghanaian professional footballer aged 24, a box-to-box midfielder. Deep dark brown skin, short black twists on top with the sides cut short, clean-shaven. Athletic, broad-shouldered build, strong thighs. An ordinary-looking lower-league pro, not a model, not a fashion shoot, calm expression with his mouth closed. "
+            "Wearing a plain bright red short-sleeved football shirt, plain bright yellow football shorts, plain bright red football socks with no markings at all pulled up over shin pads, plain matte black studded football boots. No numbers, no badges, no stripes, no text, no brand logos anywhere. Bare clean arms with no tattoos. No jewellery."
+        ),
+    },
+    "player-ginger": {
+        "dir": "P8-players",
+        "size": [768, 1344],
+        "seeds": [802],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "A Scottish professional footballer aged 29, a centre-back. Pale freckled skin, short ginger hair swept back, a full trimmed ginger beard. Tall, solid, heavy-boned build. An ordinary-looking lower-league pro, not a model, not a fashion shoot, calm expression with his mouth closed. "
+            "Wearing a plain bright red short-sleeved football shirt, plain bright yellow football shorts, plain bright red football socks with no markings at all pulled up over shin pads, plain matte black studded football boots. No numbers, no badges, no stripes, no text, no brand logos anywhere. Bare clean arms with no tattoos. No jewellery."
+        ),
+    },
+    "player-bun": {
+        "dir": "P8-players",
+        "size": [768, 1344],
+        "seeds": [813],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "An Argentine professional footballer aged 27 of Italian descent, an attacking midfielder. Fair olive Mediterranean skin, dark brown straight hair pulled back tight into a small man bun high on the back of his head, the hair smooth on top, a short neat dark beard. Lean, medium build. The shorts are bright yellow, clearly yellow, not red. An ordinary-looking lower-league pro, not a model, not a fashion shoot, calm expression with his mouth closed. "
+            "Wearing a plain bright red short-sleeved football shirt, plain bright yellow football shorts, plain bright red football socks with no markings at all pulled up over shin pads, plain matte black studded football boots. No numbers, no badges, no stripes, no text, no brand logos anywhere. Bare clean arms with no tattoos. No jewellery."
+        ),
+    },
+    "player-veteran": {
+        "dir": "P8-players",
+        "size": [768, 1344],
+        "seeds": [804],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "An English professional footballer aged 34, a veteran holding midfielder near the end of his career. Fair weathered skin, completely bald shaved head, short greying stubble, a few lines round the eyes. Stocky, thick-set build, a slightly heavier middle. An ordinary-looking lower-league pro, not a model, not a fashion shoot, calm expression with his mouth closed. "
+            "Wearing a plain bright red short-sleeved football shirt, plain bright yellow football shorts, plain bright red football socks with no markings at all pulled up over shin pads, plain matte black studded football boots. No numbers, no badges, no stripes, no text, no brand logos anywhere. Bare clean arms with no tattoos. No jewellery."
+        ),
+    },
+    "player-fade": {
+        "dir": "P8-players",
+        "size": [768, 1344],
+        "seeds": [815],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "A Japanese professional footballer aged 21, a quick winger. Light skin, straight black hair cut in a short textured crop with a skin fade at the sides, clean-shaven. Slim, light, wiry build, shorter than average. The shirt is one solid red all over including a plain red round collar and red sleeve ends, no trim of any other colour. The shorts are lemon yellow, clearly yellow, not orange. An ordinary-looking lower-league pro, not a model, not a fashion shoot, calm expression with his mouth closed. "
+            "Wearing a plain bright red short-sleeved football shirt, plain bright yellow football shorts, plain bright red football socks with no markings at all pulled up over shin pads, plain matte black studded football boots. No numbers, no badges, no stripes, no text, no brand logos anywhere. Bare clean arms with no tattoos. No jewellery."
+        ),
+    },
     # The match referee (user, 17 Dec): one Meshy body for the referee and both linesmen (varied in the game). Shirt red
     # and shorts/socks yellow like the players, so the same colour mask tints his kit per match.
     "referee": {
@@ -740,7 +796,9 @@ if __name__ == "__main__":
         init = "data:image/png;base64," + base64.b64encode((ROOT / r["init_image"]).read_bytes()).decode()
     for seed in r["seeds"]:
         body = {"prompt": r["prompt"], "image_size": {"width": w, "height": h}, "num_images": 1, "seed": seed,
-                "num_inference_steps": 32, "guidance_scale": 3.5, "enable_safety_checker": True}
+                "num_inference_steps": 32, "guidance_scale": 3.5, "enable_safety_checker": True,
+                # The image comes back inside the reply: fal's CDN fails Python's certificate check on this machine.
+                "sync_mode": True}
         if init:
             body["image_url"] = init
             body["strength"] = r.get("strength", 0.8)
@@ -749,6 +807,10 @@ if __name__ == "__main__":
             raise SystemExit(f"fal error {status}: {data[:300]!r}")
         url = json.loads(data)["images"][0]["url"]
         dest = out / f"{a.ref}_s{seed}.png"
-        dest.write_bytes(urllib.request.urlopen(url, timeout=300).read())
+        if url.startswith("data:"):
+            import base64
+            dest.write_bytes(base64.b64decode(url.split(",", 1)[1]))
+        else:
+            dest.write_bytes(urllib.request.urlopen(url, timeout=300).read())
         shutil.copy(dest, downloads / f"touchline-{a.ref}_s{seed}.png")
         print(f"  {dest.relative_to(ROOT)}")

@@ -79,6 +79,7 @@ type Pose = 'stand' | 'walk' | 'sitting' | 'seated' | 'rising';
 
 interface Man {
   player: Player;
+  body: BodyName;
   role: Role;
   spot: Spot;
   group: THREE.Group;
@@ -291,7 +292,7 @@ export class SquadPeople {
       heightCm: p.heightCm,
       isGK,
     };
-    const bodyName = bodyFor(isGK, look);
+    const bodyName = bodyFor(isGK, look, p.age, p.id, new Set(this.men.map((m) => m.body)));
     const body = this.bodies[bodyName];
     const metres = THREE.MathUtils.clamp((p.heightCm || 180) / 100, 1.62, 2.02);
     const heightScale = metres / body.stature;
@@ -319,6 +320,7 @@ export class SquadPeople {
     const hips = hipsHeight(body.gltf) * heightScale;
     const man: Man = {
       player: p,
+      body: bodyName,
       role,
       spot,
       group,

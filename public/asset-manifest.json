@@ -112,6 +112,24 @@
     "models/player.glb": {
       "bytes": 107552
     },
+    "models/players/bun.glb": {
+      "bytes": 410800
+    },
+    "models/players/bun_kit.png": {
+      "bytes": 217294
+    },
+    "models/players/fade.glb": {
+      "bytes": 448604
+    },
+    "models/players/fade_kit.png": {
+      "bytes": 221538
+    },
+    "models/players/ginger.glb": {
+      "bytes": 443432
+    },
+    "models/players/ginger_kit.png": {
+      "bytes": 249092
+    },
     "models/players/keeper.glb": {
       "bytes": 422688
     },
@@ -135,6 +153,18 @@
     },
     "models/players/stocky_kit.png": {
       "bytes": 96608
+    },
+    "models/players/twists.glb": {
+      "bytes": 474752
+    },
+    "models/players/twists_kit.png": {
+      "bytes": 291771
+    },
+    "models/players/veteran.glb": {
+      "bytes": 394028
+    },
+    "models/players/veteran_kit.png": {
+      "bytes": 219288
     },
     "models/press/press.glb": {
       "bytes": 370320

@@ -31,6 +31,8 @@ export interface RigKit {
   look?: PlayerLook;
   /** Player height in cm (scales rig anatomically around y = 0 so 1.95 m CBs visibly tower over 1.70 m wingers). */
   heightCm?: number;
+  /** Age in years (picks between bodies: the veteran's is for older men). */
+  age?: number;
   isGK?: boolean;
   isCaptain?: boolean;
 }

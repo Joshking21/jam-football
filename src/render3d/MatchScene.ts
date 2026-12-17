@@ -320,7 +320,7 @@ export class MatchScene {
     const all = [...this.players.homePlayers, ...this.players.awayPlayers].filter((v) => v.rig && v.rigKit);
     for (const v of all) {
       const kit = v.rigKit!;
-      const body = bodies[bodyFor(!!kit.isGK, kit.look)];
+      const body = bodies[bodyFor(!!kit.isGK, kit.look, kit.age, v.id)];
       const metres = THREE.MathUtils.clamp((kit.heightCm || 180) / 100, 1.62, 2.02);
       let seed = 0;
       for (let i = 0; i < v.id.length; i++) seed = (seed * 31 + v.id.charCodeAt(i)) % 1000;
