@@ -228,4 +228,43 @@ describe('Match director (SPEC §14.3 v1.8)', () => {
     expect(jumps).toBeLessThanOrEqual(3);
     expect(gaps[gaps.length >> 1]!).toBeLessThan(3);
   }, 60000);
+
+  it('keeps defenders near the ball facing it instead of their run (polish review)', () => {
+    const ch = new Choreographer(tactics(homeLineup), tactics(awayLineup), paces);
+    ch.setEvents([
+      ev({
+        seq: 1,
+        t: 10,
+        type: 'PASS',
+        side: 'home',
+        playerId: homeLineup[6],
+        targetId: homeLineup[9],
+        from: { x: 55, y: 30 },
+        to: { x: 70, y: 36 },
+        duration: 6,
+      }),
+    ]);
+    ch.update(0.016, 9.0, null, 1);
+    let samples = 0;
+    let facing = 0;
+    const toBall = new THREE.Vector3();
+    for (let t = 9.02; t < 15; t += 0.02) {
+      ch.update(0.02, t, null, 1);
+      if (t < 10.5) continue;
+      for (const pid of awayLineup) {
+        const s = ch.getPlayerState(pid)!;
+        toBall.subVectors(ch.ballPos, s.currentPos).setY(0);
+        const d = toBall.length();
+        if (d > 12 || d < 1 || s.speed < 1.5 || s.speed > 3.5) continue;
+        // Only moves that aren't straight at the ball: side-steps and backing off.
+        if ((s.velocity.x * toBall.x + s.velocity.z * toBall.z) / (s.speed * d) > 0.5) continue;
+        let a = Math.atan2(toBall.x, toBall.z) - s.facingAngle;
+        a = Math.atan2(Math.sin(a), Math.cos(a));
+        samples++;
+        if (Math.abs(a) < 1.0) facing++;
+      }
+    }
+    expect(samples).toBeGreaterThan(20);
+    expect(facing / samples).toBeGreaterThan(0.95);
+  });
 });

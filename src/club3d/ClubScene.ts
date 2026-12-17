@@ -2106,8 +2106,11 @@ export class ClubScene {
   /** The office dresses itself from the save (folders, results, letter, trophies, paper...). */
   public applyGameState(gs: GameState) {
     this.lastGameState = gs;
-    for (const grp of this.loadedRooms.values())
-      (grp.userData.model as RoomModelLike | undefined)?.applyState?.(gs);
+    for (const grp of this.loadedRooms.values()) {
+      const model = grp.userData.model as RoomModelLike | undefined;
+      model?.tintClub?.();
+      model?.applyState?.(gs);
+    }
   }
 
   /**

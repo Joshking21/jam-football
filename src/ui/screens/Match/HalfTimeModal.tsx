@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { Club, TeamMatchStats, MatchEvent, Player, PlayerId, Fixture } from '../../../core/types';
 import { OutOfTownScore } from './AssistantDrawer';
+import { shotMapPoint, shotMapShots } from './shotMap';
 import { TalkTone } from '@/core/player/talks';
 import { adviseHalfTime, AdviceAction } from '@/core/people/assistant';
 import { createRng } from '@/core/rng';
@@ -18,6 +19,8 @@ interface HalfTimeModalProps {
   events?: MatchEvent[];
   userClubId: string;
   fixture?: Fixture;
+  /** The crowd figure the ledger will charge for. */
+  attendance?: number;
   players?: Record<PlayerId, Player>;
   outOfTownScores?: OutOfTownScore[];
   onSecondHalf: (talkTone?: TalkTone) => void;
@@ -37,6 +40,7 @@ export const HalfTimeModal: React.FC<HalfTimeModalProps> = ({
   events = [],
   userClubId,
   fixture,
+  attendance,
   players,
   outOfTownScores,
   onSecondHalf,
@@ -283,7 +287,12 @@ export const HalfTimeModal: React.FC<HalfTimeModalProps> = ({
             <span>{homeClub.stadium.name}</span>
             <i style={{ width: 4, height: 4, background: '#6F7886', transform: 'rotate(45deg)' }} />
             <span>
-              Att. {(fixture?.result?.attendance ?? homeClub.stadium.capacity).toLocaleString()}
+              Att.{' '}
+              {(
+                attendance ??
+                fixture?.result?.attendance ??
+                homeClub.stadium.capacity
+              ).toLocaleString()}
             </span>
             <i style={{ width: 4, height: 4, background: '#6F7886', transform: 'rotate(45deg)' }} />
             <span>
@@ -804,31 +813,26 @@ export const HalfTimeModal: React.FC<HalfTimeModalProps> = ({
                   <rect x="90" y="12" width="14" height="32" />
                   <rect x="99" y="21" width="5" height="14" />
                 </g>
-                {htEvents
-                  .filter((e) => e.type === 'SHOT' || e.type === 'GOAL')
-                  .map((s, idx) => {
-                    const isHome = s.side === 'home';
-                    const isGoal = s.type === 'GOAL';
-                    let sx = s.to ? s.to.x : isHome ? 88 : 16;
-                    let sy = s.to ? (s.to.y / 68) * 54 + 1 : 28;
-                    if (!isHome && sx > 52.5) sx = 105 - sx;
-                    if (isHome && sx < 52.5) sx = 105 - sx;
-                    const xg = s.shot?.xg ?? (isGoal ? 0.45 : 0.08);
-                    const r = 0.9 + xg * 3.6;
-                    const col = isHome ? homeColor2 : '#E9ECEF';
-                    return (
-                      <circle
-                        key={idx}
-                        cx={sx}
-                        cy={sy}
-                        r={r}
-                        fill={col}
-                        fillOpacity={isGoal ? 1.0 : 0.55}
-                        stroke={isGoal ? '#FFF' : 'none'}
-                        strokeWidth={isGoal ? 0.6 : 0}
-                      />
-                    );
-                  })}
+                {shotMapShots(htEvents).map((s, idx) => {
+                  const isHome = s.side === 'home';
+                  const isGoal = s.type === 'GOAL';
+                  const { x: sx, y: sy } = shotMapPoint(s);
+                  const xg = s.shot?.xg ?? (isGoal ? 0.45 : 0.08);
+                  const r = 0.9 + xg * 3.6;
+                  const col = isHome ? homeColor2 : '#E9ECEF';
+                  return (
+                    <circle
+                      key={idx}
+                      cx={sx}
+                      cy={sy}
+                      r={r}
+                      fill={col}
+                      fillOpacity={isGoal ? 1.0 : 0.55}
+                      stroke={isGoal ? '#FFF' : 'none'}
+                      strokeWidth={isGoal ? 0.6 : 0}
+                    />
+                  );
+                })}
               </svg>
             </div>
 

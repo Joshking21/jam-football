@@ -8,7 +8,13 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { cloneModelScene } from './modelLoader';
 import type { PlayerSteeringState } from './choreographer';
 import type { RagdollSegment } from '../physics/ragdoll';
-import { fixHairShell, hairVolumes, patchLookMaterial, showsHairShell, type PlayerLook } from './playerLook';
+import {
+  fixHairShell,
+  hairVolumes,
+  patchLookMaterial,
+  showsHairShell,
+  type PlayerLook,
+} from './playerLook';
 
 export interface RigKit {
   shirt: string;
@@ -110,6 +116,16 @@ const smooth = (x: number) => {
 const approach = (cur: number, target: number, rate: number, dt: number) =>
   cur + (target - cur) * (1 - Math.exp(-rate * dt));
 
+/**
+ * Steps per second from running speed (about 2.9 at a 4 m/s jog, ~4.1 at an 8 m/s sprint), and the
+ * cycle time T and length L (two steps) that follow from it.
+ */
+export function gaitTiming(speed: number, cadence = 1) {
+  const stepRate = clamp(2.6 + 0.3 * (speed - 3), 1.8, 4.6) * cadence;
+  const T = 2 / stepRate;
+  return { stepRate, T, L: Math.max(speed, 0.1) * T };
+}
+
 interface FootState {
   planted: boolean;
   /** World-space ankle position while planted / lift-off point while swinging. */
@@ -145,6 +161,13 @@ export class PlayerRig {
   private hipsY = 0.98;
 
   private phase = Math.random();
+  /** Small fixed differences per player, so 22 bodies don't run as copies of one another. */
+  private style = {
+    cadence: 0.95 + Math.random() * 0.1,
+    arm: 0.85 + Math.random() * 0.3,
+    lean: -0.02 + Math.random() * 0.05,
+    elbow: -0.12 + Math.random() * 0.24,
+  };
   private feet: [FootState, FootState];
   private kickFoot: 0 | 1; // 0 left, 1 right
   private yawPrev: number | null = null;
@@ -662,8 +685,11 @@ export class PlayerRig {
 
     // ---- Gait ----
     const moving = speed > 0.35 && this.wFall < 0.5;
-    const L = 1.0 + 0.45 * speed; // metres per full cycle (two steps)
-    const T = L / Math.max(speed, 0.1);
+    // Braking hard: shorter, quicker steps with the knees bent and the weight back.
+    const brakeW = clamp((-this.accel - 3) / 4, 0, 1) * clamp((speed - 1.5) / 2, 0, 1);
+    // Cadence drives the stride: about 2.9 steps a second at a jog, up to ~4.4 at a sprint, so a
+    // sprinter takes quick, punchy steps instead of long lopes (polish review).
+    const { T, L } = gaitTiming(speed, this.style.cadence * (1 + 0.12 * brakeW));
     // Ground contact shortens with speed: ~0.6 of the cycle walking, ~0.22 sprinting.
     const duty = 0.6 - 0.38 * clamp((speed - 1.5) / 6.5, 0, 1);
     const kickHold = this.wKick > 0.5 || this.wSlide > 0.3 || this.wDive > 0.3;
@@ -738,10 +764,13 @@ export class PlayerRig {
     let hipDy =
       -(0.02 + 0.03 * run) * (0.4 + 0.6 * mw) - Math.cos(bobPhase) * (0.006 + 0.004 * speed) * mw;
     let hipYaw = Math.sin(this.phase * 2 * Math.PI) * (0.07 + 0.012 * speed) * mw;
-    let lean = (0.03 + 0.019 * speed) * mw + clamp(this.accel * 0.02, -0.12, 0.18);
+    let lean = (0.03 + 0.019 * speed + this.style.lean) * mw + clamp(this.accel * 0.04, -0.15, 0.3);
     // Lean into turns (centripetal): roll toward the inside of the curve.
     let roll = clamp(-this.yawRate * speed * 0.035, -0.35, 0.35);
     let hipPitch = lean * 0.35;
+    // A cut at speed: the body dips onto the planted leg; braking sits down into the knees.
+    const cutW = clamp((Math.abs(this.yawRate) - 1.5) / 2.5, 0, 1) * clamp((speed - 3) / 3, 0, 1);
+    hipDy -= 0.04 * cutW + 0.035 * brakeW;
 
     // Header: a jump timed to contact, then the head snaps through the ball.
     const hJump =
@@ -778,7 +807,8 @@ export class PlayerRig {
     _v2.copy(this.modelPos.Hips).sub(this.armPos).applyQuaternion(this.armQInv);
     this.bones.Hips.position.copy(_v2);
 
-    const twist = -hipYaw * 1.25;
+    // Hips lead a turn and the shoulders follow a moment later.
+    const twist = -hipYaw * 1.25 + clamp(-this.yawRate * 0.05, -0.25, 0.25) * mw;
     for (const [n, k] of [
       ['Spine', 0.35],
       ['Spine1', 0.35],
@@ -867,7 +897,7 @@ export class PlayerRig {
     const zL = this.feet[0].target.z;
     const zR = this.feet[1].target.z;
     const strideHalf = Math.max(0.2, L * 0.25);
-    const swingAmp = (0.25 + 0.085 * speed) * mw;
+    const swingAmp = (0.25 + 0.085 * speed) * mw * this.style.arm;
     for (const [sh, up, lo, hand, side] of [
       ['LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 1],
       ['RightShoulder', 'RightArm', 'RightForeArm', 'RightHand', -1],
@@ -877,8 +907,9 @@ export class PlayerRig {
       // Opposite arm to leg: the left arm comes forward as the right foot does.
       const legFwd = clamp((side === 1 ? zR - zL : zL - zR) / strideHalf, -1, 1);
       let swing = legFwd * clamp(swingAmp, 0, 1.0);
-      let abd = 0.13 + 0.07 * run;
-      let elbow = 0.3 + 0.16 * speed * mw;
+      // Upper arms stay close to the ribs; the forward swing comes slightly across the body.
+      let abd = Math.max(0.03, 0.1 + 0.04 * run - 0.12 * Math.max(0, swing) * mw);
+      let elbow = Math.min(1.7, 0.3 + 0.2 * speed * mw) + this.style.elbow * mw;
       let raise = 0; // 0 = down, 1 = straight up
       // Balance arm on the far side of a kick, both arms on a header.
       const balance = side === (this.kickFoot === 0 ? -1 : 1) ? this.wKick : 0;

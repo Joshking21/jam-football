@@ -11,7 +11,8 @@ import { assetUrl } from '../assets/registry';
 export function bakeableMeshes(group: THREE.Object3D): THREE.Mesh[] {
   const out: THREE.Mesh[] = [];
   group.traverse((o) => {
-    if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && !o.userData.noAO) out.push(o);
+    if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && !o.userData.noAO)
+      out.push(o);
   });
   return out;
 }

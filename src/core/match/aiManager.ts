@@ -73,7 +73,7 @@ const SLOT_FILL_ORDER: string[] = [
   'ST',
 ];
 
-function scorePlayerForSlot(player: PlayerSelectionCandidate, slotPos: Position): number {
+export function scorePlayerForSlot(player: PlayerSelectionCandidate, slotPos: Position): number {
   const baseOvr = ovrAt(player, slotPos);
   const conditionFactor = 0.7 + 0.3 * (player.condition / 100);
   const moraleFactor = player.morale < 30 ? 0.97 : 1.0;

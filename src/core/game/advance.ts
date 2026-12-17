@@ -209,6 +209,53 @@ export function buildTeamSheet(
 }
 
 /**
+ * The crowd for a fixture, worked out the same way before and after the match, so the
+ * half-time and full-time cards show the figure the ledger later charges for (polish review).
+ */
+export function matchAttendance(
+  state: GameState,
+  f: Fixture,
+): { attendance: number; ticketPrice: number } {
+  const homeClub = state.clubs[f.homeId]!;
+  const awayClub = state.clubs[f.awayId]!;
+  const ticketPrice = BALANCE.finances.ticketPriceByReputation[homeClub.reputation] ?? 32;
+  const isDerby = homeClub.rivals.includes(awayClub.id) || awayClub.rivals.includes(homeClub.id);
+  const matchRng = createRng(deriveSeed(state.seed, 'match-meta', f.id));
+  const noise = (matchRng.next() - 0.5) * BALANCE.finances.attendanceNoiseRange;
+  const attPct = clamp(
+    BALANCE.finances.attendanceBase +
+      BALANCE.finances.attendanceFanMoodFactor * (homeClub.fanMood / 100) +
+      (isDerby ? BALANCE.finances.attendanceDerbyBonus : 0) +
+      (awayClub.reputation === 5 ? BALANCE.finances.attendanceRep5Bonus : 0) +
+      noise,
+    BALANCE.finances.attendanceMin,
+    BALANCE.finances.attendanceMax,
+  );
+  return { attendance: Math.round(homeClub.stadium.capacity * attPct), ticketPrice };
+}
+
+/**
+ * The instant simulation of an AI fixture. Deterministic: the live "other scores" during the
+ * user's match replay this same result, so half-time and full-time always agree.
+ */
+export function simulateAiFixture(state: GameState, f: Fixture): MatchResult {
+  const homeClub = state.clubs[f.homeId]!;
+  const awayClub = state.clubs[f.awayId]!;
+  const homeBoost = f.homeId === state.userClubId ? (state.focusBoost ?? 0) : 0;
+  const awayBoost = f.awayId === state.userClubId ? (state.focusBoost ?? 0) : 0;
+  const input: MatchInput = {
+    fixtureId: f.id,
+    home: buildTeamSheet(homeClub, state.players, 'home', homeBoost),
+    away: buildTeamSheet(awayClub, state.players, 'away', awayBoost),
+    isDerby: homeClub.rivals.includes(awayClub.id),
+    weather: f.weather,
+    userSide: null,
+    aiControls: ['home', 'away'],
+  };
+  return simulateInstant(input, deriveSeed(state.seed, 'match-sim', f.id));
+}
+
+/**
  * Applies match results of the current matchday to the GameState
  */
 export function applyMatchResults(
@@ -236,22 +283,9 @@ export function applyMatchResults(
     const homeClub = next.clubs[f.homeId]!;
     const awayClub = next.clubs[f.awayId]!;
 
-    // Attendance calculation SPEC §12.10
-    const ticketPrice = BALANCE.finances.ticketPriceByReputation[homeClub.reputation] ?? 32;
+    // Attendance calculation SPEC §12.10 (shared with the match header, see matchAttendance)
+    const { attendance, ticketPrice } = matchAttendance(next, f);
     const isDerby = homeClub.rivals.includes(awayClub.id) || awayClub.rivals.includes(homeClub.id);
-
-    const matchRng = createRng(deriveSeed(next.seed, 'match-meta', f.id));
-    const noise = (matchRng.next() - 0.5) * BALANCE.finances.attendanceNoiseRange;
-    const attPct = clamp(
-      BALANCE.finances.attendanceBase +
-        BALANCE.finances.attendanceFanMoodFactor * (homeClub.fanMood / 100) +
-        (isDerby ? BALANCE.finances.attendanceDerbyBonus : 0) +
-        (awayClub.reputation === 5 ? BALANCE.finances.attendanceRep5Bonus : 0) +
-        noise,
-      BALANCE.finances.attendanceMin,
-      BALANCE.finances.attendanceMax,
-    );
-    const attendance = Math.round(homeClub.stadium.capacity * attPct);
 
     // Gate receipts
     const gateIncome = attendance * ticketPrice;
@@ -1419,10 +1453,14 @@ export function computeSeasonEnd(state: GameState): GameState {
 
   const gks = sortByRating(allPlayers.filter((p) => p.positions.some((pos) => pos.pos === 'GK')));
   const defs = sortByRating(
-    allPlayers.filter((p) => p.positions.some((pos) => ['CB', 'LB', 'RB', 'LWB', 'RWB'].includes(pos.pos))),
+    allPlayers.filter((p) =>
+      p.positions.some((pos) => ['CB', 'LB', 'RB', 'LWB', 'RWB'].includes(pos.pos)),
+    ),
   );
   const mids = sortByRating(
-    allPlayers.filter((p) => p.positions.some((pos) => ['CM', 'DM', 'AM', 'LM', 'RM'].includes(pos.pos))),
+    allPlayers.filter((p) =>
+      p.positions.some((pos) => ['CM', 'DM', 'AM', 'LM', 'RM'].includes(pos.pos)),
+    ),
   );
   const fwds = sortByRating(
     allPlayers.filter((p) => p.positions.some((pos) => ['ST', 'LW', 'RW', 'CF'].includes(pos.pos))),
@@ -1593,25 +1631,7 @@ export function advance(
           results[f.id] = action.userMatchResult;
         } else {
           // Simulate instant AI match
-          const homeClub = state.clubs[f.homeId]!;
-          const awayClub = state.clubs[f.awayId]!;
-          const homeBoost = f.homeId === state.userClubId ? (state.focusBoost ?? 0) : 0;
-          const awayBoost = f.awayId === state.userClubId ? (state.focusBoost ?? 0) : 0;
-          const homeSheet = buildTeamSheet(homeClub, state.players, 'home', homeBoost);
-          const awaySheet = buildTeamSheet(awayClub, state.players, 'away', awayBoost);
-
-          const input: MatchInput = {
-            fixtureId: f.id,
-            home: homeSheet,
-            away: awaySheet,
-            isDerby: homeClub.rivals.includes(awayClub.id),
-            weather: f.weather,
-            userSide: null,
-            aiControls: ['home', 'away'],
-          };
-
-          const matchSeed = deriveSeed(state.seed, 'match-sim', f.id);
-          results[f.id] = simulateInstant(input, matchSeed);
+          results[f.id] = simulateAiFixture(state, f);
         }
       }
 
