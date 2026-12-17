@@ -29,6 +29,9 @@ const LOCO: { clip: string; speed: number }[] = [
 const BACKPEDAL_SPEED = 1.6;
 const SHUFFLE_SPEED = 1.5;
 const KICK_FADE = 0.12;
+const YAW_SAMPLES = 30;
+/** The palm's side in the rest pose (world y): Meshy's A-pose has the palms facing up-and-in. */
+const PALM_Y = 1;
 /** Bones the ragdoll simulates; the rest keep their last local rotation. */
 const RAGDOLL_BONES = [
   'Hips',
@@ -65,6 +68,10 @@ export interface MocapBody {
   mask: THREE.Texture | null;
   /** Linear-light luminance of the texture's own skin, for repainting it in another tone. */
   skinLum: number;
+  /** Keeper gloves on the hands: leave the hands as modelled. */
+  gloves?: boolean;
+  /** Corrections to the model's proportions (Meshy heads and hands come out large): bone scales. */
+  tune?: { head?: number; hands?: number };
 }
 
 export interface MocapOptions {
@@ -81,9 +88,10 @@ export interface MocapOptions {
 
 /** The slim clips matched to another body: same rotations, Hips travel scaled by the ratio of the hip heights. */
 export function clipsForBody(clips: THREE.AnimationClip[], ratio: number): THREE.AnimationClip[] {
-  if (Math.abs(ratio - 1) < 1e-3) return clips;
   return clips.map((c) => {
     const k = c.clone();
+    // No scale tracks: the bodies' proportion corrections are bone scales.
+    k.tracks = k.tracks.filter((t) => !t.name.endsWith('.scale'));
     for (const t of k.tracks) {
       if (t.name === 'Hips.position') {
         const v = t.values.slice();
@@ -161,8 +169,15 @@ export class MocapRig {
   private wDive = 0;
   private diveT = 9;
   private hipH = 1;
+  /** Each turn clip's own yaw (rad, from its start) sampled over its length, measured on this body. */
+  private turnYaw = new Map<string, number[]>();
+  private turnAcc = 0;
+  private turnCool = 0;
+  private turnFrom = 0;
   /** Each bone's rest (bind) rotation: the hands relax toward it. */
   private restQ = new Map<string, THREE.Quaternion>();
+  /** Each hand's palm normal in the hand's own frame (from the bind pose, palms down). */
+  private palmLocal = new Map<string, THREE.Vector3>();
   /** Body sway on a spring (pitch, roll), rocked by bumps. */
   private sway = new THREE.Vector2();
   private swayV = new THREE.Vector2();
@@ -201,6 +216,14 @@ export class MocapRig {
         this.boneOrder.push(bone); // traverse is parent-first
       }
     });
+    this.root.updateMatrixWorld(true);
+    for (const sd of ['Left', 'Right']) {
+      const h = this.bones.get(`${sd}Hand`);
+      if (h) this.palmLocal.set(sd, new THREE.Vector3(0, PALM_Y, 0).applyQuaternion(h.getWorldQuaternion(new THREE.Quaternion()).invert()));
+    }
+    const tune = body.tune ?? {};
+    if (tune.head) this.bones.get('Head')?.scale.multiplyScalar(tune.head);
+    if (tune.hands) for (const n of ['LeftHand', 'RightHand']) this.bones.get(n)?.scale.multiplyScalar(tune.hands);
     if (kit && o.number !== undefined) this.printTex = makePrint(o.name ?? '', o.number, kit.text, kit.shirt);
     this.root.traverse((ob) => {
       const m = ob as THREE.SkinnedMesh;
@@ -246,7 +269,7 @@ export class MocapRig {
     this.shufR = act('ShuffleR', true);
     this.kick = act('Kick', false);
     this.jump = act('Jump', false);
-    for (const n of ['Slide', 'HitBack', 'SprintStop', 'Fall', 'GetUpBack', 'GetUpFront', 'SaveLeap', 'HighCatch'])
+    for (const n of ['Slide', 'HitBack', 'SprintStop', 'Fall', 'GetUpBack', 'GetUpFront', 'SaveLeap', 'HighCatch', 'TurnL', 'TurnR'])
       act(n, false);
     for (const n of ['Celebrate', 'Cheer', 'Despair', 'Breath']) act(n, true);
     act('Bump', false, true);
@@ -254,6 +277,10 @@ export class MocapRig {
     const kc = this.clips.get('Kick');
     if (kc) this.kickContact = contactTime(kc);
     if (this.jump) this.jumpApex = this.apexTime(this.jump);
+    for (const n of ['TurnL', 'TurnR']) {
+      const a = this.actions.get(n);
+      if (a) this.turnYaw.set(n, this.yawCurve(a));
+    }
     const hipsBone = this.bones.get('Hips');
     if (hipsBone) {
       this.root.updateMatrixWorld(true);
@@ -276,6 +303,35 @@ export class MocapRig {
     }
     a.setEffectiveWeight(0);
     return best.t;
+  }
+
+  /** The body's yaw through a clip (rad, + = turning left like facingAngle), from the line across the hips. */
+  private yawCurve(a: THREE.AnimationAction): number[] {
+    const l = this.bones.get('LeftUpLeg');
+    const r = this.bones.get('RightUpLeg');
+    if (!l || !r) return [0, 0];
+    a.setEffectiveWeight(1);
+    const out: number[] = [];
+    const dur = a.getClip().duration;
+    let prev = 0;
+    let base = 0;
+    for (let i = 0; i <= YAW_SAMPLES; i++) {
+      a.time = (dur * i) / YAW_SAMPLES;
+      this.mixer.update(0);
+      this.root.updateMatrixWorld(true);
+      const pl = this.root.worldToLocal(l.getWorldPosition(new THREE.Vector3()));
+      const pr = this.root.worldToLocal(r.getWorldPosition(new THREE.Vector3()));
+      const sx = pl.x - pr.x;
+      const sz = pl.z - pr.z;
+      let y = Math.atan2(-sz, sx);
+      if (i === 0) base = y;
+      y -= base;
+      y = prev + Math.atan2(Math.sin(y - prev), Math.cos(y - prev)); // unwrap
+      out.push(y);
+      prev = y;
+    }
+    a.setEffectiveWeight(0);
+    return out;
   }
 
   private startShot(name: string, o: Partial<Pick<Shot, 'end' | 'rate' | 'fadeIn' | 'fadeOut' | 'mirror'>> & { from?: number; upper?: boolean } = {}) {
@@ -366,6 +422,22 @@ export class MocapRig {
     this.wasDiving = s.isDiving;
     // Pulling up from a sprint.
     if (!this.shot && this.speedPrev > 5.6 && this.accel < -7 && !s.kickDt) this.startShot('SprintStop', { from: 0.35, end: 1.2, fadeIn: 0.1 });
+    // A sharp cut at running pace: plant and turn (the recorded cut turns ~95 deg; see the yaw correction below).
+    if (this.lastFacing !== null) {
+      let d = s.facingAngle - this.lastFacing;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      // A facing that jumps in one frame (a restart, a time-lapse skip) is not a cut.
+      this.turnAcc = Math.abs(d) > 0.6 || dt > 0.1 ? 0 : this.turnAcc * Math.exp(-dt / 0.3) + d;
+    }
+    this.turnCool -= dt;
+    if (!this.shot && this.turnCool <= 0 && speed > 2.6 && speed < 6.8 && !backing && !this.isGK && s.kickDt === undefined &&
+        Math.abs(this.turnAcc) > 0.75) {
+      this.turnFrom = this.lastFacing ?? s.facingAngle;
+      this.turnFrom -= this.turnAcc; // where the turn began
+      this.startShot(this.turnAcc > 0 ? 'TurnL' : 'TurnR', { from: 0.05, end: 1.0, rate: THREE.MathUtils.clamp(speed / 3.2, 0.9, 1.5), fadeIn: 0.12, fadeOut: 0.25 });
+      this.turnCool = 1.4;
+      this.turnAcc = 0;
+    }
     this.speedPrev = speed;
     if (inp.bump) this.onBump(inp.bump, s.facingAngle, speed);
 
@@ -493,6 +565,24 @@ export class MocapRig {
     this.swayV.y += (-k * this.sway.y - c * this.swayV.y) * dt;
     this.sway.addScaledVector(this.swayV, dt);
     this.root.rotation.x = this.sway.x;
+    // During a recorded cut the clip turns the body itself; keep his facing the game's by taking the clip's own turn
+    // back out, and let the game's turn arrive on the clip's timing (so the plant and the turn line up).
+    let yawFix = 0;
+    const tc = this.shot && (this.shot.name === 'TurnL' || this.shot.name === 'TurnR') ? this.turnYaw.get(this.shot.name) : undefined;
+    if (tc && this.shot) {
+      const f = THREE.MathUtils.clamp(this.shot.t / this.shot.a.getClip().duration, 0, 1) * YAW_SAMPLES;
+      const i = Math.min(YAW_SAMPLES - 1, Math.floor(f));
+      const at = (x: number) => tc[i]! + (tc[i + 1]! - tc[i]!) * (x - i);
+      const c = at(f);
+      const c0 = tc[Math.round((0.05 / this.shot.a.getClip().duration) * YAW_SAMPLES)] ?? 0;
+      const cEnd = tc[Math.round((this.shot.end / this.shot.a.getClip().duration) * YAW_SAMPLES)] ?? tc[YAW_SAMPLES]!;
+      const p = THREE.MathUtils.clamp((c - c0) / (cEnd - c0 || 1), 0, 1);
+      let gameTurn = s.facingAngle - this.turnFrom;
+      gameTurn = Math.atan2(Math.sin(gameTurn), Math.cos(gameTurn));
+      yawFix = (p - 1) * gameTurn - (c - c0);
+      yawFix *= this.shot.w;
+    }
+    this.root.rotation.y = yawFix;
     // The dive: the body rolls about the hips (not the feet) to lie flat in the air, flies toward the ball, then
     // drops onto his side about 0.6 s in.
     this.diveT += dt;
@@ -561,9 +651,41 @@ export class MocapRig {
         arm.quaternion.premultiply(_q).premultiply(_q2).premultiply(pInv);
         arm.updateMatrixWorld(true);
       }
-      const hand = this.bones.get(`${sd}Hand`);
-      const rest = this.restQ.get(`${sd}Hand`);
-      if (hand && rest) hand.quaternion.slerp(rest, 0.55 * k);
+      // The forearm: the library idles flare it out from the elbow; bring it in line with the upper arm, a little
+      // further out (the carrying angle).
+      const handB = this.bones.get(`${sd}Hand`);
+      if (handB) {
+        const ua = this.P(`${sd}ForeArm`).sub(this.P(`${sd}Arm`)).normalize();
+        const fa = this.P(`${sd}Hand`).sub(this.P(`${sd}ForeArm`)).normalize();
+        const outU = Math.atan2(ua.dot(side) * sg, ua.dot(down));
+        const outF = Math.atan2(fa.dot(side) * sg, fa.dot(down));
+        const df = (outF - (outU + 0.07)) * (1 - keep) * k;
+        if (Math.abs(df) > 0.005 && fore.parent) {
+          const axis = new THREE.Vector3().crossVectors(side.clone().multiplyScalar(sg), down).normalize();
+          fore.parent.getWorldQuaternion(_q);
+          _q2.setFromAxisAngle(axis, df);
+          fore.quaternion.premultiply(_q).premultiply(_q2).premultiply(_q.clone().invert());
+          fore.updateMatrixWorld(true);
+        }
+        // The palm turned toward the thigh (a little back), by twisting the hand about the forearm.
+        const pl = this.palmLocal.get(sd);
+        if (pl && handB.parent) {
+          const axisF = this.P(`${sd}Hand`).sub(this.P(`${sd}ForeArm`)).normalize();
+          const palm = pl.clone().applyQuaternion(handB.getWorldQuaternion(_q));
+          const fwd = new THREE.Vector3().crossVectors(side, up); // body forward
+          const want = side.clone().multiplyScalar(-sg).addScaledVector(fwd, -0.35);
+          palm.addScaledVector(axisF, -palm.dot(axisF));
+          want.addScaledVector(axisF, -want.dot(axisF));
+          if (palm.lengthSq() > 1e-6 && want.lengthSq() > 1e-6) {
+            palm.normalize();
+            want.normalize();
+            const ang = Math.atan2(new THREE.Vector3().crossVectors(palm, want).dot(axisF), palm.dot(want)) * 0.85 * k;
+            handB.parent.getWorldQuaternion(_q);
+            _q2.setFromAxisAngle(axisF, ang);
+            handB.quaternion.premultiply(_q).premultiply(_q2).premultiply(_q.clone().invert());
+          }
+        }
+      }
     }
   }
 
@@ -816,6 +938,18 @@ function kitMaterial(
     fwd.subVectors(toe, foot).addScaledVector(up, -toe.clone().sub(foot).dot(up)).normalize();
   }
   const right = new THREE.Vector3().crossVectors(fwd, up).normalize();
+  // The hands, past each wrist along the forearm: the texture's colour mask misses most of them (pale palms), so they
+  // are repainted from the skeleton instead. Not a keeper's gloves.
+  const wrist = (side: string) => {
+    const w = inBind(`${side}Hand`);
+    const e = inBind(`${side}ForeArm`);
+    if (!w || !e) return { p: new THREE.Vector3(), d: new THREE.Vector3(0, 0, 0) };
+    // d: along the forearm, its length the forearm's (bind units vary by model).
+    return { p: w, d: w.clone().sub(e) };
+  };
+  const wl = wrist('Left');
+  const wr = wrist('Right');
+  const hands = !body.gloves && wl.d.lengthSq() > 0 && wr.d.lengthSq() > 0 ? 1 : 0;
   // Print box on the back: across the shoulders' width, from the small of the back to just under the collar.
   const shH = lSh && rSh ? (lSh.dot(up) + rSh.dot(up)) / 2 : lo + (hi - lo) * 0.82;
   const hpH = hips ? hips.dot(up) : lo + (hi - lo) * 0.55;
@@ -839,6 +973,11 @@ function kitMaterial(
       value: new THREE.Vector4(halfW, centre, hpH + (shH - hpH) * 0.22, shH - (shH - hpH) * 0.08),
     },
     uMirror: { value: 0 },
+    uWristL: { value: wl.p },
+    uWristR: { value: wr.p },
+    uArmL: { value: wl.d },
+    uArmR: { value: wr.d },
+    uHands: { value: hands },
   };
   if (!body.mask) return { mat: m, uniforms: u as Record<string, THREE.IUniform> };
   m.onBeforeCompile = (sh) => {
@@ -853,6 +992,7 @@ function kitMaterial(
 uniform vec3 uShirt; uniform vec3 uShorts; uniform vec3 uSocks; uniform vec3 uSkin; uniform float uSkinRef;
 uniform vec3 uAxis; uniform vec3 uFwd; uniform vec3 uRight; uniform float uKnee;
 uniform sampler2D uKitMask; uniform sampler2D uPrint; uniform float uPrintOn; uniform vec4 uPrintBox; uniform float uMirror;
+uniform vec3 uWristL; uniform vec3 uWristR; uniform vec3 uArmL; uniform vec3 uArmR; uniform float uHands;
 varying vec3 vBP; varying vec3 vBN;`,
       )
       .replace(
@@ -867,7 +1007,15 @@ varying vec3 vBP; varying vec3 vBN;`,
   vec3 low = h < uKnee ? uSocks : uShorts;
   c = mix(c, uShirt * clamp(lum / 0.106, 0.0, 2.2), km.r);
   c = mix(c, low * clamp(lum / 0.34, 0.0, 2.2), km.g);
+  // Past each wrist (in forearm lengths), within a forearm's length of it.
+  vec3 dl = vBP - uWristL; vec3 dr = vBP - uWristR;
+  float fl2 = dot(uArmL, uArmL); float fr2 = dot(uArmR, uArmR);
+  float hand = uHands * max(
+    smoothstep(0.04, 0.1, dot(dl, uArmL) / fl2) * (1.0 - smoothstep(0.85, 1.0, length(dl) / sqrt(fl2))),
+    smoothstep(0.04, 0.1, dot(dr, uArmR) / fr2) * (1.0 - smoothstep(0.85, 1.0, length(dr) / sqrt(fr2))));
   c = mix(c, uSkin * clamp(lum / uSkinRef, 0.0, 1.8), km.b * 0.9);
+  // The texture's palms are far paler than its arms: keep the hands' shading but squash it toward his tone.
+  c = mix(c, uSkin * clamp(pow(lum / uSkinRef, 0.3), 0.75, 1.12), hand * 0.95);
   if (uPrintOn > 0.5 && km.r > 0.5 && dot(normalize(vBN), uFwd) < -0.3) {
     float across = (dot(vBP, uRight) - uPrintBox.y) / uPrintBox.x;
     if (uMirror > 0.5) across = -across;
@@ -881,6 +1029,6 @@ varying vec3 vBP; varying vec3 vBN;`,
 }`,
       );
   };
-  m.customProgramCacheKey = () => 'mocap-kit-2';
+  m.customProgramCacheKey = () => 'mocap-kit-5';
   return { mat: m, uniforms: u as Record<string, THREE.IUniform> };
 }

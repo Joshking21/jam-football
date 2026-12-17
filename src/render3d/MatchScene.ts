@@ -321,6 +321,8 @@ export class MatchScene {
     const slimHips = hipsHeight(slim);
     // Linear-light luminance of each texture's own skin (tools: measured when the masks were baked).
     const skinLum = { slim: 0.137, stocky: 0.049, keeper: 0.228 };
+    // Meshy's heads and hands come out large (head ~0.23 of height from the neck vs ~0.19 real; keeper gloves huge).
+    const TUNE = { slim: { head: 0.9, hands: 0.88 }, stocky: { head: 0.9, hands: 0.85 }, keeper: { head: 0.88, hands: 0.75 } };
     const bodies = {} as Record<(typeof names)[number], MocapBody & { stature: number }>;
     names.forEach((n, i) => {
       const gltf = models[i]!;
@@ -330,6 +332,8 @@ export class MatchScene {
         clips: clipsForBody(slim.animations, hipsHeight(gltf) / slimHips),
         mask: masks[i] ?? null,
         skinLum: skinLum[n],
+        gloves: n === 'keeper',
+        tune: TUNE[n],
         stature: Math.max(1, box.max.y - box.min.y),
       };
     });
