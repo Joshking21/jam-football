@@ -1,6 +1,6 @@
 // Implements SPEC §11.9 Training Screen & §12.18 Training in Detail
 // Design reference: docs/design/training/ (training.png & index.html)
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useStore } from '../../state/store';
 import {
   TrainingSessionId,
@@ -52,6 +52,18 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 export const TrainingScreen: React.FC = () => {
+  // The dock is short at 720p: measure it and tighten the week grid, and let the left board scroll.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) =>
+      setCompact((entries[0]?.contentRect.height ?? 999) < 470),
+    );
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const gameState = useStore((state) => state.gameState);
   const updateUserTraining = useStore((state) => state.updateUserTraining);
   const setWeeklyTrainingSlot = useStore((state) => state.setWeeklyTrainingSlot);
@@ -213,7 +225,7 @@ export const TrainingScreen: React.FC = () => {
         style={{
           borderTop: `8px solid ${catColor}`,
           position: 'relative',
-          padding: '10px 10px 8px',
+          padding: compact ? '8px 7px 7px' : '10px 10px 8px',
           background: isFixed ? 'rgba(251, 251, 249, 0.95)' : '#fbfbf9',
           borderRadius: '4px',
           boxShadow: '0 2px 6px rgba(0,0,0,0.18)',
@@ -240,8 +252,9 @@ export const TrainingScreen: React.FC = () => {
           </div>
           <div
             style={{
-              fontSize: '17px',
+              fontSize: 'clamp(13px, 1.15vw, 17px)',
               lineHeight: 1.1,
+              overflowWrap: 'break-word',
               fontWeight: 700,
               textTransform: 'uppercase',
               marginTop: '4px',
@@ -341,25 +354,30 @@ export const TrainingScreen: React.FC = () => {
 
   return (
     <div
+      ref={rootRef}
       className="app-content-area"
       style={{
         display: 'grid',
-        gridTemplateColumns: 'minmax(680px, 1fr) 580px',
-        gap: '20px',
-        padding: '16px 22px 14px',
+        gridTemplateColumns: 'minmax(0, 1.35fr) minmax(320px, 0.85fr)',
+        gap: compact ? '14px' : '20px',
+        padding: compact ? '10px 14px 10px' : '16px 22px 14px',
         height: '100%',
         boxSizing: 'border-box',
         overflow: 'hidden',
         background: 'radial-gradient(ellipse at 30% 40%, #1d1915 0%, #100E0C 60%, #0a0908 100%)',
       }}
     >
-      {/* LEFT: THE WHITEBOARD & WEEK LOAD */}
+      {/* LEFT: THE WHITEBOARD & WEEK LOAD (scrolls when the dock is short) */}
       <div
+        className="training-board-scroll"
         style={{
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: 'space-between',
           minHeight: 0,
+          minWidth: 0,
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          paddingRight: '4px',
         }}
       >
         {/* ALUMINUM FRAME */}
@@ -367,12 +385,11 @@ export const TrainingScreen: React.FC = () => {
           style={{
             background: 'linear-gradient(#c9ced3, #9aa1a8)',
             borderRadius: '6px',
-            padding: '10px',
             boxShadow: '0 18px 40px rgba(0,0,0,0.6)',
-            flex: 1,
+            flex: '1 0 auto',
             display: 'flex',
             flexDirection: 'column',
-            minHeight: 0,
+            padding: compact ? '7px' : '10px',
           }}
         >
           {/* WHITEBOARD SURFACE */}
@@ -381,11 +398,11 @@ export const TrainingScreen: React.FC = () => {
               background: '#E9ECEA',
               borderRadius: '2px',
               color: '#1E2A38',
-              flex: 1,
+              flex: '1 0 auto',
               position: 'relative',
               display: 'flex',
               flexDirection: 'column',
-              padding: '14px 18px 12px',
+              padding: compact ? '10px 12px 10px' : '14px 18px 12px',
               overflow: 'hidden',
               backgroundImage:
                 'radial-gradient(ellipse at 20% 30%, rgba(30,42,56,.05), transparent 40%), radial-gradient(ellipse at 75% 70%, rgba(30,42,56,.045), transparent 35%)',
@@ -397,15 +414,25 @@ export const TrainingScreen: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                paddingBottom: '10px',
+                flexWrap: 'wrap',
+                gap: '8px 14px',
+                paddingBottom: compact ? '7px' : '10px',
                 borderBottom: '1px solid rgba(30,42,56,0.18)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '14px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  gap: '14px',
+                  minWidth: 0,
+                  flexWrap: 'wrap',
+                }}
+              >
                 <h2
                   style={{
                     fontFamily: 'Barlow Condensed, sans-serif',
-                    fontSize: '28px',
+                    fontSize: compact ? '22px' : '28px',
                     fontWeight: 700,
                     textTransform: 'uppercase',
                     letterSpacing: '0.02em',
@@ -485,8 +512,9 @@ export const TrainingScreen: React.FC = () => {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: '115px repeat(4, minmax(0, 1fr)) 135px 115px',
-                gridTemplateRows: '32px 142px 142px',
+                gridTemplateColumns:
+                  'minmax(0, 0.9fr) repeat(4, minmax(0, 1fr)) minmax(0, 1.15fr) minmax(0, 0.9fr)',
+                gridTemplateRows: compact ? '28px 112px 112px' : '32px 142px 142px',
                 columnGap: '8px',
                 rowGap: '8px',
                 marginTop: '10px',
@@ -838,7 +866,7 @@ export const TrainingScreen: React.FC = () => {
                   flexWrap: 'wrap',
                   gap: '6px',
                   marginTop: '8px',
-                  maxHeight: '74px',
+                  maxHeight: compact ? '56px' : '74px',
                   overflowY: 'auto',
                 }}
               >
@@ -1063,6 +1091,8 @@ export const TrainingScreen: React.FC = () => {
         style={{
           position: 'relative',
           height: '100%',
+          minWidth: 0,
+          minHeight: 0,
           display: 'flex',
           flexDirection: 'column',
         }}

@@ -277,7 +277,7 @@ export const CreditsModal: React.FC = () => {
             Poly Haven
           </span>
           <span style={{ fontSize: '13px', color: '#5E574E' }}>
-            Scanned textures, furniture and props for the club, house and town (CC0, polyhaven.com)
+            Scanned textures, furniture and props for the club and stadium (CC0, polyhaven.com)
           </span>
 
           <b

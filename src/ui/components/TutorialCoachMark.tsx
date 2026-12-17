@@ -1,280 +1,193 @@
-// Implements SPEC §11.24 Tutorial Coach-Marks & design/extras/
-import React, { useEffect } from 'react';
-import { useStore } from '@/state/store';
-import { KeyHint } from './KeyHint';
+// Theo's visual guide (UX brief §4, replaces the 2D-era coach marks of SPEC §11.24): a small card bottom-left that
+// never blocks the club. Eight club-first tips, each shown in its room; Enter or Next moves on, Hide Guide puts it
+// away (Settings > Gameplay > Replay Visual Guide brings it back). Esc never touches it: Esc is for stepping back.
+import React, { useEffect, useState } from 'react';
+import { useStore, TUTORIAL_STEP_COUNT } from '@/state/store';
 import { useClubLoading } from '@/state/clubLoading';
+import { useSurfaceFocus } from '@/state/surfaceFocus';
+import { Portrait } from './Portrait';
+import { modalOpen } from '../escapeStack';
 
-interface TutorialStepConfig {
+interface GuideStep {
   step: number;
-  expectedScreen: string;
-  targetQuery?: string;
+  /** Screens the tip belongs to; undefined = anywhere in the club. */
+  screens?: string[];
   headline: string;
   text: string;
-  bubblePosition: {
-    top?: string | number;
-    bottom?: string | number;
-    left?: string | number;
-    right?: string | number;
-  };
 }
 
-const TUTORIAL_STEPS: TutorialStepConfig[] = [
+/** Screens that aren't the club world (no tip that says "anywhere in the club" shows there). */
+const NOT_CLUB = new Set([
+  'title',
+  'newGame',
+  'boardMeeting',
+  'match',
+  'seasonEnd',
+  'sacked',
+  'devGallery',
+]);
+
+export const GUIDE_STEPS: GuideStep[] = [
   {
     step: 1,
-    expectedScreen: 'hub',
-    headline: 'Hub Overview',
-    text: 'Welcome to your office, boss. Here is your week at a glance: your next fixture, the league table, and team news. Keep an eye on board confidence and fan mood.',
-    bubblePosition: { bottom: 120, left: '50%' },
+    headline: 'Boardroom & Unveiling Press',
+    text: 'Sign your contract with the Chairman, then step into the Press Room for your unveiling. Space skips any cutscene.',
   },
   {
     step: 2,
-    expectedScreen: 'hub',
-    headline: 'Advancing the Week',
-    text: "When you're ready, press Space or click the button in the bottom-right corner. It always names the next step, like To Matchday 1.",
-    // Sits just above the Continue button (TopBar: right 24, bottom 22).
-    bubblePosition: { bottom: 96, right: 32 },
+    headline: 'Moving Around Your Club',
+    text: 'Walk with WASD (Shift to run) and look with Right-Drag or a click. Press E at glowing spots, doors and chairs (F or WASD to stand), or Tab and 1–9 to jump rooms.',
   },
   {
     step: 3,
-    expectedScreen: 'tactics',
-    headline: 'Tactics & Formation',
-    text: 'Drag a magnet onto another player to swap them. Click one to open his file and change his attacking or defensive role.',
-    bubblePosition: { top: 180, left: 380 },
+    headline: 'Office Desk, Phone & Club Agenda',
+    text: 'Watch the Club Agenda pill top-left and the light on your desk phone. Amber means a player or staff member wants a word; red means the Chairman wants you in the Boardroom.',
   },
   {
     step: 4,
-    expectedScreen: 'preMatch',
-    headline: 'Pre-Match Briefing',
-    text: "I've scouted our opponent and prepared key recommendations. Click Apply to enact any tactical tip, or Apply All.",
-    bubblePosition: { top: 160, right: 60 },
+    screens: ['tactics'],
+    headline: '3D Tactics Table',
+    text: 'Drag the 3D pawns to swap starters or bring on bench players, click a pawn for its role, or switch to the 2D board for Set Pieces and the Match Plan.',
   },
   {
     step: 5,
-    expectedScreen: 'preMatch',
-    headline: 'Team Talk',
-    text: 'Speak to the squad before kick-off. Choose your tone wisely — confidence and morale decide close games.',
-    bubblePosition: { bottom: 100, left: '50%' },
+    screens: ['training'],
+    headline: 'Training Ground',
+    text: "Plan the week's drills on the clipboard or let me plan it. Keep an eye on Sam Oduya's overload warnings.",
   },
   {
     step: 6,
-    expectedScreen: 'match',
-    headline: 'Match HUD Controls',
-    text: 'Use the speed controls (1x, 2x, Key) to adjust pace. You can make tactical tweaks, touchline shouts, and substitutions live.',
-    bubblePosition: { bottom: 110, left: '50%' },
+    screens: ['preMatch'],
+    headline: 'Pre-Match Dressing Room',
+    text: 'Read the opposition notes and give your team talk before you walk out to the tunnel.',
   },
   {
     step: 7,
-    expectedScreen: 'weekSummary',
-    headline: 'Week Summary & Board Review',
-    text: "After each match, review the round's results, finances, and training growth. Your board will let you know how you're performing.",
-    bubblePosition: { bottom: 120, left: '50%' },
+    screens: ['match'],
+    headline: 'Matchday Touchline',
+    text: 'Set the match speed (1x, 2x or Key), shout from the touchline, make live subs and decide on knocks.',
+  },
+  {
+    step: 8,
+    screens: ['weekSummary'],
+    headline: 'Week Summary & Governance',
+    text: 'Follow results, finances, the monthly awards races, and Board and FA rulings here after each round.',
   },
 ];
 
+const fits = (g: GuideStep, screen: string) =>
+  g.screens ? g.screens.includes(screen) : !NOT_CLUB.has(screen);
+
 export const TutorialCoachMark: React.FC = () => {
-  const gameState = useStore((state) => state.gameState);
-  const currentScreen = useStore((state) => state.screen);
-  const advanceTutorial = useStore((state) => state.advanceTutorial);
-  const skipTutorial = useStore((state) => state.skipTutorial);
-
-  const tutorial = gameState?.tutorial;
-
-  // Active step config
-  const currentConfig =
-    tutorial && !tutorial.done ? TUTORIAL_STEPS.find((s) => s.step === tutorial.step) : null;
-
-  // Not over the club's loading screen: Theo waits until you're in the room.
+  const tutorial = useStore((s) => s.gameState?.tutorial);
+  const screen = useStore((s) => s.screen);
+  const advanceTutorial = useStore((s) => s.advanceTutorial);
+  const setTutorialStep = useStore((s) => s.setTutorialStep);
+  const skipTutorial = useStore((s) => s.skipTutorial);
+  const club = useStore((s) => (s.gameState ? s.gameState.clubs[s.gameState.userClubId] : null));
   const clubLoading = useClubLoading();
-  const isVisible = currentConfig && currentConfig.expectedScreen === currentScreen && !clubLoading;
+  const surfaceFocus = useSurfaceFocus();
+  const [readOpen, setReadOpen] = useState(false);
+  useEffect(() => setReadOpen(false), [screen]);
 
-  // Global Enter and Escape listener
+  // The current tip if it belongs here; else a later tip for this room (you reached it first), never an earlier one.
+  const shown =
+    tutorial && !tutorial.done
+      ? (GUIDE_STEPS.find((g) => g.step === tutorial.step && fits(g, screen)) ??
+        GUIDE_STEPS.find((g) => g.step > tutorial.step && g.screens && fits(g, screen)) ??
+        null)
+      : null;
+  const visible = !!shown && !clubLoading;
+
+  const next = () => {
+    if (!shown || !tutorial) return;
+    if (shown.step === tutorial.step) advanceTutorial();
+    else setTutorialStep(shown.step + 1);
+  };
+
   useEffect(() => {
-    if (!isVisible) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't intercept when user is typing in form inputs
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName)) {
-        return;
-      }
-
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        e.stopPropagation();
-        advanceTutorial();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        skipTutorial();
-      }
+    if (!visible) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || modalOpen()) return;
+      const el = e.target as HTMLElement;
+      if (el !== document.body && el.tagName !== 'CANVAS') return; // a focused button or field keeps its Enter
+      e.preventDefault();
+      next();
     };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
-    window.addEventListener('keydown', handleKeyDown, true);
-    return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [isVisible, advanceTutorial, skipTutorial]);
+  if (!visible || !shown) return null;
 
-  if (!isVisible || !currentConfig) return null;
+  // On a desk screen, a board or the tactics table the card shrinks to a slim bar top-centre, in the strip above the panels,
+  // so it never covers the panel in use. "Read" opens the full tip in that same corner.
+  const docked = surfaceFocus && screen !== 'match';
+  if (docked && !readOpen) {
+    return (
+      <aside className="coach-card coach-card--slim" aria-label="Theo's guide">
+        <Portrait
+          initials="TV"
+          primaryColor={club?.colors.primary}
+          secondaryColor={club?.colors.secondary}
+          size={26}
+        />
+        <span className="coach-card__slim-title">
+          Theo · <strong>{shown.headline}</strong>
+        </span>
+        <button type="button" className="coach-card__hide" onClick={() => setReadOpen(true)}>
+          Read
+        </button>
+        <button type="button" className="coach-card__next" onClick={next}>
+          {shown.step === TUTORIAL_STEP_COUNT ? 'Done' : 'Next'}
+        </button>
+      </aside>
+    );
+  }
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 9999,
-        pointerEvents: 'none',
-      }}
+    <aside
+      className={docked ? 'coach-card coach-card--top' : 'coach-card'}
+      aria-label="Theo's guide"
+      style={docked ? undefined : { bottom: screen === 'match' ? 120 : 96 }}
     >
-      {/* Semi-transparent spotlight backdrop */}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background: 'rgba(5, 7, 11, 0.45)',
-          pointerEvents: 'auto',
-        }}
-        onClick={advanceTutorial}
-      />
-
-      {/* Speech Bubble (paper look per docs/design/extras/index.html) */}
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          position: 'absolute',
-          ...currentConfig.bubblePosition,
-          transform: currentConfig.bubblePosition.left === '50%' ? 'translateX(-50%)' : undefined,
-          width: '390px',
-          maxWidth: '92vw',
-          backgroundColor: '#EFEBE3',
-          color: '#070C18',
-          padding: '16px 20px 14px',
-          borderRadius: '2px',
-          boxShadow: '0 14px 34px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(0, 0, 0, 0.1)',
-          pointerEvents: 'auto',
-          userSelect: 'none',
-          animation: 'popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-        }}
-      >
-        {/* Header with Theo portrait */}
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <div
-            style={{
-              width: '44px',
-              height: '52px',
-              backgroundColor: '#0B1F3A',
-              borderRadius: '2px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#F2B705',
-              fontFamily: 'var(--font-head)',
-              fontWeight: 800,
-              fontSize: '22px',
-              letterSpacing: '0.04em',
-              boxShadow: 'inset 0 0 8px rgba(0,0,0,0.4)',
-              flexShrink: 0,
-            }}
-          >
-            TH
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div
-              style={{
-                fontFamily: 'var(--font-head)',
-                fontWeight: 700,
-                fontSize: '15px',
-                letterSpacing: '0.14em',
-                textTransform: 'uppercase',
-                color: '#070C18',
-                lineHeight: 1.1,
-              }}
-            >
-              Theo
-            </div>
-            <div
-              style={{
-                fontFamily: 'var(--font-body)',
-                fontWeight: 500,
-                fontSize: '11px',
-                color: '#5C6470',
-                marginTop: '3px',
-                letterSpacing: '0.02em',
-              }}
-            >
-              Assistant Manager · Tip {currentConfig.step} of 7
-            </div>
-          </div>
-        </div>
-
-        {/* Coach tip text */}
-        <p
-          style={{
-            fontFamily: 'var(--font-body)',
-            fontWeight: 500,
-            fontSize: '14.5px',
-            lineHeight: 1.45,
-            color: '#1A202C',
-            marginTop: '12px',
-            marginBottom: '14px',
-          }}
-        >
-          {currentConfig.text}
-        </p>
-
-        {/* Footer actions */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            borderTop: '1px solid rgba(0, 0, 0, 0.08)',
-            paddingTop: '10px',
-            fontFamily: 'var(--font-head)',
-            fontWeight: 700,
-            fontSize: '12px',
-            letterSpacing: '0.12em',
-            textTransform: 'uppercase',
-          }}
-        >
-          <button
-            onClick={skipTutorial}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: '#64748B',
-              cursor: 'pointer',
-              padding: '4px 2px',
-              fontSize: '12px',
-              fontFamily: 'inherit',
-              letterSpacing: 'inherit',
-              textTransform: 'inherit',
-            }}
-          >
-            Skip Tutorial
-          </button>
-
-          <button
-            onClick={advanceTutorial}
-            style={{
-              background: '#070C18',
-              color: '#FFFFFF',
-              border: 'none',
-              borderRadius: '2px',
-              padding: '6px 14px',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              fontWeight: 700,
-              fontSize: '12px',
-              fontFamily: 'inherit',
-              letterSpacing: 'inherit',
-              textTransform: 'inherit',
-              boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
-            }}
-          >
-            Got it <KeyHint hint="Enter" />
-          </button>
+      <div className="coach-card__head">
+        <Portrait
+          initials="TV"
+          primaryColor={club?.colors.primary}
+          secondaryColor={club?.colors.secondary}
+          size={40}
+        />
+        <div>
+          <div className="coach-card__who">Theo Vance · Assistant Manager</div>
+          <div className="coach-card__headline">{shown.headline}</div>
         </div>
       </div>
-    </div>
+      <p className="coach-card__text">{shown.text}</p>
+      <div className="coach-card__foot">
+        <div
+          className="coach-card__dots"
+          aria-label={`Tip ${shown.step} of ${TUTORIAL_STEP_COUNT}`}
+        >
+          {GUIDE_STEPS.map((g) => (
+            <span
+              key={g.step}
+              className={g.step === shown.step ? 'is-on' : g.step < shown.step ? 'is-past' : ''}
+            />
+          ))}
+        </div>
+        {docked && (
+          <button type="button" className="coach-card__hide" onClick={() => setReadOpen(false)}>
+            Close
+          </button>
+        )}
+        <button type="button" className="coach-card__hide" onClick={skipTutorial}>
+          Hide Guide
+        </button>
+        <button type="button" className="coach-card__next" onClick={next}>
+          {shown.step === TUTORIAL_STEP_COUNT ? 'Done' : 'Next'} <kbd>Enter</kbd>
+        </button>
+      </div>
+    </aside>
   );
 };

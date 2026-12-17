@@ -893,19 +893,44 @@ export const TransfersScreen: React.FC = () => {
                 alignItems: 'start',
               }}
             >
-              {/* Halftone Portrait */}
-              <div
-                style={{
-                  width: 140,
-                  height: 160,
-                  background: '#EFE3BD',
-                  overflow: 'hidden',
-                  position: 'relative',
-                }}
-              >
-                <HalftonePortrait
-                  seed={parseInt(selectedPlayer.id.replace(/\D/g, '') || '1', 10)}
-                />
+              {/* Halftone Portrait, with the TARGET stamp across its foot (on the photo, never over the text) */}
+              <div style={{ position: 'relative', width: 140, height: 160 }}>
+                <div
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    background: '#EFE3BD',
+                    overflow: 'hidden',
+                    position: 'relative',
+                  }}
+                >
+                  <HalftonePortrait
+                    seed={parseInt(selectedPlayer.id.replace(/\D/g, '') || '1', 10)}
+                  />
+                </div>
+                {isTarget && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: '50%',
+                      bottom: 14,
+                      transform: 'translateX(-50%) rotate(-10deg)',
+                      fontSize: 20,
+                      lineHeight: 1,
+                      padding: '6px 10px 4px',
+                      border: '3px solid #C42B2B',
+                      color: '#C42B2B',
+                      background: 'rgba(239, 235, 227, 0.72)',
+                      fontFamily: 'Barlow Condensed',
+                      fontWeight: 800,
+                      letterSpacing: '0.2em',
+                      pointerEvents: 'none',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    TARGET
+                  </div>
+                )}
               </div>
 
               {/* Bio Details */}
@@ -1639,29 +1664,6 @@ export const TransfersScreen: React.FC = () => {
                 );
               })}
             </div>
-
-            {/* TARGET Stamp */}
-            {isTarget && (
-              <div
-                style={{
-                  position: 'absolute',
-                  right: 40,
-                  bottom: 30,
-                  transform: 'rotate(-10deg)',
-                  fontSize: 26,
-                  padding: '8px 14px 6px',
-                  border: '3.5px solid #C42B2B',
-                  color: '#C42B2B',
-                  fontFamily: 'Barlow Condensed',
-                  fontWeight: 800,
-                  letterSpacing: '0.2em',
-                  pointerEvents: 'none',
-                  zIndex: 4,
-                }}
-              >
-                TARGET
-              </div>
-            )}
           </div>
         </div>
 

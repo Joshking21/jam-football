@@ -51,6 +51,8 @@ import { valueOf, wageFor } from '@/core/player/value';
 import { BALANCE } from '@/config/balance';
 import { audioEngine } from '@/audio/engine';
 
+/** Theo's visual guide has eight club-first steps (TutorialCoachMark.tsx, UX brief §4). */
+export const TUTORIAL_STEP_COUNT = 8;
 export type AppScreen =
   | 'title'
   | 'newGame'
@@ -109,6 +111,10 @@ export interface AppState {
   closeLoadGame: () => void;
   advanceTutorial: () => void;
   skipTutorial: () => void;
+  /** Jump the visual guide to a step (the coach card shows a later step's tip when you reach its room first). */
+  setTutorialStep: (step: number) => void;
+  /** Settings > Gameplay > Replay Visual Guide: Theo's eight tips from the start. */
+  replayTutorial: () => void;
   openPlayerProfile: (id: PlayerId) => void;
   closeModal: () => void;
   updateSettings: (partial: Partial<GameSettings>) => void;
@@ -275,11 +281,27 @@ export const useStore = create<AppState>((set, get) => {
       const gs = get().gameState;
       if (!gs || gs.tutorial.done) return;
       const nextStep = gs.tutorial.step + 1;
-      const done = nextStep > 7;
+      const done = nextStep > TUTORIAL_STEP_COUNT;
       const updated = {
         ...gs,
         tutorial: { step: nextStep, done },
       };
+      set({ gameState: updated });
+      triggerDebouncedAutosave(updated);
+    },
+
+    setTutorialStep: (step: number) => {
+      const gs = get().gameState;
+      if (!gs) return;
+      const updated = { ...gs, tutorial: { step, done: step > TUTORIAL_STEP_COUNT } };
+      set({ gameState: updated });
+      triggerDebouncedAutosave(updated);
+    },
+
+    replayTutorial: () => {
+      const gs = get().gameState;
+      if (!gs) return;
+      const updated = { ...gs, tutorial: { step: 1, done: false } };
       set({ gameState: updated });
       triggerDebouncedAutosave(updated);
     },

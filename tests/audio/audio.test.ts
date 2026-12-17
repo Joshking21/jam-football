@@ -1,6 +1,7 @@
 // Implements unit tests for SPEC §17 Audio Subsystem
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { BALANCE } from '@/config/balance';
+import { getDefaultSettings } from '@/state/settings';
 import {
   AudioEngine,
   DuckingManager,
@@ -191,6 +192,7 @@ describe('SPEC §17 Audio Subsystem', () => {
 
     it('synchronizes bus volumes from game settings', () => {
       engine.updateSettings({
+        ...getDefaultSettings(),
         master: 70,
         music: 40,
         crowd: 85,
@@ -222,6 +224,7 @@ describe('SPEC §17 Audio Subsystem', () => {
 
     it('mutes commentary bus when voice setting is disabled while preserving volume', () => {
       engine.updateSettings({
+        ...getDefaultSettings(),
         master: 80,
         music: 50,
         crowd: 70,

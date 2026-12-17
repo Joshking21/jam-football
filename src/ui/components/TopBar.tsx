@@ -12,6 +12,7 @@ import { ContinueButton } from './ContinueButton';
 import { formatMoney } from '../../core/math';
 import { Settings, FolderOpen } from 'lucide-react';
 import { SCREEN_SURFACES } from '../../club3d/liveSurfaces';
+import { useSurfaceFocus } from '../../state/surfaceFocus';
 
 export interface NavTab {
   key: string;
@@ -150,8 +151,9 @@ export const TopBar: React.FC = () => {
   }
 
   // The rundown: hidden until the mouse reaches the top edge or Tab is pressed (with nothing focused); never on the
-  // tablet, whose dock has the same tabs.
-  const tablet = onTablet(currentScreen);
+  // tablet, whose dock has the same tabs. Walking round the club with a desk screen as the current page still gets it.
+  const surfaceFocus = useSurfaceFocus();
+  const tablet = onTablet(currentScreen) && surfaceFocus;
   const [peek, setPeek] = useState(false);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const show = () => {
@@ -325,23 +327,18 @@ export const TopBar: React.FC = () => {
         )}
       </div>
       {!tablet && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 58,
-            left: 22,
-            zIndex: 70,
-            fontFamily: 'var(--font-head)',
-            fontSize: 11,
-            letterSpacing: '0.12em',
-            color: 'rgba(232, 236, 242, 0.45)',
-            opacity: peek ? 0 : 1,
-            transition: 'opacity var(--dur-fast) ease',
-            pointerEvents: 'none',
-          }}
+        // A quiet pull-tab at the top edge: says the menu is there and opens it on a click (H, controls, lives
+        // bottom-left with the controls strip).
+        <button
+          type="button"
+          className="club-menu-handle"
+          onClick={() => (peek ? setPeek(false) : show())}
+          aria-expanded={peek}
+          style={{ opacity: peek ? 0 : undefined, pointerEvents: peek ? 'none' : 'auto' }}
         >
-          TAB · CLUB MENU&nbsp;&nbsp;&nbsp;H · CONTROLS
-        </div>
+          <kbd>Tab</kbd>
+          Club Menu
+        </button>
       )}
 
       {/* The rundown: slides down from the top edge. */}

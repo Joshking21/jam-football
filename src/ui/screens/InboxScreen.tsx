@@ -155,6 +155,13 @@ export const InboxScreen: React.FC = () => {
             grid-template-columns: 1fr;
           }
         }
+        /* On the desk tablet the panel is much narrower than the window: stack by the panel's width so the
+           open letter sits under the memos instead of running off the edge. */
+        @container surface (max-width: 1100px) {
+          .inbox-grid {
+            grid-template-columns: 1fr;
+          }
+        }
         .memo-item {
           position: relative;
           background: #FBF8F1;
@@ -214,9 +221,12 @@ export const InboxScreen: React.FC = () => {
           background: #C42B2B;
         }
         .memo-act {
-          position: absolute;
-          right: 36px;
-          bottom: 10px;
+          /* In the right-hand column beside the preview line (left of the unread dot), never on top of it. */
+          grid-column: 2;
+          grid-row: 3;
+          justify-self: end;
+          align-self: end;
+          margin-right: 16px;
           font: 800 10.5px/1 'Barlow Condensed', sans-serif;
           letter-spacing: 0.16em;
           color: #C42B2B;

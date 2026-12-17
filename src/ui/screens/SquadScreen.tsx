@@ -383,6 +383,19 @@ export const SquadScreen: React.FC = () => {
             grid-template-columns: 1fr;
           }
         }
+        /* In the dressing-room dock the panel is far narrower than the window (about 870px at 1280 wide),
+           so go by the panel's own width: the player card sits under the list instead of off the edge. */
+        @container surface (max-width: 1500px) {
+          .squad-layout {
+            grid-template-columns: 1fr 620px;
+            gap: 20px;
+          }
+        }
+        @container surface (max-width: 1300px) {
+          .squad-layout {
+            grid-template-columns: 1fr;
+          }
+        }
         .sheetwrap {
           position: relative;
           min-height: 980px;

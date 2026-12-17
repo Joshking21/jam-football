@@ -105,6 +105,9 @@ const FREE_RUN = RUN_PACE;
 const DOOR_REACH_S = 0.45;
 const DOOR_PUSH_S = 0.55;
 
+/** Set once the matchday bus arrival has played (Auto-Skip Repeat Cutscenes). */
+const BUS_SEEN_KEY = 'touchline.seen.busArrival';
+
 export class ClubScene {
   private container: HTMLElement;
   public readonly quality: QualityPreset;
@@ -239,8 +242,17 @@ export class ClubScene {
   /** His free-walk velocity (m/s, world): eased toward what the keys ask. */
   private coachVel = new THREE.Vector3();
   private camYaw = 0; // radians; 0 = camera behind coach looking toward -Z
+  private lastMouseLookAt = 0; // performance.now() of the last mouse look; auto-align waits for it to go quiet
   private camPitch = 0.15; // radians
   private camDist = 3.2; // metres, mouse wheel zooms
+  // Controls & Camera settings (SettingsModal, applySettings).
+  private lookSensitivity = 1;
+  private invertY = false;
+  private lookMode: 'lockAndDrag' | 'dragOnly' = 'lockAndDrag';
+  private followDistance: 'close' | 'default' | 'wide' = 'default';
+  private shadowsLow = false; // Low quality: no shadows whatever the setting
+  private shadowSetting: 'off' | 'standard' | 'high' = 'standard';
+  private autoSkipCutscenes = false;
 
   /**
    * The title (docs/design/title/README.md): the club at matchday night behind the menu, the camera on a slow drift;
@@ -317,6 +329,7 @@ export class ClubScene {
     this.sun = sun;
     sun.position.set(-10, 15, 10);
     sun.castShadow = !isLow;
+    this.shadowsLow = isLow;
     if (!isLow) {
       sun.shadow.mapSize.width = 1024;
       sun.shadow.mapSize.height = 1024;
@@ -498,7 +511,15 @@ export class ClubScene {
     this.timeOfDayController.setBeat('matchday', true);
     this.loadRoom('exterior');
     const gModel = this.groundsModel();
-    if (still) {
+    // Auto-Skip Repeat Cutscenes: once seen, the bus is simply parked when you arrive.
+    let seen = false;
+    try {
+      seen = localStorage.getItem(BUS_SEEN_KEY) === '1';
+      localStorage.setItem(BUS_SEEN_KEY, '1');
+    } catch {
+      /* private mode: always play */
+    }
+    if (still || (seen && this.autoSkipCutscenes)) {
       this.busArrival = null;
       gModel?.teamBus.snapParked();
       this.finishBusArrivalHandover();
@@ -812,6 +833,7 @@ export class ClubScene {
     const angled = this.isAngled3DFocus();
     const mesh = this.surfaceMesh();
     if ((mesh || angled) && this.coachPerson) this.coachPerson.group.visible = false;
+    this.hideDeskCat(this.focusHotspot.surfaceId === 'screen_desk');
     if (angled) {
       if (angled === 'squad3d') {
         const dressing = this.loadedRooms.get('dressing')?.userData.model as
@@ -931,6 +953,7 @@ export class ClubScene {
     const mesh = this.surfaceMesh();
     const angled = this.isAngled3DFocus();
     if ((mesh || angled) && this.coachPerson) this.coachPerson.group.visible = false;
+    this.hideDeskCat(hotspot.surfaceId === 'screen_desk');
     if (angled === 'squad3d') {
       const dressing = this.loadedRooms.get('dressing')?.userData.model as
         | DressingModel
@@ -944,6 +967,15 @@ export class ClubScene {
     if (document.pointerLockElement) document.exitPointerLock();
     this.clearKeys();
     if (this.onFocusChange) this.onFocusChange(true, hotspot);
+  }
+
+  /**
+   * The office cat sleeps on the desk beside the tablet. In the top-down tablet shot it sits right under the lens
+   * and reads as a dark blob in the corner, so it steps out of that one shot and is back when he leaves the desk.
+   */
+  private hideDeskCat(hide: boolean) {
+    const cat = this.loadedRooms.get('office')?.getObjectByName('meshy_cat');
+    if (cat) cat.visible = !hide;
   }
 
   /** Focus a hotspot in the current room by id (used by ?focus= for captures). */
@@ -965,6 +997,7 @@ export class ClubScene {
     this.focusLerp = 0;
     this.setTableSettled(false);
     this.onSurfaceInfo?.(null);
+    this.hideDeskCat(false);
     const dressing = this.loadedRooms.get('dressing')?.userData.model as DressingModel | undefined;
     dressing?.setSquadShowcase(false);
     this.surfaceManager.setTable3DVisible(true);
@@ -1695,8 +1728,8 @@ export class ClubScene {
     this.coachVel.set(0, 0, 0);
     this.collisions.get(this.currentRoomId)?.parkCoach();
     this.peopleManager.playClip('coach', 'Idle'); // his legs follow the pace he really walks at (motion.ts)
-    this.onInteractionPromptChange?.('[W/A/S/D] · Stand up');
-    this.currentPrompt = '[W/A/S/D] · Stand up';
+    this.currentPrompt = this.seatedPrompt();
+    this.onInteractionPromptChange?.(this.currentPrompt);
   }
 
   /** Walk him toward `to` at an easy pace that settles over the last half metre; true once there. */
@@ -2084,8 +2117,14 @@ export class ClubScene {
       if (this.title) return;
       const locked = document.pointerLockElement === el;
       if (this.isFreeRoam && !this.isFocused && (locked || e.buttons === 2)) {
-        this.camYaw -= e.movementX * 0.0035;
-        this.camPitch = THREE.MathUtils.clamp(this.camPitch + e.movementY * 0.0025, -0.35, 0.9);
+        const k = this.lookSensitivity;
+        if (e.movementX || e.movementY) this.lastMouseLookAt = performance.now();
+        this.camYaw -= e.movementX * 0.0035 * k;
+        this.camPitch = THREE.MathUtils.clamp(
+          this.camPitch + e.movementY * 0.0025 * k * (this.invertY ? -1 : 1),
+          -0.35,
+          0.9,
+        );
         return;
       }
       if (e.buttons === 2) {
@@ -2116,7 +2155,8 @@ export class ClubScene {
       }
       if (this.title) return; // the menu's keys
       if (this.busArrival) {
-        if (e.key === ' ' || e.key === 'Escape') {
+        // Esc goes through handleEscape (the one Esc order, ClubSpacesCanvas); Space skips here.
+        if (e.key === ' ') {
           e.preventDefault();
           this.skipBusArrival();
         }
@@ -2124,6 +2164,7 @@ export class ClubScene {
       }
 
       const key = e.key.toLowerCase();
+      if (key === 'escape') return; // handled by handleEscape()
       if (this.walkController.isWalking()) {
         if (ClubScene.moveKey(key)) {
           // A movement key stops the walk where he is and hands him back.
@@ -2144,43 +2185,24 @@ export class ClubScene {
       if (e.shiftKey) this.keysDown.shift = true;
       if (e.key === ' ') this.keysDown.space = true;
 
-      if (key === 'e' && this.nearestHotspot?.sit && !this.seated) {
-        this.sitDown(this.nearestHotspot);
-      } else if (key === 'e') {
-        if (this.nearestHotspot && this.nearestHotspot.opens) {
-          const id = this.nearestHotspot.id as string;
-          const opens = this.nearestHotspot.opens as any;
-          // Exact two-door alignment between Exterior (Front & Back) and Corridor (West & East), :
-          if (id === 'front_doors') {
-            this.loadRoom('corridor', [-15.5, 0, -0.75], Math.PI / 2);
-            this.camYaw = -Math.PI / 2;
-            this.snapFollow = true;
-          } else if (id === 'back_staff_door' || id === 'training_side_door') {
-            this.loadRoom('corridor', [14.0, 0, -0.75], -Math.PI / 2);
-            this.camYaw = Math.PI / 2;
-            this.snapFollow = true;
-          } else if (id === 'door_front') {
-            this.loadRoom('exterior', [-16.0, 0, -14.8], Math.PI);
-            this.camYaw = 0;
-            this.snapFollow = true;
-          } else if (id === 'door_training') {
-            this.loadRoom('exterior', [20.2, 0, -0.75], Math.PI / 2);
-            this.camYaw = -Math.PI / 2;
-            this.snapFollow = true;
-          } else if (opens.room) {
-            this.goToRoom(opens.room, true);
-          }
-          if (opens.screen && this.onHotspotClick) {
-            // Screens open through the store, so the top bar and the panel follow.
-            this.onHotspotClick(this.nearestHotspot.id, opens.screen);
-          } else if (this.nearestHotspot.focusView) {
-            this.enterFocus(this.nearestHotspot);
-          }
+      // Seated (UX brief §2A): at a work desk [E] uses the desk and [F] / WASD stand; in a plain chair
+      // [E], [F] or Space stand too (Esc as well, through handleEscape). WASD standing is in the update loop.
+      if (this.seated && !this.sitTween) {
+        const station = this.seatStation();
+        if (key === 'e' && station) {
+          this.useHotspot(station);
+        } else if (key === 'f' || (!station && (key === 'e' || key === ' '))) {
+          if (key === ' ') e.preventDefault();
+          this.standUp();
         }
+        this.lookAroundController.onKeyDown(e);
+        return;
       }
 
-      if (key === 'escape' && this.isFocused && !e.defaultPrevented) {
-        this.exitFocus();
+      if (key === 'e' && this.nearestHotspot?.sit && !this.seated) {
+        this.sitDown(this.nearestHotspot);
+      } else if (key === 'e' && this.nearestHotspot) {
+        this.useHotspot(this.nearestHotspot);
       }
 
       this.lookAroundController.onKeyDown(e);
@@ -2201,12 +2223,139 @@ export class ClubScene {
       }
 
       // Click the world to take mouse look (Esc gives the cursor back)
-      if (this.isFreeRoam && !this.isFocused && document.pointerLockElement !== el) {
+      if (
+        this.lookMode === 'lockAndDrag' &&
+        this.isFreeRoam &&
+        !this.isFocused &&
+        document.pointerLockElement !== el
+      ) {
         el.requestPointerLock?.();
       }
     });
 
     window.addEventListener('resize', this.onResize);
+  }
+
+  /** Controls, camera and shadow settings, applied live (SettingsModal → ClubSpacesCanvas). */
+  public applySettings(s: {
+    lookSensitivity?: number;
+    invertY?: boolean;
+    lookMode?: 'lockAndDrag' | 'dragOnly';
+    followDistance?: 'close' | 'default' | 'wide';
+    shadows?: 'off' | 'standard' | 'high';
+    autoSkipCutscenes?: boolean;
+  }) {
+    this.autoSkipCutscenes = !!s.autoSkipCutscenes;
+    this.lookSensitivity = THREE.MathUtils.clamp(s.lookSensitivity ?? 1, 0.4, 2);
+    this.invertY = !!s.invertY;
+    this.lookMode = s.lookMode ?? 'lockAndDrag';
+    if (this.lookMode === 'dragOnly' && document.pointerLockElement === this.renderer.domElement)
+      document.exitPointerLock?.();
+    const follow = s.followDistance ?? 'default';
+    if (follow !== this.followDistance) {
+      this.followDistance = follow;
+      this.camDist = follow === 'close' ? 2.4 : follow === 'wide' ? 4.6 : 3.2;
+    }
+    if (this.shadowsLow || !this.sun || s.shadows === this.shadowSetting) return;
+    this.shadowSetting = s.shadows ?? 'standard';
+    const on = (s.shadows ?? 'standard') !== 'off';
+    const size = s.shadows === 'high' ? 2048 : 1024;
+    this.renderer.shadowMap.enabled = on;
+    this.sun.castShadow = on;
+    if (this.sun.shadow.mapSize.width !== size) {
+      this.sun.shadow.mapSize.set(size, size);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null as unknown as THREE.WebGLRenderTarget;
+    }
+    this.renderer.shadowMap.needsUpdate = true;
+    // Materials compiled with or without shadows need a recompile when that flips.
+    this.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(m)) m.forEach((x) => (x.needsUpdate = true));
+      else if (m) m.needsUpdate = true;
+    });
+  }
+
+  /** The desk-type thing a seat is for (sitting at the desk, the board table, the press top table). */
+  private static readonly SEAT_STATIONS: Record<string, string> = {
+    seat_desk: 'desk_hub',
+    seat_board: 'board_table',
+    seat_top_table: 'press_table',
+  };
+
+  /** The usable station in front of his seat (one that opens a screen or a close-up), or null for a plain chair. */
+  private seatStation(): Hotspot | null {
+    const id = this.seated ? ClubScene.SEAT_STATIONS[this.seated.id as string] : undefined;
+    if (!id) return null;
+    const def = ROOM_DEFINITIONS[this.currentRoomId];
+    const spot = def?.hotspots.find((h) => h.id === id) ?? null;
+    const opens = spot?.opens as any;
+    return spot && opens && (opens.screen || spot.focusView) ? spot : null;
+  }
+
+  /** The prompt while seated: at a desk, use it or stand; in a plain chair, stand. */
+  private seatedPrompt(): string {
+    const station = this.seatStation();
+    return station ? `[E] · Use ${station.name} [F / WASD] · Stand up` : '[E / WASD] · Stand up';
+  }
+
+  /** What [E] on a hotspot does: go through a door, open a screen, or look closer. */
+  private useHotspot(hotspot: Hotspot) {
+    if (hotspot.opens) {
+      const id = hotspot.id as string;
+      const opens = hotspot.opens as any;
+      // Exact two-door alignment between Exterior (Front & Back) and Corridor (West & East), :
+      if (id === 'front_doors') {
+        this.loadRoom('corridor', [-15.5, 0, -0.75], Math.PI / 2);
+        this.camYaw = -Math.PI / 2;
+        this.snapFollow = true;
+      } else if (id === 'back_staff_door' || id === 'training_side_door') {
+        this.loadRoom('corridor', [14.0, 0, -0.75], -Math.PI / 2);
+        this.camYaw = Math.PI / 2;
+        this.snapFollow = true;
+      } else if (id === 'door_front') {
+        this.loadRoom('exterior', [-16.0, 0, -14.8], Math.PI);
+        this.camYaw = 0;
+        this.snapFollow = true;
+      } else if (id === 'door_training') {
+        this.loadRoom('exterior', [20.2, 0, -0.75], Math.PI / 2);
+        this.camYaw = -Math.PI / 2;
+        this.snapFollow = true;
+      } else if (opens.room) {
+        this.goToRoom(opens.room, true);
+      }
+      if (opens.screen && this.onHotspotClick) {
+        // Screens open through the store, so the top bar and the panel follow.
+        this.onHotspotClick(hotspot.id, opens.screen);
+      } else if (hotspot.focusView) {
+        this.enterFocus(hotspot);
+      }
+    }
+  }
+
+  /**
+   * The scene's part of the one Esc order (escapeStack.ts): skip the bus arrival or a walk, leave a surface, or
+   * stand up from a plain chair. Returns false when there's nothing to step back from (the caller opens the pause menu).
+   */
+  public handleEscape(): boolean {
+    if (this.title) return true; // the title menu owns its keys
+    if (this.busArrival) {
+      this.skipBusArrival();
+      return true;
+    }
+    if (this.walkController.isWalking()) {
+      this.skipWalk();
+      return true;
+    }
+    if (this.isFocused) {
+      this.exitFocus();
+      return true;
+    }
+    if (this.seated && !this.sitTween && !this.seatStation()) {
+      this.standUp();
+      return true;
+    }
+    return false;
   }
 
   private static moveKey(key: string): 'w' | 'a' | 's' | 'd' | null {
@@ -2461,11 +2610,7 @@ export class ClubScene {
           closest ? new THREE.Vector3(...(closest.position as [number, number, number])) : null,
         );
         if (this.seated) closest = null; // seated: the prompt stays "Stand up"
-        const prompt = this.seated
-          ? '[W/A/S/D] · Stand up'
-          : closest
-            ? `[E] · ${closest.name}`
-            : null;
+        const prompt = this.seated ? this.seatedPrompt() : closest ? `[E] · ${closest.name}` : null;
         if (prompt !== this.currentPrompt) {
           this.currentPrompt = prompt;
           if (this.onInteractionPromptChange) {
@@ -2544,6 +2689,27 @@ export class ClubScene {
       // A screen with no surface mesh yet shows once the shot has settled (centred panel).
       if (this.focusHotspot?.surfaceId && this.focusLerp >= 1) this.setTableSettled(true);
     } else if (this.isFreeRoam && this.coachPerson) {
+      // Gentle auto-align (GTA-style): while he walks forward or turns and the mouse has been still for 1.2 s,
+      // the camera swings round behind where he faces. Never while backpedalling or during mouse look.
+      const coachYaw = this.coachPerson.group.rotation.y;
+      const keyWalk =
+        (this.keysDown.w || this.keysDown.a || this.keysDown.d) &&
+        !(this.keysDown.s && !this.keysDown.w);
+      const walking = keyWalk || this.walkController.isWalking();
+      if (
+        walking &&
+        !this.seated &&
+        !this.sitTween &&
+        this.coachVel.lengthSq() > 0.04 &&
+        performance.now() - this.lastMouseLookAt > 1200
+      ) {
+        const want = coachYaw + Math.PI;
+        const diff = Math.atan2(Math.sin(want - this.camYaw), Math.cos(want - this.camYaw));
+        // About 2 rad/s for a real turn, slower for a small angle, so holding W+D drifts round gently
+        // instead of spinning (camera-relative keys keep his facing ahead of the camera).
+        const speed = Math.min(2.2, 1.3 * Math.abs(diff));
+        this.camYaw += Math.sign(diff) * Math.min(Math.abs(diff), speed * dt);
+      }
       const orbitYaw = this.camYaw;
       const orbitPitch = this.camPitch;
 
@@ -2558,13 +2724,26 @@ export class ClubScene {
       );
 
       const coachPos = this.coachPerson.group.position;
-      const camTarget = coachPos.clone().add(camOffset);
+      // Over-the-shoulder framing: the camera's pivot sits 0.34 m to the right of the look axis,
+      // so he stands left of centre and doors, desks and people ahead stay in view.
+      const lookFwd = new THREE.Vector3(-Math.sin(orbitYaw), 0, -Math.cos(orbitYaw));
+      const camRight = new THREE.Vector3(Math.cos(orbitYaw), 0, -Math.sin(orbitYaw));
+      const head = coachPos.clone().add(new THREE.Vector3(0, 1.4, 0));
+      let shoulder = 0.34;
+      const worlds = this.cameraWorlds();
+      for (const w of worlds) {
+        const hit = w.castRay(head, camRight, 0.46);
+        if (hit < 0.46) shoulder = Math.min(shoulder, hit - 0.12); // a wall at his right shoulder: slide the pivot in
+      }
+      shoulder = Math.max(0, shoulder);
+      const side = camRight.clone().multiplyScalar(shoulder);
+      const camTarget = coachPos.clone().add(camOffset).add(side);
 
       // The camera stays on his side of walls and doors: pulled in along the line to his shoulders (a spring arm).
-      let follow = 0.15;
-      const worlds = this.cameraWorlds();
+      // Smoothing is framerate-independent; the pull-in from a wall stays fast.
+      let follow = 1 - Math.exp(-10 * dt);
       if (worlds.length) {
-        const pivot = coachPos.clone().add(new THREE.Vector3(0, 1.4, 0));
+        const pivot = head.clone().add(side);
         const dir = camTarget.clone().sub(pivot);
         const len = dir.length();
         dir.divideScalar(len || 1);
@@ -2572,7 +2751,7 @@ export class ClubScene {
         for (const w of worlds) reach = Math.min(reach, w.castRay(pivot, dir, len));
         if (reach < len) {
           camTarget.copy(pivot).addScaledVector(dir, Math.max(0.25, reach - 0.22));
-          follow = 0.5; // in quickly, never through the wall
+          follow = 1 - Math.exp(-42 * dt); // in quickly (about half the gap per frame at 60 fps), never through the wall
         }
       }
       if (!worlds.length) {
@@ -2585,7 +2764,14 @@ export class ClubScene {
 
       this.camera.position.lerp(camTarget, this.snapFollow ? 1 : follow);
       this.snapFollow = false;
-      this.camera.lookAt(coachPos.clone().add(new THREE.Vector3(0, 1.25, 0)));
+      // Aim a little ahead of him along the look axis, keeping the shoulder offset.
+      this.camera.lookAt(
+        coachPos
+          .clone()
+          .add(new THREE.Vector3(0, 1.5, 0))
+          .addScaledVector(lookFwd, 0.75)
+          .add(side),
+      );
       if (this.exitFrom && this.exitLerp < 1) {
         // Leaving a focus shot: blend back to the follow camera over 0.42 s and reveal coach once clear of his head.
         this.exitLerp = Math.min(this.exitLerp + dt / 0.42, 1);
@@ -2605,7 +2791,6 @@ export class ClubScene {
       } else {
         // With a wall or locker right behind him the arm pulls the camera into his head: hide him until it is clear.
         if (this.coachPerson) {
-          const head = coachPos.clone().add(new THREE.Vector3(0, 1.4, 0));
           this.coachPerson.group.visible =
             this.camera.position.distanceTo(head) > CAMERA_HIDES_COACH_WITHIN;
         }
