@@ -5,7 +5,7 @@
       "bytes": 172752
     },
     "bake/stadium_ao.json": {
-      "bytes": 4737
+      "bytes": 4417
     },
     "images/crowd/mask.png": {
       "bytes": 30955
@@ -122,7 +122,7 @@
       "bytes": 440068
     },
     "models/players/referee_kit.png": {
-      "bytes": 106580
+      "bytes": 106236
     },
     "models/players/slim.glb": {
       "bytes": 914704
