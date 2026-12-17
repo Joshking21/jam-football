@@ -1,10 +1,11 @@
 // SPEC §11.25 React Canvas integration — GTA-style immersive 3D world
-import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../state/store';
 import { ClubScene } from './ClubScene';
 import type { Hotspot } from './types';
 import type { ScreenRect } from './tableMode';
 import type { PawnRef, ProjectedPawnLabel } from './surfaces/TacticsTable3D';
+import { deOverlap, estimateChipWidth } from './labelLayout';
 import { SurfacePanel, hasSurfacePanel } from './SurfacePanel';
 import { isSurfaceScreen } from './liveSurfaces';
 import { prefetchClub, onClubDownload } from './clubAssets';
@@ -38,6 +39,26 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
   const [tactics3DMode, setTactics3DMode] = useState(true);
   const [selectedPawn, setSelectedPawn] = useState<PawnRef | null>(null);
   const [pawnLabels, setPawnLabels] = useState<ProjectedPawnLabel[]>([]);
+  // Crowded lines project close together: nudge overlapping chips apart (a few cheap passes, see labelLayout.ts).
+  const labelOffsets = useMemo(
+    () =>
+      deOverlap(
+        pawnLabels.map((l) => {
+          const small = l.kind !== 'starter';
+          const h = small ? 16 : 20;
+          const text = `${l.kind === 'starter' ? l.pos + ' ' : ''}${l.name} ${l.ovr}`;
+          return {
+            key: l.key,
+            x: l.x,
+            // Pawn chips sit above their anchor (translate -125%); treatment cards are centred on theirs.
+            y: l.kind === 'treat' ? l.y : l.y - 0.75 * h,
+            w: estimateChipWidth(text, small) + (l.kind === 'treat' ? 16 : 0),
+            h,
+          };
+        }),
+      ),
+    [pawnLabels],
+  );
   const onBoardRect = useCallback((r: ScreenRect | null) => sceneRef.current?.setTableRect(r), []);
   const exitTable = useCallback(() => sceneRef.current?.exitFocus(), []);
   const toggleTactics3D = useCallback((on: boolean) => {
@@ -299,7 +320,7 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
       const sig = labels
         .map(
           (l) =>
-            `${l.key}:${l.x.toFixed(0)},${l.y.toFixed(0)},${l.selected ? 1 : 0}${l.hovered ? 1 : 0}${l.dragging ? 1 : 0}${l.isDropTarget ? 1 : 0}`,
+            `${l.key}:${l.x.toFixed(0)},${l.y.toFixed(0)},${l.condition},${l.yellows},${l.suspended},${l.selected ? 1 : 0}${l.hovered ? 1 : 0}${l.dragging ? 1 : 0}${l.isDropTarget ? 1 : 0}`,
         )
         .join('|');
       if (sig !== lastSig) {
@@ -338,41 +359,93 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
       {atTable && tactics3DMode && tableSettled && pawnLabels.length > 0 && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 49, pointerEvents: 'none' }}>
           {pawnLabels.map((l) => {
+            if (l.kind === 'treat') {
+              const injured = l.injuredOut > 0;
+              return (
+                <div
+                  key={l.key}
+                  title={injured ? `Injured: ${l.injuredOut} matchday(s) out` : `Suspended: ${l.suspended} match(es)`}
+                  style={{
+                    position: 'absolute',
+                    left: l.x,
+                    top: l.y + (labelOffsets.get(l.key) ?? 0),
+                    transform: 'translate(-50%, -50%)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '1px 5px 1px 2px',
+                    borderRadius: '3px',
+                    background: 'rgba(28, 10, 12, 0.88)',
+                    border: `1px solid ${injured ? 'rgba(239, 68, 68, 0.85)' : 'rgba(242, 183, 5, 0.85)'}`,
+                    color: '#F3F6FB',
+                    fontFamily: "var(--font-head, 'Barlow Condensed', sans-serif)",
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    letterSpacing: '0.03em',
+                    whiteSpace: 'nowrap',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.45)',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 14,
+                      height: 14,
+                      borderRadius: injured ? '50%' : '2px',
+                      background: injured ? '#C42B2B' : '#D93A2B',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: injured ? '12px' : '8px',
+                      lineHeight: 1,
+                    }}
+                  >
+                    {injured ? '+' : 'S'}
+                  </span>
+                  <span style={{ maxWidth: '64px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {l.name.toUpperCase()}
+                  </span>
+                  <span style={{ opacity: 0.75 }}>{injured ? `${l.injuredOut}w` : `${l.suspended}m`}</span>
+                </div>
+              );
+            }
             const isBench = l.kind === 'bench';
             const showBenchPos =
               !isBench || l.hovered || l.selected || l.dragging || l.isDropTarget;
+            const lit = l.dragging || l.selected || l.isDropTarget;
+            const cond = Math.max(0, Math.min(100, l.condition));
+            const condColor = cond >= 80 ? '#3FD38B' : cond >= 65 ? '#F2B705' : '#EF4444';
             return (
               <div
                 key={l.key}
                 style={{
                   position: 'absolute',
                   left: l.x,
-                  top: l.y,
+                  top: l.y + (labelOffsets.get(l.key) ?? 0),
                   transform: 'translate(-50%, -125%)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: isBench ? '3px' : '4px',
-                  padding: isBench ? '1px 4px' : '2px 7px',
+                  padding: isBench ? '1px 4px 2px' : '2px 7px 3px',
                   borderRadius: '3px',
-                  background:
-                    l.dragging || l.selected || l.isDropTarget
-                      ? 'rgba(242, 183, 5, 0.94)'
-                      : l.hovered
-                        ? 'rgba(20, 28, 42, 0.95)'
-                        : 'rgba(10, 14, 22, 0.82)',
-                  color: l.dragging || l.selected || l.isDropTarget ? '#0B0F16' : '#F3F6FB',
-                  border:
-                    l.dragging || l.selected || l.isDropTarget
-                      ? '1px solid #FFF2A8'
-                      : l.offPosition
-                        ? '1px solid rgba(239, 68, 68, 0.8)'
-                        : '1px solid rgba(255, 255, 255, 0.16)',
+                  overflow: 'hidden',
+                  background: lit
+                    ? 'rgba(242, 183, 5, 0.94)'
+                    : l.hovered
+                      ? 'rgba(20, 28, 42, 0.95)'
+                      : 'rgba(10, 14, 22, 0.82)',
+                  color: lit ? '#0B0F16' : '#F3F6FB',
+                  border: lit
+                    ? '1px solid #FFF2A8'
+                    : l.offPosition
+                      ? '1px solid rgba(239, 68, 68, 0.8)'
+                      : '1px solid rgba(255, 255, 255, 0.16)',
                   fontFamily: "var(--font-head, 'Barlow Condensed', sans-serif)",
                   fontSize: isBench ? '10px' : '12px',
                   fontWeight: 700,
                   letterSpacing: '0.03em',
                   whiteSpace: 'nowrap',
                   boxShadow: '0 4px 12px rgba(0,0,0,0.45)',
+                  zIndex: lit || l.hovered ? 2 : 1,
                 }}
               >
                 {showBenchPos && <span style={{ opacity: 0.72 }}>{l.pos}</span>}
@@ -394,14 +467,49 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
                     fontSize: isBench ? '9px' : '10px',
                     padding: '0 3px',
                     borderRadius: '2px',
-                    background:
-                      l.dragging || l.selected || l.isDropTarget
-                        ? 'rgba(0,0,0,0.16)'
-                        : 'rgba(255,255,255,0.12)',
+                    background: lit ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.12)',
                   }}
                 >
                   {l.ovr}
                 </span>
+                {l.suspended > 0 ? (
+                  <span
+                    title={`Suspended: ${l.suspended} match(es)`}
+                    style={{ width: 7, height: 10, borderRadius: '1px', background: '#D93A2B', flex: 'none' }}
+                  />
+                ) : l.yellows > 0 ? (
+                  <span
+                    title={`${l.yellows} yellow card(s) towards a ban`}
+                    style={{
+                      minWidth: 8,
+                      height: 10,
+                      borderRadius: '1px',
+                      background: '#F2C230',
+                      color: '#1B1A17',
+                      fontSize: '8px',
+                      lineHeight: '10px',
+                      textAlign: 'center',
+                      padding: '0 1px',
+                      flex: 'none',
+                    }}
+                  >
+                    {l.yellows > 1 ? l.yellows : ''}
+                  </span>
+                ) : null}
+                {/* Condition: a 2px bar along the chip's bottom edge (green fit, amber tired, red worn out). */}
+                <span
+                  aria-hidden
+                  title={`Condition ${Math.round(cond)}%`}
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    bottom: 0,
+                    height: 2,
+                    width: `${cond}%`,
+                    background: condColor,
+                    opacity: 0.9,
+                  }}
+                />
               </div>
             );
           })}

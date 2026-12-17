@@ -1,10 +1,11 @@
 // A management screen laid on a live surface (SPEC §11.25.3, liveSurfaces.ts): a DOM panel at the surface's aspect,
 // placed under the top bar, whose rect the scene uses to put the surface exactly beneath it. It fades in once the
 // camera has settled. Rooms without the surface mesh yet show the same panel centred over the room.
-import React, { Suspense, lazy, useEffect, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { ScreenRect } from './tableMode';
 import { SCREEN_SURFACES } from './liveSurfaces';
 import { TabletDock } from '../ui/components/TopBar';
+import { SurfaceExitChip, SURFACE_GLASS } from './SurfaceExitChip';
 
 const lazyScreen = <M,>(load: () => Promise<M>, key: keyof M) =>
   lazy(() => load().then((m) => ({ default: m[key] as unknown as React.ComponentType })));
@@ -53,6 +54,7 @@ export const SurfacePanel: React.FC<Props> = ({
   onExit,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
+  const [dockTall, setDockTall] = useState(false);
   const Screen = SCREENS[screen];
 
   // Report where the panel sits every frame (cheap), so the camera follows window resizes exactly.
@@ -99,7 +101,10 @@ export const SurfacePanel: React.FC<Props> = ({
   const bottom = tablet ? `calc(${BOTTOM}px + 2.5vh)` : `${BOTTOM}px`;
   const width = `min(calc(100vw - 2 * ${side}), calc((100vh - ${top} - ${bottom}) * ${aspect.toFixed(4)}))`;
 
-  // Live 3D Training Pitch dock: keeps the top ~34% panoramic pitch & rondo drill open and live.
+  const room = SCREEN_SURFACES[screen]?.room;
+
+  // Live 3D Training Pitch dock: keeps the top of the screen open on the live pitch and rondo drill. "Expand
+  // Clipboard" grows the dock to nearly full height for planning; "Expand Pitch" drops it back.
   if (isTraining3D) {
     return (
       <div
@@ -112,16 +117,16 @@ export const SurfacePanel: React.FC<Props> = ({
           flexDirection: 'column',
           justifyContent: 'flex-end',
           alignItems: 'center',
-          padding: '0 12px 62px 12px',
+          padding: '0 12px 56px 12px',
         }}
       >
         <div
           style={{
             position: 'absolute',
-            top: 20,
-            left: 375,
+            top: 16,
+            right: 108,
             pointerEvents: 'none',
-            opacity: settled ? 0.92 : 0,
+            opacity: settled && !dockTall ? 0.92 : 0,
             transition: 'opacity 220ms ease',
             background: 'rgba(8, 12, 18, 0.72)',
             borderLeft: '3px solid var(--club-secondary, #F2B705)',
@@ -132,6 +137,7 @@ export const SurfacePanel: React.FC<Props> = ({
             fontSize: '12px',
             letterSpacing: '0.08em',
             textTransform: 'uppercase',
+            whiteSpace: 'nowrap',
           }}
         >
           Live Session · Pitch 1 Rondo
@@ -140,65 +146,54 @@ export const SurfacePanel: React.FC<Props> = ({
           ref={ref}
           className="surface-panel"
           style={{
+            ...SURFACE_GLASS,
             position: 'relative',
             width: 'min(calc(100vw - 24px), 1260px)',
-            height: 'min(58vh, 520px)',
-            background: 'rgba(11, 15, 22, 0.92)',
-            overflow: 'hidden',
+            height: dockTall ? `calc(100vh - ${TOP}px - 64px)` : 'min(58vh, 520px)',
+            overflow: 'visible',
             display: 'flex',
             flexDirection: 'column',
-            borderRadius: '6px',
-            boxShadow: '0 0 0 1px rgba(255,255,255,0.12), 0 18px 48px rgba(0,0,0,0.6)',
             opacity: settled ? 1 : 0,
             transform: settled ? 'translateY(0)' : 'translateY(14px)',
             transition:
-              'opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 240ms cubic-bezier(0.22, 1, 0.36, 1)',
+              'opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 240ms cubic-bezier(0.22, 1, 0.36, 1), height 260ms cubic-bezier(0.22, 1, 0.36, 1)',
             pointerEvents: settled ? 'auto' : 'none',
           }}
         >
-          <Suspense fallback={null}>
-            <Screen />
-          </Suspense>
-        </div>
-        <button
-          type="button"
-          onClick={onExit}
-          style={{
-            position: 'absolute',
-            bottom: 18,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            pointerEvents: settled ? 'auto' : 'none',
-            opacity: settled ? 0.85 : 0,
-            transition: 'opacity 220ms ease',
-            background: 'rgba(8, 10, 14, 0.8)',
-            border: '1px solid rgba(255,255,255,0.14)',
-            borderRadius: '4px',
-            padding: '5px 12px',
-            color: '#E9ECEA',
-            fontFamily: "var(--font-head, 'Barlow Condensed', sans-serif)",
-            fontSize: '12px',
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            cursor: 'pointer',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-          }}
-        >
-          <kbd
+          <button
+            type="button"
+            className="dock-expand-tab"
+            onClick={() => setDockTall((t) => !t)}
             style={{
-              background: 'rgba(255,255,255,0.12)',
-              borderRadius: '3px',
-              padding: '1px 5px',
-              fontSize: '10px',
-              fontFamily: 'inherit',
+              position: 'absolute',
+              top: 0,
+              right: 18,
+              transform: 'translateY(-100%)',
+              height: 24,
+              padding: '0 12px',
+              background: 'rgba(11, 15, 22, 0.92)',
+              border: '1px solid rgba(255,255,255,0.12)',
+              borderBottom: 'none',
+              borderRadius: '6px 6px 0 0',
+              color: '#E9ECEA',
+              fontFamily: "var(--font-head, 'Barlow Condensed', sans-serif)",
+              fontWeight: 600,
+              fontSize: '11px',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
             }}
           >
-            Esc
-          </kbd>
-          Back to training ground
-        </button>
+            {dockTall ? '\u25BE Expand Pitch' : '\u25B4 Expand Clipboard'}
+          </button>
+          <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', borderRadius: 'inherit', display: 'flex', flexDirection: 'column' }}>
+            <Suspense fallback={null}>
+              <Screen />
+            </Suspense>
+          </div>
+        </div>
+        <SurfaceExitChip room={room} visible={settled} onExit={onExit} />
       </div>
     );
   }
@@ -245,15 +240,13 @@ export const SurfacePanel: React.FC<Props> = ({
           ref={ref}
           className="surface-panel"
           style={{
+            ...SURFACE_GLASS,
             position: 'relative',
             width: '100%',
             height: '100%',
-            background: 'rgba(11, 15, 22, 0.92)',
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
-            borderRadius: '6px',
-            boxShadow: '0 0 0 1px rgba(255,255,255,0.12), 0 18px 48px rgba(0,0,0,0.6)',
             opacity: settled ? 1 : 0,
             transform: settled ? 'translateX(0)' : 'translateX(14px)',
             transition:
@@ -265,45 +258,7 @@ export const SurfacePanel: React.FC<Props> = ({
             <Screen />
           </Suspense>
         </div>
-        <button
-          type="button"
-          onClick={onExit}
-          style={{
-            position: 'absolute',
-            bottom: 18,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            pointerEvents: settled ? 'auto' : 'none',
-            opacity: settled ? 0.85 : 0,
-            transition: 'opacity 220ms ease',
-            background: 'rgba(8, 10, 14, 0.8)',
-            border: '1px solid rgba(255,255,255,0.14)',
-            borderRadius: '4px',
-            padding: '5px 12px',
-            color: '#E9ECEA',
-            fontFamily: "var(--font-head, 'Barlow Condensed', sans-serif)",
-            fontSize: '12px',
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            cursor: 'pointer',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-          }}
-        >
-          <kbd
-            style={{
-              background: 'rgba(255,255,255,0.12)',
-              borderRadius: '3px',
-              padding: '1px 5px',
-              fontSize: '10px',
-              fontFamily: 'inherit',
-            }}
-          >
-            Esc
-          </kbd>
-          Back to dressing room
-        </button>
+        <SurfaceExitChip room={room} visible={settled} onExit={onExit} />
       </div>
     );
   }
@@ -411,32 +366,7 @@ export const SurfacePanel: React.FC<Props> = ({
           />
         )}
       </div>
-      <button
-        type="button"
-        onClick={onExit}
-        style={{
-          position: 'absolute',
-          bottom: 18,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          pointerEvents: settled ? 'auto' : 'none',
-          opacity: settled ? 0.85 : 0,
-          transition: 'opacity 220ms ease',
-          background: 'rgba(8, 10, 14, 0.8)',
-          border: '1px solid rgba(255,255,255,0.14)',
-          borderRadius: '4px',
-          color: '#E8ECF2',
-          fontFamily: 'var(--font-head)',
-          fontWeight: 700,
-          fontSize: '12px',
-          letterSpacing: '0.1em',
-          textTransform: 'uppercase',
-          padding: '6px 12px',
-          cursor: 'pointer',
-        }}
-      >
-        <span style={{ opacity: 0.6, marginRight: 8 }}>Esc</span>Back to the room
-      </button>
+      <SurfaceExitChip room={room} visible={settled} onExit={onExit} />
     </div>
   );
 };

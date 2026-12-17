@@ -13,6 +13,8 @@ const P = { x: 34, y: 24, w: 982, h: 620 };
 const BENCH_Y = 728;
 const BENCH_X0 = 160;
 const BENCH_DX = 86;
+/** The treatment corner, bottom-right of the board (TacticsScreen.tsx TREAT_X). */
+const TREAT_X = 966;
 
 const ATLAS_COLS = 6;
 const ATLAS_ROWS = 3;
@@ -25,7 +27,8 @@ export interface PawnRef {
 
 export interface ProjectedPawnLabel {
   key: string;
-  kind: 'starter' | 'bench';
+  /** 'treat' = an injured or suspended player's card in the treatment corner (not a pawn, can't be dragged). */
+  kind: 'starter' | 'bench' | 'treat';
   index: number;
   x: number;
   y: number;
@@ -38,6 +41,14 @@ export interface ProjectedPawnLabel {
   dragging: boolean;
   isDropTarget: boolean;
   offPosition: boolean;
+  /** 0–100 match readiness. */
+  condition: number;
+  /** Yellow cards towards the next ban. */
+  yellows: number;
+  /** Matches left to serve; 0 when available. */
+  suspended: number;
+  /** Matchdays out injured; 0 when fit. */
+  injuredOut: number;
 }
 
 interface PawnVisual {
@@ -730,8 +741,48 @@ export class TacticsTable3D {
         dragging,
         isDropTarget,
         offPosition: p.offPosition,
+        condition: p.player.condition,
+        yellows: p.player.yellowAccumulation,
+        suspended: p.player.suspendedMatches,
+        injuredOut: p.player.injury ? p.player.injury.matchdaysOut : 0,
       });
     }
+
+    // Treatment corner: up to four cards for injured or suspended squad players, so the 3D table says what the
+    // 2D board says. Two columns by two rows under the INJURED label.
+    const unavailable = (this.club?.squad ?? [])
+      .map((id) => this.players[id])
+      .filter((pl): pl is Player => !!pl && (!!pl.injury || pl.suspendedMatches > 0))
+      .slice(0, 4);
+    unavailable.forEach((pl, i) => {
+      const bx = TREAT_X - 18 + (i % 2) * 52;
+      const by = BENCH_Y - 26 + Math.floor(i / 2) * 40;
+      this.boardToLocal(bx, by, world);
+      world.y = 0.01;
+      this.group.localToWorld(world);
+      world.project(camera);
+      if (world.z > 1) return;
+      out.push({
+        key: `treat-${pl.id}`,
+        kind: 'treat',
+        index: i,
+        x: (world.x * 0.5 + 0.5) * viewportW,
+        y: (-world.y * 0.5 + 0.5) * viewportH,
+        name: pl.lastName,
+        pos: pl.positions[0]?.pos ?? '',
+        ovr: getPrimaryOvr(pl),
+        number: pl.squadNumber ?? 0,
+        selected: false,
+        hovered: false,
+        dragging: false,
+        isDropTarget: false,
+        offPosition: false,
+        condition: pl.condition,
+        yellows: pl.yellowAccumulation,
+        suspended: pl.suspendedMatches,
+        injuredOut: pl.injury ? pl.injury.matchdaysOut : 0,
+      });
+    });
     return out;
   }
 

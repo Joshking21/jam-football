@@ -3,6 +3,7 @@
 // Column 1 (Left): Dominant Whiteboard lying sideways (own goal left, attacking right), bench strip & injured corner under pitch, marker tray
 // Column 2 (Right): Tall Panel: Clipboard when nothing selected, Player File (with RadarChart, Orders & Profile tabs) when player selected
 import { MatchPlanSheet } from './Tactics/MatchPlanSheet';
+import { SurfaceExitChip } from '../../club3d/SurfaceExitChip';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useStore } from '../../state/store';
 import {
@@ -277,14 +278,31 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
     }
   }, [table?.mode3D, pawnSelKind, pawnSelIdx]);
 
-  // Set-piece diagrams & opposition scouting overlay use the classic 2D board.
+  // Set-piece diagrams & opposition scouting overlay use the classic 2D board. The switch is said out loud (a banner
+  // with a "Return to 3D Table" pill) and undone when you leave that tab, instead of a silent kick-out.
   const onToggleMode3D = table?.onToggleMode3D;
+  const [autoFlat, setAutoFlat] = useState<null | 'setpieces' | 'opp'>(null);
   useEffect(() => {
-    if (!table?.mode3D || !onToggleMode3D) return;
-    if (activeDivider === 'setpieces' || boardTab === 'opp') {
-      onToggleMode3D(false);
+    if (!onToggleMode3D) return;
+    const reason = activeDivider === 'setpieces' ? 'setpieces' : boardTab === 'opp' ? 'opp' : null;
+    if (reason) {
+      if (table?.mode3D) {
+        setAutoFlat(reason);
+        onToggleMode3D(false);
+      } else if (autoFlat && autoFlat !== reason) {
+        setAutoFlat(reason);
+      }
+    } else if (autoFlat) {
+      setAutoFlat(null);
+      if (!table?.mode3D) onToggleMode3D(true);
     }
-  }, [activeDivider, boardTab, table?.mode3D, onToggleMode3D]);
+  }, [activeDivider, boardTab, table?.mode3D, onToggleMode3D, autoFlat]);
+  const returnTo3D = () => {
+    setAutoFlat(null);
+    if (activeDivider === 'setpieces') setActiveDivider('buildup');
+    if (boardTab === 'opp') setBoardTab('us');
+    table?.onToggleMode3D?.(true);
+  };
   const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
   const [dragOverSlot, setDragOverSlot] = useState<number | null>(null);
   const [selectedOppSlot, setSelectedOppSlot] = useState<number | null>(null);
@@ -2243,39 +2261,51 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
               transition: 'opacity 220ms ease',
             }}
           >
-            <button
-              onClick={table.onExit}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                height: '26px',
-                padding: '0 10px 0 4px',
-                border: '1px solid rgba(255,255,255,0.16)',
-                borderRadius: '4px',
-                background: 'rgba(12,14,18,0.84)',
-                color: '#E9ECEA',
-                fontFamily: 'var(--font-head)',
-                fontWeight: 600,
-                fontSize: '12px',
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
-                cursor: 'pointer',
-              }}
-            >
-              <kbd
+            <SurfaceExitChip room="office" visible={table.settled} onExit={table.onExit} inline />
+            {!table.mode3D && autoFlat && (
+              <span
+                role="status"
                 style={{
-                  fontFamily: 'inherit',
-                  fontSize: '10px',
-                  padding: '1px 5px',
-                  borderRadius: '3px',
-                  background: 'rgba(255,255,255,0.12)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  height: '26px',
+                  padding: '0 3px 0 10px',
+                  background: 'rgba(10, 14, 22, 0.88)',
+                  border: '1px solid rgba(242, 183, 5, 0.45)',
+                  borderRadius: '999px',
+                  color: '#E9ECEA',
+                  fontFamily: 'var(--font-head)',
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  letterSpacing: '0.06em',
+                  textTransform: 'uppercase',
+                  whiteSpace: 'nowrap',
                 }}
               >
-                Esc
-              </kbd>
-              Back to the office
-            </button>
+                Overhead view · {autoFlat === 'setpieces' ? 'Set Pieces' : 'Opposition Plan'}
+                <button
+                  type="button"
+                  onClick={returnTo3D}
+                  style={{
+                    height: '20px',
+                    padding: '0 10px',
+                    border: 'none',
+                    borderRadius: '999px',
+                    background: 'var(--club-secondary, #F2B705)',
+                    color: '#0B0F16',
+                    fontFamily: 'var(--font-head)',
+                    fontWeight: 700,
+                    fontSize: '11px',
+                    letterSpacing: '0.06em',
+                    textTransform: 'uppercase',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Return to 3D Table
+                </button>
+              </span>
+            )}
             {table.mode3D && (
               <span
                 style={{
@@ -2306,11 +2336,7 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
               >
                 <button
                   type="button"
-                  onClick={() => {
-                    if (activeDivider === 'setpieces') setActiveDivider('buildup');
-                    if (boardTab === 'opp') setBoardTab('us');
-                    table.onToggleMode3D?.(true);
-                  }}
+                  onClick={returnTo3D}
                   style={{
                     height: '22px',
                     padding: '0 8px',
@@ -2330,7 +2356,10 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
                 </button>
                 <button
                   type="button"
-                  onClick={() => table.onToggleMode3D?.(false)}
+                  onClick={() => {
+                    setAutoFlat(null);
+                    table.onToggleMode3D?.(false);
+                  }}
                   style={{
                     height: '22px',
                     padding: '0 8px',
