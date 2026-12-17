@@ -434,7 +434,10 @@ export function createPlayers(
     },
     dispose: () => {
       // Rigs first: their geometry is shared with the cached player.glb and must not be disposed.
-      allPlayers.forEach((v) => v.rig?.dispose());
+      allPlayers.forEach((v) => {
+        v.rig?.dispose();
+        v.mocap?.dispose();
+      });
       referee.rig?.dispose();
       linesmen.forEach((v) => v.rig?.dispose());
       shadowMat.dispose();

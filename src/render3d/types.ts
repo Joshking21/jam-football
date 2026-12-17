@@ -34,6 +34,8 @@ export interface Player3DVisual {
   footed?: 'Left' | 'Right' | 'Both';
   /** The skinned rig once player.glb has loaded; the procedural figure is hidden then. */
   rig?: import('./playerRig').PlayerRig;
+  /** Recorded-move body (mocapRig.ts), in place of `rig` while the mocap test runs. */
+  mocap?: import('./mocapRig').MocapRig;
 }
 
 export interface Match3DContext {
