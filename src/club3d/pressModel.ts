@@ -3,14 +3,18 @@
 // crest pattern in its colours; how many TV cameras stand on the riser follows the stakes.
 import * as THREE from 'three';
 import { GlbRoomModel, clubColors } from './roomModel';
-import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
-import { createContactShadow, pickNativeClip } from './rigUtil';
+import { loadModelAsset } from '../render3d/modelLoader';
 import type { GameState } from '../core/types';
 import type { TimeOfDayBeat } from './types';
 
+/** TV cameras on the riser: a bad run brings more (1 normally, up to 4). Their operators: pressPeople.ts. */
+export function pressCameraCount(gs: GameState): number {
+  const confidence = gs.clubs[gs.userClubId]?.boardConfidence ?? 60;
+  return confidence < 35 ? 4 : confidence < 50 ? 3 : 2;
+}
+
 export class PressModel extends GlbRoomModel {
   private cameras = 1;
-  private photogMixer: THREE.AnimationMixer | null = null;
   private tallyMats: { idx: number; mat: THREE.MeshStandardMaterial }[] = [];
   private tallyT = 0;
 
@@ -49,46 +53,77 @@ export class PressModel extends GlbRoomModel {
 
   public override applyState(gs: GameState) {
     // A derby or a bad run brings more cameras (1 normally, up to 4).
-    const confidence = gs.clubs[gs.userClubId]?.boardConfidence ?? 60;
-    this.cameras = confidence < 35 ? 4 : confidence < 50 ? 3 : 1;
+    this.cameras = pressCameraCount(gs);
     this.applyLivePieces();
   }
 
   protected override onLoaded() {
     this.paintBackdrop();
+    this.raiseCameras();
     this.buildCameraTallies();
     this.applyLivePieces();
   }
 
-  protected override async loadExtras() {
-    // Station a real rigged broadcast camera operator behind camera 0 on the raised riser (clear of the aisle).
-    const cam0 = this.byName.get('live_camera_0_body');
-    const photoGltf = await loadModelAsset('models/pitchside/photographer.glb');
-    if (!cam0 || !photoGltf || !this.model) return;
-    const box = new THREE.Box3().setFromObject(cam0);
-    if (box.isEmpty()) return;
-    const centre = box.getCenter(new THREE.Vector3());
-    const root = cloneModelScene(photoGltf);
-    root.name = 'live_press_photog';
-    // Riser top sits at y = 0.40; stand slightly behind (+z) the tripod facing the stage (-z).
-    root.position.set(centre.x, 0.4, centre.z + 0.56);
-    root.rotation.y = Math.PI;
-    root.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (!m.isMesh) return;
-      m.castShadow = true;
-      m.receiveShadow = true;
+  /**
+   * The reporters' rows: Meshy's upholstered conference chair (tools/blender/build_pitchside.py presschair; seat top
+   * 0.464, built facing +z) in place of the school stacking chairs, one instanced mesh for all of them.
+   */
+  private async pressChairs() {
+    const gltf = await loadModelAsset('models/press/presschair.glb');
+    if (!gltf) return;
+    let src: THREE.Mesh | null = null;
+    gltf.scene.traverse((o) => {
+      if (!src && (o as THREE.Mesh).isMesh) src = o as THREE.Mesh;
     });
-    root.add(createContactShadow(0.42, 0.42, 0.42, 0.015));
-    const clip = pickNativeClip(photoGltf.animations, ['Shoot', 'Crouch', 'Stand', 'Idle']);
-    if (clip) {
-      const mixer = new THREE.AnimationMixer(root);
-      const act = mixer.clipAction(clip);
-      act.timeScale = 0.75;
-      act.play();
-      this.photogMixer = mixer;
+    if (!src) return;
+    const spots: THREE.Object3D[] = [];
+    for (let i = 0; i < 24; i++) {
+      const o = this.byName.get(`live_chair_${i}`);
+      if (o) spots.push(o);
     }
-    this.group.add(root);
+    if (!spots.length) return;
+    const mesh = src as THREE.Mesh;
+    const geo = mesh.geometry.clone();
+    geo.applyMatrix4(mesh.matrixWorld);
+    const inst = new THREE.InstancedMesh(geo, mesh.material as THREE.Material, spots.length);
+    inst.name = 'press_chairs';
+    inst.castShadow = true;
+    inst.receiveShadow = true;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, Math.PI); // facing the stage (-z)
+    const local = new THREE.Vector3();
+    this.group.updateMatrixWorld(true);
+    spots.forEach((o, k) => {
+      o.getWorldPosition(local);
+      this.group.worldToLocal(local);
+      // A touch of disorder: not every chair squared up to the row.
+      const jitter = new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, (((k * 37) % 11) - 5) * 0.006);
+      m.compose(local, q.clone().multiply(jitter), new THREE.Vector3(1, 1, 1));
+      inst.setMatrixAt(k, m);
+      o.visible = false;
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    this.group.add(inst);
+  }
+
+  protected override async loadExtras() {
+    await this.pressChairs();
+    // The camera operators and photographers are press-day people (pressPeople.ts).
+  }
+
+  /** The build's cameras sit at 1.72 m; on the 0.4 m riser that is the operator's chin. Lift the heads to his eye
+   *  and stretch the tripod legs to meet them (legs are 1.15 m cylinders centred at 0.95 m). */
+  private raiseCameras() {
+    const LIFT = 0.2;
+    this.group.traverse((o) => {
+      const m = o.name.match(/^live_camera_\d+_(\w+?)(?:[._]\d+)?$/);
+      if (!m) return;
+      if (m[1] === 'leg') {
+        const k = (1.15 + LIFT) / 1.15;
+        o.scale.y *= k;
+        o.position.y += LIFT / 2;
+      } else o.position.y += LIFT;
+    });
   }
 
   private buildCameraTallies() {
@@ -119,7 +154,6 @@ export class PressModel extends GlbRoomModel {
 
   public override update(dt: number, beat: TimeOfDayBeat) {
     super.update(dt, beat);
-    this.photogMixer?.update(dt);
     this.tallyT += dt;
     for (const t of this.tallyMats) {
       const active = t.idx < this.cameras;

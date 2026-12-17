@@ -409,11 +409,11 @@ export class PersonMotion {
     rot('Neck', X, this.look.pitch * 0.4 - blown * 3 * DEG);
     rot('Head', Y, headYaw * 0.6);
     rot('Head', X, this.look.pitch * 0.6 + breath * 0.6 * DEG);
-    if (this.grip) this.reachChair(this.grip);
+    if (this.grip) this.reachTo(this.grip);
   }
 
-  /** Solve the arm from shoulder to palm, bending the elbow down as the backrest comes closer. */
-  private reachChair({ hand, point, weight }: NonNullable<PersonMotion['grip']>) {
+  /** Solve one arm so the palm reaches `point` (world), blended by `weight`: a chair back, a camera's pan bar. */
+  public reachTo({ hand, point, weight }: NonNullable<PersonMotion['grip']>) {
     const arm = this.bones.get(`${hand}Arm`)?.bone;
     const fore = this.bones.get(`${hand}ForeArm`)?.bone;
     const wrist = this.bones.get(`${hand}Hand`)?.bone;

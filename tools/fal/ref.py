@@ -753,6 +753,22 @@ REFS = {
         ),
     },
     # Meshy reference for the office cat (replaces the Blender stand-in).
+    "prop-presschair": {
+        "dir": "P9-reporters",
+        "size": [1024, 1024],
+        "seeds": [911],
+        "prompt": (
+            "A real DSLR product photograph, not a 3D render, not an illustration. A single object isolated on a "
+            "plain light grey seamless studio background, soft even lighting, three-quarter front view from slightly "
+            "above, the whole object in frame with a margin all round, no people, no text, no logos, no brand names. "
+            "One armless upholstered conference chair of the kind set out in rows for a press conference at a "
+            "football stadium: a padded seat and a padded rectangular back with rounded corners, both covered in "
+            "dark navy woven fabric with a fine texture, a thin seam piping round the edges, on a slim brushed "
+            "chrome four-leg stacking frame with small black floor glides. Seat height about 46 centimetres, the "
+            "back slightly reclined. Clean, new, plain, practical, no armrests, no writing tablet, no cushion, nothing "
+            "on it."
+        ),
+    },
     "prop-cat": {
         "dir": "P6-stand-ins",
         "size": [1024, 1024],

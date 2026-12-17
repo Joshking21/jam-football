@@ -251,9 +251,11 @@ PROPS = {
     'hamper': ('prop-hamper', 3000, 0.62),
     'cat': ('prop-cat', 3000, 0.17),
     # The office tactics table's cabinet: its top frame fitted to the office build's bezel (2.24 x 1.72 m, top 0.835)
-    'tactable': ('prop-tactable', 4000, 0.835),  # the office cat, curled up asleep on the desk (built into models/office)
+    'tactable': ('prop-tactable', 4000, 0.835),
+    # The press room's conference chair (the reporters' rows; models/press/presschair.glb): 0.86 m to the back's top.
+    'presschair': ('prop-presschair', 2000, 0.86),  # the office cat, curled up asleep on the desk (built into models/office)
 }
-SEL = argv[1:] or list(ROLES) + [p for p in PROPS if p not in ('cat', 'tactable')]
+SEL = argv[1:] or list(ROLES) + [p for p in PROPS if p not in ('cat', 'tactable', 'presschair')]
 
 
 def build_prop(name):

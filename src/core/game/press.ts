@@ -134,7 +134,7 @@ export interface PressTokens {
   score?: string;
 }
 
-function replaceTokens(text: string, tokens: PressTokens): string {
+export function replaceTokens(text: string, tokens: PressTokens): string {
   let res = text;
   res = res.replace(/\{opponent\}/g, tokens.opponent);
   res = res.replace(/\{club\}/g, tokens.club);

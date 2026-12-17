@@ -30,7 +30,9 @@ def import_glb(path):
     return [o for o in bpy.data.objects if o not in before]
 
 
-objs = import_glb(src_dir / f'player-{name}_rigged.glb')
+# The Meshy files' prefix: player-<name> for players, reporter-<name> and the like for other people.
+PRE = next(src_dir.glob('*_rigged.glb')).name[:-len('_rigged.glb')]
+objs = import_glb(src_dir / f'{PRE}_rigged.glb')
 arm = next(o for o in objs if o.type == 'ARMATURE')
 meshes = [o for o in objs if o.type == 'MESH']
 print('MESHES', [(o.name, len(o.data.polygons)) for o in meshes])
@@ -66,6 +68,9 @@ LIB = {
     'Jump_to_Catch_and_Fall': 'HighCatch', 'Cautious_Crouch_Walk_Left': 'ShuffleL',
     'Cautious_Crouch_Walk_Right': 'ShuffleR', 'Cheer_with_Both_Hands_Up': 'Cheer', 'Catching_Breath': 'Breath',
     'Head_Hold_in_Pain': 'Despair',
+    # The press room (reporters, ..._press.glb).
+    'Chair_Sit_Idle_F': 'SitIdleF', 'Chair_Sit_Idle_M': 'SitIdleM', 'Sitting_Answering_Questions': 'SitTalk',
+    'Phone_Conversation': 'Phone', 'Texting_Walk': 'TextWalk',
 }
 actions = {}
 
@@ -98,14 +103,14 @@ def lib_name(base, full):
 # A body-only build (no library clips bought for it): the game plays the slim player's clips on it, matched by bone
 # name (all Meshy rigs share the Mixamo skeleton; a track sets a bone's whole local rotation, so the limbs point the
 # same way whatever the rest pose), with the Hips height scaled.
-BODY_ONLY = not (src_dir / f'player-{name}_football.glb').exists()
+BODY_ONLY = not any((src_dir / f'{PRE}_{part}.glb').exists() for part in ('football', 'press'))
 if not BODY_ONLY:
-    for part in ('football', 'contact', 'keeper'):
-        f = src_dir / f'player-{name}_{part}.glb'
+    for part in ('football', 'contact', 'keeper', 'press'):
+        f = src_dir / f'{PRE}_{part}.glb'
         if f.exists():
             take(f, lib_name)
-    take(src_dir / f'player-{name}_walking.glb', lambda b, f: 'Walk')
-    take(src_dir / f'player-{name}_running.glb', lambda b, f: 'RunBasic')
+    take(src_dir / f'{PRE}_walking.glb', lambda b, f: 'Walk')
+    take(src_dir / f'{PRE}_running.glb', lambda b, f: 'RunBasic')
 # The rigged file's own (rest) action, if any, is not wanted.
 for act in list(bpy.data.actions):
     if act.name not in actions:

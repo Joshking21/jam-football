@@ -128,7 +128,7 @@
       "bytes": 443432
     },
     "models/players/ginger_kit.png": {
-      "bytes": 249092
+      "bytes": 248434
     },
     "models/players/keeper.glb": {
       "bytes": 422688
@@ -168,6 +168,18 @@
     },
     "models/press/press.glb": {
       "bytes": 370320
+    },
+    "models/press/presschair.glb": {
+      "bytes": 110320
+    },
+    "models/press/reporter_femi.glb": {
+      "bytes": 576220
+    },
+    "models/press/reporter_joe.glb": {
+      "bytes": 560324
+    },
+    "models/press/reporter_priya.glb": {
+      "bytes": 521012
     },
     "models/tex/acoustic_fabric-dc3c6a36a9.ktx2": {
       "bytes": 21371

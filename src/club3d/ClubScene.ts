@@ -16,6 +16,7 @@ import { CoachWalkController, WALK_PACE, RUN_PACE } from './walk';
 import { LookAroundController } from './lookAround';
 import { PeopleManager } from './people';
 import { StaffPeople } from './staffPeople';
+import { PressPeople } from './pressPeople';
 import { SquadPeople } from './squadPeople';
 import { DEFAULT_FIDGETS } from './motion';
 import { clubColors } from './roomModel';
@@ -222,6 +223,8 @@ export class ClubScene {
   private coachPerson: any = null;
   /** Theo, the chairman and CEO, the steward and the groundsman (staffPeople.ts). */
   private staff: StaffPeople | null = null;
+  /** The journalists in the press room on press days (pressPeople.ts). */
+  public pressPeople: PressPeople | null = null;
   /** Four of the squad in the dressing room between sessions (squadPeople.ts). */
   private squadPeople: SquadPeople | null = null;
   private currentPrompt: string | null = null;
@@ -1263,6 +1266,25 @@ export class ClubScene {
       this.squadPeople = squad;
     })();
     void squadReady.catch((e) => console.warn('[club3d] squad people failed:', e));
+    const pressReady = (async () => {
+      const press = new PressPeople();
+      await press.load();
+      if (this.isDisposed) return;
+      if (this.lastGameState) press.applyState(this.lastGameState);
+      press.onCaption = (text) => {
+        this.onStewardBanner?.(text);
+        // Held while the question is asked and answered; cleared by the next one or when they leave.
+        this.stewardMsgTimer = text ? 14 : 0;
+      };
+      this.scene.add(press.group);
+      try {
+        await this.renderer.compileAsync(press.group, this.camera, this.scene);
+      } catch {
+        /* compiled on first sight instead */
+      }
+      this.pressPeople = press;
+    })();
+    void pressReady.catch((e) => console.warn('[club3d] press people failed:', e));
 
     const uploadRoom = async (id: RoomId, paced = false) => {
       if (this.isDisposed) return;
@@ -2126,6 +2148,7 @@ export class ClubScene {
   public applyGameState(gs: GameState) {
     this.lastGameState = gs;
     this.squadPeople?.applyState(gs);
+    this.pressPeople?.applyState(gs);
     for (const grp of this.loadedRooms.values()) {
       const model = grp.userData.model as RoomModelLike | undefined;
       model?.tintClub?.();
@@ -2928,6 +2951,16 @@ export class ClubScene {
         this.staff?.clipOf('theo_dressing') ?? null,
       );
     }
+    if (this.pressPeople) {
+      const shown = new Set<RoomId>([this.currentRoomId, ...this.shownRooms]);
+      this.pressPeople.update(
+        dt,
+        shown,
+        this.timeOfDayController.getBeat(),
+        this.coachPerson?.group.position ?? null,
+        this.seated?.id === 'seat_top_table',
+      );
+    }
 
     // 2. Render Scene: the pool of lights goes to what the camera sees.
     this.lightPool.update(
@@ -2948,6 +2981,7 @@ export class ClubScene {
     this.surfaceManager.dispose();
     this.grass.dispose();
     this.squadPeople?.dispose();
+    this.pressPeople?.dispose();
     this.renderer.dispose();
     evictFreedModelCaches();
     if (this.renderer.domElement.parentElement) {
