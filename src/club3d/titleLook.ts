@@ -680,7 +680,6 @@ export class TitleLook {
       pitchCoachGltf,
       pitchMgrGltf,
       ballboyGltf,
-      photoGltf,
       mascotGltf,
     ] = await Promise.all([
       loadModelAsset('models/coach.glb'),
@@ -689,7 +688,6 @@ export class TitleLook {
       loadModelAsset('models/pitchside/coach.glb'),
       loadModelAsset('models/pitchside/manager.glb'),
       loadModelAsset('models/pitchside/ballboy.glb'),
-      loadModelAsset('models/pitchside/photographer.glb'),
       loadModelAsset('models/pitchside/mascot.glb'),
     ]);
     if (!this.enabled) return;
@@ -847,13 +845,6 @@ export class TitleLook {
         clipNames: ['Watch', 'Easy'],
         pos: [-13.4, 0.1, -14.2],
         yaw: -2.65,
-      },
-      {
-        // Matchnight photographer crouching near the statue island capturing arrivals
-        gltf: photoGltf,
-        clipNames: ['Shoot', 'Rest'],
-        pos: [-18.2, 0.1, -23.0],
-        yaw: -0.95,
       },
       {
         // Club mascot waving warmly to arriving supporters beside the statue

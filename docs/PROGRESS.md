@@ -692,3 +692,14 @@ REVIEW REQUESTED: M4 (third pass)
 - Notes:
   - Fixed TypeScript/contract mismatches (`heightCm`, `foot`, `FormationSlot.anchor`, `tactics.bench`, `POST` event type), added `PlayerRig.dispose()` + `resetFeet()` cleanup on showcase switches, and updated `tests/render3d/render3d.test.ts` to match the wider soft-penumbra ball shadow.
   - Fixed StrictMode-safe deterministic `screen_table` `Float32Array` UVs in `SurfaceManager.ts` (avoiding double 180° flips across shared geometry and `Uint16Array` quantization).
+
+## 2026-12-17 · Title plaza: remove squatting photographer (`gemini/speed`)
+- Changed: src/club3d/titleLook.ts, docs/PROGRESS.md
+- Ran:
+  - `node node_modules/prettier/bin/prettier.cjs --write src/club3d/titleLook.ts`: PASS
+  - `node node_modules/typescript/bin/tsc --noEmit`: PASS (0 errors)
+  - `node node_modules/vitest/vitest.mjs run tests/club3d --minWorkers=1 --maxWorkers=2`: PASS (9/9 files, 62/62 tests)
+  - `git diff --check`: PASS
+  - Live Edge GPU capture (`tools/.cache/title_check_clean/title-clean.jpg`, `1280x720`, 0 console/page errors): visually verified the clean plaza without the crouching photographer.
+- Notes:
+  - Removed the `pitchside/photographer.glb` load and stationary `Shoot` pose beside the statue island in `titleLook.ts` (which read as an awkward mid-air squat from the title camera), keeping the walkers, welcome steward, and mascot intact.
