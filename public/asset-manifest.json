@@ -1168,15 +1168,6 @@
     "models/tex/wooden_picnic_table_top_nor_gl_1k-7e3c13aa25.ktx2": {
       "bytes": 37413
     },
-    "models/town/home.glb": {
-      "bytes": 810820
-    },
-    "models/town/manager_car.glb": {
-      "bytes": 176176
-    },
-    "models/town/town.glb": {
-      "bytes": 2424680
-    },
     "models/tunnel/tunnel.glb": {
       "bytes": 319212
     }

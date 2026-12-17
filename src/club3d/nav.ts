@@ -149,18 +149,6 @@ export const NAV_GRAPH: Record<string, NavNode> = {
     pos: [52, 0, 10],
     edges: ['node_training_exit'],
   },
-  node_home_living: {
-    id: 'node_home_living',
-    room: 'home',
-    pos: [0, 0, 0.8],
-    edges: ['node_town_home'],
-  },
-  node_town_home: {
-    id: 'node_town_home',
-    room: 'town',
-    pos: [-55, 0, 38.2],
-    edges: ['node_home_living', 'node_exterior_entrance'],
-  },
 };
 
 export const ROOM_KEY_NODES: Record<RoomId, string> = {
@@ -172,8 +160,6 @@ export const ROOM_KEY_NODES: Record<RoomId, string> = {
   tunnel: 'node_tunnel_pitch',
   training: 'node_training_pitch',
   press: 'node_press_table',
-  home: 'node_home_living',
-  town: 'node_town_home',
 };
 
 function distance(a: Point3D, b: Point3D): number {

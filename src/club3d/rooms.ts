@@ -7,10 +7,7 @@ import { DressingModel } from './dressingModel';
 import { TunnelModel } from './tunnelModel';
 import { PressModel } from './pressModel';
 import { GroundsModel } from './groundsModel';
-import { HomeModel } from './homeModel';
-import { TownModel } from './townModel';
 import { clubColors } from './roomModel';
-import { ENABLE_TOWN_DRIVING } from '../config/constants';
 import type { RoomId, RoomDefinition, Point3D } from './types';
 
 export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
@@ -82,18 +79,6 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
         room: 'exterior',
         opens: { room: 'dressing', screen: 'preMatch' },
       },
-      ...(ENABLE_TOWN_DRIVING
-        ? [
-            {
-              id: 'manager_car_drive',
-              name: 'Drive to Port Calloway & Home',
-              position: [22.2, 1.0, -11.5] as Point3D,
-              radius: 2.6,
-              room: 'exterior' as RoomId,
-              opens: { room: 'town' as RoomId, action: 'drive_from_stadium' },
-            },
-          ]
-        : []),
     ],
   },
 
@@ -592,111 +577,6 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
     ],
   },
 
-  home: {
-    id: 'home',
-    name: "Manager's House",
-    bounds: {
-      min: [-4.4, 0, -3.9],
-      max: [4.4, 2.95, 3.9],
-    },
-    doorPosition: [0.0, 0, 1.4],
-    cameraRail: {
-      position: [0.4, 1.75, 3.1],
-      target: [-0.4, 1.15, -2.0],
-      fov: 56,
-    },
-    hotspots: [
-      {
-        id: 'home_door',
-        name: 'Step Outside · Driveway & Car',
-        position: [0.0, 1.1, 3.65],
-        radius: 1.4,
-        room: 'home',
-        opens: { room: 'town' },
-      },
-      {
-        id: 'home_paper',
-        name: 'Read The Local Gazette · Inbox',
-        position: [1.92, 0.9, -1.15],
-        radius: 1.5,
-        room: 'home',
-        opens: { screen: 'inbox' },
-      },
-      {
-        id: 'home_tv',
-        name: 'Morning Briefing · League Table',
-        position: [-2.05, 1.4, 0.85],
-        radius: 1.6,
-        room: 'home',
-        opens: { screen: 'league' },
-      },
-      {
-        id: 'home_chair',
-        name: 'Relax in Armchair',
-        position: [-0.45, 0, -0.8],
-        radius: 1.2,
-        room: 'home',
-        sit: { yaw: -Math.PI / 2, seatY: 0 },
-      },
-    ],
-  },
-
-  town: {
-    id: 'town',
-    name: 'Port Calloway',
-    bounds: {
-      min: [-80, 0, -38],
-      max: [84, 30, 42],
-    },
-    doorPosition: [-55.4, 0, 39.2],
-    cameraRail: {
-      position: [-62, 3.2, 34],
-      target: [-18, 2.4, 40],
-      fov: 54,
-    },
-    hotspots: [
-      {
-        id: 'town_home_door',
-        name: "Enter Manager's House",
-        position: [-56.2, 1.1, 40.2],
-        radius: 1.9,
-        room: 'town',
-        opens: { room: 'home' },
-      },
-      {
-        id: 'town_pub',
-        name: 'The Anchor & Whistle · Chat with Supporters',
-        position: [-18.2, 1.1, 39.6],
-        radius: 3.4,
-        room: 'town',
-        opens: { action: 'town_pub_chat' },
-      },
-      {
-        id: 'town_club_shop',
-        name: 'High Street Club Shop · Club & Finances',
-        position: [12.0, 1.1, 39.8],
-        radius: 3.2,
-        room: 'town',
-        opens: { screen: 'club' },
-      },
-      {
-        id: 'town_cafe',
-        name: 'The Quay Coffee House · Meet Harbour Scout',
-        position: [37.5, 1.1, 39.5],
-        radius: 3.4,
-        room: 'town',
-        opens: { action: 'town_cafe_scout', screen: 'transfers' },
-      },
-      {
-        id: 'town_stadium_gate',
-        name: 'The Lanternworks · Security Gatehouse',
-        position: [77.8, 1.2, 0.0],
-        radius: 4.5,
-        room: 'town',
-        opens: { room: 'exterior' },
-      },
-    ],
-  },
 };
 
 /** Screen to Room Mapping (§11.25.1) */
@@ -758,8 +638,8 @@ export function buildRoomMesh(roomId: RoomId): THREE.Group {
   floor.receiveShadow = true;
   group.add(floor);
 
-  // Ceiling, walls, and ceiling lights for indoor rooms only (prevents grey box flash while town.glb / grounds.glb load)
-  const isOutdoor = roomId === 'exterior' || roomId === 'training' || roomId === 'town';
+  // Ceiling, walls, and ceiling lights for indoor rooms only (prevents grey box flash while grounds.glb loads)
+  const isOutdoor = roomId === 'exterior' || roomId === 'training';
   if (!isOutdoor) {
     const ceilGeo = new THREE.PlaneGeometry(w, d);
     ceilGeo.rotateX(Math.PI / 2);
@@ -856,12 +736,6 @@ export function buildRoomMesh(roomId: RoomId): THREE.Group {
   }
   if (roomId === 'exterior' || roomId === 'training') {
     group.userData.model = new GroundsModel(group);
-  }
-  if (roomId === 'home') {
-    group.userData.model = new HomeModel(group);
-  }
-  if (roomId === 'town') {
-    group.userData.model = new TownModel(group);
   }
 
   if (roomId === 'office') {

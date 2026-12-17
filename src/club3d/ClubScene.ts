@@ -24,7 +24,6 @@ import { TimeOfDayController } from './timeOfDay';
 import { TalkSceneManager } from './talkScenes';
 import { SurfaceManager } from './surfaces/SurfaceManager';
 import { audioEngine } from '../audio';
-import { ENABLE_TOWN_DRIVING, resolveTownRoom } from '../config/constants';
 import {
   tableCameraPose,
   surfaceFrame,
@@ -55,8 +54,6 @@ import { SKY, type TunnelModel } from './tunnelModel';
 import type { DressingModel } from './dressingModel';
 import type { ProjectedPawnLabel } from './surfaces/TacticsTable3D';
 import type { GroundsModel } from './groundsModel';
-import type { HomeModel } from './homeModel';
-import type { TownModel } from './townModel';
 import { GrassField, CLUB_GRASS } from './grassField';
 import { SIT_CLIP_SECONDS, SIT_REACH, hipOffset, sitAmount } from './sit';
 import { TitleLook, type TitleClub } from './titleLook';
@@ -273,16 +270,6 @@ export class ClubScene {
   private busArrival: { t: number; dur: number; startedBus: boolean } | null = null;
   private onStewardBanner?: (msg: string | null) => void;
   private stewardMsgTimer = 0;
-  /** Driving & Port Calloway Town state (docs/design/town/CONCEPT-HOUSE-TOWN-DRIVING.md). */
-  public isDriving = false;
-  private fastTravelOpen = false;
-  private onDriveHudChange?: (hud: {
-    driving: boolean;
-    speedKmh: number;
-    hoodCam: boolean;
-    fastTravelOpen: boolean;
-    room: RoomId;
-  }) => void;
   private onLocationChange?: (loc: { room: RoomId; x: number; z: number; yaw: number }) => void;
   private locEmitT = 0;
   private lastHudKey = '';
@@ -450,14 +437,12 @@ export class ClubScene {
     }
     const savedLoc = this.lastGameState?.lastLocation;
     if (savedLoc && savedLoc.room in ROOM_DEFINITIONS) {
-      if (ENABLE_TOWN_DRIVING || (savedLoc.room !== 'home' && savedLoc.room !== 'town')) {
-        this.restoreLocation(savedLoc);
-        this.startWarmUp();
-        return;
-      }
+      this.restoreLocation(savedLoc);
+      this.startWarmUp();
+      return;
     }
-    if (!ENABLE_TOWN_DRIVING) {
-      // Feature switch OFF: start in the club Back Compound as before.
+    {
+      // Start in the club Back Compound.
       this.loadRoom('exterior');
       const coach = this.coachPerson;
       if (coach) {
@@ -469,37 +454,11 @@ export class ClubScene {
       this.camPitch = 0.14;
       this.snapFollow = true;
       this.startWarmUp();
-      return;
     }
-    // New midweek day: start at Manager's House ready to check the paper & drive to The Lanternworks!
-    this.loadRoom('home');
-    const coach = this.coachPerson;
-    if (coach) {
-      coach.group.visible = true;
-      coach.group.position.set(0.0, 0, 1.8);
-      coach.group.rotation.y = Math.PI;
-    }
-    this.camYaw = 0; // behind coach looking south across living room, TV & harbour bay window
-    this.camPitch = 0.14;
-    this.snapFollow = true;
-    this.startWarmUp();
   }
 
   public setOnStewardBanner(cb: (msg: string | null) => void) {
     this.onStewardBanner = cb;
-  }
-
-  public setOnDriveHudChange(
-    cb: (hud: {
-      driving: boolean;
-      speedKmh: number;
-      hoodCam: boolean;
-      fastTravelOpen: boolean;
-      room: RoomId;
-    }) => void,
-  ) {
-    this.onDriveHudChange = cb;
-    this.emitDriveHud(true);
   }
 
   public setOnLocationChange(
@@ -509,15 +468,6 @@ export class ClubScene {
   }
 
   public getSavedLocation(): { room: RoomId; x: number; z: number; yaw: number } {
-    const tm = this.townModel();
-    if (this.currentRoomId === 'town' && this.isDriving && tm) {
-      return {
-        room: 'town',
-        x: Math.round(tm.car.position.x * 100) / 100,
-        z: Math.round(tm.car.position.z * 100) / 100,
-        yaw: Math.round(tm.car.yaw * 100) / 100,
-      };
-    }
     const p = this.coachPerson?.group.position;
     const yaw = this.coachPerson?.group.rotation.y ?? 0;
     return {
@@ -529,146 +479,13 @@ export class ClubScene {
   }
 
   public restoreLocation(loc: { room: string; x: number; z: number; yaw: number }) {
-    const resolved = resolveTownRoom(loc.room);
-    if (!ENABLE_TOWN_DRIVING && (loc.room === 'home' || loc.room === 'town')) {
-      this.exitCar(true);
-      this.loadRoom('exterior');
-      return;
-    }
-    const fallback: RoomId = ENABLE_TOWN_DRIVING ? 'home' : 'exterior';
-    const room = (resolved && resolved in ROOM_DEFINITIONS ? resolved : fallback) as RoomId;
-    this.exitCar(true);
+    // Saves from before the town was removed may name 'home' or 'town': start those outside the club.
+    const room = (loc.room in ROOM_DEFINITIONS ? loc.room : 'exterior') as RoomId;
     this.loadRoom(room, [loc.x, 0, loc.z], loc.yaw);
     if (this.coachPerson) this.coachPerson.group.visible = true;
     this.camYaw = loc.yaw + Math.PI;
     this.camPitch = 0.14;
     this.snapFollow = true;
-    this.emitDriveHud(true);
-  }
-
-  private homeModel(): HomeModel | null {
-    const g = this.loadedRooms.get('home');
-    return g?.userData.modelReady ? (g.userData.model as HomeModel) : null;
-  }
-
-  private townModel(): TownModel | null {
-    const g = this.loadedRooms.get('town');
-    return g?.userData.modelReady ? (g.userData.model as TownModel) : null;
-  }
-
-  public enterCar() {
-    if (!ENABLE_TOWN_DRIVING) return;
-    const tm = this.townModel();
-    if (!tm || this.currentRoomId !== 'town') return;
-    this.walkController.cancel();
-    this.isDriving = true;
-    this.fastTravelOpen = false;
-    tm.car.setDriving(true);
-    if (this.coachPerson) this.coachPerson.group.visible = false;
-    this.onInteractionPromptChange?.(null);
-    this.currentPrompt = null;
-    tm.car.updateCamera(this.camera, 0.016, true);
-    this.emitDriveHud(true);
-  }
-
-  public exitCar(silent = false) {
-    if (!this.isDriving) return;
-    const tm = this.townModel();
-    this.isDriving = false;
-    if (tm) {
-      tm.car.setDriving(false);
-      if (!silent && this.coachPerson) {
-        const spot = tm.car.getExitSpot();
-        this.coachPerson.group.position.set(spot.x, 0.05, spot.z);
-        this.coachPerson.group.rotation.y = tm.car.yaw;
-      }
-    }
-    if (this.coachPerson) {
-      this.coachPerson.group.visible = true;
-      this.peopleManager.playClip('coach', 'Idle');
-    }
-    this.snapFollow = true;
-    this.emitDriveHud(true);
-    this.onLocationChange?.(this.getSavedLocation());
-  }
-
-  public driveOutFromStadium() {
-    if (!ENABLE_TOWN_DRIVING) return;
-    this.fastTravelOpen = false;
-    this.loadRoom('town', [74.5, 0, 0], -Math.PI / 2);
-    const grp = this.roomGroup('town');
-    const model = grp.userData.model as RoomModelLike | undefined;
-    const startDrive = () => {
-      const tm = this.townModel();
-      if (!tm) return;
-      tm.car.placeAt(74.5, 0, -Math.PI / 2); // facing west out of Security Gatehouse onto Stadium Approach!
-      this.enterCar();
-    };
-    if (grp.userData.modelReady) startDrive();
-    else if (model) void model.ready.then(() => this.currentRoomId === 'town' && startDrive());
-  }
-
-  public fastTravel(dest: 'home' | 'stadium' | 'pub' | 'shop' | 'cafe') {
-    if (!ENABLE_TOWN_DRIVING) return;
-    this.fastTravelOpen = false;
-    this.exitCar(true);
-    if (dest === 'home') {
-      this.loadRoom('home', [0, 0, 1.8], Math.PI);
-      this.camYaw = 0;
-      this.snapFollow = true;
-    } else if (dest === 'stadium') {
-      this.loadRoom('exterior');
-    } else {
-      const spots: Record<
-        'pub' | 'shop' | 'cafe',
-        { car: [number, number, number]; walk: [number, number, number] }
-      > = {
-        pub: { car: [-18.0, 34.4, Math.PI / 2], walk: [-18.2, 38.2, 0] },
-        shop: { car: [12.0, 34.4, Math.PI / 2], walk: [12.0, 38.4, 0] },
-        cafe: { car: [38.0, 34.4, Math.PI / 2], walk: [37.5, 38.2, 0] },
-      };
-      const s = spots[dest];
-      this.loadRoom('town', [s.walk[0], 0.08, s.walk[1]], s.walk[2]);
-      const grp = this.roomGroup('town');
-      const place = () => {
-        const tm = this.townModel();
-        tm?.car.placeAt(s.car[0], s.car[1], s.car[2]);
-      };
-      if (grp.userData.modelReady) place();
-      else void (grp.userData.model as RoomModelLike | undefined)?.ready.then(place);
-      this.camYaw = Math.PI;
-      this.camPitch = 0.14;
-      this.snapFollow = true;
-    }
-    this.emitDriveHud(true);
-    this.onLocationChange?.(this.getSavedLocation());
-  }
-
-  public setFastTravelOpen(open: boolean) {
-    if (!ENABLE_TOWN_DRIVING) {
-      this.fastTravelOpen = false;
-      return;
-    }
-    this.fastTravelOpen = open;
-    if (open && document.pointerLockElement) document.exitPointerLock();
-    this.emitDriveHud(true);
-  }
-
-  private emitDriveHud(force = false) {
-    if (!this.onDriveHudChange) return;
-    const tm = this.townModel();
-    const speedKmh = this.isDriving && tm ? Math.round(Math.abs(tm.car.speed) * 3.6) : 0;
-    const hoodCam = tm?.car.hoodCam ?? false;
-    const key = `${this.isDriving}|${speedKmh}|${hoodCam}|${this.fastTravelOpen}|${this.currentRoomId}`;
-    if (!force && key === this.lastHudKey) return;
-    this.lastHudKey = key;
-    this.onDriveHudChange({
-      driving: this.isDriving,
-      speedKmh,
-      hoodCam,
-      fastTravelOpen: this.fastTravelOpen,
-      room: this.currentRoomId,
-    });
   }
 
   /**
@@ -1227,10 +1044,7 @@ export class ClubScene {
       'tunnel',
     ];
     const startRoom: RoomId = this.currentRoomId === 'training' ? 'exterior' : this.currentRoomId;
-    const first: RoomId[] =
-      startRoom === 'home' || startRoom === 'town'
-        ? [startRoom]
-        : [...new Set<RoomId>([startRoom, 'corridor'])];
+    const first: RoomId[] = [...new Set<RoomId>([startRoom, 'corridor'])];
     const rest: RoomId[] = allRooms.filter((r) => !first.includes(r));
 
     const steps = first.length * 2 + 1;
@@ -1741,10 +1555,8 @@ export class ClubScene {
    */
   private enterRoom(roomId: RoomId, arrive = false) {
     const roomGroup = this.roomGroup(roomId);
-    // Indoors there is no sky haze (exterior, training & town set their own outdoor coastal sky/fog).
-    if (roomId !== 'exterior' && roomId !== 'training' && roomId !== 'town')
-      this.scene.fog = noFog();
-    if (roomId !== 'town' && this.isDriving) this.exitCar(true);
+    // Indoors there is no sky haze (exterior and training set their own outdoor sky/fog).
+    if (roomId !== 'exterior' && roomId !== 'training') this.scene.fog = noFog();
     const changed = roomId !== this.currentRoomId;
     this.currentRoomId = roomId;
     const def = ROOM_DEFINITIONS[roomId];
@@ -1784,11 +1596,6 @@ export class ClubScene {
 
   /** Put him in a room without walking (outside, skipped walks, test URLs), with optional exact spawn override. */
   private loadRoom(roomId: RoomId, spawn?: [number, number, number], yaw?: number) {
-    if (!ENABLE_TOWN_DRIVING && (roomId === 'home' || roomId === 'town')) {
-      roomId = 'exterior';
-      spawn = undefined;
-      yaw = undefined;
-    }
     this.walkController.cancel();
     this.enterRoom(roomId, true);
     const def = ROOM_DEFINITIONS[roomId];
@@ -1809,22 +1616,11 @@ export class ClubScene {
           this.camYaw = Math.PI - 0.18;
           this.camPitch = 0.14;
           this.snapFollow = true;
-        } else if (roomId === 'home') {
-          this.coachPerson.group.rotation.y = Math.PI;
-          this.camYaw = 0;
-          this.camPitch = 0.14;
-          this.snapFollow = true;
-        } else if (roomId === 'town') {
-          this.coachPerson.group.rotation.y = Math.PI;
-          this.camYaw = 0;
-          this.camPitch = 0.14;
-          this.snapFollow = true;
         }
         if (!this.title) {
           this.ensureCollision(roomId, this.roomGroup(roomId), true);
         }
       }
-      this.emitDriveHud(true);
       this.onLocationChange?.(this.getSavedLocation());
     }
   }
@@ -2348,56 +2144,13 @@ export class ClubScene {
       if (e.shiftKey) this.keysDown.shift = true;
       if (e.key === ' ') this.keysDown.space = true;
 
-      // Tab toggles Fast Travel menu when at Home, in Port Calloway Town, or Stadium Exterior
-      if (
-        ENABLE_TOWN_DRIVING &&
-        e.key === 'Tab' &&
-        !this.isFocused &&
-        (this.currentRoomId === 'home' ||
-          this.currentRoomId === 'town' ||
-          this.currentRoomId === 'exterior')
-      ) {
-        e.preventDefault();
-        this.setFastTravelOpen(!this.fastTravelOpen);
-        return;
-      }
-      if (e.key === 'Escape' && this.fastTravelOpen) {
-        this.setFastTravelOpen(false);
-        return;
-      }
-
-      // Driving-mode keys (H horn, C chase/hood cam, E exit car when slowed)
-      if (this.isDriving && this.currentRoomId === 'town') {
-        const tm = this.townModel();
-        if (key === 'h') tm?.car.honk();
-        else if (key === 'c') {
-          tm?.car.toggleCamera();
-          this.emitDriveHud(true);
-        } else if (key === 'e' && tm && Math.abs(tm.car.speed) < 3.0) {
-          this.exitCar();
-        }
-        return;
-      }
-
-      // Entering parked KRI 4210 saloon in Port Calloway Town on foot
-      if (key === 'e' && this.currentRoomId === 'town' && this.coachPerson && !this.isFocused) {
-        const tm = this.townModel();
-        if (tm && tm.car.carRoot) {
-          const cp = this.coachPerson.group.position;
-          if (Math.hypot(cp.x - tm.car.position.x, cp.z - tm.car.position.z) < 3.4) {
-            this.enterCar();
-            return;
-          }
-        }
-      }
-
       if (key === 'e' && this.nearestHotspot?.sit && !this.seated) {
         this.sitDown(this.nearestHotspot);
       } else if (key === 'e') {
         if (this.nearestHotspot && this.nearestHotspot.opens) {
           const id = this.nearestHotspot.id as string;
           const opens = this.nearestHotspot.opens as any;
-          // Exact two-door alignment between Exterior (Front & Back) and Corridor (West & East), plus Home <-> Town <-> Stadium:
+          // Exact two-door alignment between Exterior (Front & Back) and Corridor (West & East), :
           if (id === 'front_doors') {
             this.loadRoom('corridor', [-15.5, 0, -0.75], Math.PI / 2);
             this.camYaw = -Math.PI / 2;
@@ -2414,32 +2167,6 @@ export class ClubScene {
             this.loadRoom('exterior', [20.2, 0, -0.75], Math.PI / 2);
             this.camYaw = -Math.PI / 2;
             this.snapFollow = true;
-          } else if (id === 'home_door') {
-            this.loadRoom('town', [-55.4, 0.08, 39.2], Math.PI);
-            this.camYaw = 0;
-            this.camPitch = 0.14;
-            this.snapFollow = true;
-          } else if (id === 'town_home_door') {
-            this.loadRoom('home', [0, 0, 2.8], Math.PI);
-            this.camYaw = 0;
-            this.camPitch = 0.14;
-            this.snapFollow = true;
-          } else if (id === 'manager_car_drive') {
-            this.driveOutFromStadium();
-          } else if (id === 'town_pub') {
-            const tm = this.townModel();
-            if (tm) {
-              this.stewardMsgTimer = 5.5;
-              this.onStewardBanner?.(tm.getPubBanter());
-            }
-          } else if (id === 'town_cafe') {
-            const tm = this.townModel();
-            if (tm) {
-              this.stewardMsgTimer = 5.5;
-              this.onStewardBanner?.(tm.getCafeTip());
-            }
-          } else if (id === 'town_stadium_gate') {
-            this.loadRoom('exterior');
           } else if (opens.room) {
             this.goToRoom(opens.room, true);
           }
@@ -2578,37 +2305,6 @@ export class ClubScene {
       if (this.stewardMsgTimer <= 0) this.onStewardBanner?.(null);
     }
     this.syncExteriorNightLook(beat);
-
-    // Wire coach/car focus position to HomeModel and TownModel + handle driving physics & Stadium Gatehouse arrival
-    const hm = this.homeModel();
-    if (hm && this.currentRoomId === 'home' && this.coachPerson) {
-      hm.setCoachPosition(this.coachPerson.group.position);
-    }
-    const tm = this.townModel();
-    if (tm && this.currentRoomId === 'town') {
-      const night = beat === 'friday_evening' || beat === 'matchday';
-      tm.car.update(
-        dt,
-        {
-          throttle: this.keysDown.w ? 1 : 0,
-          brake: this.keysDown.s ? 1 : 0,
-          steer: (this.keysDown.a ? 1 : 0) - (this.keysDown.d ? 1 : 0),
-          handbrake: this.keysDown.space,
-        },
-        night,
-      );
-      tm.setFocusPosition(
-        this.isDriving ? tm.car.position : (this.coachPerson?.group.position ?? tm.car.position),
-      );
-      if (this.isDriving && tm.car.isAtStadiumGate()) {
-        // Pulled smoothly through the raised Security Gatehouse boom into The Lanternworks MANAGER bay!
-        this.exitCar(true);
-        this.loadRoom('exterior');
-        this.stewardMsgTimer = 4.2;
-        this.onStewardBanner?.('Gate Steward: "Welcome in, gaffer — your bay is right ahead."');
-      }
-    }
-    this.emitDriveHud(false);
     if (!this.title && !this.busArrival) {
       this.locEmitT += dt;
       if (this.locEmitT >= 3.0) {
@@ -2659,7 +2355,6 @@ export class ClubScene {
       this.coachPerson &&
       !this.title &&
       !this.busArrival &&
-      !this.isDriving &&
       !this.walkController.isWalking() &&
       !this.isFocused
     ) {
@@ -2766,19 +2461,11 @@ export class ClubScene {
           closest ? new THREE.Vector3(...(closest.position as [number, number, number])) : null,
         );
         if (this.seated) closest = null; // seated: the prompt stays "Stand up"
-        // In Port Calloway Town, standing near the parked KRI 4210 prioritizes "[E] · Drive Car"
-        let nearCar = false;
-        if (this.currentRoomId === 'town' && tm?.car.carRoot) {
-          const cp = this.coachPerson.group.position;
-          nearCar = Math.hypot(cp.x - tm.car.position.x, cp.z - tm.car.position.z) < 3.4;
-        }
         const prompt = this.seated
           ? '[W/A/S/D] · Stand up'
-          : nearCar
-            ? '[E] · Get in Car (KRI 4210)'
-            : closest
-              ? `[E] · ${closest.name}`
-              : null;
+          : closest
+            ? `[E] · ${closest.name}`
+            : null;
         if (prompt !== this.currentPrompt) {
           this.currentPrompt = prompt;
           if (this.onInteractionPromptChange) {
@@ -2802,8 +2489,6 @@ export class ClubScene {
     } else if (this.busArrival) {
       this.stepBusArrival(dt);
       if (this.exteriorNightActive) this.titleLook?.update(dt);
-    } else if (this.isDriving && this.currentRoomId === 'town' && tm) {
-      tm.car.updateCamera(this.camera, dt, false);
     } else if (angledPose && this.focusFrom) {
       // Live 3D angled station (3D Tactics Table, Training Pitch, Squad Showcase): smooth ease in, then subtle parallax.
       this.focusLerp = Math.min(this.focusLerp + dt / 0.52, 1);
@@ -2890,7 +2575,7 @@ export class ClubScene {
           follow = 0.5; // in quickly, never through the wall
         }
       }
-      if (!worlds.length || this.currentRoomId === 'home') {
+      if (!worlds.length) {
         const b = ROOM_DEFINITIONS[this.currentRoomId].bounds;
         const margin = 0.35;
         camTarget.x = THREE.MathUtils.clamp(camTarget.x, b.min[0] + margin, b.max[0] - margin);

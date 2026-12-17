@@ -9,9 +9,7 @@ export type RoomId =
   | 'dressing'
   | 'tunnel'
   | 'training'
-  | 'press'
-  | 'home'
-  | 'town';
+  | 'press';
 
 export type TimeOfDayBeat =
   | 'monday_morning'

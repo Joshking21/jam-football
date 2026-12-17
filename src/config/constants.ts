@@ -7,21 +7,6 @@ export const SAVE_VERSION = 1;
 export const WORLD_SEED = 20261118;
 export const CURRENCY = '€';
 
-/**
- * Single master switch for Manager's House, Port Calloway Miniature Town,
- * drivable KRI 4210 saloon, and Fast Travel.
- * Set to `false` to disable the entire house/town/driving feature and start in the club as before.
- */
-// OFF for the jam (user, 16 Dec): focus on the club and gameplay. Set back to true to bring the house and town back.
-export const ENABLE_TOWN_DRIVING = false;
-
-/** Resolve a requested room ID against the town/driving switch. */
-export function resolveTownRoom(room: string | null | undefined, enabled = ENABLE_TOWN_DRIVING): string | null {
-  if (!room) return null;
-  if (!enabled && (room === 'home' || room === 'town')) return 'exterior';
-  return room;
-}
-
 export const CREDITS = {
   developer: 'Joshking',
   collaborators: 'Claude (Art, 3D Models, Asset Tools & Design Reviews)',

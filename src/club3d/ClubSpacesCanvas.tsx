@@ -12,7 +12,6 @@ import { setClubLoading } from '../state/clubLoading';
 import { setTitleScene, setTitleReady } from './titleLink';
 import type { TitleClub } from './titleLook';
 import { CLUBS_DATA } from '../core/world/clubs.data';
-import { ENABLE_TOWN_DRIVING } from '../config/constants';
 import { resolveQuality } from '../render3d/quality';
 import { perfMark } from '../dev/perfMark';
 
@@ -34,13 +33,6 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
   const sceneRef = useRef<ClubScene | null>(null);
   const [prompt, setPrompt] = useState<string | null>(null);
   const [stewardLine, setStewardLine] = useState<string | null>(null);
-  const [driveHud, setDriveHud] = useState<{
-    driving: boolean;
-    speedKmh: number;
-    hoodCam: boolean;
-    fastTravelOpen: boolean;
-    room: string;
-  }>({ driving: false, speedKmh: 0, hoodCam: false, fastTravelOpen: false, room: 'office' });
   const [focusedHotspot, setFocusedHotspot] = useState<Hotspot | null>(null);
   const [tableSettled, setTableSettled] = useState(false);
   const [tactics3DMode, setTactics3DMode] = useState(true);
@@ -107,7 +99,6 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
       setPrompt(p);
     });
     scene.setOnStewardBanner(setStewardLine);
-    scene.setOnDriveHudChange(setDriveHud);
     scene.setOnLocationChange((loc) => useStore.getState().updateLastLocation(loc));
 
     scene.setOnTableSettled(setTableSettled);
@@ -259,7 +250,6 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
         const urlRoom = p.get('room');
         const urlFocus = p.get('focus');
         const urlArrival = p.get('arrival');
-        const urlDrive = p.get('drive');
         // Dev/capture: ?beat=monday_morning|wednesday_afternoon|friday_evening|matchday (§11.25.6).
         const urlBeat = p.get('beat');
         if (
@@ -276,9 +266,6 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
         }
         if (urlRoom) {
           sceneRef.current.goToRoom(urlRoom as any, false);
-          if (urlDrive === '1' && urlRoom === 'town') {
-            setTimeout(() => sceneRef.current?.enterCar(), 1200);
-          }
           if (urlFocus) sceneRef.current.focusById(urlFocus);
           return;
         }
@@ -288,18 +275,8 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
           return;
         }
       }
-      // Entering club from Title Screen on 'hub': endTitle() already placed the coach at lastLocation / home / Matchday Bus!
+      // Entering club from Title Screen on 'hub': endTitle() already placed the coach at lastLocation / Matchday Bus!
       if (prevMode === 'title' && screen === 'hub') return;
-      // Right after finishing the initial Board Meeting in a New Game, wake up at Home so the manager drives to the club!
-      if (
-        ENABLE_TOWN_DRIVING &&
-        prevScreen === 'boardMeeting' &&
-        screen === 'hub' &&
-        !useStore.getState().gameState?.lastLocation
-      ) {
-        sceneRef.current.goToRoom('home', false);
-        return;
-      }
       // Toggling settings while already in club should never teleport the manager away from where they're roaming.
       if (prevMode === mode && prevScreen === screen) return;
 
@@ -519,132 +496,8 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
             </div>
           )}
 
-          {/* Driving HUD: crisp tabular speedometer + minimal key strip when behind the wheel in Port Calloway */}
-          {ENABLE_TOWN_DRIVING && driveHud.driving && !focusedHotspot && (
-            <div
-              style={{
-                position: 'absolute',
-                bottom: '22px',
-                left: '24px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '14px',
-                background: 'rgba(10, 14, 22, 0.86)',
-                borderLeft: '3px solid var(--club-secondary, #F2B705)',
-                color: '#F3F6FB',
-                padding: '9px 16px',
-                borderRadius: '3px',
-                fontFamily: "'Barlow Condensed', sans-serif",
-                boxShadow: '0 6px 22px rgba(0, 0, 0, 0.45)',
-              }}
-            >
-              <div
-                style={{ display: 'flex', alignItems: 'baseline', gap: '4px', minWidth: '72px' }}
-              >
-                <span
-                  style={{
-                    fontSize: '28px',
-                    fontWeight: 800,
-                    fontVariantNumeric: 'tabular-nums',
-                    lineHeight: 1,
-                  }}
-                >
-                  {driveHud.speedKmh}
-                </span>
-                <span style={{ fontSize: '12px', opacity: 0.7, letterSpacing: '0.06em' }}>
-                  KM/H
-                </span>
-              </div>
-              <div
-                style={{
-                  fontSize: '13px',
-                  fontFamily: 'Inter, sans-serif',
-                  opacity: 0.85,
-                  letterSpacing: '0.01em',
-                }}
-              >
-                W/S Drive · A/D Steer · Space Brake · C {driveHud.hoodCam ? 'Chase' : 'Hood'} · H
-                Horn · E Step Out · Tab Fast Travel
-              </div>
-            </div>
-          )}
-
-          {/* Quiet Fast Travel hint & clickable menu when at Home, in Port Calloway Town, or Stadium Exterior */}
-          {ENABLE_TOWN_DRIVING &&
-            !focusedHotspot &&
-            (driveHud.room === 'home' ||
-              driveHud.room === 'town' ||
-              driveHud.room === 'exterior') && (
-              <div
-                style={{ position: 'absolute', top: '68px', right: '20px', pointerEvents: 'auto' }}
-              >
-                <button
-                  type="button"
-                  onClick={() => sceneRef.current?.setFastTravelOpen(!driveHud.fastTravelOpen)}
-                  style={{
-                    background: 'rgba(10, 14, 22, 0.82)',
-                    border: '1px solid rgba(255, 255, 255, 0.16)',
-                    color: '#F3F6FB',
-                    padding: '6px 12px',
-                    borderRadius: '3px',
-                    fontFamily: "'Barlow Condensed', sans-serif",
-                    fontSize: '13px',
-                    letterSpacing: '0.06em',
-                    cursor: 'pointer',
-                  }}
-                >
-                  TAB · FAST TRAVEL
-                </button>
-                {driveHud.fastTravelOpen && (
-                  <div
-                    style={{
-                      marginTop: '6px',
-                      background: 'rgba(10, 14, 22, 0.94)',
-                      border: '1px solid rgba(255, 255, 255, 0.16)',
-                      borderRadius: '4px',
-                      padding: '8px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '5px',
-                      minWidth: '210px',
-                      boxShadow: '0 10px 28px rgba(0, 0, 0, 0.55)',
-                    }}
-                  >
-                    {(
-                      [
-                        ['home', "Manager's House"],
-                        ['stadium', 'The Lanternworks Stadium'],
-                        ['pub', 'The Anchor & Whistle Pub'],
-                        ['shop', 'High Street Club Shop'],
-                        ['cafe', 'The Quay Coffee House'],
-                      ] as const
-                    ).map(([dest, label]) => (
-                      <button
-                        key={dest}
-                        type="button"
-                        onClick={() => sceneRef.current?.fastTravel(dest)}
-                        style={{
-                          textAlign: 'left',
-                          background: 'rgba(255, 255, 255, 0.06)',
-                          border: 'none',
-                          color: '#F3F6FB',
-                          padding: '7px 10px',
-                          borderRadius: '3px',
-                          fontFamily: 'Inter, sans-serif',
-                          fontSize: '13px',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
           {/* Controls: shown for the first minute in the club, then faded; H brings them back. */}
-          {!focusedHotspot && !driveHud.driving && <ControlsHint />}
+          {!focusedHotspot && <ControlsHint />}
         </div>
       )}
     </>
