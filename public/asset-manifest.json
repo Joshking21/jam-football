@@ -112,6 +112,12 @@
     "models/player.glb": {
       "bytes": 107552
     },
+    "models/players/slim.glb": {
+      "bytes": 570572
+    },
+    "models/players/slim_kit.png": {
+      "bytes": 48621
+    },
     "models/press/press.glb": {
       "bytes": 370320
     },

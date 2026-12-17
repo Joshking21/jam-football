@@ -8,6 +8,8 @@ import { createCrowd, CrowdBundle } from './crowd';
 import { createStandFlags, StandFlagsBundle } from './standFlags';
 import { createBall, BallBundle } from './ball';
 import { createPlayers, PlayersBundle, upgradePlayersToRigs } from './players';
+import { MocapRig } from './mocapRig';
+import { assetUrl } from '../assets/registry';
 import { loadModelAsset } from './modelLoader';
 import { createCameras, CameraBundle } from './cameras';
 import { createPitchside, PitchsideBundle } from './pitchside';
@@ -170,6 +172,7 @@ export class MatchScene {
     // §14.12.5 skinned players: swap in player.glb when it loads; the figures stand in until then.
     void loadModelAsset('models/player.glb').then((gltf) => {
       if (gltf && !this.isDisposed) upgradePlayersToRigs(this.players, gltf, this.quality);
+      if (gltf && !this.isDisposed) void this.mocapTest();
     });
 
     // 10. Choreographer initialization
@@ -290,6 +293,33 @@ export class MatchScene {
     // Start render loop
     this.clock.start();
     this.animate();
+  }
+
+  /**
+   * Recorded-move test: one home player (the no. 10 slot by default; `?mocap=all` for every outfield player, `?mocap=0`
+   * for none) swaps his procedural rig for the Meshy player with motion-capture clips (mocapRig.ts).
+   */
+  private async mocapTest() {
+    const want = new URLSearchParams(window.location.search).get('mocap') ?? '1';
+    if (want === '0') return;
+    const maskUrl = assetUrl('models/players/slim_kit.png');
+    const [gltf, mask] = await Promise.all([
+      loadModelAsset('models/players/slim.glb'),
+      maskUrl ? new THREE.TextureLoader().loadAsync(maskUrl).catch(() => null) : Promise.resolve(null),
+    ]);
+    if (!gltf || this.isDisposed) return;
+    if (mask) mask.flipY = false; // glTF UVs
+    const outfield = (list: Player3DVisual[]) => list.slice(1).filter((v) => v.rig);
+    const picks =
+      want === 'all'
+        ? [...outfield(this.players.homePlayers), ...outfield(this.players.awayPlayers)]
+        : [this.players.homePlayers[9] ?? this.players.homePlayers[1]].filter((v): v is Player3DVisual => !!v?.rig);
+    for (const v of picks) {
+      const h = v.rigKit?.heightCm ? THREE.MathUtils.clamp(v.rigKit.heightCm / 176, 0.94, 1.08) : 1;
+      v.rig?.dispose();
+      v.rig = undefined;
+      v.mocap = new MocapRig(gltf, v.group, v.rigKit, mask, h, this.quality !== 'Low');
+    }
   }
 
   private officials = new Map<string, PlayerSteeringState>();
@@ -432,6 +462,11 @@ export class MatchScene {
 
     // Skinned rigs: gait with planted feet, kicks, tackles, dives, head look-at (§14.12.5).
     this.players.allPlayers.forEach((visual, pid) => {
+      if (visual.mocap) {
+        const st = this.choreographer.getPlayerState(pid);
+        if (st) visual.mocap.update(delta, { state: st, ball: bPos, fallen: false });
+        return;
+      }
       if (!visual.rig) return;
       const state = this.choreographer.getPlayerState(pid);
       if (!state) return;

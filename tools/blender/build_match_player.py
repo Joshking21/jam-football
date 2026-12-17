@@ -1,0 +1,178 @@
+"""Builds a match player with recorded moves (public/assets/models/players/<name>.glb) from the Meshy outputs in
+tests-ai/M-player-<name>/:
+  - player-<name>_rigged.glb (Mixamo skeleton), player-<name>_walking.glb, player-<name>_running.glb (basic moves)
+  - player-<name>_football.glb (Meshy's motion-capture library, tools/meshy/image3d.py animate ... football)
+Steps: the body cut to ~TRIS triangles (weights kept), the "mixamorig:" prefix stripped (bones, groups, clip paths),
+locomotion played on the spot (the match director moves the player; only the Hips' travel is taken out, the bob and
+sway stay), textures down to TEX px JPEG. Played by src/render3d/mocapRig.ts.
+
+  blender -b --factory-startup -P tools/blender/build_match_player.py -- tests-ai/M-player-slim slim public/assets/models/players/slim.glb
+Then: node tools/compress/anim_slim.mjs <glb> <glb>; node tools/compress/meshopt_models.mjs <glb>.
+"""
+import bpy
+import os
+import pathlib
+import sys
+
+argv = sys.argv[sys.argv.index('--') + 1:]
+src_dir = pathlib.Path(argv[0]).resolve()
+name = argv[1]
+out = pathlib.Path(argv[2]).resolve()
+TRIS = int(argv[3]) if len(argv) > 3 else 7000
+TEX = int(argv[4]) if len(argv) > 4 else 1024
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def import_glb(path):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    return [o for o in bpy.data.objects if o not in before]
+
+
+objs = import_glb(src_dir / f'player-{name}_rigged.glb')
+arm = next(o for o in objs if o.type == 'ARMATURE')
+meshes = [o for o in objs if o.type == 'MESH']
+print('MESHES', [(o.name, len(o.data.polygons)) for o in meshes])
+mesh = max(meshes, key=lambda o: len(o.data.polygons))
+for o in meshes:
+    if o is not mesh:
+        bpy.data.objects.remove(o, do_unlink=True)
+
+# 1. The body: collapse-decimate to the budget (vertex groups survive a collapse).
+tris = sum(len(p.vertices) - 2 for p in mesh.data.polygons)
+if tris > TRIS:
+    mod = mesh.modifiers.new('dec', 'DECIMATE')
+    mod.ratio = TRIS / tris
+    mod.use_collapse_triangulate = True
+    bpy.context.view_layer.objects.active = mesh
+    # The decimate must run before the armature deform in the stack.
+    while mesh.modifiers.find('dec') > 0:
+        bpy.ops.object.modifier_move_up(modifier='dec')
+    bpy.ops.object.modifier_apply(modifier='dec')
+print('TRIS', tris, '->', sum(len(p.vertices) - 2 for p in mesh.data.polygons))
+
+# 2. The clips. Library names (as Meshy writes them) -> game names; matched by the start of the action name.
+LIB = {
+    'Idle': 'Idle', 'Quick_Walk': 'QuickWalk', 'Run_02': 'Jog', 'RunFast': 'Run', 'Run_Fast': 'Run',
+    'Lean_Forward_Sprint': 'Sprint', 'Walk_Backward': 'Backpedal', 'Run_Turn_Left': 'TurnL',
+    'Run_Turn_Right': 'TurnR', 'Kick_a_Soccer_Ball': 'Kick', 'Victory_Cheer': 'Celebrate',
+}
+actions = {}
+
+
+def take(path, rename):
+    had = set(bpy.data.actions)
+    new = import_glb(path)
+    for act in [a for a in bpy.data.actions if a not in had]:
+        base = act.name.split('|')[-2] if '|' in act.name else act.name
+        game = rename(base, act.name)
+        if game and game not in actions:
+            act.name = game
+            act.use_fake_user = True
+            actions[game] = act
+            print('CLIP', game, '<-', base, tuple(int(v) for v in act.frame_range))
+        else:
+            print('SKIP', act.name)
+            bpy.data.actions.remove(act)
+    for o in new:
+        bpy.data.objects.remove(o, do_unlink=True)
+
+
+def lib_name(base, full):
+    for k in sorted(LIB, key=len, reverse=True):
+        if base.startswith(k) or full.startswith(k):
+            return LIB[k]
+    return None
+
+
+take(src_dir / f'player-{name}_football.glb', lib_name)
+take(src_dir / f'player-{name}_walking.glb', lambda b, f: 'Walk')
+take(src_dir / f'player-{name}_running.glb', lambda b, f: 'RunBasic')
+# The rigged file's own (rest) action, if any, is not wanted.
+for act in list(bpy.data.actions):
+    if act.name not in actions:
+        bpy.data.actions.remove(act)
+
+
+def all_fcurves(act):
+    """Blender 5 layered actions keep F-curves in layers > strips > channelbags; older ones in act.fcurves."""
+    if hasattr(act, 'layers') and len(act.layers):
+        res = []
+        for layer in act.layers:
+            for strip in layer.strips:
+                for bag in getattr(strip, 'channelbags', []):
+                    res.extend(bag.fcurves)
+        return res
+    return list(getattr(act, 'fcurves', []))
+
+
+# 3. Strip the prefix.
+def strip(n):
+    return n.split(':')[-1]
+
+
+for b in arm.data.bones:
+    b.name = strip(b.name)
+for g in mesh.vertex_groups:
+    g.name = strip(g.name)
+for act in actions.values():
+    for fc in all_fcurves(act):
+        fc.data_path = fc.data_path.replace('mixamorig:', '')
+
+# 4. On the spot: any Hips location channel that travels (end far from start, relative to its swing) is held at
+# its start. The vertical bob and the side-to-side sway are cycles, so they stay. The kick and the cheer keep
+# their weight shifts but not a drift.
+for act in actions.values():
+    for fc in all_fcurves(act):
+        if fc.data_path != 'pose.bones["Hips"].location':
+            continue
+        ks = fc.keyframe_points
+        if len(ks) < 2:
+            continue
+        vals = [k.co[1] for k in ks]
+        rng = max(vals) - min(vals)
+        drift = vals[-1] - vals[0]
+        if rng > 0 and abs(drift) > 0.5 * rng:
+            f0, f1 = ks[0].co[0], ks[-1].co[0]
+            for k in ks:
+                d = drift * (k.co[0] - f0) / (f1 - f0)
+                k.co[1] -= d
+                k.handle_left[1] -= d
+                k.handle_right[1] -= d
+            print('IN-PLACE', act.name, 'axis', fc.array_index, 'drift', round(drift, 3))
+
+# 5. One NLA track per clip so the exporter writes them all.
+arm.animation_data_create()
+arm.animation_data.action = None
+for pb in arm.pose.bones:
+    pb.rotation_quaternion = (1, 0, 0, 0)
+    pb.location = (0, 0, 0)
+for n, act in actions.items():
+    tr = arm.animation_data.nla_tracks.new()
+    tr.name = n
+    tr.strips.new(n, int(act.frame_range[0]), act)
+
+# 6. Textures: web size.
+for img in bpy.data.images:
+    if img.size[0] > TEX:
+        img.scale(TEX, TEX)
+mesh.name = 'Player'
+for m in mesh.data.materials:
+    m.name = 'Player'
+
+out.parent.mkdir(parents=True, exist_ok=True)
+bpy.ops.object.select_all(action='DESELECT')
+arm.select_set(True)
+mesh.select_set(True)
+bpy.ops.export_scene.gltf(
+    filepath=str(out),
+    export_format='GLB',
+    use_selection=True,
+    export_animations=True,
+    export_nla_strips=True,
+    export_yup=True,
+    export_image_format='JPEG',
+    export_jpeg_quality=85,
+)
+print('WROTE', out, os.path.getsize(out) // 1024, 'KB')
