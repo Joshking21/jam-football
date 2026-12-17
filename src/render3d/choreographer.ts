@@ -207,10 +207,15 @@ export class Choreographer {
     this.computeTargets(pt);
     this.separateTargets();
     if (jump) {
+      // A highlight cut or time-lapse: everyone is already in place and already facing the ball,
+      // so the new clip doesn't open with 22 players spinning round.
       this.states.forEach((s) => {
         s.currentPos.copy(s.targetPos);
         s.velocity.set(0, 0, 0);
         s.speed = 0;
+        const dx = this.ballPos.x - s.currentPos.x;
+        const dz = this.ballPos.z - s.currentPos.z;
+        if (dx * dx + dz * dz > 0.1) s.facingAngle = Math.atan2(dx, dz);
       });
     }
     this.steer(delta, jump);
@@ -421,8 +426,12 @@ export class Choreographer {
 
     let kickT = base;
     if (plan.setPiece) {
-      kickT =
-        base + Math.min(DIRECTOR.setPieceDelay.maxSec, ev.duration * DIRECTOR.setPieceDelay.share);
+      // A free kick needs time for the wall to form and the box to fill; other restarts are quick.
+      const cap =
+        plan.setPiece === 'freekick'
+          ? DIRECTOR.setPieceDelay.freeKickMaxSec
+          : DIRECTOR.setPieceDelay.maxSec;
+      kickT = base + Math.min(cap, ev.duration * DIRECTOR.setPieceDelay.share);
       this.pushSeg({
         kind: 'hold',
         t0: base,
@@ -965,10 +974,14 @@ export class Choreographer {
     else if (bplan && bplan.cross && pt < bplan.flightEnd + 0.6)
       this.boxRuns(bplan.side, bplan.landing ?? ball);
     else if (this.inFinalThird(poss, ball)) this.boxRuns(poss, null);
-    if (bplan && bplan.setPiece === 'freekick' && pt < bplan.kickT + 0.4) this.freeKickWall(bplan);
+    const wallUp =
+      !!bplan && bplan.setPiece === 'freekick' && pt < Math.max(bplan.kickT + 0.4, bplan.flightEnd);
+    if (wallUp) this.freeKickWall(bplan!);
 
-    // 5. Pressing by the side without the ball; support angles for the side with it.
-    this.press(poss === 'home' ? 'away' : 'home', pt);
+    // 5. Pressing by the side without the ball; support angles for the side with it. Nobody presses a
+    // dead ball before a restart is taken (a free kick wants 9.15 m, not a man on the ball).
+    const deadBall = !!bplan && !!bplan.setPiece && pt < bplan.kickT;
+    if (!deadBall) this.press(poss === 'home' ? 'away' : 'home', pt);
     this.supportCarrier(poss);
 
     // 6. Anticipation: whoever the sim names for the next touch heads there early.
@@ -1264,6 +1277,7 @@ export class Choreographer {
       const m = markers[i];
       if (m) {
         const ms = this.states.get(m)!;
+        ms.urgent = true; // a free man in the box: the marker sprints to him, he doesn't jog
         this.ownToScene(
           side,
           spot.ax + 1.2,
@@ -1274,7 +1288,11 @@ export class Choreographer {
     });
     // The fourth defender guards the six-yard line.
     const fourth = markers[3];
-    if (fourth) this.ownToScene(side, 100, 34 - nearSide * 1.5, this.states.get(fourth)!.targetPos);
+    if (fourth) {
+      const fs = this.states.get(fourth)!;
+      fs.urgent = true;
+      this.ownToScene(side, 100, 34 - nearSide * 1.5, fs.targetPos);
+    }
   }
 
   private cornerLayout(plan: Plan) {
@@ -1303,16 +1321,21 @@ export class Choreographer {
     if (dist > 35) return;
     toGoal.normalize();
     const perp = new THREE.Vector3(-toGoal.z, 0, toGoal.x);
-    const wall = this.nearest(other, ball, 4);
+    // Closer and more central means a bigger wall: 5 on the edge of the box, 3 from 30 m.
+    const size = dist < 22 ? 5 : dist < 28 ? 4 : 3;
+    const gk = this.teamTactics(other).lineup[0];
+    const wall = this.nearest(other, ball, size + 1)
+      .filter((p) => p !== gk)
+      .slice(0, size);
     wall.forEach((pid, i) => {
       const off = (i - (wall.length - 1) / 2) * 0.7;
-      this.states
-        .get(pid)!
-        .targetPos.set(
-          ball.x + toGoal.x * 9.15 + perp.x * off,
-          0,
-          ball.z + toGoal.z * 9.15 + perp.z * off,
-        );
+      const ws = this.states.get(pid)!;
+      ws.urgent = true;
+      ws.targetPos.set(
+        ball.x + toGoal.x * 9.15 + perp.x * off,
+        0,
+        ball.z + toGoal.z * 9.15 + perp.z * off,
+      );
     });
   }
 
@@ -1486,10 +1509,10 @@ export class Choreographer {
       }
       if (s.speedCap !== undefined) maxSpeed = Math.min(maxSpeed, s.speedCap);
 
-      // Backpedal: a short way back while the ball is in front of him, facing it.
+      // Backpedal (jockeying): up to 10 m back while the ball is in front of him, facing it.
       tmpC.subVectors(this.ballPos, s.currentPos).setY(0);
       const toBallLen = tmpC.length();
-      const backwards = dist < 6 && toBallLen > 0.5 && desired.dot(tmpC) < -0.3 * dist * toBallLen;
+      const backwards = dist < 10 && toBallLen > 0.5 && desired.dot(tmpC) < -0.3 * dist * toBallLen;
       if (backwards && !s.urgent) maxSpeed = Math.min(maxSpeed, S.backpedal);
 
       const want = Math.min(maxSpeed, dist * S.arrival);

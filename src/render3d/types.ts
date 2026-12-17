@@ -22,6 +22,8 @@ export interface Player3DVisual {
   rightArm: THREE.Group;
   shadow: THREE.Mesh;
   nameTag?: THREE.Sprite;
+  /** Number-only chip shown in the tactical view. */
+  numberTag?: THREE.Sprite;
   currentSpeed: number;
   limbPhase: number;
   isKicking: boolean;

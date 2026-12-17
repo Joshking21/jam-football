@@ -42,6 +42,7 @@ export function createCameras(domElement: HTMLElement, aspectRatio: number): Cam
   let shakeT = 0;
   let goalFocus: THREE.Vector3 | null = null;
   const smoothLead = new THREE.Vector3();
+  const orbitShift = new THREE.Vector3();
   camera.position.copy(currentPos);
   camera.lookAt(lookTarget);
 
@@ -51,7 +52,7 @@ export function createCameras(domElement: HTMLElement, aspectRatio: number): Cam
   controls.enableDamping = true;
   controls.dampingFactor = 0.05;
   controls.minDistance = 8;
-  controls.maxDistance = 140;
+  controls.maxDistance = 70; // far enough to see a whole half, close enough to keep the ball readable
   controls.maxPolarAngle = (85 * Math.PI) / 180; // Never under the ground plane
 
   const modes: CameraMode[] = ['broadcast', 'tactical', 'player', 'orbit'];
@@ -109,6 +110,14 @@ export function createCameras(domElement: HTMLElement, aspectRatio: number): Cam
       ballVel?: THREE.Vector3,
     ) => {
       if (currentMode === 'orbit' && !replayOn) {
+        // Keep the ball in frame: the orbit centre follows the ball, and the camera moves with it, so the
+        // angle and distance the user dragged to stay the same.
+        orbitShift.copy(controls.target);
+        controls.target.x += (ballPos.x - controls.target.x) * Math.min(1, delta * 3);
+        controls.target.z += (ballPos.z - controls.target.z) * Math.min(1, delta * 3);
+        controls.target.y = 0.5;
+        orbitShift.subVectors(controls.target, orbitShift);
+        camera.position.add(orbitShift);
         controls.update();
         return;
       }

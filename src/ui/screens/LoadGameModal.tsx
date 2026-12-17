@@ -710,9 +710,7 @@ export const LoadGameModal: React.FC = () => {
             gap: '12px',
           }}
         >
-          <div style={{ color: '#8E9AA8', fontSize: '12px' }}>
-            All saves stored locally via IndexedDB with offline backup.
-          </div>
+          <div style={{ color: '#8E9AA8', fontSize: '12px' }}>Saved on this computer.</div>
           <div>
             <input
               type="file"

@@ -89,7 +89,7 @@ export const MatchControls: React.FC<MatchControlsProps> = ({
       >
         <button
           onClick={() => onSelectMode('key')}
-          title="Key Highlights (1)"
+          title="Highlights only (1)"
           style={{
             background: mode === 'key' ? 'var(--color-accent, #2563EB)' : 'transparent',
             color: mode === 'key' ? '#FFF' : 'rgba(255, 255, 255, 0.6)',
@@ -101,11 +101,11 @@ export const MatchControls: React.FC<MatchControlsProps> = ({
             cursor: 'pointer',
           }}
         >
-          Key
+          Highlights
         </button>
         <button
           onClick={() => onSelectMode('extended')}
-          title="Extended Highlights (2)"
+          title="Extended highlights (2)"
           style={{
             background: mode === 'extended' ? 'var(--color-accent, #2563EB)' : 'transparent',
             color: mode === 'extended' ? '#FFF' : 'rgba(255, 255, 255, 0.6)',
@@ -117,7 +117,7 @@ export const MatchControls: React.FC<MatchControlsProps> = ({
             cursor: 'pointer',
           }}
         >
-          Ext
+          Extended
         </button>
         <button
           onClick={() => {
@@ -127,7 +127,7 @@ export const MatchControls: React.FC<MatchControlsProps> = ({
               onSelectMode('full');
             }
           }}
-          title="Full Match (3) / Toggle Speed (+/-)"
+          title="Whole match (3). Press again or +/- to change speed: 2×, 4×, 8×"
           style={{
             background: mode === 'full' ? 'var(--color-accent, #2563EB)' : 'transparent',
             color: mode === 'full' ? '#FFF' : 'rgba(255, 255, 255, 0.6)',
@@ -139,7 +139,7 @@ export const MatchControls: React.FC<MatchControlsProps> = ({
             cursor: 'pointer',
           }}
         >
-          Full {mode === 'full' ? `${fullSpeed}×` : ''}
+          Whole match {mode === 'full' ? `${fullSpeed}×` : ''}
         </button>
       </div>
 

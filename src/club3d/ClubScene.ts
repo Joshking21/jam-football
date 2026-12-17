@@ -2143,15 +2143,22 @@ export class ClubScene {
       coach.group.rotation.y,
       this.currentRoomId,
       targetRoomId,
-      () => (outside ? this.loadRoom(targetRoomId) : this.enterRoom(targetRoomId, true)),
+      () => {
+        this.setPrompt(null); // the skip hint goes once he is there
+        if (outside) this.loadRoom(targetRoomId);
+        else this.enterRoom(targetRoomId, true);
+      },
       outside ? exitNode : undefined,
     );
     if (!started) this.loadRoom(targetRoomId);
-    else if (this.currentPrompt) {
-      // No [E] prompts while he walks (the next one shows once he stops).
-      this.currentPrompt = null;
-      this.onInteractionPromptChange?.(null);
-    }
+    // No [E] prompts while he walks: say how to skip it instead (the next [E] shows once he stops).
+    else this.setPrompt('[Space] · Skip the walk, or click');
+  }
+
+  private setPrompt(prompt: string | null) {
+    if (prompt === this.currentPrompt) return;
+    this.currentPrompt = prompt;
+    this.onInteractionPromptChange?.(prompt);
   }
 
   /** Skip the rest of a walk: he is put at its end and arrives. */

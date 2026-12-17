@@ -491,7 +491,7 @@ export const WeekSummaryScreen: React.FC = () => {
 
       <Ticker
         items={[
-          `Week ${completedMatchday} summary finalized`,
+          `Matchday ${completedMatchday} results are in`,
           'Recovery sessions completed on training pitches',
           'Focus shifts toward next competitive matchday',
         ]}

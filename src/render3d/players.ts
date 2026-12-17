@@ -264,6 +264,14 @@ export function createPlayers(
       nameTag.visible = false;
       pGroup.add(nameTag);
     }
+    // Small number-only chip for the tactical view, so 22 full name tags don't crowd the pitch.
+    let numberTag: THREE.Sprite | undefined;
+    if (player) {
+      numberTag = createNumberTagSprite(num, resolvedKit);
+      numberTag.position.set(0, 2.05, 0);
+      numberTag.visible = false;
+      pGroup.add(numberTag);
+    }
 
     group.add(pGroup);
 
@@ -282,6 +290,7 @@ export function createPlayers(
       rightArm,
       shadow,
       nameTag,
+      numberTag,
       currentSpeed: 0,
       limbPhase: Math.random() * Math.PI * 2,
       isKicking: false,
@@ -416,11 +425,11 @@ export function createPlayers(
     updateNameTags: (carrierId: string | null, commentaryId: string | null, showAll: boolean) => {
       allPlayers.forEach((visual, id) => {
         if (!visual.nameTag) return;
-        if (showAll) {
-          visual.nameTag.visible = true;
-        } else {
-          visual.nameTag.visible = id === carrierId || id === commentaryId;
-        }
+        // The player on the ball (and whoever the commentary names) gets the full name tag.
+        // In the tactical view everyone else gets a faint number chip only.
+        const named = id === carrierId || id === commentaryId;
+        visual.nameTag.visible = named;
+        if (visual.numberTag) visual.numberTag.visible = showAll && !named;
       });
     },
     dispose: () => {
@@ -510,6 +519,34 @@ function createShirtCanvas(
   ctx.fillText(num.toString(), 128, 130);
 
   return canvas;
+}
+
+function createNumberTagSprite(num: number, kit: ResolvedKit): THREE.Sprite {
+  const canvas = createSafeCanvas(128, 128);
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = kit.shirt;
+    ctx.beginPath();
+    ctx.roundRect(16, 16, 96, 96, 20);
+    ctx.fill();
+    ctx.strokeStyle = kit.shirt2;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = kit.text;
+    ctx.font = '600 60px "Barlow Condensed", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${num}`, 64, 68);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.LinearFilter;
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: texture, transparent: true, opacity: 0.6, depthTest: false }),
+  );
+  sprite.scale.set(1.4, 1.4, 1);
+  sprite.visible = false;
+  return sprite;
 }
 
 function createNameTagSprite(num: number, surname: string, kit: ResolvedKit): THREE.Sprite {

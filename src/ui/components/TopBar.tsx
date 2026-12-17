@@ -136,7 +136,7 @@ export const TopBar: React.FC = () => {
   const { tabs, open } = useNavTabs();
   const userClub = gameState ? gameState.clubs[gameState.userClubId] : null;
 
-  // Where we stand: "Preseason · 8th · 0 pts" / "MD 7/18 · 3rd · 14 pts".
+  // Where we stand: "Preseason" / "MD 7/18 · 3rd · 14 pts".
   let standing = '';
   if (gameState && userClub) {
     const i = gameState.table.findIndex((r) => r.clubId === userClub.id);
@@ -145,7 +145,8 @@ export const TopBar: React.FC = () => {
     const sfx = pos % 10 === 1 && pos !== 11 ? 'st' : pos % 10 === 2 && pos !== 12 ? 'nd' : pos % 10 === 3 && pos !== 13 ? 'rd' : 'th';
     const atMatch = currentScreen === 'preMatch' || currentScreen === 'match' || Boolean(gameState.pendingMatch);
     const md = gameState.matchday === 0 && atMatch ? 1 : gameState.matchday;
-    standing = `${md === 0 ? 'Preseason' : `MD ${md}/18`} · ${pos}${sfx} · ${pts} pts`;
+    // No league position before a ball is kicked: everyone is level on 0.
+    standing = md === 0 ? 'Preseason' : `MD ${md}/18 · ${pos}${sfx} · ${pts} pts`;
   }
 
   // The rundown: hidden until the mouse reaches the top edge or Tab is pressed (with nothing focused); never on the

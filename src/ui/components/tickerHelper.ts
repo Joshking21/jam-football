@@ -55,7 +55,7 @@ export function getPreMatchTickerItems(gameState: GameState, currentFixture?: Fi
 
   // 4. Standings context
   const leader = gameState.table[0];
-  if (leader) {
+  if (leader && leader.p > 0) {
     const leaderClub = gameState.clubs[leader.clubId];
     if (leaderClub) {
       items.push(

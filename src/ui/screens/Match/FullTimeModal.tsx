@@ -957,6 +957,8 @@ export const FullTimeModal: React.FC<FullTimeModalProps> = ({
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'baseline',
+                      gap: 6,
+                      minWidth: 0,
                     }}
                   >
                     <span
@@ -967,6 +969,10 @@ export const FullTimeModal: React.FC<FullTimeModalProps> = ({
                         letterSpacing: '0.04em',
                         color: '#CFD5DE',
                         textTransform: 'uppercase',
+                        minWidth: 0,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
                       }}
                     >
                       <i style={{ fontStyle: 'normal', color: '#6F7886', marginRight: 4 }}>
@@ -1136,7 +1142,7 @@ export const FullTimeModal: React.FC<FullTimeModalProps> = ({
                 fontWeight: 700,
                 fontSize: 13,
                 letterSpacing: '0.16em',
-                color: homeColor2,
+                color: isDarkHex(homeColor2) ? '#E9ECEF' : homeColor2,
                 whiteSpace: 'nowrap',
               }}
             >
@@ -1226,7 +1232,11 @@ export const FullTimeModal: React.FC<FullTimeModalProps> = ({
               alignItems: 'center',
               gap: 12,
               background: homeColor2,
-              color: '#141000',
+              // Dark text on a light club colour, white on a dark one (red-and-black clubs had black on black).
+              color: isDarkHex(homeColor2) ? '#FFFFFF' : '#141000',
+              boxShadow: isDarkHex(homeColor2)
+                ? 'inset 0 0 0 2px rgba(255,255,255,0.6)'
+                : undefined,
               fontFamily: 'Barlow Condensed',
               fontWeight: 800,
               fontSize: 22,
@@ -1629,3 +1639,16 @@ const XgWormGraphic: React.FC<{
     </svg>
   );
 };
+
+/** True for a dark #rrggbb colour (relative luminance under ~0.25). */
+function isDarkHex(hex: string): boolean {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return false;
+  const n = parseInt(m[1]!, 16);
+  const lin = (c: number) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const l = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return l < 0.25;
+}

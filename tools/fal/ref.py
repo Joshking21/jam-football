@@ -468,6 +468,25 @@ REFS = {
             "black studded football boots. No numbers, no badges, no stripes, no text, no brand logos anywhere. Bare clean arms with no tattoos. No jewellery."
         ),
     },
+    # The match referee (user, 17 Dec): one Meshy body for the referee and both linesmen (varied in the game). Shirt red
+    # and shorts/socks yellow like the players, so the same colour mask tints his kit per match.
+    "referee": {
+        "dir": "P7-referee",
+        "size": [768, 1344],
+        "seeds": [701, 702],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands "
+            "fully visible beside the thighs, fingers relaxed. "
+            "A professional football referee aged 41, an ordinary-looking match official, not a model, not a fashion "
+            "shoot. Fair skin with a little weathering, short neat greying brown hair, clean-shaven, a calm firm "
+            "expression with his mouth closed. Fit, lean runner's build, average height. Wearing a plain bright red "
+            "short-sleeved referee shirt with a collar and two buttoned chest pockets, plain bright yellow football "
+            "shorts, plain bright yellow football socks with no markings pulled up to the knee, plain matte black "
+            "studded football boots, a plain black sports watch on his left wrist. No numbers, no badges, no stripes, "
+            "no text, no brand logos anywhere. No whistle, no cards, no flag, nothing in his hands. Bare clean arms "
+            "with no tattoos. No jewellery."
+        ),
+    },
     "player-stocky": {
         "dir": "P3-players",
         "size": [768, 1344],

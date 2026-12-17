@@ -121,7 +121,9 @@ const approach = (cur: number, target: number, rate: number, dt: number) =>
  * cycle time T and length L (two steps) that follow from it.
  */
 export function gaitTiming(speed: number, cadence = 1) {
-  const stepRate = clamp(2.6 + 0.3 * (speed - 3), 1.8, 4.6) * cadence;
+  // Past ~5 m/s the legs turn over faster still: a sprint is about cadence, not longer strides.
+  const stepRate =
+    clamp(2.6 + 0.3 * (speed - 3) + 0.07 * Math.max(0, speed - 5), 1.8, 4.6) * cadence;
   const T = 2 / stepRate;
   return { stepRate, T, L: Math.max(speed, 0.1) * T };
 }
@@ -167,6 +169,9 @@ export class PlayerRig {
     arm: 0.85 + Math.random() * 0.3,
     lean: -0.02 + Math.random() * 0.05,
     elbow: -0.12 + Math.random() * 0.24,
+    /** How much he bounces and how much his shoulders turn: some glide, some bob. */
+    bob: 0.8 + Math.random() * 0.4,
+    twist: 0.8 + Math.random() * 0.4,
   };
   private feet: [FootState, FootState];
   private kickFoot: 0 | 1; // 0 left, 1 right
@@ -762,9 +767,14 @@ export class PlayerRig {
     const mw = moving ? clamp(speed / 1.5, 0, 1) : 0;
     const bobPhase = (this.phase - duty / 2) * 4 * Math.PI;
     let hipDy =
-      -(0.02 + 0.03 * run) * (0.4 + 0.6 * mw) - Math.cos(bobPhase) * (0.006 + 0.004 * speed) * mw;
+      -(0.02 + 0.03 * run) * (0.4 + 0.6 * mw) -
+      Math.cos(bobPhase) * (0.006 + 0.004 * speed) * mw * this.style.bob;
     let hipYaw = Math.sin(this.phase * 2 * Math.PI) * (0.07 + 0.012 * speed) * mw;
-    let lean = (0.03 + 0.019 * speed + this.style.lean) * mw + clamp(this.accel * 0.04, -0.15, 0.3);
+    // Pushing off he drives forward from the ankles (up to ~22 deg); braking he sits back.
+    let lean =
+      (0.03 + 0.019 * speed + this.style.lean) * mw +
+      clamp(this.accel * 0.06, -0.22, 0.38) -
+      0.12 * brakeW;
     // Lean into turns (centripetal): roll toward the inside of the curve.
     let roll = clamp(-this.yawRate * speed * 0.035, -0.35, 0.35);
     let hipPitch = lean * 0.35;
@@ -808,13 +818,21 @@ export class PlayerRig {
     this.bones.Hips.position.copy(_v2);
 
     // Hips lead a turn and the shoulders follow a moment later.
-    const twist = -hipYaw * 1.25 + clamp(-this.yawRate * 0.05, -0.25, 0.25) * mw;
+    const twist =
+      (-hipYaw * 1.25 + clamp(-this.yawRate * 0.05, -0.25, 0.25) * mw) * this.style.twist;
+    // The chest turns a little toward the ball (it's where his head already looks), so a player
+    // watching play reads as watching it, not only turning his head. Off while kicking or diving.
+    const chestToBall =
+      clamp(this.lookYaw, -1.2, 1.2) *
+      0.28 *
+      (1 - Math.max(this.wKick, this.wDive, this.wSlide, this.wFall));
     for (const [n, k] of [
       ['Spine', 0.35],
       ['Spine1', 0.35],
       ['Spine2', 0.3],
     ] as const) {
-      _e.set((lean - hipPitch) * k + hipPitch * 0, twist * k, 0, 'YXZ');
+      const toBall = n === 'Spine2' ? chestToBall : n === 'Spine1' ? chestToBall * 0.4 : 0;
+      _e.set((lean - hipPitch) * k + hipPitch * 0, twist * k + toBall, 0, 'YXZ');
       _q2.setFromEuler(_e);
       _q.multiplyQuaternions(this.deltaOf(this.parentOf[n]!), _q2);
       this.setDelta(n, _q);
@@ -909,7 +927,9 @@ export class PlayerRig {
       let swing = legFwd * clamp(swingAmp, 0, 1.0);
       // Upper arms stay close to the ribs; the forward swing comes slightly across the body.
       let abd = Math.max(0.03, 0.1 + 0.04 * run - 0.12 * Math.max(0, swing) * mw);
-      let elbow = Math.min(1.7, 0.3 + 0.2 * speed * mw) + this.style.elbow * mw;
+      // Elbows near 90 deg from a jog up (about 1.5 rad), a little open at a walk.
+      let elbow =
+        (0.35 + 1.2 * clamp((speed - 1) / 3, 0, 1) + 0.08 * run) * mw + this.style.elbow * mw;
       let raise = 0; // 0 = down, 1 = straight up
       // Balance arm on the far side of a kick, both arms on a header.
       const balance = side === (this.kickFoot === 0 ? -1 : 1) ? this.wKick : 0;

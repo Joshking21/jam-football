@@ -9,6 +9,7 @@ import { PressModel } from './pressModel';
 import { GroundsModel } from './groundsModel';
 import { HomeModel } from './homeModel';
 import { TownModel } from './townModel';
+import { clubColors } from './roomModel';
 import { ENABLE_TOWN_DRIVING } from '../config/constants';
 import type { RoomId, RoomDefinition, Point3D } from './types';
 
@@ -949,7 +950,10 @@ export function buildRoomMesh(roomId: RoomId): THREE.Group {
     // Crest on floor
     const crestGeo = new THREE.CircleGeometry(1.6, 24);
     crestGeo.rotateX(-Math.PI / 2);
-    const crest = new THREE.Mesh(crestGeo, new THREE.MeshBasicMaterial({ color: 0xf2b705 }));
+    const crest = new THREE.Mesh(
+      crestGeo,
+      new THREE.MeshBasicMaterial({ color: clubColors().secondary }),
+    );
     crest.position.set(-5, 0.01, -7.0);
     group.add(crest);
 
