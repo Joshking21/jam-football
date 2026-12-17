@@ -922,6 +922,7 @@ a {
 }
 .coach-card--top {
   top: 66px;
+  width: min(410px, calc(100vw - 48px));
 }
 .coach-card__slim-title {
   font-family: var(--font-head);
@@ -1003,6 +1004,7 @@ body:has([aria-modal='true']) .coach-card {
 }
 .coach-card__hide,
 .coach-card__next {
+  white-space: nowrap;
   height: 26px;
   padding: 0 10px;
   border-radius: 3px;

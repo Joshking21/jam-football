@@ -12,6 +12,7 @@ import { ContinueButton } from './ContinueButton';
 import { formatMoney } from '../../core/math';
 import { Settings, FolderOpen } from 'lucide-react';
 import { SCREEN_SURFACES } from '../../club3d/liveSurfaces';
+import { useSurfaceFocus } from '../../state/surfaceFocus';
 
 export interface NavTab {
   key: string;
@@ -150,8 +151,9 @@ export const TopBar: React.FC = () => {
   }
 
   // The rundown: hidden until the mouse reaches the top edge or Tab is pressed (with nothing focused); never on the
-  // tablet, whose dock has the same tabs.
-  const tablet = onTablet(currentScreen);
+  // tablet, whose dock has the same tabs. Walking round the club with a desk screen as the current page still gets it.
+  const surfaceFocus = useSurfaceFocus();
+  const tablet = onTablet(currentScreen) && surfaceFocus;
   const [peek, setPeek] = useState(false);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const show = () => {

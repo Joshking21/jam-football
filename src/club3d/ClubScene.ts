@@ -242,6 +242,7 @@ export class ClubScene {
   /** His free-walk velocity (m/s, world): eased toward what the keys ask. */
   private coachVel = new THREE.Vector3();
   private camYaw = 0; // radians; 0 = camera behind coach looking toward -Z
+  private lastMouseLookAt = 0; // performance.now() of the last mouse look; auto-align waits for it to go quiet
   private camPitch = 0.15; // radians
   private camDist = 3.2; // metres, mouse wheel zooms
   // Controls & Camera settings (SettingsModal, applySettings).
@@ -2105,6 +2106,7 @@ export class ClubScene {
       const locked = document.pointerLockElement === el;
       if (this.isFreeRoam && !this.isFocused && (locked || e.buttons === 2)) {
         const k = this.lookSensitivity;
+        if (e.movementX || e.movementY) this.lastMouseLookAt = performance.now();
         this.camYaw -= e.movementX * 0.0035 * k;
         this.camPitch = THREE.MathUtils.clamp(
           this.camPitch + e.movementY * 0.0025 * k * (this.invertY ? -1 : 1),
@@ -2675,6 +2677,25 @@ export class ClubScene {
       // A screen with no surface mesh yet shows once the shot has settled (centred panel).
       if (this.focusHotspot?.surfaceId && this.focusLerp >= 1) this.setTableSettled(true);
     } else if (this.isFreeRoam && this.coachPerson) {
+      // Gentle auto-align (GTA-style): while he walks forward or turns and the mouse has been still for 1.2 s,
+      // the camera swings round behind where he faces. Never while backpedalling or during mouse look.
+      const coachYaw = this.coachPerson.group.rotation.y;
+      const keyWalk =
+        (this.keysDown.w || this.keysDown.a || this.keysDown.d) &&
+        !(this.keysDown.s && !this.keysDown.w);
+      const walking = keyWalk || this.walkController.isWalking();
+      if (
+        walking &&
+        !this.seated &&
+        !this.sitTween &&
+        this.coachVel.lengthSq() > 0.04 &&
+        performance.now() - this.lastMouseLookAt > 1200
+      ) {
+        const want = coachYaw + Math.PI;
+        const diff = Math.atan2(Math.sin(want - this.camYaw), Math.cos(want - this.camYaw));
+        const speed = 2.0 * Math.min(1, Math.abs(diff) / 0.35); // ~2 rad/s, easing out near the end
+        this.camYaw += Math.sign(diff) * Math.min(Math.abs(diff), speed * dt);
+      }
       const orbitYaw = this.camYaw;
       const orbitPitch = this.camPitch;
 
@@ -2689,13 +2710,26 @@ export class ClubScene {
       );
 
       const coachPos = this.coachPerson.group.position;
-      const camTarget = coachPos.clone().add(camOffset);
+      // Over-the-shoulder framing: the camera's pivot sits 0.34 m to the right of the look axis,
+      // so he stands left of centre and doors, desks and people ahead stay in view.
+      const lookFwd = new THREE.Vector3(-Math.sin(orbitYaw), 0, -Math.cos(orbitYaw));
+      const camRight = new THREE.Vector3(Math.cos(orbitYaw), 0, -Math.sin(orbitYaw));
+      const head = coachPos.clone().add(new THREE.Vector3(0, 1.4, 0));
+      let shoulder = 0.34;
+      const worlds = this.cameraWorlds();
+      for (const w of worlds) {
+        const hit = w.castRay(head, camRight, 0.46);
+        if (hit < 0.46) shoulder = Math.min(shoulder, hit - 0.12); // a wall at his right shoulder: slide the pivot in
+      }
+      shoulder = Math.max(0, shoulder);
+      const side = camRight.clone().multiplyScalar(shoulder);
+      const camTarget = coachPos.clone().add(camOffset).add(side);
 
       // The camera stays on his side of walls and doors: pulled in along the line to his shoulders (a spring arm).
-      let follow = 0.15;
-      const worlds = this.cameraWorlds();
+      // Smoothing is framerate-independent; the pull-in from a wall stays fast.
+      let follow = 1 - Math.exp(-10 * dt);
       if (worlds.length) {
-        const pivot = coachPos.clone().add(new THREE.Vector3(0, 1.4, 0));
+        const pivot = head.clone().add(side);
         const dir = camTarget.clone().sub(pivot);
         const len = dir.length();
         dir.divideScalar(len || 1);
@@ -2703,7 +2737,7 @@ export class ClubScene {
         for (const w of worlds) reach = Math.min(reach, w.castRay(pivot, dir, len));
         if (reach < len) {
           camTarget.copy(pivot).addScaledVector(dir, Math.max(0.25, reach - 0.22));
-          follow = 0.5; // in quickly, never through the wall
+          follow = 1 - Math.exp(-42 * dt); // in quickly (about half the gap per frame at 60 fps), never through the wall
         }
       }
       if (!worlds.length) {
@@ -2716,7 +2750,14 @@ export class ClubScene {
 
       this.camera.position.lerp(camTarget, this.snapFollow ? 1 : follow);
       this.snapFollow = false;
-      this.camera.lookAt(coachPos.clone().add(new THREE.Vector3(0, 1.25, 0)));
+      // Aim a little ahead of him along the look axis, keeping the shoulder offset.
+      this.camera.lookAt(
+        coachPos
+          .clone()
+          .add(new THREE.Vector3(0, 1.5, 0))
+          .addScaledVector(lookFwd, 0.75)
+          .add(side),
+      );
       if (this.exitFrom && this.exitLerp < 1) {
         // Leaving a focus shot: blend back to the follow camera over 0.42 s and reveal coach once clear of his head.
         this.exitLerp = Math.min(this.exitLerp + dt / 0.42, 1);
@@ -2736,7 +2777,6 @@ export class ClubScene {
       } else {
         // With a wall or locker right behind him the arm pulls the camera into his head: hide him until it is clear.
         if (this.coachPerson) {
-          const head = coachPos.clone().add(new THREE.Vector3(0, 1.4, 0));
           this.coachPerson.group.visible =
             this.camera.position.distanceTo(head) > CAMERA_HIDES_COACH_WITHIN;
         }
