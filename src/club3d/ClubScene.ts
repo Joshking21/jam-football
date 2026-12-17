@@ -2693,7 +2693,9 @@ export class ClubScene {
       ) {
         const want = coachYaw + Math.PI;
         const diff = Math.atan2(Math.sin(want - this.camYaw), Math.cos(want - this.camYaw));
-        const speed = 2.0 * Math.min(1, Math.abs(diff) / 0.35); // ~2 rad/s, easing out near the end
+        // About 2 rad/s for a real turn, slower for a small angle, so holding W+D drifts round gently
+        // instead of spinning (camera-relative keys keep his facing ahead of the camera).
+        const speed = Math.min(2.2, 1.3 * Math.abs(diff));
         this.camYaw += Math.sign(diff) * Math.min(Math.abs(diff), speed * dt);
       }
       const orbitYaw = this.camYaw;
