@@ -2,6 +2,7 @@
 
 Keys come from .env.local at the repo root and are never printed or written anywhere else.
 """
+from http.client import IncompleteRead
 import json
 import os
 import pathlib
@@ -60,6 +61,12 @@ def http(method: str, url: str, headers: dict, body=None, timeout=120, retries=3
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.status, r.read()
+        except (IncompleteRead, ConnectionResetError, TimeoutError) as e:
+            # The reply was cut off mid-body (seen on this machine's connection): ask again.
+            if attempt < retries - 1:
+                time.sleep(3 * (attempt + 1))
+                continue
+            raise
         except urllib.error.HTTPError as e:
             if e.code in (429, 500, 502, 503) and attempt < retries - 1:
                 time.sleep(4 * (attempt + 1))

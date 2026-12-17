@@ -12,6 +12,7 @@ import { Ticker } from '../components/Ticker';
 import { Modal } from '../components/Modal';
 import { TelestratorPitch } from '../components/TelestratorPitch';
 import { DisciplineIncidentModal } from '../components/DisciplineIncidentModal';
+import { FACaseModal } from '../components/FACaseModal';
 import { RushBackModal } from '../components/RushBackModal';
 import { KICKOFF_TIME } from '../kickoffTimes';
 import { ordinal } from '../ordinal';
@@ -45,6 +46,7 @@ export const HubScreen: React.FC = () => {
   const updateUserTactics = useStore((state) => state.updateUserTactics);
   const openConversationModal = useStore((state) => state.openConversationModal);
   const resolveDisciplineDecision = useStore((state) => state.resolveDisciplineDecision);
+  const resolveFACaseDecision = useStore((state) => state.resolveFACaseDecision);
   const resolveRushBackOffer = useStore((state) => state.resolveRushBackOffer);
   const applyAdviceAction = useStore((state) => state.applyAdviceAction);
 
@@ -989,6 +991,15 @@ export const HubScreen: React.FC = () => {
           incident={gameState.activeIncident}
           players={gameState.players}
           onChoice={resolveDisciplineDecision}
+        />
+      )}
+
+      {/* League / FA case: the chairman's summons (core/people/faCases.ts) */}
+      {gameState.activeFACase && !gameState.activeFACase.resolved && !(gameState.activeIncident && !gameState.activeIncident.resolved) && (
+        <FACaseModal
+          faCase={gameState.activeFACase}
+          player={gameState.players[gameState.activeFACase.playerId]}
+          onChoice={resolveFACaseDecision}
         />
       )}
 

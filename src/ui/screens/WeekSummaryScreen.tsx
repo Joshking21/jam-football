@@ -9,6 +9,7 @@ import { Ticker } from '../components/Ticker';
 import { formatMoney } from '../../core/math';
 import { Player } from '../../core/types';
 import { DisciplineIncidentModal } from '../components/DisciplineIncidentModal';
+import { FACaseModal } from '../components/FACaseModal';
 import { RushBackModal } from '../components/RushBackModal';
 import {
   Calendar,
@@ -26,6 +27,7 @@ export const WeekSummaryScreen: React.FC = () => {
   const advanceGame = useStore((state) => state.advanceGame);
   const openConversationModal = useStore((state) => state.openConversationModal);
   const resolveDisciplineDecision = useStore((state) => state.resolveDisciplineDecision);
+  const resolveFACaseDecision = useStore((state) => state.resolveFACaseDecision);
   const resolveRushBackOffer = useStore((state) => state.resolveRushBackOffer);
 
   if (!gameState) return null;
@@ -105,11 +107,16 @@ export const WeekSummaryScreen: React.FC = () => {
               variant="primary"
               size="l"
               onClick={handleNextMatchday}
-              disabled={Boolean(gameState.activeIncident && !gameState.activeIncident.resolved)}
+              disabled={Boolean(
+                (gameState.activeIncident && !gameState.activeIncident.resolved) ||
+                  (gameState.activeFACase && !gameState.activeFACase.resolved),
+              )}
               title={
                 gameState.activeIncident && !gameState.activeIncident.resolved
                   ? 'Resolve pending disciplinary incident before continuing'
-                  : undefined
+                  : gameState.activeFACase && !gameState.activeFACase.resolved
+                    ? 'Decide the League / FA case before continuing'
+                    : undefined
               }
               style={{ minWidth: '180px' }}
             >
@@ -476,6 +483,15 @@ export const WeekSummaryScreen: React.FC = () => {
           incident={gameState.activeIncident}
           players={gameState.players}
           onChoice={resolveDisciplineDecision}
+        />
+      )}
+
+      {/* League / FA case: the chairman's summons (core/people/faCases.ts) */}
+      {gameState.activeFACase && !gameState.activeFACase.resolved && !(gameState.activeIncident && !gameState.activeIncident.resolved) && (
+        <FACaseModal
+          faCase={gameState.activeFACase}
+          player={gameState.players[gameState.activeFACase.playerId]}
+          onChoice={resolveFACaseDecision}
         />
       )}
 

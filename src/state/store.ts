@@ -15,9 +15,11 @@ import {
   TrainingSlotKey,
   TrainingTemplateId,
   OneToOneType,
+  FACaseChoice,
 } from '@/core/types';
 import { replaceStaffMember } from '@/core/club/clubDepth';
 import { DisciplineChoice, resolveDisciplineIncident } from '@/core/people/incidents';
+import { resolveFACase } from '@/core/people/faCases';
 import type { AdviceAction } from '@/core/people/assistant';
 import {
   TRAINING_TEMPLATES,
@@ -175,6 +177,7 @@ export interface AppState {
   ) => { success: boolean; message: string };
   // SPEC §12.19 & §12.20 Decision store actions
   resolveDisciplineDecision: (choice: DisciplineChoice) => void;
+  resolveFACaseDecision: (choice: FACaseChoice) => void;
   resolveRushBackOffer: (decision: 'wait' | 'risk') => void;
   resolveWarmupScare: (decision: 'start' | 'leave_out') => void;
   setKnocksSetting: (setting: 'ask' | 'always_off' | 'play_on_if_late') => void;
@@ -1339,6 +1342,16 @@ export const useStore = create<AppState>((set, get) => {
       set({ gameState: result.nextGameState });
       get().showToast(`Discipline action applied: ${choice}`, 'info');
       triggerDebouncedAutosave(result.nextGameState);
+    },
+
+    resolveFACaseDecision: (choice: FACaseChoice) => {
+      const state = get().gameState;
+      if (!state || !state.activeFACase) return;
+      const rng = createRng(deriveSeed(state.seed, 'resolve-fa-case', `${state.matchday}-${state.activeFACase.id}`));
+      const result = resolveFACase(state, choice, rng);
+      set({ gameState: result.next });
+      get().showToast(result.summary, 'info');
+      triggerDebouncedAutosave(result.next);
     },
 
     resolveRushBackOffer: (decision: 'wait' | 'risk') => {

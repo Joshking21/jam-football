@@ -753,6 +753,90 @@ REFS = {
         ),
     },
     # Meshy reference for the office cat (replaces the Blender stand-in).
+    "reporter-amina": {
+        "dir": "P10-reporters",
+        "size": [768, 1344],
+        "seeds": [921],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands fully visible beside the thighs, fingers relaxed. " + 'An ordinary British Somali woman aged 27, a football podcaster and digital reporter, not a model, not glamorous, not a fashion shoot, no make-up. Deep brown skin with real texture, a plain dark bottle-green hijab neatly wrapped, a lively, curious closed-mouth expression. Slim build. Wearing a plain mid-blue denim jacket, open, over a plain black long-sleeved top, a plain long charcoal skirt to the ankles, plain white trainers. No lanyard, no badge, no text, no brand logos anywhere. Nothing in her hands.'
+        ),
+    },
+    "reporter-gareth": {
+        "dir": "P10-reporters",
+        "size": [768, 1344],
+        "seeds": [922],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands fully visible beside the thighs, fingers relaxed. " + 'An ordinary Welsh man aged 44, a radio football reporter, not a model, not a fashion shoot. Fair skin, a shaved bald head, a short full dark-brown beard flecked with grey, heavy dark eyebrows, a blunt sceptical closed-mouth expression. Broad, solid build. Wearing a plain dark navy quilted gilet, zipped half way, over a plain red-and-dark-green tartan check flannel shirt, plain dark grey chinos, plain brown leather boots. No lanyard, no badge, no text, no brand logos anywhere. Nothing in his hands.'
+        ),
+    },
+    "reporter-elena": {
+        "dir": "P10-reporters",
+        "size": [768, 1344],
+        "seeds": [923],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands fully visible beside the thighs, fingers relaxed. " + 'An ordinary Portuguese-born woman aged 52, the chief football writer of a national newspaper, not a model, not glamorous, not a fashion shoot, light everyday make-up only. Olive skin with real lines, a short silver-grey bob, small gold hoop earrings, sharp dark eyes, a composed, knowing closed-mouth expression. Average build. Wearing a plain camel belted trench coat, open, over a plain black polo-neck jumper, plain black straight trousers, plain black low-heeled ankle boots. No lanyard, no badge, no text, no brand logos anywhere. Nothing in her hands.'
+        ),
+    },
+    "fan-bigman": {
+        "dir": "P10-fans",
+        "size": [768, 1344],
+        "seeds": [261],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            'Arms clearly held about 30 degrees away from the body, a visible gap between arms and torso. An ordinary white English football supporter aged 42, a loud terrace singer, not a model, not handsome, a real everyday man. A shaved head, a red weathered face, a broken nose, small pale blue eyes, stubble. Very big heavy build with a big belly and thick arms. Faded blue-black tattoos covering both forearms. Wearing a football replica shirt in one solid flat bright red with no pattern, no badge, no sponsor and no numbers, short sleeves, over nothing. A plain knitted scarf in one solid flat bright yellow, no text, no stripes, tied loosely round his neck. Light blue jeans, plain black trainers. No watch, no jewellery, nothing in his hands.'
+        ),
+    },
+    "fan-teen": {
+        "dir": "P10-fans",
+        "size": [768, 1344],
+        "seeds": [271],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands fully visible beside the thighs, fingers relaxed. " + 'An ordinary white Irish-English teenage girl aged 15, a football supporter at her first away game with her dad, not a model, an everyday schoolgirl. Pale freckled skin, ginger hair in two long plaits, a gap-toothed eager grin with lips closed, no make-up. Slight build, quite tall for her age. Wearing a plain zip-up hooded sweatshirt in one solid flat bright red, zipped, no logos, no print. A plain knitted scarf in one solid flat bright yellow round her neck, no text, no stripes. Black leggings, plain white trainers. No bag, no jewellery, nothing in her hands.'
+        ),
+    },
+    "fan-grandad": {
+        "dir": "P10-fans",
+        "size": [768, 1344],
+        "seeds": [281],
+        "prompt": "A real DSLR photograph of a real person, not a 3D render, not a cartoon, not an illustration. " + MESHY_REF + (
+            "Both arms hang straight down and slightly out to the sides, away from the body, with both empty hands fully visible beside the thighs, fingers relaxed. " + 'An ordinary British Sikh man aged 68, a football supporter who has held a season ticket since the 1970s, not a model, a real grandfather. Brown skin with deep lines, a full long white beard neatly kept, a plain dark navy turban, warm crinkled eyes, a calm proud closed-mouth smile, steel-rimmed glasses. Lean, slightly stooped build. Wearing a plain matte quilted winter jacket to the hip in one solid flat bright red, zipped up, no logos, no shine. A plain knitted scarf in one solid flat bright yellow wrapped round his neck, no text, no stripes. Plain grey wool trousers, plain black leather shoes. No watch, nothing in his hands.'
+        ),
+    },
+    "prop-leaguecup": {
+        "dir": "P10-props",
+        "size": [1024, 1024],
+        "seeds": [931],
+        "prompt": "A real DSLR studio product photograph, not a 3D render, not an illustration. A single object isolated on a plain light grey seamless studio background, soft even diffused lighting, three-quarter front view from slightly above, the whole object in frame with a margin all round, no people, no text, no engraving, no logos, no brand names, no watermark. " + 'A traditional British two-handled silver football championship trophy cup about 60 centimetres tall, with ornate curved handles, a subtle embossed laurel band round the rim, a rounded bowl on a slender stem, standing on a stepped round dark mahogany wooden plinth. Brushed sterling silver with a soft real patina, matte, not mirror chrome.',
+    },
+    "prop-potm": {
+        "dir": "P10-props",
+        "size": [1024, 1024],
+        "seeds": [932],
+        "prompt": "A real DSLR studio product photograph, not a 3D render, not an illustration. A single object isolated on a plain light grey seamless studio background, soft even diffused lighting, three-quarter front view from slightly above, the whole object in frame with a margin all round, no people, no text, no engraving, no logos, no brand names, no watermark. " + 'A compact football Player of the Month desktop award about 25 centimetres tall: a sculpted dark pewter football resting in a cupped antique brass hand-shaped cradle, mounted on a chamfered square dark oak plinth. Realistic brushed metal and timber.',
+    },
+    "prop-motm": {
+        "dir": "P10-props",
+        "size": [1024, 1024],
+        "seeds": [933],
+        "prompt": "A real DSLR studio product photograph, not a 3D render, not an illustration. A single object isolated on a plain light grey seamless studio background, soft even diffused lighting, three-quarter front view from slightly above, the whole object in frame with a margin all round, no people, no text, no engraving, no logos, no brand names, no watermark. " + 'A Manager of the Month desk award about 28 centimetres tall: a heavy brushed brass tapered obelisk with a small shield-shaped face at the top, on a rectangular dark slate stone block over a walnut base. Understated, solid, realistic brushed metal, stone and wood.',
+    },
+    "prop-deskphone": {
+        "dir": "P10-props",
+        "size": [1024, 1024],
+        "seeds": [934],
+        "prompt": "A real DSLR studio product photograph, not a 3D render, not an illustration. A single object isolated on a plain light grey seamless studio background, soft even diffused lighting, three-quarter front view from slightly above, the whole object in frame with a margin all round, no people, no text, no engraving, no logos, no brand names, no watermark. " + 'A solid matte-black British office desk telephone, nineteen-nineties style: an angled keypad with plain unmarked square keys, a heavy handset resting on its cradle, a black coiled cord, and one small round unlit indicator lens at the top right corner. Realistic slightly worn matte plastic, no numbers or letters on the keys.',
+    },
+    "prop-champagne": {
+        "dir": "P10-props",
+        "size": [1024, 1024],
+        "seeds": [935],
+        "prompt": "A real DSLR studio product photograph, not a 3D render, not an illustration. A single object isolated on a plain light grey seamless studio background, soft even diffused lighting, three-quarter front view from slightly above, the whole object in frame with a margin all round, no people, no text, no engraving, no logos, no brand names, no watermark. " + 'A hammered stainless steel champagne ice bucket with two ring handles, filled with clear ice cubes, holding one unopened dark green glass champagne bottle with a plain gold foil neck and no label at all. Subtle condensation on the metal.',
+    },
+    "prop-folio": {
+        "dir": "P10-props",
+        "size": [1024, 1024],
+        "seeds": [936],
+        "prompt": "A real DSLR studio product photograph, not a 3D render, not an illustration. A single object isolated on a plain light grey seamless studio background, soft even diffused lighting, three-quarter front view from slightly above, the whole object in frame with a margin all round, no people, no text, no engraving, no logos, no brand names, no watermark. " + 'An open dark oxblood leather executive document folder lying flat with blank cream paper pages inside, a black resin and brass fountain pen resting across the pages, and a plain manila envelope sealed with a red wax seal lying beside it. Three-quarter overhead view, everything flat on the floor of the studio. No readable text.',
+    },
     "prop-presschair": {
         "dir": "P9-reporters",
         "size": [1024, 1024],

@@ -156,6 +156,46 @@ export const BALANCE = {
     directRedProbability: 0.006,
     yellowSuspensionCount: 5,
   },
+  // League / FA cases against a player (docs/design/CLAUDE-SEASON-TIMELINE-BRIEF.md §2D, track B): rare, seeded.
+  faCases: {
+    firstMatchday: 3,
+    minGapMatchdays: 8,
+    maxPerSeason: 2,
+    weeklyChance: 0.07,
+    /** Who is likelier to be caught: by personality, and when unhappy. */
+    personalityMult: { Temperamental: 2.2, Relaxed: 1.6, Ambitious: 1.0, Loyal: 0.6, Leader: 0.5, Professional: 0.25 } as Record<string, number>,
+    lowMoraleThreshold: 35,
+    lowMoraleMult: 1.8,
+    /** Share of cases that are doping (else a betting / conduct charge). */
+    dopingShare: 0.45,
+    doping: {
+      banMin: 4,
+      banMax: 8,
+      appealCost: 75000,
+      appealHalveChance: 0.45,
+      acceptBoard: 5,
+      acceptFans: 3,
+      acceptMorale: -10,
+      appealFailBoard: -4,
+      appealFailFans: -3,
+      appealFailExtraBan: 1,
+      terminateCohesion: -6,
+      terminateBoard: 8,
+    },
+    betting: {
+      ban: 2,
+      clubFine: 20000,
+      appealCost: 30000,
+      appealClearChance: 0.5,
+      appealFailBan: 3,
+      appealFailBoard: -3,
+      backMorale: 8,
+      backFans: -3,
+      backBoard: -4,
+      acceptMorale: -6,
+      acceptBoard: 2,
+    },
+  },
   // Discipline Decisions (SPEC §12.20)
   disciplineDecisions: {
     lateBaseChance: 0.015,

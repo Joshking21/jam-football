@@ -36,6 +36,7 @@ import {
   checkWarmupScare,
 } from '../player/injuries';
 import { checkForWeeklyDisciplineIncident } from '../people/incidents';
+import { checkForFACase } from '../people/faCases';
 import { processPlayerDevelopment } from '../player/development';
 import { processPlayerMatchCards } from '../player/discipline';
 import { rawOvr } from '../player/ratings';
@@ -1348,6 +1349,22 @@ export function runWeeklyProcessing(state: GameState): GameState {
   }
   next.matchRedCardPlayerIds = [];
 
+  // 7. A League / FA case against a player (rare; never on top of a discipline incident).
+  const faCase = checkForFACase(next, createRng(deriveSeed(next.seed, 'fa-case', `${currentMatchday}`)));
+  if (faCase) {
+    next.activeFACase = faCase;
+    next.faCaseMatchdays = [...(next.faCaseMatchdays ?? []), next.matchday];
+    next.inbox.unshift({
+      id: `memo_open_${faCase.id}`,
+      matchday: next.matchday,
+      kind: 'Board',
+      title: `Chairman: ${faCase.title}`,
+      body: faCase.description,
+      read: false,
+      requiresAction: true,
+    });
+  }
+
   next.phase = 'WeekSummary';
   return next;
 }
@@ -1645,6 +1662,9 @@ export function advance(
     case 'WeekSummary': {
       if (state.activeIncident && !state.activeIncident.resolved) {
         throw new Error('Active discipline incident must be resolved before continuing.');
+      }
+      if (state.activeFACase && !state.activeFACase.resolved) {
+        throw new Error('The League / FA case must be decided before continuing.');
       }
       if (state.matchday === 9) {
         const next = JSON.parse(JSON.stringify(state)) as GameState;

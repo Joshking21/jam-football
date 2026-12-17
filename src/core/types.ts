@@ -822,6 +822,9 @@ export interface GameState {
   counters: { news: number; inbox: number; offer: number };
   // SPEC §12.19 & §12.20 Decisions state
   activeIncident?: DisciplineIncident | null;
+  /** A League / FA case waiting on the manager (the chairman's summons), and the matchdays cases were opened. */
+  activeFACase?: FACase | null;
+  faCaseMatchdays?: number[];
   recentPunishments?: RecentPunishment[];
   pendingRushBack?: RushBackOffer | null;
   pendingWarmupScare?: WarmupScare | null;
@@ -1195,6 +1198,23 @@ export interface DisciplineIncident {
   resolved: boolean;
   chosenPunishment?: string;
   headline?: string;
+}
+
+/** A League / FA case against one of the user's players (core/people/faCases.ts). */
+export type FACaseType = 'doping' | 'betting';
+export type FACaseChoice = 'accept' | 'appeal' | 'terminate' | 'back';
+export interface FACase {
+  id: string;
+  matchday: number;
+  type: FACaseType;
+  playerId: PlayerId;
+  title: string;
+  description: string;
+  /** The ban the League proposes (matches). */
+  ban: number;
+  resolved: boolean;
+  /** What was decided and what came of it (set when resolved). */
+  outcome?: string;
 }
 
 export interface RecentPunishment {
