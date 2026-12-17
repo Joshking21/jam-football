@@ -14,7 +14,12 @@
 // of the stage, who lift their cameras and fire a flash now and then, more while the coach is at the table. All on
 // the Meshy photographer (pitchside), each in his own jacket colour in place of the matchday bib.
 import * as THREE from 'three';
-import type { GameState } from '../core/types';
+import type { GameState, Player } from '../core/types';
+import { resolveMatchKits } from '../core/match/kits';
+import { dressBody } from '../render3d/mocapRig';
+import { armsFor, bodyFor, buildFor, loadPlayerBodies, type BodyName, type PlayerBody } from '../render3d/playerBodies';
+import { lookForPlayer } from '../render3d/playerLook';
+import type { RigKit } from '../render3d/playerRig';
 import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
 import { clipsForBody, hipsHeight } from '../render3d/mocapRig';
 import { restPalms, restWeight, settleArms, type ArmRest } from '../render3d/armRest';
@@ -59,10 +64,10 @@ const JACKETS = ['#2b2d31', '#1f2a44', '#151618', '#3a3f2c', '#3c4650', '#4a3528
 const SIT_LIFE = 0.33;
 
 interface Who {
-  id: string; // the journalist (press.json)
+  id: string; // the journalist (press.json), or 'guest' for the player at the top table
   body: string; // models/press/reporter_<body>.glb
   chair: number;
-  idle: 'SitIdleF' | 'SitIdleM';
+  idle: 'SitIdleF' | 'SitIdleM' | 'Sit';
   arms: ArmRest;
   /** Walks out texting. */
   texts?: boolean;
@@ -105,6 +110,22 @@ interface Reporter {
   speaking: { text: string; at: number } | null;
   /** Ask the next question standing (else seated). */
   then: 'speak' | null;
+  /** The seat's floor height against a press chair's (the top table's chairs stand on the stage). */
+  base: number;
+}
+
+/** The player beside the coach at the top table: the press officer's chair (build_press.py: XC + 0.7). */
+const GUEST_SEAT = new THREE.Vector3(-4.3, 0, -10.24 + 0.03);
+/** The top table's chairs stand on the 0.26 m stage; their tufted seats sit about a press chair's height above it. */
+const GUEST_BASE = 0.26;
+/** Down off the stage: round the table end, down the front ramp, then the centre aisle out. */
+const GUEST_EXIT = [new THREE.Vector3(-2.95, 0, -10.2), new THREE.Vector3(-2.95, 0, -8.75), new THREE.Vector3(-4.6, 0, -7.55)];
+
+/** The floor under him: the stage (0.26 m, z -10.8..-8.6, x -8.5..-1.5), its ramp to -7.8, else the room floor. */
+function floorY(x: number, z: number): number {
+  if (x < -8.5 || x > -1.5 || z > -7.8 || z < -10.8) return 0;
+  if (z <= -8.6) return 0.26;
+  return 0.26 * ((-7.8 - z) / 0.8);
 }
 
 interface Crew {
@@ -134,6 +155,12 @@ export class PressPeople {
   private cameras = 1;
   readonly group = new THREE.Group();
   private people: Reporter[] = [];
+  /** The player at the top table (one of `people` while he is in), and what he is built from. */
+  private guest: Reporter | null = null;
+  private guestId: string | null = null;
+  private bodies: Record<BodyName, PlayerBody> | null = null;
+  private coachGltf: Glb | null = null;
+  private guestClips = new Map<BodyName, THREE.AnimationClip[]>();
   private beat: TimeOfDayBeat | null = null;
   private state: GameState | null = null;
   private questions: AskedQuestion[] = [];
@@ -230,6 +257,7 @@ export class PressPeople {
         mouthAnim: new MouthAnimator(),
         speaking: null,
         then: null,
+        base: 0,
       };
       this.group.add(group);
       this.people.push(r);
@@ -240,6 +268,113 @@ export class PressPeople {
       loadModelAsset('models/pitchside/groundsman.glb'),
     ]);
     if (photo) this.buildCrew(photo, coach, ground ?? photo);
+    const bodies = await loadPlayerBodies();
+    this.coachGltf = coach;
+    this.bodies = bodies?.bodies ?? null;
+    if (this.state && this.beat) this.placeGuest(this.state, this.beat);
+  }
+
+  /** Friday: the captain beside him; matchday: the man in form. Fit players only. */
+  private guestFor(gs: GameState, beat: TimeOfDayBeat): Player | null {
+    const club = gs.clubs[gs.userClubId];
+    if (!club) return null;
+    const squad = Object.values(gs.players).filter((p) => p.clubId === gs.userClubId && !p.injury);
+    if (!squad.length) return null;
+    const avg = (f: number[]) => (f.length ? f.reduce((a, b) => a + b, 0) / f.length : 0);
+    if (beat === 'friday_evening') {
+      const cap = squad.find((p) => p.id === club.tactics.captain);
+      if (cap) return cap;
+    }
+    return [...squad].sort((a, b) => avg(b.form) - avg(a.form) || a.id.localeCompare(b.id))[0] ?? null;
+  }
+
+  private placeGuest(gs: GameState, beat: TimeOfDayBeat) {
+    const p = this.bodies && this.coachGltf ? this.guestFor(gs, beat) : null;
+    if ((p?.id ?? null) === this.guestId && (this.guest || !p)) return;
+    if (this.guest) {
+      this.guest.mixer.stopAllAction();
+      this.group.remove(this.guest.group);
+      this.people = this.people.filter((r) => r !== this.guest);
+      this.guest = null;
+    }
+    this.guestId = p?.id ?? null;
+    if (!p || !this.bodies || !this.coachGltf) return;
+    const club = gs.clubs[gs.userClubId]!;
+    const kits = resolveMatchKits(club, club);
+    const isGK = p.positions[0]?.pos === 'GK';
+    const kitSrc = isGK ? kits.homeGk : kits.homeOutfield;
+    const look = lookForPlayer(p, isGK, kitSrc.shirt);
+    const kit: RigKit = {
+      shirt: kitSrc.shirt,
+      shirt2: kitSrc.shirt2,
+      shorts: kitSrc.shorts,
+      socks: kitSrc.socks,
+      text: kitSrc.text,
+      pattern: kitSrc.pattern,
+      skin: look.skin,
+      hair: look.hair,
+      number: p.squadNumber ?? undefined,
+      look,
+      heightCm: p.heightCm,
+      isGK,
+    };
+    const bodyName = bodyFor(isGK, look, p.age, p.id, new Set());
+    const body = this.bodies[bodyName];
+    const heightScale = THREE.MathUtils.clamp((p.heightCm || 180) / 100, 1.62, 2.02) / body.stature;
+    const dressed = dressBody(body, { kit, heightScale, build: buildFor(look), castShadow: true, name: `${p.firstName} ${p.lastName}`, number: p.squadNumber ?? undefined });
+    let clips = this.guestClips.get(bodyName);
+    if (!clips) {
+      const COACH = ['Idle', 'Walk', 'Sit', 'SitDown', 'StandUp', 'Agree', 'Listen', 'LookAround'];
+      clips = clipsForBody(this.coachGltf.animations.filter((c) => COACH.includes(c.name)), hipsHeight(body.gltf) / hipsHeight(this.coachGltf));
+      this.guestClips.set(bodyName, clips);
+    }
+    const group = new THREE.Group();
+    group.name = `press_guest_${p.lastName}`;
+    group.add(dressed.root);
+    const mixer = new THREE.AnimationMixer(dressed.root);
+    const actions = new Map<string, THREE.AnimationAction>();
+    for (const c of clips) actions.set(c.name, mixer.clipAction(c));
+    const sit = clips.find((c) => c.name === 'Sit');
+    if (sit) {
+      const add = THREE.AnimationUtils.makeClipAdditive(sit.clone(), 0);
+      add.name = 'SitAdd';
+      actions.set(add.name, mixer.clipAction(add, undefined, THREE.AdditiveAnimationBlendMode));
+    }
+    const motion = new PersonMotion(group, dressed.root, actions, clips);
+    motion.fidgets = [];
+    const hips = hipsHeight(body.gltf) * heightScale;
+    // The table is close in front: he stands up with the chair pushed back, not a full step forward.
+    const reach = 0.16;
+    const seat = GUEST_SEAT.clone();
+    const r: Reporter = {
+      who: { id: 'guest', body: bodyName, chair: -1, idle: 'Sit', arms: armsFor(bodyName) },
+      group,
+      body: dressed.root,
+      mixer,
+      actions,
+      motion,
+      bones: dressed.bones as Map<string, THREE.Object3D>,
+      palms: restPalms((n) => dressed.bones.get(n)),
+      head: dressed.bones.get('Head') ?? null,
+      seat,
+      mark: seat.clone().add(new THREE.Vector3(0, GUEST_BASE, reach)),
+      yaw: 0,
+      reach,
+      drop: hips - (SEAT_TOP + HIP_OVER_SEAT * (hips / 0.95)),
+      idleShift: new THREE.Vector3(),
+      pose: 'seated',
+      t: 0,
+      path: [],
+      mouth: { value: 0 },
+      mouthAnim: new MouthAnimator(),
+      speaking: null,
+      then: null,
+      base: GUEST_BASE,
+    };
+    this.group.add(group);
+    this.people.push(r);
+    this.guest = r;
+    this.seatNow(r, 0);
   }
 
   private buildCrew(photo: Glb, coach: Glb, other: Glb) {
@@ -420,7 +555,10 @@ export class PressPeople {
   applyState(gs: GameState) {
     this.state = gs;
     this.cameras = pressCameraCount(gs);
-    if (this.beat) this.questions = pressQuestions(gs, this.beat);
+    if (this.beat) {
+      this.questions = pressQuestions(gs, this.beat);
+      this.placeGuest(gs, this.beat);
+    }
   }
 
   private reset(beat: TimeOfDayBeat) {
@@ -428,7 +566,10 @@ export class PressPeople {
     this.session = null;
     this.over = false;
     this.onCaption?.(null);
-    if (this.state) this.questions = pressQuestions(this.state, beat);
+    if (this.state) {
+      this.questions = pressQuestions(this.state, beat);
+      this.placeGuest(this.state, beat);
+    }
     for (const r of this.people) {
       r.group.visible = true;
       r.speaking = null;
@@ -510,8 +651,12 @@ export class PressPeople {
     this.onCaption?.(null);
     this.people.forEach((r, k) => {
       r.t = -(0.8 + k * 1.6 + Math.random() * 0.8);
-      r.path = [r.mark.clone(), new THREE.Vector3(DOOR_X, 0, r.mark.z), ...EXIT.map((p) => p.clone())];
+      r.path = r === this.guest
+        ? [...GUEST_EXIT.map((p) => p.clone()), ...EXIT.map((p) => p.clone())]
+        : [r.mark.clone(), new THREE.Vector3(DOOR_X, 0, r.mark.z), ...EXIT.map((p) => p.clone())];
     });
+    // The player goes first, with the coach.
+    if (this.guest) this.guest.t = -0.4;
   }
 
   private speak(r: Reporter, dt: number) {
@@ -553,7 +698,7 @@ export class PressPeople {
         const off = hipOffset(sitAmount(kind, u), r.reach, r.drop);
         const fx = Math.sin(r.yaw);
         const fz = Math.cos(r.yaw);
-        g.position.set(r.mark.x - fx * off.back, -off.down, r.mark.z - fz * off.back);
+        g.position.set(r.mark.x - fx * off.back, r.base - off.down, r.mark.z - fz * off.back);
         g.rotation.y = r.yaw;
         if (u < 1) return;
         if (kind === 'down') {
@@ -593,6 +738,7 @@ export class PressPeople {
         r.yaw += THREE.MathUtils.clamp(d, -2.6 * dt, 2.6 * dt);
         g.rotation.y = r.yaw;
         if (Math.abs(d) < 0.7) g.position.addScaledVector(_v.normalize(), Math.min(dist, WALK * dt));
+        g.position.y = floorY(g.position.x, g.position.z);
         if (dist < 0.06) r.path.shift();
         return;
       }
@@ -631,10 +777,10 @@ export class PressPeople {
       add.time = Math.random() * add.getClip().duration;
     }
     r.pose = 'seated';
-    r.yaw = Math.PI;
+    r.yaw = r.who.id === 'guest' ? 0 : Math.PI;
     r.group.rotation.y = r.yaw;
     const shift = r.idleShift.clone().applyAxisAngle(THREE.Object3D.DEFAULT_UP, r.yaw);
-    r.group.position.copy(r.seat).setY(-r.drop).add(shift);
+    r.group.position.copy(r.seat).setY(r.base - r.drop).add(shift);
     r.group.visible = true;
   }
 
@@ -648,7 +794,7 @@ export class PressPeople {
 
   private startRise(r: Reporter) {
     // From the idle's hip spot back to the coach's Sit, which the StandUp starts from.
-    r.group.position.copy(r.seat).setY(-r.drop);
+    r.group.position.copy(r.seat).setY(r.base - r.drop);
     this.play(r, 'StandUp', 0.3);
     r.pose = 'rising';
     r.t = 0;
