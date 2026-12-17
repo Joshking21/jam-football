@@ -112,11 +112,23 @@
     "models/player.glb": {
       "bytes": 107552
     },
+    "models/players/keeper.glb": {
+      "bytes": 422688
+    },
+    "models/players/keeper_kit.png": {
+      "bytes": 83030
+    },
     "models/players/slim.glb": {
-      "bytes": 570572
+      "bytes": 914704
     },
     "models/players/slim_kit.png": {
-      "bytes": 48621
+      "bytes": 82709
+    },
+    "models/players/stocky.glb": {
+      "bytes": 468948
+    },
+    "models/players/stocky_kit.png": {
+      "bytes": 96608
     },
     "models/press/press.glb": {
       "bytes": 370320

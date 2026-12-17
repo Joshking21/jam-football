@@ -85,6 +85,9 @@ export class MatchPhysics {
   public ballVel = new THREE.Vector3();
   /** Set by MatchScene once the skinned rigs exist: fouled players then fall as ragdolls. */
   public rigOf: ((pid: string) => RagdollSource | undefined) | null = null;
+  /** Fresh contacts between players this frame (read once by the rig), and when each player was last bumped. */
+  private bumps = new Map<string, { dirX: number; dirZ: number; strength: number }>();
+  private bumpAt = new Map<string, number>();
 
   static async create(
     director: Choreographer,
@@ -263,6 +266,55 @@ export class MatchPhysics {
       this.world.step();
     }
     this.readBack();
+    this.findBumps();
+  }
+
+  /**
+   * Contacts between standing players: two capsules touching while their legs drive them into each other (closing
+   * speed from the director's steering, since the solver has already pushed them apart). Each gets the push away
+   * from the other, shared by mass, for his body to react (mocapRig.ts). At most one bump per player per 0.6 s.
+   */
+  private findBumps() {
+    const ids = [...this.bodies.keys()];
+    const reach = 2 * CAPSULE_R + 0.08;
+    for (let i = 0; i < ids.length; i++) {
+      const a = ids[i]!;
+      if (this.isFallen(a)) continue;
+      const sa = this.director.getPlayerState(a);
+      if (!sa) continue;
+      const pa = this.bodies.get(a)!.translation();
+      for (let j = i + 1; j < ids.length; j++) {
+        const b = ids[j]!;
+        const pb = this.bodies.get(b)!.translation();
+        const dx = pa.x - pb.x;
+        const dz = pa.z - pb.z;
+        const d = Math.hypot(dx, dz);
+        if (d > reach || d < 1e-4 || this.isFallen(b)) continue;
+        const sb = this.director.getPlayerState(b);
+        if (!sb) continue;
+        const nx = dx / d;
+        const nz = dz / d;
+        const closing = -((sa.velocity.x - sb.velocity.x) * nx + (sa.velocity.z - sb.velocity.z) * nz);
+        if (closing < 1.0) continue;
+        const ma = this.masses.get(a) ?? 75;
+        const mb = this.masses.get(b) ?? 75;
+        const hit = (pid: string, x: number, z: number, share: number) => {
+          if (this.time - (this.bumpAt.get(pid) ?? -9) < 0.6) return;
+          this.bumpAt.set(pid, this.time);
+          this.bumps.set(pid, { dirX: x, dirZ: z, strength: closing * 2 * share });
+        };
+        hit(a, nx, nz, mb / (ma + mb));
+        hit(b, -nx, -nz, ma / (ma + mb));
+      }
+    }
+  }
+
+  /** This frame's bump for a player, if any (consumed). */
+  public bumpOf(pid: string): { dirX: number; dirZ: number; strength: number } | null {
+    const b = this.bumps.get(pid);
+    if (!b) return null;
+    this.bumps.delete(pid);
+    return b;
   }
 
   // --- players ---------------------------------------------------------------

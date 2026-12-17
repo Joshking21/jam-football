@@ -57,6 +57,15 @@ LIB = {
     'Idle': 'Idle', 'Quick_Walk': 'QuickWalk', 'Run_02': 'Jog', 'RunFast': 'Run', 'Run_Fast': 'Run',
     'Lean_Forward_Sprint': 'Sprint', 'Walk_Backward': 'Backpedal', 'Run_Turn_Left': 'TurnL',
     'Run_Turn_Right': 'TurnR', 'Kick_a_Soccer_Ball': 'Kick', 'Victory_Cheer': 'Celebrate',
+    # Contact and falls (..._contact.glb).
+    'slide_light': 'Slide', 'sliding_stumble': 'SlideStumble', 'Hit_in_Back_While_Running': 'HitBack',
+    'Step_Forward_and_Push': 'Push', 'Hit_Reaction': 'Bump', 'falling_down': 'Fall', 'Stand_Up1': 'GetUpBack',
+    'Stand_Up5': 'GetUpFront', 'Sprint_and_Sudden_Stop': 'SprintStop', 'BackLeft_run': 'BackL',
+    # Keeper, headers and feelings (..._keeper.glb). Dive_Down_and_Land is a plunge from a height: not used.
+    'BackRight_Run': 'BackR', 'Regular_Jump': 'Jump', 'Leap_Right_and_Catch': 'SaveLeap',
+    'Jump_to_Catch_and_Fall': 'HighCatch', 'Cautious_Crouch_Walk_Left': 'ShuffleL',
+    'Cautious_Crouch_Walk_Right': 'ShuffleR', 'Cheer_with_Both_Hands_Up': 'Cheer', 'Catching_Breath': 'Breath',
+    'Head_Hold_in_Pain': 'Despair',
 }
 actions = {}
 
@@ -86,9 +95,17 @@ def lib_name(base, full):
     return None
 
 
-take(src_dir / f'player-{name}_football.glb', lib_name)
-take(src_dir / f'player-{name}_walking.glb', lambda b, f: 'Walk')
-take(src_dir / f'player-{name}_running.glb', lambda b, f: 'RunBasic')
+# A body-only build (no library clips bought for it): the game plays the slim player's clips on it, matched by bone
+# name (all Meshy rigs share the Mixamo skeleton; a track sets a bone's whole local rotation, so the limbs point the
+# same way whatever the rest pose), with the Hips height scaled.
+BODY_ONLY = not (src_dir / f'player-{name}_football.glb').exists()
+if not BODY_ONLY:
+    for part in ('football', 'contact', 'keeper'):
+        f = src_dir / f'player-{name}_{part}.glb'
+        if f.exists():
+            take(f, lib_name)
+    take(src_dir / f'player-{name}_walking.glb', lambda b, f: 'Walk')
+    take(src_dir / f'player-{name}_running.glb', lambda b, f: 'RunBasic')
 # The rigged file's own (rest) action, if any, is not wanted.
 for act in list(bpy.data.actions):
     if act.name not in actions:
@@ -120,12 +137,15 @@ for act in actions.values():
     for fc in all_fcurves(act):
         fc.data_path = fc.data_path.replace('mixamorig:', '')
 
-# 4. On the spot: any Hips location channel that travels (end far from start, relative to its swing) is held at
-# its start. The vertical bob and the side-to-side sway are cycles, so they stay. The kick and the cheer keep
-# their weight shifts but not a drift.
+# 4. On the spot: any level Hips location channel that travels (end far from start, relative to its swing) has the
+# travel taken out. The vertical bob and the side-to-side sway are cycles, so they stay; the up/down channel is never
+# touched (a fall ends on the ground). The kick and the cheer keep their weight shifts but not a drift.
+hb = arm.data.bones['Hips']
+UP = max(range(3), key=lambda i: abs(hb.matrix_local.col[i][2]))
+print('HIPS UP AXIS', UP)
 for act in actions.values():
     for fc in all_fcurves(act):
-        if fc.data_path != 'pose.bones["Hips"].location':
+        if fc.data_path != 'pose.bones["Hips"].location' or fc.array_index == UP:
             continue
         ks = fc.keyframe_points
         if len(ks) < 2:

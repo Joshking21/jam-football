@@ -8,7 +8,7 @@ import { createCrowd, CrowdBundle } from './crowd';
 import { createStandFlags, StandFlagsBundle } from './standFlags';
 import { createBall, BallBundle } from './ball';
 import { createPlayers, PlayersBundle, upgradePlayersToRigs } from './players';
-import { MocapRig } from './mocapRig';
+import { MocapRig, clipsForBody, hipsHeight, type MocapBody } from './mocapRig';
 import { assetUrl } from '../assets/registry';
 import { loadModelAsset } from './modelLoader';
 import { createCameras, CameraBundle } from './cameras';
@@ -172,7 +172,7 @@ export class MatchScene {
     // §14.12.5 skinned players: swap in player.glb when it loads; the figures stand in until then.
     void loadModelAsset('models/player.glb').then((gltf) => {
       if (gltf && !this.isDisposed) upgradePlayersToRigs(this.players, gltf, this.quality);
-      if (gltf && !this.isDisposed) void this.mocapTest();
+      if (gltf && !this.isDisposed) void this.upgradeToMocap();
     });
 
     // 10. Choreographer initialization
@@ -229,7 +229,10 @@ export class MatchScene {
           else {
             this.physics = p;
             // Fouled players fall as ragdolls once their skinned rig exists (§14.12.4).
-            if (p) p.rigOf = (pid) => this.players.allPlayers.get(pid)?.rig;
+            if (p) p.rigOf = (pid) => {
+              const v = this.players.allPlayers.get(pid);
+              return v?.mocap ?? v?.rig;
+            };
           }
         },
       );
@@ -296,29 +299,66 @@ export class MatchScene {
   }
 
   /**
-   * Recorded-move test: one home player (the no. 10 slot by default; `?mocap=all` for every outfield player, `?mocap=0`
-   * for none) swaps his procedural rig for the Meshy player with motion-capture clips (mocapRig.ts).
+   * Recorded moves (mocapRig.ts): every player swaps his procedural rig for a Meshy body with motion-capture clips:
+   * the keeper body in goal, the stocky body for the bigger men (centre-backs, big strikers: build from playerLook),
+   * the slim body for the rest. `?mocap=0` keeps the procedural rigs. If a model fails to load, nobody swaps.
    */
-  private async mocapTest() {
-    const want = new URLSearchParams(window.location.search).get('mocap') ?? '1';
-    if (want === '0') return;
-    const maskUrl = assetUrl('models/players/slim_kit.png');
-    const [gltf, mask] = await Promise.all([
-      loadModelAsset('models/players/slim.glb'),
-      maskUrl ? new THREE.TextureLoader().loadAsync(maskUrl).catch(() => null) : Promise.resolve(null),
+  private async upgradeToMocap() {
+    if (new URLSearchParams(window.location.search).get('mocap') === '0') return;
+    const loadMask = (n: string) => {
+      const url = assetUrl(`models/players/${n}_kit.png`);
+      return url
+        ? new THREE.TextureLoader().loadAsync(url).then((t) => ((t.flipY = false), t)).catch(() => null)
+        : Promise.resolve(null);
+    };
+    const names = ['slim', 'stocky', 'keeper'] as const;
+    const [models, masks] = await Promise.all([
+      Promise.all(names.map((n) => loadModelAsset(`models/players/${n}.glb`))),
+      Promise.all(names.map(loadMask)),
     ]);
-    if (!gltf || this.isDisposed) return;
-    if (mask) mask.flipY = false; // glTF UVs
-    const outfield = (list: Player3DVisual[]) => list.slice(1).filter((v) => v.rig);
-    const picks =
-      want === 'all'
-        ? [...outfield(this.players.homePlayers), ...outfield(this.players.awayPlayers)]
-        : [this.players.homePlayers[9] ?? this.players.homePlayers[1]].filter((v): v is Player3DVisual => !!v?.rig);
-    for (const v of picks) {
-      const h = v.rigKit?.heightCm ? THREE.MathUtils.clamp(v.rigKit.heightCm / 176, 0.94, 1.08) : 1;
-      v.rig?.dispose();
-      v.rig = undefined;
-      v.mocap = new MocapRig(gltf, v.group, v.rigKit, mask, h, this.quality !== 'Low');
+    if (this.isDisposed || models.some((m) => !m)) return;
+    const slim = models[0]!;
+    const slimHips = hipsHeight(slim);
+    // Linear-light luminance of each texture's own skin (tools: measured when the masks were baked).
+    const skinLum = { slim: 0.137, stocky: 0.049, keeper: 0.228 };
+    const bodies = {} as Record<(typeof names)[number], MocapBody & { stature: number }>;
+    names.forEach((n, i) => {
+      const gltf = models[i]!;
+      const box = new THREE.Box3().setFromObject(gltf.scene);
+      bodies[n] = {
+        gltf,
+        clips: clipsForBody(slim.animations, hipsHeight(gltf) / slimHips),
+        mask: masks[i] ?? null,
+        skinLum: skinLum[n],
+        stature: Math.max(1, box.max.y - box.min.y),
+      };
+    });
+    const all = [...this.players.homePlayers, ...this.players.awayPlayers].filter((v) => v.rig && v.rigKit);
+    for (const v of all) {
+      const kit = v.rigKit!;
+      const build = kit.look?.build ?? [1, 1, 1];
+      const body = kit.isGK ? bodies.keeper : build[0] >= 1.045 ? bodies.stocky : bodies.slim;
+      const metres = THREE.MathUtils.clamp((kit.heightCm || 180) / 100, 1.62, 2.02);
+      let seed = 0;
+      for (let i = 0; i < v.id.length; i++) seed = (seed * 31 + v.id.charCodeAt(i)) % 1000;
+      try {
+        const rig = new MocapRig(body, v.group, {
+          kit,
+          heightScale: metres / body.stature,
+          // Build on top of the body's own: a little wider or narrower (the stocky body is already broad).
+          build: [THREE.MathUtils.clamp(1 + (build[0] - 1) * 0.5, 0.96, 1.05), THREE.MathUtils.clamp(1 + (build[1] - 1) * 0.5, 0.96, 1.05)],
+          castShadow: this.quality !== 'Low',
+          name: v.name,
+          number: v.number,
+          seed: seed / 1000,
+        });
+        v.rig?.dispose();
+        v.rig = undefined;
+        v.mocap = rig;
+      } catch (e) {
+        console.warn('Recorded-move player failed, keeping the procedural rig:', e);
+        break;
+      }
     }
   }
 
@@ -464,7 +504,14 @@ export class MatchScene {
     this.players.allPlayers.forEach((visual, pid) => {
       if (visual.mocap) {
         const st = this.choreographer.getPlayerState(pid);
-        if (st) visual.mocap.update(delta, { state: st, ball: bPos, fallen: false });
+        if (st)
+          visual.mocap.update(delta, {
+            state: st,
+            ball: bPos,
+            fallen: this.physics?.isFallen(pid) ?? false,
+            ragdoll: this.physics?.ragdollOf(pid) ?? null,
+            bump: this.physics?.bumpOf(pid) ?? null,
+          });
         return;
       }
       if (!visual.rig) return;
@@ -493,7 +540,7 @@ export class MatchScene {
     if (this.physics) {
       const ph = this.physics;
       this.players.allPlayers.forEach((visual, pid) => {
-        if (!ph.isFallen(pid) || visual.rig) return; // rigs fall as ragdolls
+        if (!ph.isFallen(pid) || visual.rig || visual.mocap) return; // rigs fall as ragdolls
         const state = this.choreographer.getPlayerState(pid);
         this.yawQ.setFromAxisAngle(this.upAxis, state ? state.facingAngle : 0);
         visual.group.quaternion.copy(ph.rotationOf(pid, this.tmpQ)).multiply(this.yawQ);

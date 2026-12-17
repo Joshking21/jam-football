@@ -1,13 +1,22 @@
-// A match player moved by recorded (motion-capture) clips instead of the procedural gait: the Meshy player built by
-// tools/blender/build_match_player.py, with Meshy library moves. Locomotion is a blend tree, as broadcast football
-// games do it: idle, walk, jog, run and sprint share one step phase, and the two clips either side of the player's
-// speed are mixed, each played at the rate that matches his ground speed (so the feet don't skate). Backpedalling
-// has its own clip. A kick is played as a one-shot lined up so the foot meets the ball at the director's contact
-// time. On top: the body leans into turns and the head follows the ball.
+// A match player moved by recorded (motion-capture) clips: one of the three Meshy players (slim, stocky, keeper)
+// built by tools/blender/build_match_player.py, all playing the Meshy library moves bought on the slim player (the
+// rigs share the Mixamo skeleton, so a clip plays on any of them; only the Hips height is scaled per body).
+//  - Locomotion is a blend tree, as broadcast football games do it: idle, walk, jog, run and sprint share one step
+//    phase, the two clips either side of his speed are mixed, each at the rate that keeps the feet planted. Backing
+//    off has its own clips (straight back, back-left, back-right); a keeper shuffles sideways across his goal.
+//  - One-shot moves on top: kicks and headers lined up so the foot or head meets the ball at the director's contact
+//    time, slide tackles, keeper saves, a sudden stop from a sprint, celebrations and despair.
+//  - Physics (§14.12): a fouled player falls as a Rapier ragdoll (the same one the procedural rig uses) and gets up
+//    with a recorded get-up chosen by whether he landed on his back or his front. Bumps between players (found by
+//    MatchPhysics from the capsules) rock the body on a spring and play a hit reaction; a hard hit from behind at
+//    speed is a stumble.
+//  - Each player is his own man: skin tone repainted from his data, height and build from his data, his name and
+//    number printed on the back of the shirt.
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { RagdollSegment } from '../physics/ragdoll';
 import { cloneModelScene } from './modelLoader';
-import type { RigInput, RigKit } from './playerRig';
+import type { RagdollReader, RigInput, RigKit } from './playerRig';
 
 /** Each locomotion clip and the ground speed (m/s) it was recorded at: one step cycle covers speed x duration. */
 const LOCO: { clip: string; speed: number }[] = [
@@ -18,176 +27,698 @@ const LOCO: { clip: string; speed: number }[] = [
   { clip: 'Sprint', speed: 7.4 },
 ];
 const BACKPEDAL_SPEED = 1.6;
+const SHUFFLE_SPEED = 1.5;
 const KICK_FADE = 0.12;
+/** Bones the ragdoll simulates; the rest keep their last local rotation. */
+const RAGDOLL_BONES = [
+  'Hips',
+  'Spine',
+  'Head',
+  'LeftArm',
+  'LeftForeArm',
+  'RightArm',
+  'RightForeArm',
+  'LeftUpLeg',
+  'LeftLeg',
+  'RightUpLeg',
+  'RightLeg',
+];
+/** Bones from the waist up: hit reactions play on these only, so the legs keep running. */
+const UPPER = /^(Spine|Spine1|Spine2|Neck|Head|HeadTop_End|headfront|(Left|Right)(Shoulder|Arm|ForeArm|Hand|HandMiddle4))\./;
 
-type Bone = THREE.Bone | undefined;
+/** A bump between two players, from MatchPhysics: `dir` points away from the other player (world, level). */
+export interface MocapBump {
+  dirX: number;
+  dirZ: number;
+  /** Closing speed of the contact, m/s. */
+  strength: number;
+}
+
+export interface MocapInput extends RigInput {
+  bump?: MocapBump | null;
+}
+
+export interface MocapBody {
+  gltf: GLTF;
+  /** The shared clips, already matched to this body (Hips height scaled). */
+  clips: THREE.AnimationClip[];
+  mask: THREE.Texture | null;
+  /** Linear-light luminance of the texture's own skin, for repainting it in another tone. */
+  skinLum: number;
+}
+
+export interface MocapOptions {
+  kit?: RigKit;
+  heightScale?: number;
+  /** Width and depth of the torso (1 = as modelled). */
+  build?: [number, number];
+  castShadow?: boolean;
+  name?: string;
+  number?: number;
+  /** A stable per-player number 0..1, to pick between alternative moves. */
+  seed?: number;
+}
+
+/** The slim clips matched to another body: same rotations, Hips travel scaled by the ratio of the hip heights. */
+export function clipsForBody(clips: THREE.AnimationClip[], ratio: number): THREE.AnimationClip[] {
+  if (Math.abs(ratio - 1) < 1e-3) return clips;
+  return clips.map((c) => {
+    const k = c.clone();
+    for (const t of k.tracks) {
+      if (t.name === 'Hips.position') {
+        const v = t.values.slice();
+        for (let i = 0; i < v.length; i++) v[i] = v[i]! * ratio;
+        t.values = v;
+      }
+    }
+    return k;
+  });
+}
+
+/** Height (world y) of a model's Hips in its rest pose. */
+export function hipsHeight(gltf: GLTF): number {
+  gltf.scene.updateMatrixWorld(true);
+  const h = gltf.scene.getObjectByName('Hips');
+  return h ? h.getWorldPosition(new THREE.Vector3()).y : 1;
+}
+
+type Shot = {
+  a: THREE.AnimationAction;
+  t: number;
+  end: number;
+  rate: number;
+  w: number;
+  fadeIn: number;
+  fadeOut: number;
+  /** Mirror the body (left-side save played from the right-side clip). */
+  mirror: boolean;
+  /** Played instead of the legs too (full body) or only on the upper body. */
+  upper: boolean;
+  name: string;
+};
+
+const _q = new THREE.Quaternion();
+const _q2 = new THREE.Quaternion();
+const _v = new THREE.Vector3();
 
 export class MocapRig {
   public readonly root: THREE.Group;
+  private group: THREE.Group;
   private mixer: THREE.AnimationMixer;
+  private clips = new Map<string, THREE.AnimationClip>();
+  private actions = new Map<string, THREE.AnimationAction>();
   private loco: { action: THREE.AnimationAction; speed: number; dur: number }[] = [];
   private back: THREE.AnimationAction | null = null;
+  private backL: THREE.AnimationAction | null = null;
+  private backR: THREE.AnimationAction | null = null;
+  private shufL: THREE.AnimationAction | null = null;
+  private shufR: THREE.AnimationAction | null = null;
   private kick: THREE.AnimationAction | null = null;
-  private cheer: THREE.AnimationAction | null = null;
-  /** Seconds into the kick clip where the foot meets the ball. */
+  private jump: THREE.AnimationAction | null = null;
+  private loop: THREE.AnimationAction | null = null;
+  private loopName = '';
+  private shot: Shot | null = null;
+  private upperShot: Shot | null = null;
+  /** Seconds into the kick clip where the foot meets the ball; into the jump where the head is highest. */
   private kickContact = 0.5;
+  private jumpApex = 0.6;
   private phase = 0;
+  private sidePhase = 0;
   private wKick = 0;
-  private wCheer = 0;
+  private wJump = 0;
+  private wLoop = 0;
   private wBack = 0;
+  private wSide = 0;
+  private backSide = 0;
   private lastFacing: number | null = null;
   private lean = 0;
   private headYaw = 0;
-  private bones: { hips: Bone; spine: Bone; head: Bone; neck: Bone };
-  private readonly fwd = new THREE.Vector3();
-  private readonly tmp = new THREE.Vector3();
-  private readonly q = new THREE.Quaternion();
-  private readonly axisY = new THREE.Vector3(0, 1, 0);
-
+  private speedPrev = 0;
+  private accel = 0;
+  private wasSliding = false;
+  private wasDiving = false;
+  private diveSide = 1;
+  private wDive = 0;
+  private diveT = 9;
+  private hipH = 1;
+  /** Each bone's rest (bind) rotation: the hands relax toward it. */
+  private restQ = new Map<string, THREE.Quaternion>();
+  /** Body sway on a spring (pitch, roll), rocked by bumps. */
+  private sway = new THREE.Vector2();
+  private swayV = new THREE.Vector2();
+  private bones = new Map<string, THREE.Bone>();
+  private boneOrder: THREE.Bone[] = [];
   private materials: THREE.Material[] = [];
+  private uniforms: Record<string, THREE.IUniform>[] = [];
+  private printTex: THREE.Texture | null = null;
+  private seed: number;
+  private isGK: boolean;
+  private baseScale: THREE.Vector3;
+  // Ragdoll state.
+  private rdOffset = new Map<string, THREE.Quaternion>();
+  private inRagdoll = false;
+  private fellAlone = false;
+  private getupFrom = new Map<THREE.Bone, THREE.Quaternion>();
+  private getupHips = new THREE.Vector3();
+  private getupW = 1;
 
-  constructor(
-    gltf: GLTF,
-    group: THREE.Group,
-    kit: RigKit | undefined,
-    kitMask: THREE.Texture | null,
-    heightScale = 1,
-    castShadow = true,
-  ) {
-    this.root = cloneModelScene(gltf) as THREE.Group;
+  constructor(body: MocapBody, group: THREE.Group, o: MocapOptions = {}) {
+    const kit = o.kit;
+    this.group = group;
+    this.seed = o.seed ?? 0;
+    this.isGK = !!kit?.isGK;
+    this.root = cloneModelScene(body.gltf) as THREE.Group;
     this.root.name = 'MocapRig';
-    this.root.scale.setScalar(heightScale);
-    this.root.traverse((o) => {
-      const m = o as THREE.Mesh;
+    const hs = o.heightScale ?? 1;
+    const b = o.build ?? [1, 1];
+    this.baseScale = new THREE.Vector3(hs * b[0], hs, hs * b[1]);
+    this.root.scale.copy(this.baseScale);
+    this.root.traverse((ob) => {
+      const bone = ob as THREE.Bone;
+      if (bone.isBone) {
+        this.bones.set(bone.name, bone);
+        this.restQ.set(bone.name, bone.quaternion.clone());
+        this.boneOrder.push(bone); // traverse is parent-first
+      }
+    });
+    if (kit && o.number !== undefined) this.printTex = makePrint(o.name ?? '', o.number, kit.text, kit.shirt);
+    this.root.traverse((ob) => {
+      const m = ob as THREE.SkinnedMesh;
       if (m.isMesh) {
-        m.castShadow = castShadow;
+        m.castShadow = o.castShadow ?? true;
         m.receiveShadow = true;
         m.frustumCulled = false; // skinned bounds don't follow the pose
         if (kit) {
-          m.material = kitMaterial(m.material as THREE.MeshStandardMaterial, m.geometry, kit, kitMask);
-          this.materials.push(m.material);
+          const { mat, uniforms } = kitMaterial(m, this.bones, kit, body, this.printTex);
+          m.material = mat;
+          this.materials.push(mat);
+          this.uniforms.push(uniforms);
         }
       }
     });
-    const bone = (n: string) => this.root.getObjectByName(n) as THREE.Bone | undefined;
-    this.bones = { hips: bone('Hips'), spine: bone('Spine1'), head: bone('Head'), neck: bone('Neck') };
+
     this.mixer = new THREE.AnimationMixer(this.root);
-    const clip = (n: string) => gltf.animations.find((a) => a.name === n);
-    for (const l of LOCO) {
-      const c = clip(l.clip) ?? (l.clip === 'Run' ? clip('RunBasic') : undefined);
-      if (!c) continue;
-      const action = this.mixer.clipAction(c);
-      action.play();
-      action.setEffectiveTimeScale(0); // its time is set from the shared step phase
-      action.setEffectiveWeight(0);
-      this.loco.push({ action, speed: l.speed, dur: c.duration });
-    }
-    const one = (n: string, loop: boolean) => {
-      const c = clip(n);
+    for (const c of body.clips) this.clips.set(c.name, c);
+    const act = (n: string, loop: boolean, upperOnly = false) => {
+      let c = this.clips.get(n);
       if (!c) return null;
+      if (upperOnly) {
+        c = new THREE.AnimationClip(`${n}_upper`, c.duration, c.tracks.filter((t) => UPPER.test(t.name)));
+      }
       const a = this.mixer.clipAction(c);
       a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
       a.clampWhenFinished = true;
       a.play();
-      a.setEffectiveTimeScale(0);
+      a.setEffectiveTimeScale(0); // times are set by hand every frame
       a.setEffectiveWeight(0);
+      this.actions.set(upperOnly ? `${n}_upper` : n, a);
       return a;
     };
-    this.back = one('Backpedal', true);
-    this.kick = one('Kick', false);
-    this.cheer = one('Celebrate', true);
-    const kc = clip('Kick');
+    for (const l of LOCO) {
+      const name = this.clips.has(l.clip) ? l.clip : l.clip === 'Run' ? 'RunBasic' : '';
+      const a = name ? act(name, true) : null;
+      if (a) this.loco.push({ action: a, speed: l.speed, dur: a.getClip().duration });
+    }
+    this.back = act('Backpedal', true);
+    this.backL = act('BackL', true);
+    this.backR = act('BackR', true);
+    this.shufL = act('ShuffleL', true);
+    this.shufR = act('ShuffleR', true);
+    this.kick = act('Kick', false);
+    this.jump = act('Jump', false);
+    for (const n of ['Slide', 'HitBack', 'SprintStop', 'Fall', 'GetUpBack', 'GetUpFront', 'SaveLeap', 'HighCatch'])
+      act(n, false);
+    for (const n of ['Celebrate', 'Cheer', 'Despair', 'Breath']) act(n, true);
+    act('Bump', false, true);
+    act('Push', false, true);
+    const kc = this.clips.get('Kick');
     if (kc) this.kickContact = contactTime(kc);
+    if (this.jump) this.jumpApex = this.apexTime(this.jump);
+    const hipsBone = this.bones.get('Hips');
+    if (hipsBone) {
+      this.root.updateMatrixWorld(true);
+      this.hipH = hipsBone.getWorldPosition(new THREE.Vector3()).y;
+    }
     group.add(this.root);
   }
 
-  public update(dt: number, inp: RigInput) {
+  /** When in a clip the Hips are highest (a jump's apex), by sampling the clip on this body. */
+  private apexTime(a: THREE.AnimationAction): number {
+    const hips = this.bones.get('Hips');
+    if (!hips) return a.getClip().duration * 0.5;
+    a.setEffectiveWeight(1);
+    let best = { y: -Infinity, t: 0 };
+    const dur = a.getClip().duration;
+    for (let i = 0; i <= 30; i++) {
+      a.time = (dur * i) / 30;
+      this.mixer.update(0);
+      if (hips.position.y > best.y) best = { y: hips.position.y, t: a.time };
+    }
+    a.setEffectiveWeight(0);
+    return best.t;
+  }
+
+  private startShot(name: string, o: Partial<Pick<Shot, 'end' | 'rate' | 'fadeIn' | 'fadeOut' | 'mirror'>> & { from?: number; upper?: boolean } = {}) {
+    const a = this.actions.get(o.upper ? `${name}_upper` : name);
+    if (!a) return false;
+    const s: Shot = {
+      a,
+      t: o.from ?? 0,
+      end: Math.min(o.end ?? Infinity, a.getClip().duration),
+      rate: o.rate ?? 1,
+      w: 0,
+      fadeIn: o.fadeIn ?? 0.12,
+      fadeOut: o.fadeOut ?? 0.25,
+      mirror: o.mirror ?? false,
+      upper: !!o.upper,
+      name,
+    };
+    const old = o.upper ? this.upperShot : this.shot;
+    if (old && old.a !== a) old.a.setEffectiveWeight(0);
+    if (o.upper) this.upperShot = s;
+    else this.shot = s;
+    return true;
+  }
+
+  /** Advance a one-shot; returns its weight (fades in, holds, fades out at the end). */
+  private tickShot(s: Shot | null, dt: number): number {
+    if (!s) return 0;
+    s.t += dt * s.rate;
+    const left = (s.end - s.t) / s.rate;
+    const inW = s.fadeIn > 0 ? Math.min(1, s.w + dt / s.fadeIn) : 1;
+    s.w = Math.min(inW, left <= 0 ? 0 : Math.min(1, left / s.fadeOut));
+    s.a.time = THREE.MathUtils.clamp(s.t, 0, s.a.getClip().duration);
+    return s.w;
+  }
+
+  public update(dt: number, inp: MocapInput) {
+    if (dt <= 0) return;
     const s = inp.state;
+
+    // --- Ragdoll: physics owns the body ---
+    if (inp.ragdoll) {
+      this.applyRagdoll(inp.ragdoll);
+      this.inRagdoll = true;
+      return;
+    }
+    if (this.inRagdoll) {
+      this.inRagdoll = false;
+      this.beginGetup();
+    }
+    // Knocked over without a ragdoll (physics busy or failed): a recorded fall, then up off his back.
+    if (inp.fallen && !this.fellAlone) {
+      this.fellAlone = true;
+      this.startShot('Fall', { fadeIn: 0.08, fadeOut: 0.05 });
+    } else if (!inp.fallen && this.fellAlone) {
+      this.fellAlone = false;
+      this.startShot('GetUpBack', { from: 2.2, rate: 1.6, fadeIn: 0.2 });
+    }
+
     const vx = s.velocity.x;
     const vz = s.velocity.z;
     const speed = Math.hypot(vx, vz);
-    // Forward component of his motion in his own frame (facing +Z rotated by facingAngle).
-    this.fwd.set(Math.sin(s.facingAngle), 0, Math.cos(s.facingAngle));
-    const along = speed > 0.05 ? (vx * this.fwd.x + vz * this.fwd.z) / speed : 1;
-    const backing = along < -0.35 && speed < 3.2 ? 1 : 0;
+    this.accel = approach(this.accel, (speed - this.speedPrev) / dt, 6, dt);
+    // His motion in his own frame (facing +Z rotated by facingAngle): along and to his left.
+    const fx = Math.sin(s.facingAngle);
+    const fz = Math.cos(s.facingAngle);
+    const along = speed > 0.05 ? (vx * fx + vz * fz) / speed : 1;
+    const lat = speed > 0.05 ? (vx * fz - vz * fx) / speed : 0; // + = his left
+    const backing = along < -0.35 && speed < 3.6 ? 1 : 0;
     this.wBack = approach(this.wBack, backing, 6, dt);
+    if (backing) this.backSide = approach(this.backSide, THREE.MathUtils.clamp(lat * 1.6, -1, 1), 4, dt);
+    // A keeper sets his feet and shuffles across his goal rather than turning to run.
+    const shuffling = this.isGK && !backing && Math.abs(lat) > 0.75 && speed > 0.3 && speed < 3 ? 1 : 0;
+    this.wSide = approach(this.wSide, shuffling, 6, dt);
 
-    // The kick: on from just before contact until the follow-through ends.
+    // --- Events that start one-shots ---
+    const sliding = !!(s.isTackling && s.slide);
+    if (sliding && !this.wasSliding) this.startShot('Slide', { from: 0.18, end: 1.15, fadeIn: 0.1 });
+    this.wasSliding = sliding;
+    if (s.isDiving && !this.wasDiving) {
+      const toBall = _v.copy(inp.ball).sub(s.currentPos);
+      const side = Math.abs(lat) > 0.3 && speed > 0.5 ? lat : toBall.x * fz - toBall.z * fx;
+      this.diveSide = side >= 0 ? 1 : -1;
+      this.diveT = 0;
+      if (inp.ball.y > 1.9) this.startShot('HighCatch', { from: 0.3, end: 2.4, fadeIn: 0.08 });
+      // The leap is recorded to his right; to his left it is played mirrored.
+      else this.startShot('SaveLeap', { from: 0.35, end: 1.5, rate: 1.3, fadeIn: 0.06, mirror: this.diveSide > 0 });
+    }
+    this.wasDiving = s.isDiving;
+    // Pulling up from a sprint.
+    if (!this.shot && this.speedPrev > 5.6 && this.accel < -7 && !s.kickDt) this.startShot('SprintStop', { from: 0.35, end: 1.2, fadeIn: 0.1 });
+    this.speedPrev = speed;
+    if (inp.bump) this.onBump(inp.bump, s.facingAngle, speed);
+
+    // --- Kicks and headers, lined up on the contact ---
     const kdt = s.kickDt;
-    const kickOn = kdt !== undefined && !s.kickHigh && kdt > -this.kickContact && kdt < 0.55;
+    const kickOn = kdt !== undefined && !s.kickHigh && !s.isTackling && kdt > -this.kickContact && kdt < 0.55;
+    const headOn = kdt !== undefined && !!s.kickHigh && kdt > -this.jumpApex && kdt < 0.5;
     this.wKick = approach(this.wKick, kickOn ? 1 : 0, 1 / KICK_FADE, dt);
-    this.wCheer = approach(this.wCheer, s.isCelebrating && speed < 2.5 ? 1 : 0, 3, dt);
+    this.wJump = approach(this.wJump, headOn ? 1 : 0, 1 / KICK_FADE, dt);
 
-    // Locomotion blend: the two clips either side of his speed.
+    // --- Loops while standing: celebrating, or despair after conceding ---
+    let want = '';
+    if (s.isCelebrating && speed < 2.5) want = this.seed < 0.5 ? 'Celebrate' : 'Cheer';
+    else if (s.isDismayed && speed < 1.8) want = this.seed < 0.5 ? 'Despair' : 'Breath';
+    if (want && want !== this.loopName) {
+      if (this.loop) this.loop.setEffectiveWeight(0);
+      this.loop = this.actions.get(want) ?? null;
+      this.loopName = want;
+      if (this.loop) this.loop.time = 0;
+    }
+    this.wLoop = approach(this.wLoop, want ? 1 : 0, 3, dt);
+    if (!want && this.wLoop < 0.01) this.loopName = '';
+
+    // While held down after a fall without a ragdoll, stay on the floor at the fall's end.
+    if (this.fellAlone && this.shot?.name === 'Fall') this.shot.t = Math.min(this.shot.t, this.shot.end - 0.3);
+    const wShot = this.tickShot(this.shot, dt);
+    if (this.shot && this.shot.w <= 0 && this.shot.t >= this.shot.end) {
+      this.shot.a.setEffectiveWeight(0);
+      this.shot = null;
+    }
+    const wUpper = this.tickShot(this.upperShot, dt);
+    if (this.upperShot && this.upperShot.w <= 0 && this.upperShot.t >= this.upperShot.end) {
+      this.upperShot.a.setEffectiveWeight(0);
+      this.upperShot = null;
+    }
+
+    // --- Locomotion blend: the two clips either side of his speed ---
     let lo = 0;
     while (lo < this.loco.length - 2 && speed > this.loco[lo + 1]!.speed) lo++;
     const a = this.loco[lo];
     const b = this.loco[Math.min(lo + 1, this.loco.length - 1)];
     let t = 0;
     if (a && b && b.speed > a.speed) t = THREE.MathUtils.clamp((speed - a.speed) / (b.speed - a.speed), 0, 1);
-    // Step rate: cycles per second that keep the feet planted, mixed between the two clips' own rates.
     const rate = (l: { speed: number; dur: number } | undefined) =>
       !l ? 0 : l.speed > 0 ? speed / (l.speed * l.dur) : 1 / l.dur;
     const cyc = (1 - t) * rate(a) + t * rate(b);
-    this.phase = (this.phase + dt * (backing ? speed / (BACKPEDAL_SPEED * (this.back?.getClip().duration ?? 1)) : cyc)) % 1;
+    const backDur = this.back?.getClip().duration ?? 1;
+    this.phase = (this.phase + dt * (backing ? speed / (BACKPEDAL_SPEED * backDur) : cyc)) % 1;
+    this.sidePhase = (this.sidePhase + dt * (speed / (SHUFFLE_SPEED * (this.shufL?.getClip().duration ?? 1)))) % 1;
 
-    const over = Math.max(this.wKick, this.wCheer);
-    const locoShare = (1 - over) * (1 - this.wBack);
+    const over = Math.max(this.wKick, this.wJump, this.wLoop, wShot);
+    const free = 1 - over;
+    const locoShare = free * (1 - this.wBack) * (1 - this.wSide);
     this.loco.forEach((l, i) => {
       const w = i === lo ? 1 - t : i === lo + 1 ? t : 0;
       l.action.setEffectiveWeight(w * locoShare);
       l.action.time = this.phase * l.dur;
     });
-    if (this.back) {
-      this.back.setEffectiveWeight(this.wBack * (1 - over));
-      this.back.time = this.phase * this.back.getClip().duration;
-    }
+    // Backing off: straight back, or back-left / back-right when he drifts sideways as he goes.
+    const bs = this.backSide;
+    const setLoop = (x: THREE.AnimationAction | null, w: number, ph: number) => {
+      if (!x) return;
+      x.setEffectiveWeight(w);
+      x.time = ph * x.getClip().duration;
+    };
+    const wb = free * this.wBack * (1 - this.wSide);
+    setLoop(this.back, wb * (1 - Math.abs(bs)), this.phase);
+    setLoop(this.backL, wb * Math.max(0, bs), this.phase);
+    setLoop(this.backR, wb * Math.max(0, -bs), this.phase);
+    setLoop(this.shufL, free * this.wSide * (lat > 0 ? 1 : 0), this.sidePhase);
+    setLoop(this.shufR, free * this.wSide * (lat > 0 ? 0 : 1), this.sidePhase);
+
+    const shares = [this.wKick, this.wJump, this.wLoop, wShot];
+    const sum = shares.reduce((x, y) => x + y, 0) || 1;
     if (this.kick) {
-      this.kick.setEffectiveWeight(this.wKick);
+      this.kick.setEffectiveWeight(over * (this.wKick / sum));
       if (kdt !== undefined) this.kick.time = THREE.MathUtils.clamp(this.kickContact + kdt, 0, this.kick.getClip().duration);
     }
-    if (this.cheer) {
-      this.cheer.setEffectiveWeight(this.wCheer * (1 - this.wKick));
-      if (this.wCheer > 0) this.cheer.time = (this.cheer.time + dt) % this.cheer.getClip().duration;
+    if (this.jump) {
+      this.jump.setEffectiveWeight(over * (this.wJump / sum));
+      if (kdt !== undefined) this.jump.time = THREE.MathUtils.clamp(this.jumpApex + kdt, 0, this.jump.getClip().duration);
     }
+    if (this.loop) {
+      this.loop.setEffectiveWeight(over * (this.wLoop / sum));
+      if (this.wLoop > 0) this.loop.time = (this.loop.time + dt) % this.loop.getClip().duration;
+    }
+    if (this.shot) this.shot.a.setEffectiveWeight(over * (wShot / sum));
+    // An upper-body reaction outweighs the legs' clips on the bones it has (the mixer averages by weight).
+    if (this.upperShot) this.upperShot.a.setEffectiveWeight(wUpper * 1.6);
     this.mixer.update(0);
 
+    // Getting up: blend from where the ragdoll left him into the recorded get-up.
+    if (this.getupW < 1) {
+      this.getupW = Math.min(1, this.getupW + dt / 0.45);
+      const w = smooth(this.getupW);
+      this.getupFrom.forEach((q, bone) => {
+        _q2.copy(bone.quaternion);
+        bone.quaternion.copy(q).slerp(_q2, w);
+      });
+      const hips = this.bones.get('Hips');
+      if (hips) hips.position.lerpVectors(this.getupHips, hips.position, w);
+    }
+
+    // Mirror for a save to his left (the clip is recorded to his right); the shirt print is un-mirrored in the shader.
+    const mirror = !!(this.shot?.mirror && this.shot.w > 0.01);
+    this.root.scale.set(this.baseScale.x * (mirror ? -1 : 1), this.baseScale.y, this.baseScale.z);
+    for (const u of this.uniforms) if (u.uMirror) u.uMirror.value = mirror ? 1 : 0;
+
+    // Keeper's save: the body tips toward the ball so the leap becomes a dive.
+    const diving = s.isDiving && (this.shot?.name === 'SaveLeap' || this.shot?.name === 'HighCatch');
+    this.wDive = approach(this.wDive, diving && this.shot?.name === 'SaveLeap' ? 1 : 0, diving ? 7 : 3, dt);
+
     // Lean into the turn: how fast his facing turns times his speed, as a roll of the whole body.
-    if (this.lastFacing !== null && dt > 0) {
+    if (this.lastFacing !== null) {
       let d = s.facingAngle - this.lastFacing;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       const target = THREE.MathUtils.clamp(-(d / dt) * speed * 0.035, -0.28, 0.28);
-      this.lean = approach(this.lean, target, 6, dt);
+      this.lean = approach(this.lean, target * (1 - over), 6, dt);
     }
     this.lastFacing = s.facingAngle;
-    this.root.rotation.z = this.lean;
+    // The bump spring: stiff enough to snap back in ~0.4 s, a little under-damped so he wobbles once.
+    const k = 70;
+    const c = 2 * Math.sqrt(k) * 0.55;
+    this.swayV.x += (-k * this.sway.x - c * this.swayV.x) * dt;
+    this.swayV.y += (-k * this.sway.y - c * this.swayV.y) * dt;
+    this.sway.addScaledVector(this.swayV, dt);
+    this.root.rotation.x = this.sway.x;
+    // The dive: the body rolls about the hips (not the feet) to lie flat in the air, flies toward the ball, then
+    // drops onto his side about 0.6 s in.
+    this.diveT += dt;
+    const roll = -this.diveSide * 1.3 * smooth(this.wDive);
+    this.root.rotation.z = this.lean + this.sway.y + roll;
+    const h = this.hipH;
+    const drop = (h - 0.32) * smooth((this.diveT - 0.35) / 0.35) * smooth(this.wDive);
+    const lift = 0.25 * Math.sin(Math.PI * THREE.MathUtils.clamp(this.diveT / 0.7, 0, 1)) * smooth(this.wDive);
+    this.root.position.set(
+      h * Math.sin(roll) + this.diveSide * 0.9 * smooth(this.diveT / 0.6) * smooth(this.wDive),
+      h * (1 - Math.cos(roll)) + lift - drop,
+      0,
+    );
+
+    // Arms at rest: the library's idle and runs hold the upper arms 20-35 deg out from the body, which reads as a
+    // mannequin. Standing, walking and jogging, they are brought in to hang by his sides (a few degrees out, more as
+    // he runs) and the wrists straighten. Not during one-off moves or the keeper's ready crouch.
+    this.settleArms(speed, (1 - over) * (1 - this.wSide));
 
     // Head follows the ball (yaw only, within a comfortable range), less while kicking or sprinting.
-    const head = this.bones.head;
-    if (head) {
-      this.tmp.copy(inp.ball).sub(s.currentPos);
-      const want = Math.atan2(this.tmp.x, this.tmp.z) - s.facingAngle;
-      const yaw = THREE.MathUtils.clamp(Math.atan2(Math.sin(want), Math.cos(want)), -1.0, 1.0);
-      const k = (1 - this.wKick) * (speed > 6 ? 0.4 : 1);
-      this.headYaw = approach(this.headYaw, yaw * k, 5, dt);
-      this.q.setFromAxisAngle(this.axisY, this.headYaw * 0.6);
-      head.quaternion.premultiply(this.q);
-      if (this.bones.neck) {
-        this.q.setFromAxisAngle(this.axisY, this.headYaw * 0.4);
-        this.bones.neck.quaternion.premultiply(this.q);
+    const head = this.bones.get('Head');
+    if (head && over < 0.5) {
+      _v.copy(inp.ball).sub(s.currentPos);
+      const wantYaw = Math.atan2(_v.x, _v.z) - s.facingAngle;
+      const yaw = THREE.MathUtils.clamp(Math.atan2(Math.sin(wantYaw), Math.cos(wantYaw)), -1.0, 1.0);
+      const kk = (1 - over * 2) * (speed > 6 ? 0.4 : 1);
+      this.headYaw = approach(this.headYaw, yaw * kk, 5, dt);
+      _q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, this.headYaw * 0.6);
+      head.quaternion.premultiply(_q);
+      const neck = this.bones.get('Neck');
+      if (neck) {
+        _q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, this.headYaw * 0.4);
+        neck.quaternion.premultiply(_q);
       }
     }
+  }
+
+  private settleArms(speed: number, k: number) {
+    if (k < 0.01) return;
+    const hips = this.bones.get('Hips');
+    const neck = this.bones.get('Neck');
+    const lUp = this.bones.get('LeftUpLeg');
+    const rUp = this.bones.get('RightUpLeg');
+    if (!hips || !neck || !lUp || !rUp) return;
+    this.root.updateMatrixWorld(true);
+    const up = this.P('Neck').sub(this.P('Hips')).normalize();
+    const side = this.P('LeftUpLeg').sub(this.P('RightUpLeg'));
+    side.addScaledVector(up, -side.dot(up)).normalize();
+    const down = up.clone().negate();
+    // Hanging angle: ~6 deg standing, ~14 deg at a run (the elbows come out a little as the arms pump).
+    const target = THREE.MathUtils.degToRad(6 + 8 * THREE.MathUtils.clamp(speed / 6, 0, 1));
+    const keep = 0.15 + 0.5 * THREE.MathUtils.clamp((speed - 3.5) / 3, 0, 1); // runs keep more of their own swing
+    for (const [sd, sg] of [['Left', 1], ['Right', -1]] as const) {
+      const arm = this.bones.get(`${sd}Arm`);
+      const fore = this.bones.get(`${sd}ForeArm`);
+      if (!arm || !fore || !arm.parent) continue;
+      const a = this.P(`${sd}ForeArm`).sub(this.P(`${sd}Arm`)).normalize();
+      const out = Math.atan2(a.dot(side) * sg, a.dot(down));
+      const d = (out - target) * (1 - keep) * k;
+      if (d > 0.005) {
+        const axis = new THREE.Vector3().crossVectors(side.clone().multiplyScalar(sg), down).normalize();
+        // World rotation about the body's forward axis, written into the arm's local rotation.
+        arm.parent.getWorldQuaternion(_q);
+        _q2.setFromAxisAngle(axis, d);
+        const pInv = _q.clone().invert();
+        arm.quaternion.premultiply(_q).premultiply(_q2).premultiply(pInv);
+        arm.updateMatrixWorld(true);
+      }
+      const hand = this.bones.get(`${sd}Hand`);
+      const rest = this.restQ.get(`${sd}Hand`);
+      if (hand && rest) hand.quaternion.slerp(rest, 0.55 * k);
+    }
+  }
+
+  /** A contact with another player: rock away from it on the spring, with a hit reaction or a stumble. */
+  private onBump(b: MocapBump, facing: number, speed: number) {
+    // The push direction in his own frame: forward (+) / back, and to his left (+) / right.
+    const fx = Math.sin(facing);
+    const fz = Math.cos(facing);
+    const fwd = b.dirX * fx + b.dirZ * fz;
+    const left = b.dirX * fz - b.dirZ * fx;
+    const s = Math.min(b.strength, 6);
+    // Pushed forward = pitched forward (rotation.x +), pushed to his left = rolled left (rotation.z -).
+    this.swayV.x += fwd * s * 0.45;
+    this.swayV.y += -left * s * 0.45;
+    if (this.shot) return;
+    if (fwd > 0.6 && speed > 3.5 && s > 3) this.startShot('HitBack', { from: 0.25, end: 1.35, rate: 1.2, fadeIn: 0.08 });
+    // Pushed back = he ran into the other man: arms out to hold him off. Otherwise a flinch from the contact.
+    else if (s > 2 && fwd < -0.4) this.startShot('Push', { upper: true, from: 1.5, end: 2.6, rate: 1.3, fadeIn: 0.08, fadeOut: 0.3 });
+    else if (s > 1.4) this.startShot('Bump', { upper: true, from: 0.05, end: 0.9, fadeIn: 0.06, fadeOut: 0.3 });
+  }
+
+  // --- Ragdoll (§14.12.4) ---------------------------------------------------------------------------
+
+  private P(n: string): THREE.Vector3 {
+    const b = this.bones.get(n);
+    return b ? b.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3();
+  }
+
+  /** The current pose as ragdoll segments (world space), and the frame all bodies share. */
+  public ragdollSegments(): { segs: RagdollSegment[]; frameQ: THREE.Quaternion } {
+    this.root.rotation.set(0, 0, 0);
+    this.root.position.y = 0;
+    this.root.scale.copy(this.baseScale);
+    this.group.updateMatrixWorld(true);
+    const frameQ = this.group.getWorldQuaternion(new THREE.Quaternion());
+    const P = (n: string) => this.P(n);
+    const left = new THREE.Vector3(1, 0, 0).applyQuaternion(frameQ);
+    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(frameQ);
+    const hinge = (a: THREE.Vector3, b: THREE.Vector3, fallback: THREE.Vector3) => {
+      const c = new THREE.Vector3().crossVectors(a, b);
+      return c.length() > 0.05 ? c.normalize() : fallback.clone();
+    };
+    const segs: RagdollSegment[] = [];
+    const spine = P('Spine');
+    const neck = P('Neck');
+    const head = P('Head');
+    segs.push({ bone: 'Hips', from: P('Hips'), to: spine, radius: 0.13, mass: 11 });
+    segs.push({ bone: 'Spine', from: spine, to: neck, radius: 0.14, mass: 28, parent: 'Hips', joint: 'ball' });
+    const headTop = head.clone().addScaledVector(head.clone().sub(neck).normalize(), 0.2);
+    segs.push({ bone: 'Head', from: head, to: headTop, radius: 0.1, mass: 5, parent: 'Spine', joint: 'ball' });
+    for (const side of ['Left', 'Right'] as const) {
+      const sh = P(`${side}Arm`);
+      const el = P(`${side}ForeArm`);
+      const wr = P(`${side}Hand`);
+      const tip = wr.clone().addScaledVector(wr.clone().sub(el).normalize(), 0.14);
+      const ua = el.clone().sub(sh).normalize();
+      const fa = tip.clone().sub(el).normalize();
+      segs.push({ bone: `${side}Arm`, from: sh, to: el, radius: 0.048, mass: 2.4, parent: 'Spine', joint: 'ball' });
+      segs.push({
+        bone: `${side}ForeArm`,
+        from: el,
+        to: tip,
+        radius: 0.042,
+        mass: 1.8,
+        parent: `${side}Arm`,
+        joint: 'hinge',
+        hingeAxis: hinge(ua, fa, new THREE.Vector3().crossVectors(ua, fwd).normalize()),
+        bend: ua.angleTo(fa),
+        maxBend: 2.5,
+      });
+      const hip = P(`${side}UpLeg`);
+      const kn = P(`${side}Leg`);
+      const an = P(`${side}Foot`);
+      const th = kn.clone().sub(hip).normalize();
+      const sn = an.clone().sub(kn).normalize();
+      segs.push({ bone: `${side}UpLeg`, from: hip, to: kn, radius: 0.075, mass: 9, parent: 'Hips', joint: 'ball' });
+      segs.push({
+        bone: `${side}Leg`,
+        from: kn,
+        to: an.clone().add(new THREE.Vector3(0, -0.06, 0)),
+        radius: 0.055,
+        mass: 5,
+        parent: `${side}UpLeg`,
+        joint: 'hinge',
+        hingeAxis: hinge(th, sn, left),
+        bend: th.angleTo(sn),
+        maxBend: 2.4,
+      });
+    }
+    // Bone-to-body offsets: every body starts in frameQ.
+    const inv = frameQ.clone().invert();
+    for (const n of RAGDOLL_BONES) {
+      const bone = this.bones.get(n);
+      if (bone) this.rdOffset.set(n, inv.clone().multiply(bone.getWorldQuaternion(new THREE.Quaternion())));
+    }
+    // Whatever was playing stops: the ragdoll is the body now.
+    if (this.shot) this.shot.a.setEffectiveWeight(0);
+    if (this.upperShot) this.upperShot.a.setEffectiveWeight(0);
+    this.shot = this.upperShot = null;
+    return { segs, frameQ };
+  }
+
+  /** Copies the ragdoll's bodies onto the bones (parents first). */
+  private applyRagdoll(rd: RagdollReader) {
+    this.root.rotation.set(0, 0, 0);
+    this.root.position.y = 0;
+    this.root.scale.copy(this.baseScale);
+    for (const bone of this.boneOrder) {
+      const off = this.rdOffset.get(bone.name);
+      const part = off ? rd.part(bone.name) : null;
+      if (!part || !bone.parent) continue;
+      bone.parent.getWorldQuaternion(_q);
+      bone.quaternion.copy(_q.invert()).multiply(_q2.copy(part.q).multiply(off!));
+      if (bone.name === 'Hips') bone.position.copy(bone.parent.worldToLocal(_v.copy(part.pos)));
+      bone.updateMatrixWorld(true);
+    }
+  }
+
+  /** Off the floor: the recorded get-up for how he landed (on his back or his front), blended in from that pose. */
+  private beginGetup() {
+    const hips = this.bones.get('Hips');
+    const neck = this.bones.get('Neck');
+    const lUp = this.bones.get('LeftUpLeg');
+    const rUp = this.bones.get('RightUpLeg');
+    let onBack = true;
+    if (hips && neck && lUp && rUp) {
+      const sp = this.P('Neck').sub(this.P('Hips')).normalize();
+      const lr = this.P('LeftUpLeg').sub(this.P('RightUpLeg'));
+      // His front: (left - right) x up-the-spine points forward out of the chest.
+      onBack = new THREE.Vector3().crossVectors(lr, sp).y > 0;
+    }
+    this.getupFrom.clear();
+    for (const bone of this.boneOrder) this.getupFrom.set(bone, bone.quaternion.clone());
+    if (hips) this.getupHips.copy(hips.position);
+    this.getupW = 0;
+    // The recorded get-ups are slow (6-9 s with a lie-down first): start where he begins to move, played quicker.
+    if (onBack) this.startShot('GetUpBack', { from: 1.6, end: 6.2, rate: 1.7, fadeIn: 0.01, fadeOut: 0.4 });
+    else this.startShot('GetUpFront', { from: 3.0, end: 8.6, rate: 1.9, fadeIn: 0.01, fadeOut: 0.4 });
   }
 
   public dispose() {
     this.mixer.stopAllAction();
     this.materials.forEach((m) => m.dispose());
+    this.printTex?.dispose();
     this.root.removeFromParent();
   }
 }
 
 function approach(v: number, target: number, rate: number, dt: number) {
   return v + (target - v) * Math.min(1, rate * dt);
+}
+
+function smooth(x: number) {
+  const t = THREE.MathUtils.clamp(x, 0, 1);
+  return t * t * (3 - 2 * t);
 }
 
 /** The moment of contact in a kick clip: the fastest swing of either thigh. */
@@ -204,63 +735,152 @@ function contactTime(clip: THREE.AnimationClip): number {
           vals[i * 4 + 2]! * vals[i * 4 - 2]! +
           vals[i * 4 + 3]! * vals[i * 4 - 1]!,
       );
-      const ang = 2 * Math.acos(Math.min(1, dot)) / Math.max(1e-4, times[i]! - times[i - 1]!);
+      const ang = (2 * Math.acos(Math.min(1, dot))) / Math.max(1e-4, times[i]! - times[i - 1]!);
       if (ang > best.v) best = { v: ang, t: times[i]! };
     }
   }
   return best.t;
 }
 
+/** Name over number, as printed on the back of the shirt (white on transparent, tinted by the shader). */
+function makePrint(name: string, number: number, text: string, shirt: string): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const cv = document.createElement('canvas');
+  cv.width = 256;
+  cv.height = 256;
+  const g = cv.getContext('2d');
+  if (!g) return null;
+  // The kit's text colour, unless it would vanish on the shirt.
+  const tc = new THREE.Color(text);
+  const sc = new THREE.Color(shirt);
+  const lum = (c: THREE.Color) => 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+  const ink = Math.abs(lum(tc) - lum(sc)) > 0.25 ? tc : lum(sc) > 0.5 ? new THREE.Color('#111111') : new THREE.Color('#ffffff');
+  g.fillStyle = '#' + ink.getHexString();
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const surname = (name.split(' ').slice(-1)[0] ?? '').toUpperCase();
+  let fs = 34;
+  g.font = `700 ${fs}px "Arial Narrow", Arial, sans-serif`;
+  while (fs > 18 && g.measureText(surname).width > 230) {
+    fs -= 2;
+    g.font = `700 ${fs}px "Arial Narrow", Arial, sans-serif`;
+  }
+  g.fillText(surname, 128, 30);
+  g.font = `800 170px "Arial Narrow", Arial, sans-serif`;
+  g.fillText(String(number), 128, 158);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
 /**
- * The Meshy player wears a red shirt and yellow shorts and socks. Which texels are kit is baked into a mask
- * (public/assets/models/players/<name>_kit.png: red = shirt, green = shorts and socks; made from the texture by
- * colour), and those are repainted in the club's kit keeping their light and shade (folds, seams). Below the knee is
- * socks, above it shorts: told apart by bind-pose height.
+ * The Meshy players wear a red shirt with yellow shorts and socks. Which texels are kit and which are skin is baked
+ * into a mask (public/assets/models/players/<body>_kit.png: red = shirt, green = shorts and socks, blue = skin; made
+ * from the texture by colour). Kit texels are repainted in the club's kit and skin in his own tone, keeping their
+ * light and shade (folds, seams, the face). Below the knee is socks, above it shorts: told apart by bind-pose height.
+ * The name and number are printed on the back of the shirt, placed from the skeleton's bind pose.
  */
-function kitMaterial(src: THREE.MeshStandardMaterial, geo: THREE.BufferGeometry, kit: RigKit, mask: THREE.Texture | null) {
+function kitMaterial(
+  mesh: THREE.SkinnedMesh,
+  bones: Map<string, THREE.Bone>,
+  kit: RigKit,
+  body: MocapBody,
+  print: THREE.Texture | null,
+) {
+  const src = mesh.material as THREE.MeshStandardMaterial;
   const m = src.clone();
-  if (!mask) return m;
+  const geo = mesh.geometry;
   geo.computeBoundingBox();
   const bb = geo.boundingBox!;
   const size = bb.getSize(new THREE.Vector3());
   // The height axis: the longest side of the bind-pose box.
   const ax = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
+  const up = new THREE.Vector3().setComponent(ax, 1);
   const lo = bb.min.getComponent(ax);
   const hi = bb.max.getComponent(ax);
+  // Bones in the mesh's own (bind) space, from the skeleton's inverse bind matrices.
+  const inBind = (n: string) => {
+    const i = mesh.skeleton?.bones.findIndex((b) => b.name === n) ?? -1;
+    if (i < 0 || !bones.has(n)) return null;
+    const mat = mesh.skeleton.boneInverses[i]!.clone().invert();
+    return new THREE.Vector3().setFromMatrixPosition(mat).applyMatrix4(mesh.bindMatrixInverse);
+  };
+  const hips = inBind('Hips');
+  const lSh = inBind('LeftArm');
+  const rSh = inBind('RightArm');
+  const foot = inBind('LeftFoot');
+  const toe = inBind('LeftToeBase');
+  const fwd = new THREE.Vector3(0, 0, 1);
+  if (foot && toe) {
+    fwd.subVectors(toe, foot).addScaledVector(up, -toe.clone().sub(foot).dot(up)).normalize();
+  }
+  const right = new THREE.Vector3().crossVectors(fwd, up).normalize();
+  // Print box on the back: across the shoulders' width, from the small of the back to just under the collar.
+  const shH = lSh && rSh ? (lSh.dot(up) + rSh.dot(up)) / 2 : lo + (hi - lo) * 0.82;
+  const hpH = hips ? hips.dot(up) : lo + (hi - lo) * 0.55;
+  const halfW = lSh && rSh ? lSh.distanceTo(rSh) * 0.34 : 0.13;
+  const centre = lSh && rSh ? lSh.clone().add(rSh).multiplyScalar(0.5).dot(right) : 0;
   const u = {
     uShirt: { value: new THREE.Color(kit.shirt) },
     uShorts: { value: new THREE.Color(kit.shorts) },
     uSocks: { value: new THREE.Color(kit.socks) },
-    uAxis: { value: new THREE.Vector3().setComponent(ax, 1) },
-    uKitMask: { value: mask },
-    // Sock tops at ~30% of his height.
+    uSkin: { value: new THREE.Color(kit.skin) },
+    uSkinRef: { value: body.skinLum },
+    uAxis: { value: up },
+    uFwd: { value: fwd },
+    uRight: { value: right },
+    uKitMask: { value: body.mask },
     uKnee: { value: lo + (hi - lo) * 0.3 },
+    uPrint: { value: print },
+    uPrintOn: { value: print ? 1 : 0 },
+    // x: half width, y: centre across, z: bottom, w: top (bind-space heights).
+    uPrintBox: {
+      value: new THREE.Vector4(halfW, centre, hpH + (shH - hpH) * 0.22, shH - (shH - hpH) * 0.08),
+    },
+    uMirror: { value: 0 },
   };
+  if (!body.mask) return { mat: m, uniforms: u as Record<string, THREE.IUniform> };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uAxis;\nvarying float vH;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = dot(position, uAxis);');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBP;\nvarying vec3 vBN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBP = position; vBN = normal;');
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform vec3 uShirt; uniform vec3 uShorts; uniform vec3 uSocks; uniform float uKnee;\nuniform sampler2D uKitMask; varying float vH;',
+        `#include <common>
+uniform vec3 uShirt; uniform vec3 uShorts; uniform vec3 uSocks; uniform vec3 uSkin; uniform float uSkinRef;
+uniform vec3 uAxis; uniform vec3 uFwd; uniform vec3 uRight; uniform float uKnee;
+uniform sampler2D uKitMask; uniform sampler2D uPrint; uniform float uPrintOn; uniform vec4 uPrintBox; uniform float uMirror;
+varying vec3 vBP; varying vec3 vBN;`,
       )
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
 {
-  vec2 km = texture2D(uKitMask, vMapUv).rg;
+  vec3 km = texture2D(uKitMask, vMapUv).rgb;
   vec3 c = diffuseColor.rgb;
-  // Light and shade of the cloth relative to its own mid tone (linear light: red shirt ~0.106, yellow ~0.34).
+  // Light and shade of each part relative to its own mid tone (linear light: red shirt ~0.106, yellow ~0.34).
   float lum = dot(c, vec3(0.299, 0.587, 0.114));
-  vec3 low = vH < uKnee ? uSocks : uShorts;
+  float h = dot(vBP, uAxis);
+  vec3 low = h < uKnee ? uSocks : uShorts;
   c = mix(c, uShirt * clamp(lum / 0.106, 0.0, 2.2), km.r);
   c = mix(c, low * clamp(lum / 0.34, 0.0, 2.2), km.g);
+  c = mix(c, uSkin * clamp(lum / uSkinRef, 0.0, 1.8), km.b * 0.9);
+  if (uPrintOn > 0.5 && km.r > 0.5 && dot(normalize(vBN), uFwd) < -0.3) {
+    float across = (dot(vBP, uRight) - uPrintBox.y) / uPrintBox.x;
+    if (uMirror > 0.5) across = -across;
+    vec2 p = vec2(0.5 + 0.5 * across, (h - uPrintBox.z) / (uPrintBox.w - uPrintBox.z));
+    if (p.x > 0.0 && p.x < 1.0 && p.y > 0.0 && p.y < 1.0) {
+      vec4 pr = texture2D(uPrint, vec2(p.x, p.y));
+      c = mix(c, pr.rgb * clamp(lum / 0.106, 0.5, 1.3), pr.a);
+    }
+  }
   diffuseColor.rgb = c;
 }`,
       );
   };
-  m.customProgramCacheKey = () => 'mocap-kit';
-  return m;
+  m.customProgramCacheKey = () => 'mocap-kit-2';
+  return { mat: m, uniforms: u as Record<string, THREE.IUniform> };
 }
