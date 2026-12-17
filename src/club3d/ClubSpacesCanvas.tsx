@@ -1,5 +1,6 @@
 // SPEC §11.25 React Canvas integration — GTA-style immersive 3D world
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { setSurfaceFocus } from '@/state/surfaceFocus';
 import { useStore } from '../state/store';
 import { ClubScene } from './ClubScene';
 import type { Hotspot } from './types';
@@ -68,6 +69,10 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
     sceneRef.current?.setTactics3DMode(on);
   }, []);
   const atTable = focusedHotspot?.surfaceId === 'screen_table';
+  useEffect(() => {
+    setSurfaceFocus(!!focusedHotspot);
+    return () => setSurfaceFocus(false);
+  }, [focusedHotspot]);
   // The surface the focused screen lies on: its aspect, and whether the room has the mesh yet.
   const [surface, setSurface] = useState<{ aspect: number; laid: boolean } | null>(null);
 

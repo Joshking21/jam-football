@@ -146,11 +146,17 @@ export const SettingsModal: React.FC = () => {
         <div
           style={{
             width: '180px',
+            flexShrink: 0,
             display: 'flex',
             flexDirection: 'column',
             gap: '6px',
             borderRight: '1px solid var(--border)',
             paddingRight: '16px',
+            // The tabs stay put while a long tab (Controls & Camera, Gameplay) scrolls.
+            position: 'sticky',
+            top: 0,
+            alignSelf: 'flex-start',
+            minHeight: '420px',
           }}
         >
           {[

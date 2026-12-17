@@ -58,7 +58,9 @@ export const TrainingScreen: React.FC = () => {
   useEffect(() => {
     const el = rootRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver((entries) => setCompact((entries[0]?.contentRect.height ?? 999) < 470));
+    const ro = new ResizeObserver((entries) =>
+      setCompact((entries[0]?.contentRect.height ?? 999) < 470),
+    );
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -223,7 +225,7 @@ export const TrainingScreen: React.FC = () => {
         style={{
           borderTop: `8px solid ${catColor}`,
           position: 'relative',
-          padding: '10px 10px 8px',
+          padding: compact ? '8px 7px 7px' : '10px 10px 8px',
           background: isFixed ? 'rgba(251, 251, 249, 0.95)' : '#fbfbf9',
           borderRadius: '4px',
           boxShadow: '0 2px 6px rgba(0,0,0,0.18)',
@@ -250,8 +252,9 @@ export const TrainingScreen: React.FC = () => {
           </div>
           <div
             style={{
-              fontSize: '17px',
+              fontSize: 'clamp(13px, 1.15vw, 17px)',
               lineHeight: 1.1,
+              overflowWrap: 'break-word',
               fontWeight: 700,
               textTransform: 'uppercase',
               marginTop: '4px',
@@ -417,7 +420,15 @@ export const TrainingScreen: React.FC = () => {
                 borderBottom: '1px solid rgba(30,42,56,0.18)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '14px', minWidth: 0, flexWrap: 'wrap' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  gap: '14px',
+                  minWidth: 0,
+                  flexWrap: 'wrap',
+                }}
+              >
                 <h2
                   style={{
                     fontFamily: 'Barlow Condensed, sans-serif',
@@ -502,7 +513,7 @@ export const TrainingScreen: React.FC = () => {
               style={{
                 display: 'grid',
                 gridTemplateColumns:
-                  'minmax(78px, 115px) repeat(4, minmax(0, 1fr)) minmax(92px, 135px) minmax(78px, 115px)',
+                  'minmax(0, 0.9fr) repeat(4, minmax(0, 1fr)) minmax(0, 1.15fr) minmax(0, 0.9fr)',
                 gridTemplateRows: compact ? '28px 112px 112px' : '32px 142px 142px',
                 columnGap: '8px',
                 rowGap: '8px',

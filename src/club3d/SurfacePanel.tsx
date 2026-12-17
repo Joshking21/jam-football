@@ -117,7 +117,7 @@ export const SurfacePanel: React.FC<Props> = ({
           flexDirection: 'column',
           justifyContent: 'flex-end',
           alignItems: 'center',
-          padding: '0 12px 56px 12px',
+          padding: '0 12px 86px 12px',
         }}
       >
         <div

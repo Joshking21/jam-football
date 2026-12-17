@@ -1,9 +1,10 @@
 // Theo's visual guide (UX brief §4, replaces the 2D-era coach marks of SPEC §11.24): a small card bottom-left that
 // never blocks the club. Eight club-first tips, each shown in its room; Enter or Next moves on, Hide Guide puts it
 // away (Settings > Gameplay > Replay Visual Guide brings it back). Esc never touches it: Esc is for stepping back.
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useStore, TUTORIAL_STEP_COUNT } from '@/state/store';
 import { useClubLoading } from '@/state/clubLoading';
+import { useSurfaceFocus } from '@/state/surfaceFocus';
 import { Portrait } from './Portrait';
 import { modalOpen } from '../escapeStack';
 
@@ -85,6 +86,9 @@ export const TutorialCoachMark: React.FC = () => {
   const skipTutorial = useStore((s) => s.skipTutorial);
   const club = useStore((s) => (s.gameState ? s.gameState.clubs[s.gameState.userClubId] : null));
   const clubLoading = useClubLoading();
+  const surfaceFocus = useSurfaceFocus();
+  const [readOpen, setReadOpen] = useState(false);
+  useEffect(() => setReadOpen(false), [screen]);
 
   // The current tip if it belongs here; else a later tip for this room (you reached it first), never an earlier one.
   const shown =
@@ -116,11 +120,36 @@ export const TutorialCoachMark: React.FC = () => {
 
   if (!visible || !shown) return null;
 
+  // On a desk screen, a board or the tactics table the card shrinks to a slim bar top-centre, in the strip above the panels,
+  // so it never covers the panel in use. "Read" opens the full tip in that same corner.
+  const docked = surfaceFocus && screen !== 'match';
+  if (docked && !readOpen) {
+    return (
+      <aside className="coach-card coach-card--slim" aria-label="Theo's guide">
+        <Portrait
+          initials="TV"
+          primaryColor={club?.colors.primary}
+          secondaryColor={club?.colors.secondary}
+          size={26}
+        />
+        <span className="coach-card__slim-title">
+          Theo · <strong>{shown.headline}</strong>
+        </span>
+        <button type="button" className="coach-card__hide" onClick={() => setReadOpen(true)}>
+          Read
+        </button>
+        <button type="button" className="coach-card__next" onClick={next}>
+          {shown.step === TUTORIAL_STEP_COUNT ? 'Done' : 'Next'}
+        </button>
+      </aside>
+    );
+  }
+
   return (
     <aside
-      className="coach-card"
+      className={docked ? 'coach-card coach-card--top' : 'coach-card'}
       aria-label="Theo's guide"
-      style={{ bottom: screen === 'match' ? 120 : 72 }}
+      style={docked ? undefined : { bottom: screen === 'match' ? 120 : 96 }}
     >
       <div className="coach-card__head">
         <Portrait
@@ -147,6 +176,11 @@ export const TutorialCoachMark: React.FC = () => {
             />
           ))}
         </div>
+        {docked && (
+          <button type="button" className="coach-card__hide" onClick={() => setReadOpen(false)}>
+            Close
+          </button>
+        )}
         <button type="button" className="coach-card__hide" onClick={skipTutorial}>
           Hide Guide
         </button>

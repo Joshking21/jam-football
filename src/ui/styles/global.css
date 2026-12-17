@@ -905,6 +905,41 @@ a {
   pointer-events: auto;
   animation: coach-in 260ms var(--ease-snap, ease) both;
 }
+.coach-card--slim,
+.coach-card--top {
+  top: 28px;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+}
+.coach-card--slim {
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 6px 5px 7px;
+}
+.coach-card--top {
+  top: 66px;
+}
+.coach-card__slim-title {
+  font-family: var(--font-head);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(238, 241, 245, 0.62);
+  white-space: nowrap;
+  margin-right: 4px;
+}
+.coach-card__slim-title strong {
+  color: #eef1f5;
+  font-weight: 700;
+}
+/* A menu or dialog on top: the guide steps out of the way rather than showing through the backdrop. */
+body:has([aria-modal='true']) .coach-card {
+  visibility: hidden;
+}
 @keyframes coach-in {
   from {
     opacity: 0;

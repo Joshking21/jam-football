@@ -2323,7 +2323,8 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
                 Drag or click 3D pawns to swap
               </span>
             )}
-            {table.onToggleMode3D && (
+            {/* While the banner explains the overhead view, its pill is the way back: no second toggle beside it. */}
+            {table.onToggleMode3D && !(autoFlat && !table.mode3D) && (
               <div
                 style={{
                   display: 'inline-flex',
@@ -2443,6 +2444,8 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
           position: 'relative',
           pointerEvents: 'auto',
           ...(table && {
+            // Ends above the Continue button bottom-right, so its last row of choices is never under it.
+            height: 'calc(100% - 74px)',
             // The clipboard is brought to the table once the coach is looking down at it.
             opacity: table.settled ? 1 : 0,
             transform: table.settled ? 'none' : 'translateX(40px)',
