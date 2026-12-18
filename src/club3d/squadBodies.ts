@@ -32,7 +32,7 @@ let lib: Promise<Library | null> | null = null;
 function clipsFor(body: GLTF, coach: GLTF, slim: GLTF, extras: GLTF | null): THREE.AnimationClip[] {
   const h = hipsHeight(body);
   const fromCoach = clipsForBody(
-    coach.animations.filter((c) => ['Idle', 'Walk', 'QuickWalk', 'LookAround', 'RubHands'].includes(c.name)),
+    coach.animations.filter((c) => ['Idle', 'Walk', 'QuickWalk', 'LookAround', 'RubHands', 'Sit'].includes(c.name)),
     h / hipsHeight(coach),
   );
   const fromSlim = clipsForBody(

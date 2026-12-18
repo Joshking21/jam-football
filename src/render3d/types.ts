@@ -48,6 +48,9 @@ export interface Match3DContext {
   timeSlot?: TimeSlot;
   quality?: QualityPreset;
   choreographer?: any;
+  /** The substitutes, seated in each dugout in their tracksuit jackets. */
+  homeBench?: Player[];
+  awayBench?: Player[];
   /** The user's side: his coach stands in that technical area. */
   userSide?: 'home' | 'away';
 }

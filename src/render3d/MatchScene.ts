@@ -18,6 +18,7 @@ import { loadModelAsset } from './modelLoader';
 import { createCameras, CameraBundle } from './cameras';
 import { createPitchside, PitchsideBundle } from './pitchside';
 import { createTouchlineCoach, type TouchlineCoach, type TouchlineCue } from './touchlineCoach';
+import { createDugoutSubs, type DugoutSubs } from './dugoutSubs';
 import { createDugouts, type DugoutsBundle } from './dugouts';
 import { createLights, LightsBundle } from './lights';
 import { Choreographer, PlayerPaceMap, PlayerSteeringState } from './choreographer';
@@ -48,6 +49,7 @@ export class MatchScene {
   /** Shirt numbers by player id (the fourth official's board). */
   private squadNumbers = new Map<string, number>();
   private userSide: 'home' | 'away';
+  private subs: DugoutSubs;
   private dugouts: DugoutsBundle;
   public ball: BallBundle;
   public players: PlayersBundle;
@@ -172,6 +174,15 @@ export class MatchScene {
     this.touchline = createTouchlineCoach(this.userSide, myClub.colors.primary);
     this.scene.add(this.touchline.group);
     this.cameras.setCoachAnchor(this.touchline.position);
+    // The substitutes in the dugouts, tracksuit jackets on (Low: only the user's bench).
+    this.subs = createDugoutSubs(
+      ctx.homeClub,
+      ctx.awayClub,
+      ctx.homeBench ?? [],
+      ctx.awayBench ?? [],
+      this.quality === 'Low' ? [this.userSide] : ['home', 'away'],
+    );
+    this.scene.add(this.subs.group);
     // 7c. The dugouts and technical areas, where the managers stand.
     this.dugouts = createDugouts(ctx.homeClub, ctx.awayClub, this.quality);
     this.scene.add(this.dugouts.group);
@@ -656,6 +667,7 @@ export class MatchScene {
         this.standFlags.triggerGoal(this.pendingGoalSide);
         this.pitchside.cue(this.pendingGoalSide === 'home' ? 'goalHome' : 'goalAway');
         this.coachCue(this.pendingGoalSide === this.userSide ? 'goalFor' : 'goalAgainst');
+        this.subs.goal(this.pendingGoalSide);
       }
       this.pendingGoalSide = null;
     }
@@ -750,6 +762,7 @@ export class MatchScene {
     this.pitchside.update(delta, bPos);
     this.touchline.update(delta, bPos);
     this.updateFourth(delta, bPos);
+    this.subs.update(delta, bPos);
     this.players.update(delta);
 
     // Falls (§14.12.4): a knocked-down player follows his body's real rotation.
@@ -1110,6 +1123,7 @@ export class MatchScene {
       case 'SUB': {
         const num = (id: string | undefined) => (id ? this.squadNumbers.get(id) : undefined);
         this.showSubBoard(num(ev.playerId), num(ev.targetId));
+        if (ev.targetId) this.subs.subOn(ev.targetId);
         break;
       }
       case 'HALF_TIME':
@@ -1195,6 +1209,7 @@ export class MatchScene {
     this.standFlags.dispose();
     this.pitchside.dispose();
     this.touchline.dispose();
+    this.subs.dispose();
     if (this.fourth) {
       this.fourth.mixer.stopAllAction();
       this.fourth.materials.forEach((m) => m.dispose());

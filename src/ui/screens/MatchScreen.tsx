@@ -393,6 +393,8 @@ export const MatchScreen: React.FC = () => {
     const awayPlayers = awayClub.tactics.lineup
       .map((id) => (id ? gameState.players[id] : null))
       .filter((p): p is Player => Boolean(p));
+    const benchOf = (c: typeof homeClub) =>
+      c.tactics.bench.map((id) => (id ? gameState.players[id] : null)).filter((p): p is Player => Boolean(p));
 
     const captureState =
       typeof window !== 'undefined'
@@ -417,6 +419,8 @@ export const MatchScreen: React.FC = () => {
       timeSlot,
       quality,
       userSide,
+      homeBench: benchOf(homeClub),
+      awayBench: benchOf(awayClub),
     });
     sceneRef.current = scene;
     scene.cameras.setUserSide(userSide);
