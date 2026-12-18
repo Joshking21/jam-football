@@ -14,6 +14,7 @@ import type { Player } from '../core/types';
 import { TeamBusController } from './teamBus';
 import { generateCrestSvg, CLUB_EMBLEMS } from '../assets/procedural/crest';
 import { createAnimatedFlag, createContactShadow, pickNativeClip } from './rigUtil';
+import { tintMaterial } from '../render3d/pitchside';
 import type { Club, GameState } from '../core/types';
 import type { TimeOfDayBeat } from './types';
 
@@ -317,14 +318,26 @@ export class GroundsModel extends GlbRoomModel {
     // 3. Real rigged Meshy Gate Steward, Training Groundsman & Matchday Autograph Pen Cast
     if (stewardGltf) this.buildGateSteward(stewardGltf);
     if (groundsmanGltf) this.buildTrainingGroundsman(groundsmanGltf);
+    // Matchday fans (playtest 18 Dec, brief §2): the plaza full of supporters, and fans at the autograph rope in
+    // place of the staff who stood there.
+    const fans = (
+      await Promise.all(
+        ['fan_lad', 'fan_dad', 'fan_woman30'].map((n) =>
+          loadModelAsset(`models/grounds/${n}.glb`).catch(() => null),
+        ),
+      )
+    ).filter((g): g is NonNullable<typeof g> => !!g);
     this.buildAutographPenCrowd({
       ballboy: ballboyGltf,
-      groundsman: groundsmanGltf,
-      coach: pitchCoachGltf,
-      manager: pitchMgrGltf,
+      groundsman: fans[1] ?? groundsmanGltf,
+      coach: fans[0] ?? pitchCoachGltf,
+      manager: fans[2] ?? pitchMgrGltf,
       mascot: mascotGltf,
       photographer: photoGltf,
     });
+    if (fans.length) this.buildPlazaFans(fans);
+    void pitchCoachGltf;
+    void pitchMgrGltf;
     this.applyLivePieces();
   }
 
@@ -539,6 +552,74 @@ export class GroundsModel extends GlbRoomModel {
     this.group.add(root);
   }
 
+  /**
+   * The front plaza on matchday: a queue at the turnstiles, a queue at the kiosk hatch, and knots of supporters
+   * chatting, waiting, now and then clapping. Kept off the statue's island and the walk to the front doors (x -16).
+   */
+  private buildPlazaFans(fans: NonNullable<Awaited<ReturnType<typeof loadModelAsset>>>[]) {
+    const spots: [number, number, number, string][] = [
+      // The turnstiles (facade z -11.55, x -33): a queue facing them.
+      [-33.0, -12.9, 0, 'Wait'],
+      [-33.2, -13.7, 0.1, 'Wait'],
+      [-32.9, -14.5, -0.1, 'Wait'],
+      [-33.3, -15.3, 0.2, 'Clap'],
+      [-32.8, -16.1, 0, 'Wait'],
+      // The kiosk hatch (-8.5, -20.15): two waiting.
+      [-8.6, -21.3, Math.PI, 'Wait'],
+      [-8.4, -22.1, Math.PI, 'Wait'],
+      // A knot by the statue's island, talking.
+      [-28.6, -16.6, 2.2, 'Wait'],
+      [-27.4, -17.4, -2.6, 'Clap'],
+      [-28.9, -17.8, 1.0, 'Wait'],
+      // By the club shop end.
+      [-3.6, -15.2, 1.9, 'Wait'],
+      [-2.6, -15.9, -1.3, 'Cheer'],
+      // Further out, heading in.
+      [-11.6, -25.0, 0.2, 'Wait'],
+      [-21.0, -26.4, -0.3, 'Wait'],
+    ];
+    // Their red jackets and hats in the club's colours (most in the main colour, every third in the second), one
+    // tinted material per model and colour.
+    const { primary, secondary } = clubColors();
+    const cols = [new THREE.Color(primary), new THREE.Color(secondary)];
+    const tinted = new Map<string, THREE.Material>();
+    spots.forEach(([x, z, yaw, clipName], i) => {
+      const gltf = fans[i % fans.length]!;
+      const root = cloneModelScene(gltf);
+      root.name = `live_plaza_fan_${i}`;
+      const ci = i % 3 === 2 ? 1 : 0;
+      root.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const src = mesh.material as THREE.Material;
+        const key = `${src.uuid}:${ci}`;
+        if (!tinted.has(key)) tinted.set(key, tintMaterial(src, cols[ci]!, null));
+        mesh.material = tinted.get(key)!;
+      });
+      root.position.set(x, 0, z);
+      root.rotation.y = yaw;
+      // A little height variety, as a crowd has.
+      root.scale.setScalar(0.94 + ((i * 37) % 11) * 0.012);
+      root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.castShadow = false;
+        m.receiveShadow = true;
+      });
+      root.add(createContactShadow(0.45, 0.45, 0.44, 0.018));
+      const clip = pickNativeClip(gltf.animations, [clipName, 'Wait', 'Idle']);
+      if (clip) {
+        const mixer = new THREE.AnimationMixer(root);
+        const act = mixer.clipAction(clip);
+        act.timeScale = 0.9 + ((i * 13) % 7) * 0.03;
+        act.play();
+        mixer.update(((i * 1.7) % 1) * clip.duration);
+        this.castMixers.push(mixer);
+      }
+      this.matchdayCrowd.add(root);
+    });
+  }
+
   private buildAutographPenCrowd(cast: {
     ballboy: Awaited<ReturnType<typeof loadModelAsset>>;
     groundsman: Awaited<ReturnType<typeof loadModelAsset>>;
@@ -553,10 +634,10 @@ export class GroundsModel extends GlbRoomModel {
       gltf: Awaited<ReturnType<typeof loadModelAsset>>;
       preferred: string[];
     }[] = [
-      { x: 23.8, z: -10.1, gltf: cast.coach ?? cast.manager, preferred: ['Talk', 'Stand', 'Idle'] },
+      { x: 23.8, z: -10.1, gltf: cast.coach ?? cast.manager, preferred: ['Cheer', 'Talk', 'Stand', 'Idle'] },
       { x: 25.3, z: -10.0, gltf: cast.mascot, preferred: ['Wave', 'Cheer', 'Idle'] },
-      { x: 26.8, z: -10.2, gltf: cast.groundsman, preferred: ['Stand', 'Work', 'Idle'] },
-      { x: 28.4, z: -10.0, gltf: cast.manager ?? cast.coach, preferred: ['Talk', 'Stand', 'Idle'] },
+      { x: 26.8, z: -10.2, gltf: cast.groundsman, preferred: ['Clap', 'Stand', 'Work', 'Idle'] },
+      { x: 28.4, z: -10.0, gltf: cast.manager ?? cast.coach, preferred: ['Wait', 'Talk', 'Stand', 'Idle'] },
       { x: 30.1, z: -10.1, gltf: cast.photographer, preferred: ['Shoot', 'Crouch', 'Idle'] },
     ];
     for (const s of spots) {

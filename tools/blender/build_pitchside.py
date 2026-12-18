@@ -225,6 +225,18 @@ def c_player_clap(pb, t):  # geeing the line up: claps at the chest, a look back
     clap_arms(pb, 0.5 + 0.5 * wave(t * 6))
 
 
+def c_fan_wait(pb, t):  # in the plaza before the game: weight shifting, chatting, looking about
+    stand(pb, sway=wave(t) * 1.6, breath=wave(t * 4) * 1.4, look=wave(t) * 26 + wave(t * 3) * 6, nod=wave(t * 2) * 3)
+    player_hang(pb, wave(t * 2) * 3)
+
+
+def c_fan_cheer(pb, t):  # the bus is in: arms up and down, a little bounce
+    stand(pb, sway=wave(t * 2) * 2.0, breath=wave(t * 4) * 2.4, look=wave(t) * 12, nod=-5)
+    up = 0.5 + 0.5 * wave(t * 4)
+    set_arm(pb, 'Left', -60 - 40 * up, 14, 18 + 16 * up)
+    set_arm(pb, 'Right', -60 - 40 * up, 14, 18 + 16 * up)
+
+
 ROLES = {
     # role: (Meshy source, [(clip, fn, seconds)], extra)
     'steward': ('staff-steward', [('Watch', c_steward_watch, 9.0), ('Easy', c_steward_easy, 7.0)], {'walk': True}),
@@ -237,6 +249,11 @@ ROLES = {
     'manager': ('staff-suit-man', [('Watch', c_manager_watch, 9.0), ('Clap', c_coach_clap, 2.0)], {'walk': True}),
     'ceo': ('staff-suit-woman', [('Watch', c_manager_watch, 9.0), ('Clap', c_coach_clap, 2.0)], {'walk': True}),
     'groundsman': ('staff-groundsman', [('Watch', c_grounds_watch, 10.0)], {'walk': True}),
+    # Fans in the front plaza on matchday (the Meshy fans, tests-ai/M-fan-*).
+    'fan_lad': ('fan-lad', [('Wait', c_fan_wait, 9.0), ('Cheer', c_fan_cheer, 2.0), ('Clap', c_coach_clap, 2.0)], {}),
+    'fan_dad': ('fan-dad', [('Wait', c_fan_wait, 10.0), ('Cheer', c_fan_cheer, 2.0), ('Clap', c_coach_clap, 2.0)], {}),
+    'fan_woman30': ('fan-woman30', [('Wait', c_fan_wait, 9.0), ('Cheer', c_fan_cheer, 2.0),
+                                    ('Clap', c_coach_clap, 2.0)], {}),
     'player_slim': ('player-slim', [('Wait', c_player_wait, 9.0), ('Loose', c_player_loose, 4.0),
                                     ('Clap', c_player_clap, 3.0)], {}),
     'player_stocky': ('player-stocky', [('Wait', c_player_wait, 10.0), ('Loose', c_player_loose, 4.0),

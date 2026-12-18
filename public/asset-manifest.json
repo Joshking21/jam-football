@@ -49,6 +49,15 @@
     "models/dressing/dressing.glb": {
       "bytes": 1431148
     },
+    "models/grounds/fan_dad.glb": {
+      "bytes": 362072
+    },
+    "models/grounds/fan_lad.glb": {
+      "bytes": 352312
+    },
+    "models/grounds/fan_woman30.glb": {
+      "bytes": 361268
+    },
     "models/grounds/grounds.glb": {
       "bytes": 3574784
     },
