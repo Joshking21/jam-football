@@ -1,5 +1,6 @@
 // SPEC §11.25.1-11.25.4 ClubScene and scene manager
 import * as THREE from 'three';
+import { loadModelAsset } from '../render3d/modelLoader';
 import type { OfficeModel } from './officeModel';
 import type { RoomModelLike } from './roomModel';
 import { RoomCollision } from './roomCollision';
@@ -156,6 +157,11 @@ export class ClubScene {
   private focusFrom: CameraPose | null = null;
   private tableRect: ScreenRect | null = null;
   private tableSettled = false;
+  /** The TV remote held in view beside the wall TV while the coach watches it (tools/blender/build_remote.py). */
+  private tvRemote: THREE.Group | null = null;
+  private tvRemoteLoad: Promise<void> | null = null;
+  private tvRemoteShow = 0;
+  private tvRemotePress: { mesh: THREE.Object3D; t: number; z: number } | null = null;
   private onTableSettled?: (settled: boolean) => void;
   // Live surfaces (liveSurfaces.ts): every screen lies on a surface like the table. The panel's aspect comes from
   // the mesh; laid is false when the room has no such mesh yet (the panel is then centred over the room).
@@ -1032,6 +1038,88 @@ export class ClubScene {
       return;
     }
     this.enterFocus(spot);
+  }
+
+  /**
+   * The remote beside the wall TV (playtest 18 Dec, brief §5): it rises into view at the right of the screen when
+   * the coach settles on the TV, tilted toward him; its buttons change the channel (the League screen listens for
+   * 'tv:channel'). Kept in the scene at zero scale once loaded, so its shaders are built before it is first seen.
+   */
+  private updateTvRemote(dt: number) {
+    const want = this.isFocused && this.focusHotspot?.id === 'wall_tv' && this.tableSettled;
+    if (want && !this.tvRemoteLoad) {
+      this.tvRemoteLoad = loadModelAsset('models/office/tv_remote.glb')
+        .then((g) => {
+          if (!g) return;
+          const root = new THREE.Group();
+          root.name = 'tv_remote';
+          const model = g.scene;
+          model.traverse((o) => {
+            const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+            // Not lost in the room's shade so close to the lens: a faint lift on the body, the labels lit.
+            if (m && 'emissive' in m && !m.name.startsWith('RemoteLabel') && !m.name.startsWith('Led')) {
+              m.emissive = m.color.clone().multiplyScalar(0.35);
+              m.emissiveIntensity = 1;
+            }
+            (o as THREE.Mesh).frustumCulled = false;
+          });
+          // Built lying face up (its face +Y, its length along -Z): stood up to face the lens.
+          model.rotation.x = Math.PI / 2;
+          model.scale.setScalar(0.82);
+          root.add(model);
+          root.scale.setScalar(0);
+          this.scene.add(root);
+          this.tvRemote = root;
+        })
+        .catch(() => undefined);
+    }
+    const r = this.tvRemote;
+    if (!r) return;
+    this.tvRemoteShow = THREE.MathUtils.clamp(this.tvRemoteShow + (want ? dt / 0.35 : -dt / 0.2), 0, 1);
+    const k = this.tvRemoteShow * this.tvRemoteShow * (3 - 2 * this.tvRemoteShow);
+    r.visible = true;
+    r.scale.setScalar(k < 0.001 ? 0 : 1);
+    if (k < 0.001) return;
+    // Bottom right of the view, outside the TV's picture: 0.5 m in front of the lens, rising up as it appears.
+    const cam = this.camera;
+    const halfH = 0.5 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    const halfW = halfH * cam.aspect;
+    const local = new THREE.Vector3(halfW * 0.86, -halfH * 0.18 - (1 - k) * halfH, -0.5);
+    r.position.copy(local.applyQuaternion(cam.quaternion).add(cam.position));
+    r.quaternion
+      .copy(cam.quaternion)
+      .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.18, -0.3, 0.1)));
+    // A pressed button sinks for a moment.
+    const p = this.tvRemotePress;
+    if (p) {
+      p.t -= dt;
+      p.mesh.position.z = p.z - (p.t > 0 ? 0.0012 : 0);
+      if (p.t <= 0) this.tvRemotePress = null;
+    }
+  }
+
+  /** A click on the remote: true when it hit a button (the channel changes, the button sinks). */
+  private tvRemoteClick(x: number, y: number): boolean {
+    const r = this.tvRemote;
+    if (!r || this.tvRemoteShow < 0.9) return false;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((x - rect.left) / rect.width) * 2 - 1,
+      -((y - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hit = this.raycaster.intersectObject(r, true)[0];
+    if (!hit) return false;
+    let o: THREE.Object3D | null = hit.object;
+    while (o && !/^(btn_|key_)/.test(o.name)) o = o.parent;
+    if (!o) return true; // the body: swallow the click
+    if (this.tvRemotePress) this.tvRemotePress.mesh.position.z = this.tvRemotePress.z;
+    this.tvRemotePress = { mesh: o, t: 0.14, z: o.position.z };
+    const ch = o.name.match(/^btn_ch(\d)$/);
+    const detail = ch ? Number(ch[1]) : o.name === 'btn_up' ? 'next' : o.name === 'btn_down' ? 'prev' : null;
+    if (detail !== null) window.dispatchEvent(new CustomEvent('tv:channel', { detail }));
+    if (o.name === 'btn_power') this.exitFocus();
+    return true;
   }
 
   private setTableSettled(v: boolean) {
@@ -2182,6 +2270,7 @@ export class ClubScene {
 
     el.addEventListener('mousedown', (e) => {
       if (this.title) return;
+      if (e.button === 0 && this.tvRemoteClick(e.clientX, e.clientY)) return;
       if (e.button === 0 && this.isAngled3DFocus() === 'tactics3d') {
         const r = el.getBoundingClientRect();
         const ndc = new THREE.Vector2(
@@ -2894,6 +2983,7 @@ export class ClubScene {
     }
 
     this.updateBuilding(dt);
+    this.updateTvRemote(dt);
 
     const headPositions = this.peopleManager.getAll().map((p) => {
       return [p.position[0], p.position[1] + 1.62, p.position[2]] as [number, number, number];

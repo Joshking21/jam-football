@@ -274,10 +274,12 @@ export const SurfacePanel: React.FC<Props> = ({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        pointerEvents: settled ? 'auto' : 'none',
-        background: settled
-          ? 'radial-gradient(ellipse 72% 72% at 50% 50%, rgba(5, 8, 14, 0) 48%, rgba(5, 8, 14, 0.36) 100%)'
-          : 'none',
+        // The wall TV leaves the room round it live: clicks there reach the 3D remote (ClubScene.tvRemoteClick).
+        pointerEvents: settled && !wallTv ? 'auto' : 'none',
+        background:
+          settled && !wallTv
+            ? 'radial-gradient(ellipse 72% 72% at 50% 50%, rgba(5, 8, 14, 0) 48%, rgba(5, 8, 14, 0.36) 100%)'
+            : 'none',
         transition: 'background 240ms ease',
         zIndex: 50,
       }}
@@ -287,8 +289,15 @@ export const SurfacePanel: React.FC<Props> = ({
         className="surface-panel"
         style={{
           position: 'relative',
-          width,
-          height,
+          // The wall TV: the picture sits inside the set (2.2 x 1.24 m, build_office.py), its bezel and the wall round
+          // it in view, room at the right for the remote (playtest 18 Dec, refs 08/09: "flat 2D").
+          ...(wallTv
+            ? {
+                height: `min(calc((100vh - ${top} - ${bottom}) * 0.9), calc((100vw - 2 * ${side} - 300px) / 1.774))`,
+                aspectRatio: '2.2 / 1.24',
+                width: 'auto',
+              }
+            : { width, height }),
           background: 'var(--bg, #0B0F16)',
           overflow: 'hidden',
           display: 'flex',

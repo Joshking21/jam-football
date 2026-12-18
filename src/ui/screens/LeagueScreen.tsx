@@ -1,7 +1,7 @@
 // Implements SPEC §11.11 League screen (on-air broadcast world)
 // Tabs: Table (full table with FlipList, 1st gold mark, 2-3 accent, bottom 2 red),
 // Results by matchday (selector 1-18), Stats (Top scorers, assists, ratings, clean sheets), Clubs.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useStore } from '../../state/store';
 import { Panel } from '../components/Panel';
 import { Crest } from '../components/Crest';
@@ -16,6 +16,29 @@ export const LeagueScreen: React.FC = () => {
   const gameState = useStore((state) => state.gameState);
   const [activeTab, setActiveTab] = useState<LeagueTab>('TABLE');
   const [selectedMatchday, setSelectedMatchday] = useState<number>(gameState?.matchday || 1);
+  // The wall TV's remote (ClubScene.tvRemoteClick) and the arrow keys change the channel.
+  useEffect(() => {
+    const order: LeagueTab[] = ['TABLE', 'RESULTS', 'STATS', 'CLUBS'];
+    const step = (d: number) =>
+      setActiveTab((t) => order[(order.indexOf(t) + d + order.length) % order.length]!);
+    const onChannel = (e: Event) => {
+      const d = (e as CustomEvent<number | 'next' | 'prev'>).detail;
+      if (d === 'next') step(1);
+      else if (d === 'prev') step(-1);
+      else if (typeof d === 'number' && order[d - 1]) setActiveTab(order[d - 1]!);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName)) return;
+      if (e.key === 'PageDown' || e.key === ']') step(1);
+      if (e.key === 'PageUp' || e.key === '[') step(-1);
+    };
+    window.addEventListener('tv:channel', onChannel);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('tv:channel', onChannel);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
 
   if (!gameState) return null;
 
@@ -71,21 +94,69 @@ export const LeagueScreen: React.FC = () => {
               justifyContent: 'space-between',
             }}
           >
-            <div>
-              <h1
+            {/* A sports channel's on-air look: the network bug, the channel number, LIVE. */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+              <div
                 style={{
-                  fontSize: '32px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minWidth: '64px',
+                  padding: '6px 10px',
+                  background: 'var(--accent)',
+                  color: 'var(--accent-ink)',
                   fontFamily: 'var(--font-head)',
-                  margin: 0,
+                  lineHeight: 1,
                 }}
               >
-                MERIDIAN LEAGUE TABLE & STANDINGS
-              </h1>
-              <div
-                className="broadcast-label"
-                style={{ color: 'var(--text-dim)', marginTop: '2px' }}
-              >
-                Season 2026/27 · 10 Clubs · 18 Matchdays
+                <span style={{ fontSize: '11px', letterSpacing: '0.16em', fontWeight: 700 }}>CH</span>
+                <span style={{ fontSize: '30px', fontWeight: 700 }}>
+                  {(['TABLE', 'RESULTS', 'STATS', 'CLUBS'] as LeagueTab[]).indexOf(activeTab) + 1}
+                </span>
+              </div>
+              <div>
+                <div
+                  className="broadcast-label"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    color: 'var(--text-dim)',
+                    fontSize: '12px',
+                    letterSpacing: '0.16em',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      background: '#e5322d',
+                      boxShadow: '0 0 6px rgba(229,50,45,0.8)',
+                    }}
+                  />
+                  MERIDIAN SPORTS · LIVE
+                </div>
+                <h1
+                  style={{
+                    fontSize: '30px',
+                    fontFamily: 'var(--font-head)',
+                    margin: '2px 0 0',
+                  }}
+                >
+                  {
+                    {
+                      TABLE: 'THE TABLE',
+                      RESULTS: 'RESULTS ROUND-UP',
+                      STATS: 'STATS ZONE',
+                      CLUBS: 'CLUB GUIDE',
+                    }[activeTab]
+                  }
+                </h1>
+                <div className="broadcast-label" style={{ color: 'var(--text-dim)', marginTop: '2px' }}>
+                  Meridian League · Season 2026/27 · 10 clubs · 18 matchdays
+                </div>
               </div>
             </div>
 
@@ -99,13 +170,13 @@ export const LeagueScreen: React.FC = () => {
                 border: '1px solid var(--border)',
               }}
             >
-              {(['TABLE', 'RESULTS', 'STATS', 'CLUBS'] as LeagueTab[]).map((tab) => (
+              {(['TABLE', 'RESULTS', 'STATS', 'CLUBS'] as LeagueTab[]).map((tab, i) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
                   className="broadcast-label"
                   style={{
-                    padding: '6px 14px',
+                    padding: '6px 12px',
                     borderRadius: 'var(--radius-s)',
                     backgroundColor: activeTab === tab ? 'var(--accent)' : 'transparent',
                     color: activeTab === tab ? 'var(--accent-ink)' : 'var(--text-dim)',
@@ -113,6 +184,7 @@ export const LeagueScreen: React.FC = () => {
                     fontSize: '12px',
                   }}
                 >
+                  <span style={{ opacity: 0.6, marginRight: 6 }}>{i + 1}</span>
                   {tab}
                 </button>
               ))}
