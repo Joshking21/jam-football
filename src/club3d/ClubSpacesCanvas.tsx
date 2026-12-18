@@ -61,6 +61,8 @@ function openClubScene(which: string) {
   }
 }
 
+const beatTimers = new Set<number>();
+
 export type ClubWorldMode = 'title' | 'held' | 'club';
 
 // The live Tactics screen, laid on the office's touchscreen table while the coach looks down at it (§11.25.3)
@@ -163,6 +165,12 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
       else setScreen(targetScreen as any);
     });
 
+    // The day and time of day for the score bug and the week board (polled: it changes a few times a week).
+    const beatTimer = window.setInterval(
+      () => useStore.getState().setClubBeat(scene.timeOfDayController.getBeat()),
+      500,
+    );
+    beatTimers.add(beatTimer);
     scene.setOnSurfaceInfo(setSurface);
     scene.setOnWarmProgress(setWarmth);
 
@@ -214,6 +222,8 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
 
     return () => {
       setTitleScene(null);
+      beatTimers.forEach((t) => window.clearInterval(t));
+      beatTimers.clear();
       scene.dispose();
       sceneRef.current = null;
     };

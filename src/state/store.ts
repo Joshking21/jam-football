@@ -99,6 +99,9 @@ export interface AppState {
   /** The autosave has been looked for (the title's 3D club waits for it: it wears the save's colours). */
   autosaveChecked: boolean;
   toast: ToastMessage | null;
+  /** The club's day and time of day (club3d timeOfDay.ts), for the score bug and the training week. */
+  clubBeat: 'monday_morning' | 'wednesday_afternoon' | 'friday_evening' | 'matchday' | null;
+  setClubBeat: (beat: AppState['clubBeat']) => void;
 
   // Actions
   setScreen: (screen: AppScreen) => void;
@@ -263,6 +266,8 @@ export const useStore = create<AppState>((set, get) => {
     autosaveMeta: null,
     autosaveChecked: false,
     toast: null,
+    clubBeat: null,
+    setClubBeat: (clubBeat) => set((st) => (st.clubBeat === clubBeat ? st : { clubBeat })),
 
     setScreen: (screen: AppScreen) => set({ screen }),
 
@@ -1371,7 +1376,9 @@ export const useStore = create<AppState>((set, get) => {
     resolveFACaseDecision: (choice: FACaseChoice) => {
       const state = get().gameState;
       if (!state || !state.activeFACase) return;
-      const rng = createRng(deriveSeed(state.seed, 'resolve-fa-case', `${state.matchday}-${state.activeFACase.id}`));
+      const rng = createRng(
+        deriveSeed(state.seed, 'resolve-fa-case', `${state.matchday}-${state.activeFACase.id}`),
+      );
       const result = resolveFACase(state, choice, rng);
       set({ gameState: result.next });
       get().showToast(result.summary, 'info');

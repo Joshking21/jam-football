@@ -65,6 +65,13 @@ export const TrainingScreen: React.FC = () => {
     return () => ro.disconnect();
   }, []);
   const gameState = useStore((state) => state.gameState);
+  // Which day column is today, from the club walk's beat (Mon -> Day 2 ... matchday -> Day 7).
+  const clubBeat = useStore((state) => state.clubBeat);
+  const todayCol = clubBeat
+    ? (({ monday: 1, wednesday: 3, friday: 5, matchday: 6 } as Record<string, number>)[
+        clubBeat.split('_')[0] ?? ''
+      ] ?? -1)
+    : -1;
   const updateUserTraining = useStore((state) => state.updateUserTraining);
   const setWeeklyTrainingSlot = useStore((state) => state.setWeeklyTrainingSlot);
   const applyTrainingTemplate = useStore((state) => state.applyTrainingTemplate);
@@ -538,14 +545,19 @@ export const TrainingScreen: React.FC = () => {
               ].map(([d, s], i) => (
                 <div
                   key={i}
+                  title={i === todayCol ? 'Today' : undefined}
                   style={{
                     fontFamily: 'Barlow Condensed, sans-serif',
                     fontSize: '14px',
                     fontWeight: 700,
                     letterSpacing: '0.08em',
                     textTransform: 'uppercase',
-                    color: '#3a4654',
-                    borderBottom: '2px solid rgba(30,42,56,0.3)',
+                    // Today stands out on the board (playtest 18 Dec, ref 04): club-colour underline and a dot.
+                    color: i === todayCol ? 'var(--club-primary, #1E2A38)' : '#3a4654',
+                    borderBottom:
+                      i === todayCol
+                        ? '4px solid var(--club-primary, #1E2A38)'
+                        : '2px solid rgba(30,42,56,0.3)',
                     paddingBottom: '3px',
                     display: 'flex',
                     flexDirection: 'column',
@@ -562,6 +574,9 @@ export const TrainingScreen: React.FC = () => {
                     }}
                   >
                     {s}
+                    {i === todayCol && (
+                      <span style={{ color: 'var(--club-primary, #1E2A38)' }}> · Today</span>
+                    )}
                   </small>
                 </div>
               ))}

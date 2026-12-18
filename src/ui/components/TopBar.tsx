@@ -128,6 +128,13 @@ export const TabletDock: React.FC = () => {
   );
 };
 
+const DAY_TIME: Record<string, { day: string; time: string; title: string }> = {
+  monday_morning: { day: 'Mon', time: '09:30', title: 'Monday morning · day 2 of 7' },
+  wednesday_afternoon: { day: 'Wed', time: '14:30', title: 'Wednesday afternoon · day 4 of 7' },
+  friday_evening: { day: 'Fri', time: '19:00', title: 'Friday evening · day 6 of 7' },
+  matchday: { day: 'Sat', time: 'Matchday', title: 'Saturday · matchday' },
+};
+
 export const TopBar: React.FC = () => {
   const gameState = useStore((state) => state.gameState);
   const currentScreen = useStore((state) => state.screen);
@@ -136,6 +143,9 @@ export const TopBar: React.FC = () => {
   const advanceGame = useStore((state) => state.advanceGame);
   const { tabs, open } = useNavTabs();
   const userClub = gameState ? gameState.clubs[gameState.userClubId] : null;
+  const clubBeat = useStore((state) => state.clubBeat);
+  // Day and time in the club (playtest polish brief §4: "MD 1 · Wed (Day 4/7) · 14:30").
+  const dayTime = clubBeat ? DAY_TIME[clubBeat] : null;
 
   // Where we stand: "Preseason" / "MD 7/18 · 3rd · 14 pts".
   let standing = '';
@@ -300,6 +310,27 @@ export const TopBar: React.FC = () => {
                 }}
               >
                 {standing}
+              </div>
+            )}
+            {dayTime && standing !== 'Preseason' && (
+              <div
+                title={dayTime.title}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '0 12px',
+                  borderLeft: '1px solid rgba(255,255,255,0.12)',
+                  fontWeight: 600,
+                  fontSize: 13,
+                  letterSpacing: '0.06em',
+                  textTransform: 'uppercase',
+                  color: '#C9D2DC',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <span style={{ color: '#F1F3F6' }}>{dayTime.day}</span>
+                <span className="tabular-nums">{dayTime.time}</span>
               </div>
             )}
             <div
