@@ -15,6 +15,7 @@ import { Steam } from './steam';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { scaleLights } from './roomModel';
 import { createContactShadow } from './rigUtil';
+import { paintCorkboard } from './officeCorkboard';
 
 export const OFFICE_CX = -12;
 export const OFFICE_CZ = 6.5; // 10 x 8 m office (28 Nov): door wall on the corridor at z 1.5
@@ -89,6 +90,8 @@ export class OfficeModel {
   private beat: TimeOfDayBeat | null = null;
   private byName = new Map<string, THREE.Object3D>();
   private clockPivots: { hour: THREE.Object3D; minute: THREE.Object3D } | null = null;
+  /** The cork board's painted notes (officeCorkboard.ts), laid over the cork by the door. */
+  private cork: { canvas: HTMLCanvasElement; tex: THREE.CanvasTexture; key: string } | null = null;
   private paper: { canvas: HTMLCanvasElement; tex: THREE.CanvasTexture; headline: string } | null =
     null;
   private phoneLight: THREE.Object3D | null = null;
@@ -220,6 +223,7 @@ export class OfficeModel {
     this.buildLights();
     this.buildClock();
     this.buildPaper();
+    this.buildCork();
     this.buildDeskBlotter(model);
     this.buildSteam();
     this.phoneLight = this.byName.get('live_phone_light') ?? null;
@@ -463,6 +467,38 @@ export class OfficeModel {
 
   // --- The local paper ---------------------------------------------------------------------------------
 
+  /**
+   * A transparent panel over the cork, the size of the board, from the result cards' box (the board itself is merged
+   * into the static mesh). The cards and stickers are hidden: the canvas draws them with the real scores.
+   */
+  private buildCork() {
+    const cards = [...this.byName.entries()].filter(([n]) => /^live_result_\d+_\d+$/.test(n)).map(([, o]) => o);
+    const parent = cards[0]?.parent;
+    if (!parent) return;
+    const box = new THREE.Box3();
+    for (const o of cards) {
+      const m = o as THREE.Mesh;
+      if (!m.geometry) continue;
+      m.geometry.computeBoundingBox();
+      box.union(m.geometry.boundingBox!.clone().applyMatrix4(m.matrix));
+    }
+    if (box.isEmpty()) return;
+    const c = box.getCenter(new THREE.Vector3());
+    const canvas = document.createElement('canvas');
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.02, roughness: 0.9 });
+    // The cork is 1.5 x 0.95 m (build_office.py); the plane is a touch inside it, a hair proud of the cards' face.
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(1.46, 0.92), mat);
+    plane.name = 'cork_notes';
+    plane.position.set(box.min.x - 0.002, c.y, c.z);
+    plane.rotation.y = -Math.PI / 2; // faces -x, into the room
+    parent.add(plane);
+    this.cork = { canvas, tex, key: '' };
+    for (const [n, o] of this.byName) if (/^live_(result|sticker)_\d+_\d+$/.test(n)) o.visible = false;
+  }
+
   private buildPaper() {
     const mesh = this.byName.get('screen_paper') as THREE.Mesh | undefined;
     if (!mesh) return;
@@ -565,8 +601,9 @@ export class OfficeModel {
       const k = i % 4;
       const card = this.byName.get(`live_result_${r}_${k}`);
       const sticker = this.byName.get(`live_sticker_${r}_${k}`) as THREE.Mesh | undefined;
-      if (card) card.visible = i < mine.length;
-      if (sticker) {
+      if (card) card.visible = !this.cork && i < mine.length;
+      if (sticker && this.cork) sticker.visible = false;
+      else if (sticker) {
         const o = outcome[i];
         sticker.visible = !!o;
         const m =
@@ -621,6 +658,21 @@ export class OfficeModel {
       [...gs.news].reverse().find((n) => n.clubIds.includes(gs.userClubId)) ??
       gs.news[gs.news.length - 1];
     this.drawPaper(story?.headline ?? `${club.name} prepare for the new season`);
+
+    if (this.cork) {
+      const squad = Object.values(gs.players).filter((p) => p.clubId === club.id);
+      const key = [
+        gs.matchday,
+        outcome.join(''),
+        squad.map((p) => `${p.injury?.matchdaysOut ?? '-'}${p.suspendedMatches}${p.yellowAccumulation}`).join(''),
+        gs.table.map((r) => r.pts).join(','),
+      ].join('|');
+      if (key !== this.cork.key) {
+        this.cork.key = key;
+        paintCorkboard(this.cork.canvas, gs, club);
+        this.cork.tex.needsUpdate = true;
+      }
+    }
   }
 
   private findMaterials(names: string[]) {
