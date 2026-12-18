@@ -90,6 +90,11 @@ export class VoiceQueue {
     return this.activeCaption;
   }
 
+  /** The AnalyserNode of the line playing now (feeds a speaker's mouth, §14.11.7), or null in caption fallback. */
+  public getAnalyser(): AnalyserNode | null {
+    return this.currentTask && this.currentSource ? this.analyser : null;
+  }
+
   public getMouthOpenness(): number {
     return this.mouthOpenness;
   }
