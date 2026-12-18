@@ -8,6 +8,7 @@ import { GlbRoomModel } from './roomModel';
 import { addWind } from './wind';
 import { TrophyCabinet } from './trophyCabinet';
 import type { GameState } from '../core/types';
+import { paintHonours, paintNotice, paintPoster } from './corridorBoards';
 
 interface Leaf {
   pivot: THREE.Object3D;
@@ -59,10 +60,77 @@ export class CorridorModel extends GlbRoomModel {
 
   public override applyState(gs: GameState) {
     this.cabinet.applyState(gs);
+    this.state = gs;
+    this.paintBoards();
+  }
+
+  private state: GameState | null = null;
+  private boardsKey = '';
+  private honoursPanel: THREE.Mesh | null = null;
+
+  /** The poster, the noticeboard and the honours board, from the save (corridorBoards.ts); redrawn when they change. */
+  private paintBoards() {
+    const gs = this.state;
+    if (!gs || !this.model || typeof document === 'undefined') return;
+    const club = gs.clubs[gs.userClubId];
+    if (!club) return;
+    const key = [
+      gs.matchday,
+      gs.pendingMatch?.fixtureId ?? '',
+      gs.table.map((r) => r.clubId + r.pts).join(''),
+      gs.monthlyAwards?.length ?? 0,
+      gs.awards ? 1 : 0,
+      club.id,
+    ].join('|');
+    if (key === this.boardsKey) return;
+    this.boardsKey = key;
+    const lay = (name: string, tex: THREE.Texture | null) => {
+      const mesh = this.byName.get(name) as THREE.Mesh | undefined;
+      if (!mesh?.isMesh || !tex) return;
+      const old = mesh.material as THREE.MeshStandardMaterial;
+      if (old.userData?.board) old.map?.dispose();
+      const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75 });
+      m.userData.board = true;
+      mesh.material = m;
+    };
+    lay('screen_poster', paintPoster(gs, club, false));
+    lay('screen_noticeboard', paintNotice(gs, club, false));
+    // The honours board: a panel over the oak face, the modelled gilt lines hidden under it.
+    // (The board and its gilt title are merged with the other oak and gold in the glb: the ten gilt lines,
+    // live_honours_line_*, give its place. Build_corridor.py: the board 1.5 x 1.4 m centred 1.9 m up, the lines
+    // centred 0.05 m left of it.)
+    const lines = [...this.byName].filter(([n]) => n.startsWith('live_honours_line_')).map(([, o]) => o);
+    if (lines.length > 0) {
+      const tex = paintHonours(gs, club, true);
+      if (!this.honoursPanel) {
+        const box = new THREE.Box3();
+        for (const o of lines) box.expandByObject(o);
+        const centre = box.getCenter(new THREE.Vector3());
+        // The face toward the corridor's middle (z = 0 runs down it), just proud of the gilt title strip.
+        const front = centre.z > 0 ? box.min.z - 0.006 : box.max.z + 0.006;
+        const panel = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.5, 1.4),
+          new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05 }),
+        );
+        panel.position.set(centre.x + 0.05, 1.9, front);
+        panel.rotation.y = centre.z > 0 ? Math.PI : 0;
+        panel.name = 'honours_panel';
+        this.group.add(panel);
+        this.honoursPanel = panel;
+        for (const [name, o] of this.byName)
+          if (name.startsWith('live_honours_line_')) o.visible = false;
+      }
+      const mat = this.honoursPanel.material as THREE.MeshStandardMaterial;
+      mat.map?.dispose();
+      mat.map = tex;
+      mat.needsUpdate = true;
+    }
   }
 
   protected override onLoaded() {
     this.group.add(this.cabinet.group);
+    this.boardsKey = '';
+    this.paintBoards();
     // The plants stir in the draught from the doors.
     this.model?.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined;

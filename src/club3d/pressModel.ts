@@ -55,7 +55,15 @@ export class PressModel extends GlbRoomModel {
     // A derby or a bad run brings more cameras (1 normally, up to 4).
     this.cameras = pressCameraCount(gs);
     this.applyLivePieces();
+    const code = gs.clubs[gs.userClubId]?.code ?? '';
+    if (code !== this.clubCode) {
+      this.clubCode = code;
+      if (this.model) this.paintBackdrop();
+    }
   }
+
+  /** The club's three letters, for the backdrop's crest tiles. */
+  private clubCode = '';
 
   protected override onLoaded() {
     this.paintBackdrop();
@@ -168,11 +176,16 @@ export class PressModel extends GlbRoomModel {
     }
   }
 
-  /** The step-and-repeat backdrop: a lattice of simple shield shapes in the club's colours (no text). */
+  /**
+   * The step-and-repeat backdrop (playtest 18 Dec, brief §5): a staggered grid of tiles in the club's colours, the
+   * club crest with its code, the Meridian League wordmark, and the local firms whose boards ring the pitch (all
+   * made up for the game, as on the advertising boards).
+   */
   private paintBackdrop() {
     const mesh = this.byName.get('screen_backdrop') as THREE.Mesh | undefined;
     if (!mesh?.isMesh || typeof document === 'undefined') return;
     const { primary, secondary } = clubColors();
+    const code = (this.clubCode || 'FC').toUpperCase();
     const c = document.createElement('canvas');
     c.width = 2048;
     c.height = 782;
@@ -189,11 +202,40 @@ export class PressModel extends GlbRoomModel {
       ctx.closePath();
       ctx.fill();
     };
-    ctx.fillStyle = secondary;
-    const step = 150;
-    for (let row = 0; row * (step * 0.75) < c.height + step; row++)
-      for (let col = -1; col * step < c.width + step; col++)
-        shield(col * step + (row % 2 ? step / 2 : 0) + 40, row * step * 0.75 + 50, 46);
+    const SPONSORS = ['HARBOUR BREW', 'CALLOWAY DOCKS', 'REDCLIFF MOTORS', 'OLD QUAY INN', 'MARSH TIMBER'];
+    const W = 300;
+    const H = 130;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    let n = 0;
+    for (let row = 0; row * H < c.height + H; row++)
+      for (let col = -1; col * W < c.width + W; col++) {
+        const x = col * W + (row % 2 ? W / 2 : 0) + W / 2;
+        const y = row * H + H / 2;
+        const kind = (col + row * 2 + 30) % 3;
+        if (kind === 0) {
+          // The crest and the club's code.
+          ctx.fillStyle = secondary;
+          shield(x - 58, y, 54);
+          ctx.fillStyle = primary;
+          ctx.font = '700 22px "Barlow Condensed", "Arial Narrow", sans-serif';
+          ctx.fillText(code.slice(0, 3), x - 58, y - 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 40px "Barlow Condensed", "Arial Narrow", sans-serif';
+          ctx.fillText(code, x + 26, y + 2);
+        } else if (kind === 1) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 34px "Barlow Condensed", "Arial Narrow", sans-serif';
+          ctx.fillText('MERIDIAN', x, y - 16);
+          ctx.fillStyle = secondary;
+          ctx.font = '600 22px "Barlow Condensed", "Arial Narrow", sans-serif';
+          ctx.fillText('L E A G U E', x, y + 18);
+        } else {
+          ctx.fillStyle = 'rgba(255,255,255,0.82)';
+          ctx.font = '600 30px "Barlow Condensed", "Arial Narrow", sans-serif';
+          ctx.fillText(SPONSORS[n++ % SPONSORS.length]!, x, y);
+        }
+      }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.flipY = false;

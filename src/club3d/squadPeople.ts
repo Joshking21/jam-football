@@ -523,8 +523,12 @@ export class SquadPeople {
     coach: THREE.Vector3 | null,
     theo: { clip: string | null; at: THREE.Vector3 } | null,
   ) {
+    // One place at a time (brief §4.4): Wednesday afternoon they're out on the training pitch, so the room is empty.
     const on =
-      shown.has('dressing') && (beat !== 'matchday') !== this.matchdayXI && this.men.length > 0;
+      shown.has('dressing') &&
+      beat !== 'wednesday_afternoon' &&
+      (beat !== 'matchday') !== this.matchdayXI &&
+      this.men.length > 0;
     this.group.visible = on;
     if (!on) {
       this.coachIn = false;
@@ -532,8 +536,8 @@ export class SquadPeople {
     }
     if (beat !== this.beat) {
       this.beat = beat;
-      // Just off the training pitch (Wednesday afternoon, Friday evening): still blowing a bit.
-      const blown = beat === 'wednesday_afternoon' || beat === 'friday_evening' ? 0.55 : 0;
+      // Just off the training pitch on Friday evening: still blowing a bit.
+      const blown = beat === 'friday_evening' ? 0.55 : 0;
       for (const m of this.men) m.motion.exertion = Math.max(m.motion.exertion, blown);
     }
     this.react(dt, coach, theo);
