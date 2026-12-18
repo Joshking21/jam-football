@@ -44,13 +44,16 @@
       "bytes": 657236
     },
     "models/corridor/corridor.glb": {
-      "bytes": 17271232
+      "bytes": 1462296
     },
     "models/dressing/dressing.glb": {
-      "bytes": 1412168
+      "bytes": 1431148
     },
     "models/grounds/grounds.glb": {
       "bytes": 3574784
+    },
+    "models/grounds/groundsman_mower.glb": {
+      "bytes": 237196
     },
     "models/grounds/team_bus.glb": {
       "bytes": 102044
@@ -1194,6 +1197,9 @@
     },
     "models/tex/wooden_picnic_table_top_nor_gl_1k-7e3c13aa25.ktx2": {
       "bytes": 37413
+    },
+    "models/training/training_equipment_pack.glb": {
+      "bytes": 220660
     },
     "models/tunnel/tunnel.glb": {
       "bytes": 319212

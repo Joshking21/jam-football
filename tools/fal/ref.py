@@ -853,6 +853,19 @@ REFS = {
             "on it."
         ),
     },
+    # Playtest polish brief (18 Dec, §7): Meshy props, prompts as given in docs/design/CLAUDE-PLAYTEST-POLISH-BRIEF.md.
+    "prop-mower": {
+        "dir": "P11-grounds",
+        "size": [1024, 1024],
+        "seeds": [941, 942],
+        "prompt": "A real DSLR studio product photograph of a traditional British walk-behind heavy cylinder grass sports turf lawnmower with dark green steel body, front metal roller, rear handlebar and canvas grass collector box, slightly weathered matte painted metal, three-quarter side view, the whole machine in frame with a margin all round, plain neutral grey background, even studio lighting, no text, no logos.",
+    },
+    "prop-trainpack": {
+        "dir": "P11-grounds",
+        "size": [1344, 768],
+        "seeds": [945, 946],
+        "prompt": "A real DSLR studio product photograph of realistic football training equipment neatly arranged side by side on a neutral studio floor with clear space between each item: one full-height (1.8 metre) flat matte yellow moulded-plastic free-kick wall mannequin, a simple human silhouette cut-out with head, shoulders, arms held at the sides and two legs, standing upright on a short steel spike base, one open black mesh bag filled with white panelled footballs, and two low orange-and-white agility training hurdles, realistic matte plastic and leather, three-quarter front view, everything in frame with a margin all round, plain neutral grey background, soft even lighting, no text, no logos.",
+    },
     "prop-cat": {
         "dir": "P6-stand-ins",
         "size": [1024, 1024],

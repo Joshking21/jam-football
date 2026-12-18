@@ -52,8 +52,7 @@ export const ClubScreen: React.FC = () => {
     : 45_000;
 
   // Operating costs & finances
-  const operatingCosts =
-    BALANCE.finances.operatingCostPerReputation * userClub.reputation;
+  const operatingCosts = BALANCE.finances.operatingCostPerReputation * userClub.reputation;
   const sponsorWeekly = BALANCE.finances.sponsorIncomeWeekly[userClub.reputation] ?? 700_000;
   const tvWeekly = 600_000;
 
@@ -64,16 +63,11 @@ export const ClubScreen: React.FC = () => {
       (f.homeId === gameState.userClubId || f.awayId === gameState.userClubId),
   );
   const isHome = nextFixture ? nextFixture.homeId === gameState.userClubId : true;
-  const opponentId = nextFixture
-    ? isHome
-      ? nextFixture.awayId
-      : nextFixture.homeId
-    : null;
+  const opponentId = nextFixture ? (isHome ? nextFixture.awayId : nextFixture.homeId) : null;
   const opponentClub = opponentId ? gameState.clubs[opponentId] : null;
 
   // Gate receipts
-  const avgTicketPrice =
-    BALANCE.finances.ticketPriceByReputation[userClub.reputation] ?? 38;
+  const avgTicketPrice = BALANCE.finances.ticketPriceByReputation[userClub.reputation] ?? 38;
   const estAttendance = isHome
     ? Math.round(userClub.stadium.capacity * (0.68 + (userClub.fanMood / 100) * 0.28))
     : 0;
@@ -137,7 +131,9 @@ export const ClubScreen: React.FC = () => {
   return (
     <div
       style={{
-        padding: '24px 26px',
+        // Room at the foot for the tablet's app dock, which lies over the screen: the last ledger row ("Wages
+        // now") scrolled up behind it (playtest 18 Dec, ref 02).
+        padding: '24px 26px 92px',
         color: '#1B1A17',
         fontFamily: "'Inter', sans-serif",
         boxSizing: 'border-box',
@@ -594,7 +590,8 @@ export const ClubScreen: React.FC = () => {
                   marginTop: '8px',
                 }}
               >
-                "Best I've seen us play in years. Keep {topScorer?.lastName ?? 'our star'} at all costs."
+                "Best I've seen us play in years. Keep {topScorer?.lastName ?? 'our star'} at all
+                costs."
               </q>
               <small
                 style={{

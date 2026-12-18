@@ -261,9 +261,59 @@ PROPS = {
     'motm': ('prop-motm', 2500, 0.29),
     'deskphone': ('prop-deskphone', 2500, 0.12),
     'champagne': ('prop-champagne', 3500, 0.5),
-    'folio': ('prop-folio', 2000, 0.03),  # the office cat, curled up asleep on the desk (built into models/office)
+    'folio': ('prop-folio', 2000, 0.03),
+    # Playtest polish brief (18 Dec): the groundsman's cylinder mower (1.0 m to the handlebar) and the training kit
+    # (free-kick mannequins 1.8 m, ball bag, hurdles), split into one node per item left to right (item_0..).
+    'mower': ('M-mower', 4000, 1.0),
+    'trainpack': ('M-trainpack', 6000, 1.8),  # the office cat, curled up asleep on the desk (built into models/office)
 }
-SEL = argv[1:] or list(ROLES) + [p for p in PROPS if p not in ('cat', 'tactable', 'presschair', 'leaguecup', 'potm', 'motm', 'deskphone', 'champagne', 'folio')]
+SEL = argv[1:] or list(ROLES) + [p for p in PROPS if p not in ('cat', 'tactable', 'presschair', 'leaguecup', 'potm', 'motm', 'deskphone', 'champagne', 'folio', 'mower', 'trainpack')]
+
+
+def split_items(mesh):
+    """One object per item standing side by side (loose parts grouped where their x ranges overlap), each with
+    its origin at its own base centre and named item_<k> from left (-x) to right."""
+    bpy.ops.object.select_all(action='DESELECT')
+    mesh.select_set(True)
+    bpy.context.view_layer.objects.active = mesh
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.separate(type='LOOSE')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    parts = [o for o in bpy.context.selected_objects if o.type == 'MESH']
+    def rng(o):
+        xs = [(o.matrix_world @ v.co).x for v in o.data.vertices]
+        return min(xs), max(xs), len(o.data.vertices)
+    info = sorted(((rng(o), o) for o in parts), key=lambda t: t[0][0])
+    groups = []
+    for (x0, x1, n), o in info:
+        if n < 12:  # crumbs
+            bpy.data.objects.remove(o, do_unlink=True)
+            continue
+        if groups and x0 < groups[-1][1] - 0.02:
+            groups[-1][1] = max(groups[-1][1], x1)
+            groups[-1][2].append(o)
+        else:
+            groups.append([x0, x1, [o]])
+    for k, (_, _, objs) in enumerate(groups):
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in objs:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        if len(objs) > 1:
+            bpy.ops.object.join()
+        ob = bpy.context.view_layer.objects.active
+        ws = [ob.matrix_world @ v.co for v in ob.data.vertices]
+        c = Vector(((max(w.x for w in ws) + min(w.x for w in ws)) / 2, (max(w.y for w in ws) + min(w.y for w in ws)) / 2,
+                    min(w.z for w in ws)))
+        for v in ob.data.vertices:
+            v.co = ob.matrix_world.inverted() @ ((ob.matrix_world @ v.co) - c)
+        ob.location = c
+        ob.name = f'item_{k}'
+        hs = [w.z for w in ws]
+        print(f'  item_{k}: {len(ob.data.vertices)} verts, {max(w.x for w in ws) - min(w.x for w in ws):.2f} m wide, '
+              f'{max(hs) - min(hs):.2f} m tall')
+    bpy.ops.object.select_all(action='SELECT')
 
 
 def build_prop(name):
@@ -321,6 +371,8 @@ def build_prop(name):
         if img.size[0] > TEX:
             img.scale(TEX, TEX)
     mesh.name = name
+    if name == 'trainpack':
+        split_items(mesh)
     out = os.path.join(OUT, f'{name}.glb')
     bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_yup=True,
                               export_image_format='JPEG', export_jpeg_quality=82)

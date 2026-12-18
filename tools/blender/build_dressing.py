@@ -335,7 +335,8 @@ def locker_run(start, direction, inward, count, length, first):
 
 
 # West wall (x 0): 11 lockers from the front corner back; back wall (z 11.5): 8; east wall (x 8): 11 from the back.
-locker_run((X0, 2.6), (0, 1), (1, 0), 11, 8.8, 0)
+# The west run starts 1.5 m in from the doors so the way in is clear (playtest 18 Dec, ref 11).
+locker_run((X0, 3.0), (0, 1), (1, 0), 11, 8.4, 0)
 locker_run((X0 + 0.55, Z1), (1, 0), (0, -1), 8, 6.9, 11)
 locker_run((X1, Z1 - 0.05), (0, -1), (-1, 0), 11, 8.8, 19)
 
@@ -371,13 +372,14 @@ for s in (-1, 1):
     ball('stand_castor', P(lx - fx * 0.28, lz - fz * 0.28, 0.025), (0.025, 0.025, 0.025), M['black'], 8)
 
 # ------------------------------------------------------------------------------------------------ matchday clutter
-B('kit_hamper', 3.0, 2.05, 0.36, 0.85, 0.55, 0.72, M['wicker'], bevel=0.03)
-B('hamper_towels', 3.0, 2.05, 0.74, 0.75, 0.45, 0.08, M['towel'], bevel=0.03)
+# Hamper and crates stand off the doorway (>= 1.5 m clear of the opening).
+B('kit_hamper', 7.2, 2.05, 0.36, 0.85, 0.55, 0.72, M['wicker'], bevel=0.03)
+B('hamper_towels', 7.2, 2.05, 0.74, 0.75, 0.45, 0.08, M['towel'], bevel=0.03)
 # Two Poly Haven plastic crates (CC0) side by side, scaled so the bottles stand on their rims.
-for k, x in enumerate((3.83, 4.18)):
+for k, x in enumerate((4.63, 4.98)):
     K.ph_model('plastic_crate_01', f'bottle_crate_{k}', P(x, 2.0, 0), 0, orient='native', height=0.3)
 for k in range(8):
-    cyl('live_bottle', P(3.78 + (k % 4) * 0.15, 1.92 + (k // 4) * 0.16, 0.42), 0.035, 0.25, M['bottle'], v=12)
+    cyl('live_bottle', P(4.58 + (k % 4) * 0.15, 1.92 + (k // 4) * 0.16, 0.42), 0.035, 0.25, M['bottle'], v=12)
 B('orange_tray', 2.0, 10.6, 0.49, 0.5, 0.35, 0.02, M['white'])
 for k in range(6):
     ball('live_orange', P(1.86 + (k % 3) * 0.14, 10.52 + (k // 3) * 0.15, 0.51), (0.055, 0.055, 0.03), M['orange'], 10)

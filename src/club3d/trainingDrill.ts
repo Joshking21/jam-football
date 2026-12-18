@@ -13,12 +13,24 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { PlayerRig, type RigKit } from '../render3d/playerRig';
+import { MocapRig } from '../render3d/mocapRig';
+import { bodyFor, buildFor, type BodyName, type PlayerBody } from '../render3d/playerBodies';
 import type { PlayerSteeringState } from '../render3d/choreographer';
 import { lookForPlayer, type PlayerLook } from '../render3d/playerLook';
 import type { Player, TrainingPlan, TrainingSessionId, TrainingSlotKey } from '../core/types';
 import type { TimeOfDayBeat } from './types';
 
-export type DrillKind = 'rondo' | 'shooting' | 'crossing' | 'corners' | 'shape' | 'press' | 'sprints' | 'endurance' | 'recovery' | 'none';
+export type DrillKind =
+  | 'rondo'
+  | 'shooting'
+  | 'crossing'
+  | 'corners'
+  | 'shape'
+  | 'press'
+  | 'sprints'
+  | 'endurance'
+  | 'recovery'
+  | 'none';
 
 const DRILL: Record<TrainingSessionId, DrillKind> = {
   finishing: 'shooting',
@@ -63,7 +75,7 @@ const CIRCLE = new THREE.Vector3(50, 0, -62);
 
 interface Actor {
   group: THREE.Group;
-  rig: PlayerRig;
+  rig: PlayerRig | MocapRig;
   state: PlayerSteeringState;
   home: THREE.Vector3;
   /** Where he looks (null: where he's going). */
@@ -144,7 +156,18 @@ export class TrainingDrill {
   private clock = 0;
   private tick: (dt: number) => void = () => {};
 
-  constructor(gltf: GLTF, squad: Player[], kind: DrillKind, primary: string, secondary: string) {
+  /**
+   * `bodies`: the match's Meshy bodies (render3d/playerBodies.ts) with recorded moves, as in a match (playtest 18 Dec,
+   * ref 05: the old Blender figure read as cardboard). Without them, the procedural rig on `gltf`.
+   */
+  constructor(
+    gltf: GLTF,
+    squad: Player[],
+    kind: DrillKind,
+    primary: string,
+    secondary: string,
+    bodies: Record<BodyName, PlayerBody> | null = null,
+  ) {
     this.group.name = 'TrainingDrill';
     this.kind = kind;
     const gk = squad.filter((p) => p.positions[0]?.pos === 'GK');
@@ -173,21 +196,46 @@ export class TrainingDrill {
       text: secondary,
       pattern: 'solid',
     });
-    const add = (p: Player | undefined, at: THREE.Vector3, role: string, bib = false, keeper = false) => {
+    const add = (
+      p: Player | undefined,
+      at: THREE.Vector3,
+      role: string,
+      bib = false,
+      keeper = false,
+    ) => {
       if (!p) return null;
       const group = new THREE.Group();
       group.position.copy(at);
       const shirt = keeper ? '#d9d22e' : bib ? '#7bd12a' : primary;
       const look: PlayerLook = lookForPlayer(p, keeper, shirt);
-      group.scale.setScalar(look.height);
       const k: RigKit = {
         ...kit(bib),
         ...(keeper ? { shirt: '#d9d22e', shirt2: '#1b1d22', socks: '#1b1d22' } : {}),
         skin: look.skin,
         hair: look.hair,
         look,
+        isGK: keeper,
+        age: p.age,
       };
-      const rig = new PlayerRig({ gltf }, k, group, p.foot ?? 'Right', true);
+      let rig: PlayerRig | MocapRig;
+      if (bodies) {
+        const body = bodies[bodyFor(keeper, look, p.age, p.id)];
+        const metres = THREE.MathUtils.clamp((p.heightCm || 180) / 100, 1.62, 2.02);
+        let seed = 0;
+        for (let i = 0; i < p.id.length; i++) seed = (seed * 31 + p.id.charCodeAt(i)) % 1000;
+        rig = new MocapRig(body, group, {
+          kit: k,
+          heightScale: metres / body.stature,
+          build: buildFor(look),
+          castShadow: true,
+          name: p.knownAs ?? p.lastName,
+          number: p.squadNumber ?? undefined,
+          seed: seed / 1000,
+        });
+      } else {
+        group.scale.setScalar(look.height);
+        rig = new PlayerRig({ gltf }, k, group, p.foot ?? 'Right', true);
+      }
       group.add(createContactShadow(0.44, 0.44, 0.42, 0.02));
       const state: PlayerSteeringState = {
         currentPos: at.clone(),
@@ -206,12 +254,21 @@ export class TrainingDrill {
     };
 
     if (kind === 'rondo') this.rondo(take(out, 9), add);
-    else if (kind === 'shooting') this.shooting(gk[0], take(fwds, 1)[0], take([...fwds, ...mids], 6), add);
+    else if (kind === 'shooting')
+      this.shooting(gk[0], take(fwds, 1)[0], take([...fwds, ...mids], 6), add);
     else if (kind === 'crossing' || kind === 'corners')
-      this.crossing(kind === 'corners', gk[0], take([...mids, ...defs], 1)[0], take(fwds.concat(mids), 3), take(defs, 2), add);
+      this.crossing(
+        kind === 'corners',
+        gk[0],
+        take([...mids, ...defs], 1)[0],
+        take(fwds.concat(mids), 3),
+        take(defs, 2),
+        add,
+      );
     else if (kind === 'shape' || kind === 'press')
       this.shape(kind === 'press', take(defs, 4), take(mids, 4), take(fwds, 3), add);
-    else if (kind === 'sprints' || kind === 'endurance') this.sprints(kind === 'endurance', take(out, 8), add);
+    else if (kind === 'sprints' || kind === 'endurance')
+      this.sprints(kind === 'endurance', take(out, 8), add);
     else if (kind === 'recovery') this.recovery(take(out, 10), add);
 
     // Settle everyone facing the right way before the first frame.
@@ -238,7 +295,10 @@ export class TrainingDrill {
 
   /** A cone (the drills' own markers; the rondo uses the build's circle). */
   private cone(x: number, z: number, colour = '#f06a12') {
-    const c = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 10), new THREE.MeshStandardMaterial({ color: colour, roughness: 0.6 }));
+    const c = new THREE.Mesh(
+      new THREE.ConeGeometry(0.11, 0.28, 10),
+      new THREE.MeshStandardMaterial({ color: colour, roughness: 0.6 }),
+    );
     c.position.set(x, 0.14, z);
     this.group.add(c);
     this.props.push(c);
@@ -259,7 +319,10 @@ export class TrainingDrill {
 
   // ------------------------------------------------------------------------------------------------ drills
 
-  private rondo(ps: Player[], add: (p: Player | undefined, at: THREE.Vector3, role: string, bib?: boolean) => Actor | null) {
+  private rondo(
+    ps: Player[],
+    add: (p: Player | undefined, at: THREE.Vector3, role: string, bib?: boolean) => Actor | null,
+  ) {
     const OUTER = Math.max(3, ps.length - 2);
     const ring: Actor[] = [];
     const mid: Actor[] = [];
@@ -278,7 +341,14 @@ export class TrainingDrill {
     let to = 0;
     const pass = () => {
       // Across the circle, not to the man next to him (a small ring: anyone else).
-      const far = ring.map((_, k) => k).filter((k) => k !== from && (ring.length < 5 || (Math.abs(k - from) !== 1 && Math.abs(k - from) !== ring.length - 1)));
+      const far = ring
+        .map((_, k) => k)
+        .filter(
+          (k) =>
+            k !== from &&
+            (ring.length < 5 ||
+              (Math.abs(k - from) !== 1 && Math.abs(k - from) !== ring.length - 1)),
+        );
       const next = far[Math.floor(Math.random() * far.length)] ?? (from + 1) % ring.length;
       to = next;
       const passer = ring[from]!;
@@ -296,12 +366,17 @@ export class TrainingDrill {
       const b = ball.pos;
       if (!ball.active) ball.hold(this.feet(ring[from]!, CIRCLE));
       for (const a of ring) {
-        a.state.targetPos.copy(a.home).addScaledVector(b.clone().sub(a.home).setY(0).normalize(), 0.5);
+        a.state.targetPos
+          .copy(a.home)
+          .addScaledVector(b.clone().sub(a.home).setY(0).normalize(), 0.5);
         a.face = b;
         a.max = 1.6;
       }
       mid.forEach((a, k) => {
-        a.state.targetPos.copy(b).lerp(CIRCLE, 0.35 + 0.25 * k).setY(0);
+        a.state.targetPos
+          .copy(b)
+          .lerp(CIRCLE, 0.35 + 0.25 * k)
+          .setY(0);
         a.face = b;
         a.max = 3.8;
       });
@@ -312,14 +387,23 @@ export class TrainingDrill {
     keeper: Player | undefined,
     feederP: Player | undefined,
     shooters: Player[],
-    add: (p: Player | undefined, at: THREE.Vector3, role: string, bib?: boolean, keeper?: boolean) => Actor | null,
+    add: (
+      p: Player | undefined,
+      at: THREE.Vector3,
+      role: string,
+      bib?: boolean,
+      keeper?: boolean,
+    ) => Actor | null,
   ) {
     const gk = add(keeper, V(GOAL_X + 0.8, GOAL_Z), 'keeper', false, true);
     const feeder = add(feederP, V(45, -85), 'feeder', true);
-    const queue = shooters.map((p, i) => add(p, V(53 + i * 1.3, -69.5), 'shooter')).filter(Boolean) as Actor[];
+    const queue = shooters
+      .map((p, i) => add(p, V(53 + i * 1.3, -69.5), 'shooter'))
+      .filter(Boolean) as Actor[];
     if (!feeder || !queue.length) return;
     // A pile of balls by the feeder; the ones that go in collect in the net until someone clears them.
-    for (let k = 0; k < 5; k++) this.ball(V(45.6 + (k % 3) * 0.25, -85.9 - Math.floor(k / 3) * 0.25, BALL_R));
+    for (let k = 0; k < 5; k++)
+      this.ball(V(45.6 + (k % 3) * 0.25, -85.9 - Math.floor(k / 3) * 0.25, BALL_R));
     const STRIKE = V(46.5, -75.5);
     let netted: Ball[] = [];
     const rep = () => {
@@ -386,7 +470,8 @@ export class TrainingDrill {
       queue.forEach((a, i) => {
         if (i === queue.length - 1 && a.max > 3) return; // the one on his run
         a.state.targetPos.copy(V(53 + i * 1.3, -69.5));
-        if (a.max <= 3) a.face = a.state.currentPos.distanceTo(a.state.targetPos) < 0.6 ? STRIKE : null;
+        if (a.max <= 3)
+          a.face = a.state.currentPos.distanceTo(a.state.targetPos) < 0.6 ? STRIKE : null;
       });
       if (gk) gk.face = V(50, -75);
       feeder.face = STRIKE;
@@ -399,16 +484,25 @@ export class TrainingDrill {
     crosserP: Player | undefined,
     attackers: Player[],
     defenders: Player[],
-    add: (p: Player | undefined, at: THREE.Vector3, role: string, bib?: boolean, keeper?: boolean) => Actor | null,
+    add: (
+      p: Player | undefined,
+      at: THREE.Vector3,
+      role: string,
+      bib?: boolean,
+      keeper?: boolean,
+    ) => Actor | null,
   ) {
     const gk = add(keeper, V(GOAL_X + 0.8, GOAL_Z), 'keeper', false, true);
     const SPOT = corner ? V(30.7, -104.4) : V(41, -99);
     const crosser = add(crosserP, SPOT, 'crosser');
     const ATT = [V(47, -81), V(48.5, -74.5), V(45.5, -69)];
     const att = attackers.map((p, i) => add(p, ATT[i]!.clone(), 'att')).filter(Boolean) as Actor[];
-    const def = defenders.map((p, i) => add(p, ATT[i]!.clone().add(V(-1.2, 0.5)), 'def', true)).filter(Boolean) as Actor[];
+    const def = defenders
+      .map((p, i) => add(p, ATT[i]!.clone().add(V(-1.2, 0.5)), 'def', true))
+      .filter(Boolean) as Actor[];
     if (!crosser || !att.length) return;
-    for (let k = 0; k < 4; k++) this.ball(SPOT.clone().add(V(0.7 + (k % 2) * 0.25, 0.6 + Math.floor(k / 2) * 0.25)));
+    for (let k = 0; k < 4; k++)
+      this.ball(SPOT.clone().add(V(0.7 + (k % 2) * 0.25, 0.6 + Math.floor(k / 2) * 0.25)));
     const rep = () => {
       const target = V(rnd(35, 40), rnd(-80, -71));
       const runner = att[Math.floor(Math.random() * att.length)]!;
@@ -419,7 +513,8 @@ export class TrainingDrill {
       // The runs start as he shapes to cross: the chosen man to the ball, the others to the posts.
       att.forEach((a, i) => {
         a.state.targetPos.copy(a === runner ? target : V(36 + i * 1.5, GOAL_Z + (i - 1) * 3.5));
-        a.max = a === runner ? target.distanceTo(a.state.currentPos) / (flight + KICK_LEAD) + 0.3 : 4;
+        a.max =
+          a === runner ? target.distanceTo(a.state.currentPos) / (flight + KICK_LEAD) + 0.3 : 4;
         a.face = null;
       });
       this.after(KICK_LEAD, () => {
@@ -435,9 +530,13 @@ export class TrainingDrill {
             if (save && Math.abs(tz - GOAL_Z) > 1.2) gk.dive = 0.8;
           }
           if (save) {
-            ball.launch(V(GOAL_X + 0.9, tz, 1.0), dur, 0.2, () => ball.launch(V(GOAL_X + 4, tz + rnd(-4, 4)), 0.9, 0.8));
+            ball.launch(V(GOAL_X + 0.9, tz, 1.0), dur, 0.2, () =>
+              ball.launch(V(GOAL_X + 4, tz + rnd(-4, 4)), 0.9, 0.8),
+            );
           } else {
-            ball.launch(V(GOAL_X - 0.6, tz, rnd(0.3, 1.6)), dur, 0.2, () => ball.launch(V(GOAL_X - 1.3, tz), 0.35, 0));
+            ball.launch(V(GOAL_X - 0.6, tz, rnd(0.3, 1.6)), dur, 0.2, () =>
+              ball.launch(V(GOAL_X - 1.3, tz), 0.35, 0),
+            );
           }
           this.after(1.6, () => {
             if (gk) gk.state.targetPos.set(GOAL_X + 0.8, 0, GOAL_Z);
@@ -545,8 +644,14 @@ export class TrainingDrill {
     };
   }
 
-  private sprints(endurance: boolean, ps: Player[], add: (p: Player | undefined, at: THREE.Vector3, role: string) => Actor | null) {
-    const lanes = ps.map((p, i) => add(p, V(40, -62 - i * 3.2), 'runner')).filter(Boolean) as Actor[];
+  private sprints(
+    endurance: boolean,
+    ps: Player[],
+    add: (p: Player | undefined, at: THREE.Vector3, role: string) => Actor | null,
+  ) {
+    const lanes = ps
+      .map((p, i) => add(p, V(40, -62 - i * 3.2), 'runner'))
+      .filter(Boolean) as Actor[];
     lanes.forEach((a, i) => {
       this.cone(39, -62 - i * 3.2, '#f2d21b');
       this.cone(endurance ? 75 : 62, -62 - i * 3.2, '#f2d21b');
@@ -575,11 +680,15 @@ export class TrainingDrill {
     this.after(1, go);
     this.tick = () => {
       for (const a of lanes)
-        if (a.state.speed < 0.4 && a.state.currentPos.distanceTo(a.home) < 1) a.face = V(far, a.home.z);
+        if (a.state.speed < 0.4 && a.state.currentPos.distanceTo(a.home) < 1)
+          a.face = V(far, a.home.z);
     };
   }
 
-  private recovery(ps: Player[], add: (p: Player | undefined, at: THREE.Vector3, role: string) => Actor | null) {
+  private recovery(
+    ps: Player[],
+    add: (p: Player | undefined, at: THREE.Vector3, role: string) => Actor | null,
+  ) {
     // A loop round the near half, jogged slowly in pairs.
     const LOOP = [V(36, -58), V(66, -58), V(66, -92), V(36, -92)];
     const per = (pts: THREE.Vector3[]) => {
@@ -596,13 +705,18 @@ export class TrainingDrill {
         const s = a.distanceTo(b);
         if (d <= s) {
           const dir = b.clone().sub(a).normalize();
-          return a.clone().lerp(b, d / s).add(V(-dir.z * side * 0.6, dir.x * side * 0.6));
+          return a
+            .clone()
+            .lerp(b, d / s)
+            .add(V(-dir.z * side * 0.6, dir.x * side * 0.6));
         }
         d -= s;
       }
       return LOOP[0]!.clone();
     };
-    const pairs = ps.map((p, i) => ({ a: add(p, at(Math.floor(i / 2) * 9, i % 2 ? 1 : -1), 'jog'), i })).filter((x) => x.a);
+    const pairs = ps
+      .map((p, i) => ({ a: add(p, at(Math.floor(i / 2) * 9, i % 2 ? 1 : -1), 'jog'), i }))
+      .filter((x) => x.a);
     let d0 = 0;
     this.tick = (dt) => {
       d0 += dt * 2.1;
@@ -633,7 +747,10 @@ export class TrainingDrill {
       const s = a.state;
       const to = s.targetPos.clone().sub(s.currentPos).setY(0);
       const dist = to.length();
-      const want = dist > 0.03 ? to.normalize().multiplyScalar(Math.min(a.max, dist * 2.2)) : new THREE.Vector3();
+      const want =
+        dist > 0.03
+          ? to.normalize().multiplyScalar(Math.min(a.max, dist * 2.2))
+          : new THREE.Vector3();
       s.velocity.lerp(want, 1 - Math.exp(-5 * dt));
       s.currentPos.addScaledVector(s.velocity, dt);
       s.speed = s.velocity.length();

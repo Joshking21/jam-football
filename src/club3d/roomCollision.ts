@@ -30,6 +30,9 @@ const COACH_MASS = 82;
 const SHOVE_LEAD = 1.15;
 const SHOVE_TURN = 2.2;
 
+/** Another person's capsule radius (m): with the coach's RADIUS, the closest he comes to them. */
+const PERSON_RADIUS = 0.38;
+
 /** A door leaf on its hinge: a thin kinematic box that follows the leaf as it swings (corridorModel.ts). */
 interface DoorLeaf {
   mesh: THREE.Mesh;
@@ -59,6 +62,32 @@ export class RoomCollision {
 
   private doors: DoorLeaf[] = [];
   private doorMeshes = new Set<THREE.Object3D>();
+  /** Other people in the room (staff, players): kinematic capsules he walks round, never through. */
+  private people: RAPIERNS.RigidBody[] = [];
+  private peopleHandles = new Set<number>();
+
+  /**
+   * Where the other people in the room stand this frame (feet, world). Each is a capsule of PERSON_RADIUS, so he
+   * keeps PERSON_RADIUS + his own radius (about 0.66 m) from their centre (playtest 18 Dec, ref 14). The camera ray
+   * ignores them.
+   */
+  setPeople(feet: readonly { x: number; z: number; y?: number }[]) {
+    while (this.people.length < feet.length) {
+      const b = this.world.createRigidBody(
+        this.R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -50, 0),
+      );
+      this.world.createCollider(this.R.ColliderDesc.capsule(HALF, PERSON_RADIUS), b);
+      this.people.push(b);
+      this.peopleHandles.add(b.handle);
+    }
+    this.people.forEach((b, i) => {
+      const f = feet[i];
+      b.setTranslation(
+        f ? { x: f.x, y: (f.y ?? 0) + CENTRE_Y, z: f.z } : { x: 0, y: -50, z: 0 },
+        true,
+      );
+    });
+  }
 
   /** Make a door leaf solid here: it blocks while shut and swings out of the way as it opens. */
   addDoorLeaf(mesh: THREE.Mesh) {
@@ -116,6 +145,11 @@ export class RoomCollision {
       this.R.QueryFilterFlags.EXCLUDE_DYNAMIC,
       undefined,
       this.collider,
+      undefined,
+      this.people.length
+        ? (c: { parent(): { handle: number } | null }) =>
+            !this.peopleHandles.has(c.parent()?.handle ?? -1)
+        : undefined,
     );
     return hit ? hit.timeOfImpact : max;
   }

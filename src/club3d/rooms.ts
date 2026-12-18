@@ -329,6 +329,7 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
         position: [-4.65, 0.76, 3.8],
         radius: 1.4,
         room: 'boardroom',
+        opens: { scene: 'board_meeting' },
 
         touch: {
           hand: 'auto',
@@ -576,7 +577,6 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
       },
     ],
   },
-
 };
 
 /** Screen to Room Mapping (§11.25.1) */

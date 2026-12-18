@@ -19,6 +19,7 @@ import { StaffPeople } from './staffPeople';
 import { PressPeople } from './pressPeople';
 import { SquadPeople } from './squadPeople';
 import { DEFAULT_FIDGETS } from './motion';
+import { reach } from '../render3d/armReach';
 import { clubColors } from './roomModel';
 import { TimeOfDayController } from './timeOfDay';
 import { TalkSceneManager } from './talkScenes';
@@ -88,6 +89,15 @@ export const TITLE_FLY_SECONDS = 1.8;
 /** Closer than this (metres) to the coach's head, the follow camera would be inside him, so he is hidden. */
 const CAMERA_HIDES_COACH_WITHIN = 0.7;
 const ROOM_FOLLOW_FOV = 58;
+/** Highest the follow camera goes in each room (m): under the ceiling (3.0-3.2) and the dressing room's ring light
+ * (2.85; the tunnel's roof slopes, so it keeps the collisions' own limit). */
+const CAMERA_CEILING: Partial<Record<RoomId, number>> = {
+  office: 2.7,
+  boardroom: 2.8,
+  corridor: 2.9,
+  dressing: 2.5,
+  press: 2.9,
+};
 /** Free-walk paces (m/s), matched to his clips (walk.ts): a brisk walk, and a jog with Shift. */
 const FREE_WALK = WALK_PACE;
 /** What the coach does with himself while he stands in a room (motion.ts gestures, one now and then). */
@@ -807,9 +817,10 @@ export class ClubScene {
       };
     }
     if (mode === 'squad3d') {
-      // Dressing room showcase: frames the full 3D player at (2.05, 0, 6.2) head-to-boots in the left third.
-      const pos = new THREE.Vector3(5.05, 1.24 + my * 0.05, 6.05 + mx * 0.09);
-      const look = new THREE.Vector3(2.05, 0.85 + my * 0.03, 4.8 + mx * 0.04);
+      // Dressing room showcase: the full player at (2.05, 0, 6.2) head-to-boots in the middle of the screen, between
+      // the squad list and his file (SquadScreen's three zones), his lockers behind him.
+      const pos = new THREE.Vector3(5.2, 1.2 + my * 0.05, 6.2 + mx * 0.09);
+      const look = new THREE.Vector3(2.05, 0.92 + my * 0.03, 6.2 + mx * 0.04);
       const m = new THREE.Matrix4().lookAt(pos, look, new THREE.Vector3(0, 1, 0));
       return {
         position: pos,
@@ -985,6 +996,17 @@ export class ClubScene {
   }
 
   public exitFocus() {
+    // Off the training clipboard he is on the touchline by the week board, watching the session, not back at the
+    // side door where a skipped walk left him (playtest 18 Dec, ref 05).
+    if (this.isFocused && this.focusHotspot?.id === 'training_clipboard' && this.coachPerson) {
+      const c = this.coachPerson.group.position;
+      if (Math.hypot(c.x - 35.2, c.z + 45.0) > 4) {
+        c.set(35.2, 0, -45.0);
+        this.coachPerson.group.rotation.y = Math.atan2(50 - 35.2, -62 + 45.0);
+        this.coachVel.set(0, 0, 0);
+        this.camYaw = this.coachPerson.group.rotation.y + Math.PI;
+      }
+    }
     if (this.isFocused) {
       this.exitFrom = this.currentPose();
       this.exitLerp = 0;
@@ -1549,7 +1571,8 @@ export class ClubScene {
       if (r !== view) {
         ambient = 0;
         if (r === 'tunnel' || view === 'tunnel') light = 1;
-        else light = r === 'corridor' ? this.openness(view) : this.openness(r);
+        // The corridor stays drawn behind a shut door (its leaf is the door): keep the leaf lit.
+        else light = r === 'corridor' ? Math.max(0.55, this.openness(view)) : this.openness(r);
       }
       let cur = this.presence.get(r);
       if (!cur) {
@@ -2283,6 +2306,130 @@ export class ClubScene {
     seat_top_table: 'press_table',
   };
 
+  private tableHands = 0;
+  private _coachPalms: Map<string, THREE.Vector3> | null = null;
+  private scoot = 0;
+  private scootBase = new THREE.Vector3();
+  private scootSeat: Hotspot | null = null;
+  private coachBones: Map<string, THREE.Object3D> | null = null;
+
+  /**
+   * Seated at the desk, the board table or the press top table, his forearms rest on the table top in front of him
+   * instead of hanging open in the air (playtest 18 Dec, ref 10): both wrists to the table, elbows back and out.
+   */
+  private handsOnTable(dt: number) {
+    const id = this.seated ? ClubScene.SEAT_STATIONS[this.seated.id as string] : undefined;
+    const spot = id
+      ? ROOM_DEFINITIONS[this.currentRoomId]?.hotspots.find((h) => h.id === id)
+      : undefined;
+    const want = spot?.touch && !this.sitTween ? 1 : 0;
+    this.tableHands = THREE.MathUtils.clamp(this.tableHands + (want ? dt * 1.6 : -dt * 4), 0, 1);
+    const g = this.coachPerson?.group as THREE.Group | undefined;
+    // Seated, he shuffles the chair back in to the table (he pulled it out to sit); rising, it goes back out.
+    const seat = this.seated ?? this.scootSeat;
+    const pull = seat?.sit?.pull ?? 0;
+    if (g && seat && pull) {
+      const fwdS = ClubScene.seatForward(seat);
+      const wantScoot = this.seated && !this.sitTween && want ? 1 : 0;
+      if (wantScoot && this.scoot === 0) {
+        this.scootBase.copy(g.position);
+        this.scootSeat = seat;
+      }
+      const before = this.scoot;
+      this.scoot = THREE.MathUtils.clamp(this.scoot + (wantScoot ? dt * 1.3 : -dt * 2.5), 0, 1);
+      const span = Math.min(pull, 0.38) * 0.85;
+      const e = THREE.MathUtils.smoothstep(this.scoot, 0, 1);
+      if (this.seated && !this.sitTween)
+        g.position.copy(this.scootBase).addScaledVector(fwdS, span * e);
+      if (this.scoot > 0 || before > 0)
+        this.collisions
+          .get(this.currentRoomId)
+          ?.tuckChair(
+            new THREE.Vector3(...seat.position),
+            1,
+            fwdS.clone().multiplyScalar(-pull + span * e),
+          );
+      if (this.scoot === 0 && !this.seated) this.scootSeat = null;
+    }
+    if (!g || this.tableHands <= 0 || !spot?.touch) return;
+    if (!this.coachBones) {
+      this.coachBones = new Map();
+      g.traverse((o) => {
+        if ((o as THREE.Bone).isBone) this.coachBones!.set(o.name, o);
+      });
+    }
+    const yaw = g.rotation.y;
+    const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    const left = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    const hips = this.coachBones.get('Hips');
+    if (!hips) return;
+    const base = hips.getWorldPosition(new THREE.Vector3());
+    const top = spot.touch.point[1] + 0.035;
+    for (const sd of ['Left', 'Right'] as const) {
+      const arm = this.coachBones.get(`${sd}Arm`);
+      const fore = this.coachBones.get(`${sd}ForeArm`);
+      const hand = this.coachBones.get(`${sd}Hand`);
+      if (!arm || !fore || !hand) continue;
+      const out = sd === 'Left' ? 1 : -1;
+      const target = base
+        .clone()
+        .addScaledVector(fwd, 0.47)
+        .addScaledVector(left, out * 0.19)
+        .setY(top);
+      const pole = left
+        .clone()
+        .multiplyScalar(out * 0.8)
+        .addScaledVector(fwd, -0.5)
+        .add(new THREE.Vector3(0, -0.4, 0));
+      reach(arm, fore, hand, target, pole, this.tableHands);
+      // Palm flat on the table, turned a little inward (the rest pose has the palms up, so read it from the bind).
+      const palm = this.coachPalms.get(sd);
+      if (palm) {
+        const hq = hand.getWorldQuaternion(new THREE.Quaternion());
+        // Twist only, about the forearm: the wrist stays where the reach put it, the palm rolls to face down.
+        const axis = hand
+          .getWorldPosition(new THREE.Vector3())
+          .sub(fore.getWorldPosition(new THREE.Vector3()))
+          .normalize();
+        const now = palm.clone().applyQuaternion(hq).projectOnPlane(axis).normalize();
+        const down = new THREE.Vector3(0, -1, 0)
+          .addScaledVector(left, -out * 0.25)
+          .projectOnPlane(axis)
+          .normalize();
+        const angle = Math.atan2(now.clone().cross(down).dot(axis), now.dot(down));
+        const turn = new THREE.Quaternion().setFromAxisAngle(axis, angle);
+        const parentQ = hand.parent!.getWorldQuaternion(new THREE.Quaternion());
+        const wanted = turn.multiply(hq);
+        const local = parentQ.invert().multiply(wanted);
+        hand.quaternion.slerp(local, this.tableHands);
+      }
+    }
+  }
+
+  /** Each hand's palm direction in its own frame, from the skin's bind pose (palms up in Meshy's rest pose). */
+  private get coachPalms(): Map<string, THREE.Vector3> {
+    if (this._coachPalms) return this._coachPalms;
+    const out = new Map<string, THREE.Vector3>();
+    let skinned: THREE.SkinnedMesh | null = null;
+    (this.coachPerson?.group as THREE.Group | undefined)?.traverse((o) => {
+      if (!skinned && (o as THREE.SkinnedMesh).isSkinnedMesh) skinned = o as THREE.SkinnedMesh;
+    });
+    const sk = (skinned as THREE.SkinnedMesh | null)?.skeleton;
+    if (!sk) return out;
+    for (const sd of ['Left', 'Right']) {
+      const i = sk.bones.findIndex((b) => b.name === `${sd}Hand`);
+      if (i < 0) continue;
+      const q = new THREE.Quaternion();
+      new THREE.Matrix4()
+        .copy(sk.boneInverses[i]!)
+        .invert()
+        .decompose(new THREE.Vector3(), q, new THREE.Vector3());
+      out.set(sd, new THREE.Vector3(0, 1, 0).applyQuaternion(q.invert()));
+    }
+    this._coachPalms = out;
+    return out;
+  }
+
   /** The usable station in front of his seat (one that opens a screen or a close-up), or null for a plain chair. */
   private seatStation(): Hotspot | null {
     const id = this.seated ? ClubScene.SEAT_STATIONS[this.seated.id as string] : undefined;
@@ -2290,7 +2437,7 @@ export class ClubScene {
     const def = ROOM_DEFINITIONS[this.currentRoomId];
     const spot = def?.hotspots.find((h) => h.id === id) ?? null;
     const opens = spot?.opens as any;
-    return spot && opens && (opens.screen || spot.focusView) ? spot : null;
+    return spot && opens && (opens.screen || opens.scene || spot.focusView) ? spot : null;
   }
 
   /** The prompt while seated: at a desk, use it or stand; in a plain chair, stand. */
@@ -2327,6 +2474,9 @@ export class ClubScene {
       if (opens.screen && this.onHotspotClick) {
         // Screens open through the store, so the top bar and the panel follow.
         this.onHotspotClick(hotspot.id, opens.screen);
+      } else if (opens.scene && this.onHotspotClick) {
+        // A scene (a press conference, a board meeting): the UI decides whether one is due, or says why not.
+        this.onHotspotClick(hotspot.id, `scene:${opens.scene}`);
       } else if (hotspot.focusView) {
         this.enterFocus(hotspot);
       }
@@ -2553,7 +2703,12 @@ export class ClubScene {
         const before = curPos.clone();
         const col = this.collisions.get(this.currentRoomId);
         if (col) {
-          // Walls, desks, lockers and closed doors stop him; he slides along them (roomCollision.ts).
+          // Walls, desks, lockers and closed doors stop him; he slides along them (roomCollision.ts). So do the
+          // people in the room: he walks round them, never through (playtest 18 Dec, ref 14).
+          col.setPeople([
+            ...(this.staff?.footprints(this.currentRoomId) ?? []),
+            ...(this.currentRoomId === 'dressing' ? (this.squadPeople?.footprints() ?? []) : []),
+          ]);
           curPos.copy(col.move(curPos, deltaPos));
         } else {
           const b = ROOM_DEFINITIONS[this.currentRoomId].bounds;
@@ -2762,6 +2917,10 @@ export class ClubScene {
         camTarget.z = THREE.MathUtils.clamp(camTarget.z, b.min[2] + margin, b.max[2] - margin);
       }
 
+      // Indoors the camera stays under the ceiling and its lights: dragged up high it went through the dressing
+      // room's ring light, a white slab across the corner of the screen (playtest 18 Dec, ref 12).
+      const ceiling = CAMERA_CEILING[this.currentRoomId];
+      if (ceiling !== undefined) camTarget.y = Math.min(camTarget.y, ceiling);
       this.camera.position.lerp(camTarget, this.snapFollow ? 1 : follow);
       this.snapFollow = false;
       // Aim a little ahead of him along the look axis, keeping the shoulder offset.
@@ -2805,6 +2964,7 @@ export class ClubScene {
     const coachMotion = this.coachPerson?.motion;
     if (coachMotion) coachMotion.fidgets = ROOM_FIDGETS[this.currentRoomId] ?? DEFAULT_FIDGETS;
     this.peopleManager.update(dt, null, null);
+    this.handsOnTable(dt);
     if (this.staff) {
       const shown = new Set<RoomId>([this.currentRoomId, ...this.shownRooms]);
       if (shown.has('exterior')) shown.add('training'); // the training pitch is in view from outside

@@ -172,10 +172,12 @@ export const SurfacePanel: React.FC<Props> = ({
             className="dock-expand-tab"
             onClick={() => setDockTall((t) => !t)}
             style={{
+              // Centred on the dock's top edge: at the right the Save and Settings buttons covered it once the
+              // clipboard was expanded (playtest 18 Dec, ref 04).
               position: 'absolute',
               top: 0,
-              right: 18,
-              transform: 'translateY(-100%)',
+              left: '50%',
+              transform: 'translate(-50%, -100%)',
               height: 24,
               padding: '0 12px',
               background: 'rgba(11, 15, 22, 0.92)',
@@ -198,7 +200,9 @@ export const SurfacePanel: React.FC<Props> = ({
             style={{
               flex: 1,
               minHeight: 0,
-              overflow: 'hidden',
+              // Scrolls rather than clips on short windows (Theo's week, one-to-one, the second row of sessions).
+              overflowY: 'auto',
+              overflowX: 'hidden',
               borderRadius: 'inherit',
               display: 'flex',
               flexDirection: 'column',
@@ -226,37 +230,15 @@ export const SurfacePanel: React.FC<Props> = ({
           display: 'flex',
           alignItems: 'stretch',
           justifyContent: 'flex-end',
-          padding: `${TOP}px 22px 62px 30vw`,
+          // Full width: the squad screen leaves its middle open for the player himself (three zones).
+          padding: `${TOP}px 22px 86px 22px`,
         }}
       >
-        <div
-          style={{
-            position: 'absolute',
-            left: '15vw',
-            bottom: 72,
-            transform: 'translateX(-50%)',
-            pointerEvents: 'none',
-            opacity: settled ? 0.82 : 0,
-            transition: 'opacity 220ms ease',
-            background: 'rgba(8, 12, 18, 0.72)',
-            border: '1px solid rgba(255,255,255,0.12)',
-            color: '#D8E0EA',
-            padding: '4px 12px',
-            borderRadius: '999px',
-            fontFamily: "var(--font-head, 'Barlow Condensed', sans-serif)",
-            fontSize: '11px',
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          Drag player to rotate
-        </div>
+        {/* The hint to drag him round is on the squad screen's Prev / Next stepper. */}
         <div
           ref={ref}
           className="surface-panel"
           style={{
-            ...SURFACE_GLASS,
             position: 'relative',
             width: '100%',
             height: '100%',

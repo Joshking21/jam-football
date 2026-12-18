@@ -171,6 +171,14 @@ export const SquadScreen: React.FC = () => {
     ].filter((g) => g.players.length > 0);
   }, [filteredPlayers, sortCol, sortAsc]);
 
+  // The list's order as shown (by group), for Prev / Next.
+  const orderedIds = groups.flatMap((g) => g.players.map((p) => p.id));
+  const step = (dir: 1 | -1) => {
+    if (!orderedIds.length) return;
+    const i = Math.max(0, orderedIds.indexOf(selectedPlayer?.id ?? ''));
+    setSelectedPlayerId(orderedIds[(i + dir + orderedIds.length) % orderedIds.length]!);
+  };
+
   const handleHeaderSort = (col: string) => {
     if (sortCol === col) {
       setSortAsc(!sortAsc);
@@ -356,49 +364,74 @@ export const SquadScreen: React.FC = () => {
   return (
     <div
       style={{
-        padding: '22px 24px',
+        // Three zones across the dressing room (playtest 18 Dec, ref 06): the list on the left, the player himself
+        // in the open middle (the 3D room shows through and takes the drag to turn him), his file on the right.
+        // Each side scrolls on its own; nothing needs a scroll to read the selected player.
+        padding: 0,
         color: '#1B1A17',
         fontFamily: "'Inter', sans-serif",
         boxSizing: 'border-box',
-        overflowY: 'auto',
+        overflow: 'hidden',
         height: '100%',
+        pointerEvents: 'none',
       }}
     >
       <style>{`
         .squad-layout {
           display: grid;
-          grid-template-columns: 1fr 720px;
-          gap: 28px;
-          max-width: 1720px;
-          margin: 0 auto;
+          grid-template-columns: minmax(280px, 24%) minmax(0, 1fr) minmax(400px, 36%);
+          grid-template-rows: minmax(0, 1fr);
+          gap: 0;
+          height: 100%;
         }
-        @media (max-width: 1440px) {
-          .squad-layout {
-            grid-template-columns: 1fr 620px;
-            gap: 20px;
-          }
+        .squad-col {
+          pointer-events: auto;
+          min-height: 0;
+          overflow-y: auto;
+          overflow-x: hidden;
+          padding: 0 6px 10px;
         }
-        @media (max-width: 1240px) {
-          .squad-layout {
-            grid-template-columns: 1fr;
-          }
+        .squad-stage {
+          pointer-events: none;
+          display: flex;
+          align-items: flex-end;
+          justify-content: center;
+          padding-bottom: 14px;
         }
-        /* In the dressing-room dock the panel is far narrower than the window (about 870px at 1280 wide),
-           so go by the panel's own width: the player card sits under the list instead of off the edge. */
-        @container surface (max-width: 1500px) {
-          .squad-layout {
-            grid-template-columns: 1fr 620px;
-            gap: 20px;
-          }
+        .squad-step {
+          pointer-events: auto;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          background: rgba(8, 12, 18, 0.78);
+          border: 1px solid rgba(255,255,255,0.14);
+          border-radius: 999px;
+          padding: 5px 6px;
+          color: #E9ECEA;
+          font: 700 14px/1 'Barlow Condensed', sans-serif;
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+          box-shadow: 0 8px 22px rgba(0,0,0,0.45);
         }
-        @container surface (max-width: 1300px) {
-          .squad-layout {
-            grid-template-columns: 1fr;
-          }
+        .squad-step button {
+          border: none;
+          background: rgba(255,255,255,0.1);
+          color: #E9ECEA;
+          font: inherit;
+          padding: 6px 12px;
+          border-radius: 999px;
+          cursor: pointer;
+        }
+        .squad-step button:hover { background: rgba(255,255,255,0.22); }
+        .squad-step .who { min-width: 150px; text-align: center; white-space: nowrap; }
+        .squad-step .who small { display: block; font: 500 10.5px/1.3 'Inter', sans-serif; letter-spacing: 0.04em; color: #A9B4C2; text-transform: none; }
+        /* The compact list: number, name, position, OVR, status. The rest is in his file on the right. */
+        .squad-table th:nth-child(4), .squad-table td:nth-child(4),
+        .squad-table th:nth-child(n+6):nth-child(-n+11), .squad-table td:nth-child(n+6):nth-child(-n+11) {
+          display: none;
         }
         .sheetwrap {
           position: relative;
-          min-height: 980px;
         }
         .sheetwrap .back {
           position: absolute;
@@ -596,7 +629,6 @@ export const SquadScreen: React.FC = () => {
         /* Right Dossier File */
         .file-wrap {
           position: relative;
-          min-height: 980px;
         }
         .file-tab {
           position: absolute;
@@ -797,548 +829,596 @@ export const SquadScreen: React.FC = () => {
           color: #1B1A17;
           border: 1.5px solid #1B1A17;
         }
+        /* Fitted to the side columns of the three-zone layout. */
+        .sheet { margin: 30px 4px 8px 0; padding: 24px 14px 14px; }
+        .sheetwrap .back { inset: 20px 0 0 8px; }
+        .hdr .h2 { font-size: 28px; }
+        .squad-table { width: 100%; }
+        .file-pg { padding: 20px 18px; }
+        .file-hd { grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; }
+        .file-hd .photo-box { height: 120px; }
+        .file-hd h2 { font-size: 32px; overflow-wrap: anywhere; }
+        .file-row3 { grid-template-columns: 196px minmax(0, 1fr) !important; gap: 10px !important; }
+        .file-wrap { padding-top: 31px; }
+        .file-pg { margin-top: 0; }
+        .sheetwrap { padding-top: 1px; }
+        .attrs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 0 10px !important; }
+        .attr-row { grid-template-columns: minmax(0, 1fr) 30px 18px 8px !important; gap: 4px !important; font-size: 11.5px !important; }
       `}</style>
 
       <div className="squad-layout">
-        {/* Left Side: Clipboard Team Sheet */}
-        <div className="sheetwrap">
-          <div className="back" />
-          <div className="clipper" />
-          <div className="sheet">
-            <div className="hdr">
-              <div>
-                <div className="h2">The squad</div>
-                <small>
-                  {squadPlayers.length} players · wage bill {formatMoney(totalWage)}/week · average
-                  age {avgAge.toFixed(1)}
-                </small>
-              </div>
-
-              <div className="ftabs">
-                <span
-                  className={activeFilter === 'ALL' ? 'on' : ''}
-                  onClick={() => setActiveFilter('ALL')}
-                >
-                  All
-                </span>
-                <span
-                  className={activeFilter === 'GK' ? 'on' : ''}
-                  onClick={() => setActiveFilter('GK')}
-                >
-                  GK
-                </span>
-                <span
-                  className={activeFilter === 'DEF' ? 'on' : ''}
-                  onClick={() => setActiveFilter('DEF')}
-                >
-                  DEF
-                </span>
-                <span
-                  className={activeFilter === 'MID' ? 'on' : ''}
-                  onClick={() => setActiveFilter('MID')}
-                >
-                  MID
-                </span>
-                <span
-                  className={activeFilter === 'FWD' ? 'on' : ''}
-                  onClick={() => setActiveFilter('FWD')}
-                >
-                  FWD
-                </span>
-                {injuredCount > 0 && (
-                  <span
-                    className={activeFilter === 'INJURED' ? 'on' : ''}
-                    onClick={() => setActiveFilter('INJURED')}
-                  >
-                    Injured {injuredCount}
-                  </span>
-                )}
-                {unhappyCount > 0 && (
-                  <span
-                    className={activeFilter === 'UNHAPPY' ? 'on' : ''}
-                    onClick={() => setActiveFilter('UNHAPPY')}
-                  >
-                    Unhappy {unhappyCount}
-                  </span>
-                )}
-                {expiringContractsCount > 0 && (
-                  <span
-                    className={activeFilter === 'CONTRACTS' ? 'on' : ''}
-                    onClick={() => setActiveFilter('CONTRACTS')}
-                  >
-                    Contracts {expiringContractsCount}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <table className="squad-table">
-              <thead>
-                <tr>
-                  <th onClick={() => handleHeaderSort('number')}>#</th>
-                  <th onClick={() => handleHeaderSort('name')}>Player</th>
-                  <th onClick={() => handleHeaderSort('pos')}>Pos</th>
-                  <th onClick={() => handleHeaderSort('age')}>Age</th>
-                  <th onClick={() => handleHeaderSort('ovr')}>OVR</th>
-                  <th onClick={() => handleHeaderSort('cond')}>Cond</th>
-                  <th onClick={() => handleHeaderSort('morale')}>Morale</th>
-                  <th>Form</th>
-                  <th>Trn</th>
-                  <th>Contract</th>
-                  <th onClick={() => handleHeaderSort('val')}>Value</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {groups.map((grp) => (
-                  <React.Fragment key={grp.name}>
-                    <tr className="grp">
-                      <td colSpan={12}>{grp.name}</td>
-                    </tr>
-                    {grp.players.map((p, pIdx) => {
-                      const isSel = p.id === selectedPlayer?.id;
-                      const pNum = p.squadNumber ?? pIdx + 1;
-                      const primaryPos = p.positions[0]?.pos ?? 'CM';
-                      const altPos = p.positions[1]?.pos;
-                      const ovrVal = ovrAt(p, primaryPos);
-                      const mor = getMoraleLabel(p.morale);
-                      const trnRating = p.ratingHistory?.slice(-1)[0] ?? 7.0;
-                      const contractYears = `${p.contract?.yearsLeft ?? 2}y`;
-                      const is1y = (p.contract?.yearsLeft ?? 2) <= 1;
-
-                      // Icons
-                      const isCap = p.id === userClub.tactics.captain;
-                      const isLdr = leaderIds.has(p.id);
-                      const isInj = p.injury !== null;
-                      const isUnhappy = p.morale < 45;
-                      const isOverloaded = (p.fatigue ?? 0) >= 65;
-
-                      return (
-                        <tr
-                          key={p.id}
-                          className={`squad-row ${isSel ? 'sel' : ''}`}
-                          onClick={() => setSelectedPlayerId(p.id)}
-                        >
-                          <td className="s-no">{pNum}</td>
-                          <td className="s-nm">
-                            {p.knownAs ?? p.lastName}
-                            <small>{p.nationality}</small>
-                          </td>
-                          <td className="s-pos">
-                            <span>{primaryPos}</span>
-                            {altPos && <span className="alt">{altPos}</span>}
-                          </td>
-                          <td>{p.age}</td>
-                          <td>
-                            <span className="s-ovr" style={{ background: getOvrColor(ovrVal) }}>
-                              {ovrVal}
-                            </span>
-                          </td>
-                          <td className="s-cond">
-                            <i>
-                              <u
-                                style={{
-                                  width: `${p.condition}%`,
-                                  background:
-                                    p.condition < 70
-                                      ? '#C42B2B'
-                                      : p.condition < 85
-                                        ? '#C98A12'
-                                        : '#1E7B3C',
-                                }}
-                              />
-                            </i>
-                            {Boolean((p.rushedBack?.matchesLeft ?? 0) > 0) && (
-                              <span
-                                style={{
-                                  fontSize: '10px',
-                                  color: '#C42B2B',
-                                  fontWeight: 700,
-                                  display: 'block',
-                                  lineHeight: 1,
-                                  marginTop: '2px',
-                                }}
-                              >
-                                Not fit
-                              </span>
-                            )}
-                          </td>
-                          <td className="s-mor" style={{ color: mor.color }}>
-                            {mor.label}
-                          </td>
-                          <td>
-                            <span className="s-form">
-                              {p.form && p.form.length > 0 ? (
-                                p.form.slice(-5).map((fVal, fI) => {
-                                  const col =
-                                    fVal >= 7.2 ? '#1E7B3C' : fVal >= 6.3 ? '#a39b8c' : '#C42B2B';
-                                  return (
-                                    <b
-                                      key={fI}
-                                      style={{ background: col }}
-                                      title={`Rating: ${fVal.toFixed(1)}`}
-                                    />
-                                  );
-                                })
-                              ) : (
-                                <span style={{ color: '#a39b8c', fontSize: '11px' }}>no games</span>
-                              )}
-                            </span>
-                          </td>
-                          <td
-                            style={{
-                              font: "700 14px 'Barlow Condensed', sans-serif",
-                              color:
-                                trnRating >= 7.5
-                                  ? '#1E7B3C'
-                                  : trnRating <= 5.5
-                                    ? '#C42B2B'
-                                    : '#1B1A17',
-                            }}
-                          >
-                            {trnRating.toFixed(1)}
-                          </td>
-                          <td
-                            style={{
-                              color: is1y ? '#C42B2B' : '#1B1A17',
-                              fontWeight: is1y ? 700 : 500,
-                            }}
-                          >
-                            {contractYears}
-                          </td>
-                          <td>{formatMoney(valueOf(p))}</td>
-                          <td>
-                            <span className="s-st">
-                              {isInj && (
-                                <span className="s-ic" style={{ color: '#C42B2B' }}>
-                                  +
-                                </span>
-                              )}
-                              {isCap && <span className="s-ic cap">C</span>}
-                              {!isCap && isLdr && <span className="s-ic">L</span>}
-                              {isOverloaded && (
-                                <span className="s-ic" style={{ color: '#C98A12' }}>
-                                  !
-                                </span>
-                              )}
-                              {isUnhappy && (
-                                <span className="s-ic" style={{ color: '#C42B2B' }}>
-                                  ☹
-                                </span>
-                              )}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </React.Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Right Side: Player Dossier Manila File */}
-        {selectedPlayer && (
-          <div className="file-wrap">
-            <div className="file-tab">
-              {selectedPlayer.lastName} · No. {selectedPlayer.squadNumber ?? 8}
-            </div>
-
-            <div className="file-pg">
-              {/* Header */}
-              <div className="file-hd">
-                <div className="photo-box">
-                  <Portrait
-                    playerId={selectedPlayer.id}
-                    initials={`${selectedPlayer.firstName[0] ?? ''}${selectedPlayer.lastName[0] ?? ''}`}
-                    primaryColor={userClub.colors.primary}
-                    secondaryColor={userClub.colors.secondary}
-                    size={110}
-                  />
-                </div>
-
+        {/* Left: the team sheet, compact */}
+        <div className="squad-col">
+          <div className="sheetwrap">
+            <div className="back" />
+            <div className="clipper" />
+            <div className="sheet">
+              <div className="hdr">
                 <div>
-                  <h2>
-                    {selectedPlayer.firstName} {selectedPlayer.lastName}
-                  </h2>
-                  <div className="file-meta">
-                    <b>{selectedPlayer.age}</b> · {selectedPlayer.nationality} ·{' '}
-                    <b>{selectedPlayer.foot} foot</b> · {selectedPlayer.heightCm} cm ·{' '}
-                    {selectedPlayer.personality ?? 'Professional'} ·{' '}
-                    {leaderIds.has(selectedPlayer.id) ? 'Leader' : 'First-team'}
-                  </div>
-
-                  <div className="file-chips">
-                    {selectedPlayer.positions.map((posInfo, idx) => (
-                      <span key={posInfo.pos} className={idx === 0 ? 'filled' : ''}>
-                        {posInfo.pos} {posInfo.familiarity ?? 100}
-                      </span>
-                    ))}
-                    {(selectedPlayer.traits ?? []).map((t) => (
-                      <span key={t} className="trait">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="file-meta" style={{ marginTop: '8px' }}>
-                    Value <b>{formatMoney(valueOf(selectedPlayer))}</b> · Wage{' '}
-                    <b>{formatMoney(selectedPlayer.contract?.wagePerWeek ?? 15000)}/wk</b> ·
-                    Contract{' '}
-                    <b>
-                      {selectedPlayer.contract?.yearsLeft ?? 2} year
-                      {(selectedPlayer.contract?.yearsLeft ?? 2) === 1 ? '' : 's'}
-                    </b>{' '}
-                    · Role <b>{selectedPlayer.contract?.role ?? 'Starter'}</b>
-                  </div>
+                  <div className="h2">The squad</div>
+                  <small>
+                    {squadPlayers.length} players · wage bill {formatMoney(totalWage)}/week ·
+                    average age {avgAge.toFixed(1)}
+                  </small>
                 </div>
 
-                <div className="file-big-ovr">
-                  <b>{bestOvr}</b>
-                  <span>OVR AT {bestPos}</span>
-                  <span className="pot-stars">
-                    {'★'.repeat(potStars)}
-                    <span style={{ color: '#cfc6b6' }}>{'★'.repeat(5 - potStars)}</span>
+                <div className="ftabs">
+                  <span
+                    className={activeFilter === 'ALL' ? 'on' : ''}
+                    onClick={() => setActiveFilter('ALL')}
+                  >
+                    All
                   </span>
-                </div>
-              </div>
-
-              {/* Middle row: Radar Chart + Season Facts */}
-              <div className="file-row3">
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <RadarChart player={selectedPlayer} size={190} />
-                </div>
-
-                <div>
-                  <div
-                    style={{
-                      font: "700 11px/1 'Barlow Condensed', sans-serif",
-                      letterSpacing: '0.14em',
-                      textTransform: 'uppercase',
-                      color: '#5E574E',
-                    }}
+                  <span
+                    className={activeFilter === 'GK' ? 'on' : ''}
+                    onClick={() => setActiveFilter('GK')}
                   >
-                    This season
-                  </div>
-                  <div className="facts-grid">
-                    <div>
-                      {selectedPlayer.stats.apps}
-                      <span>apps</span>
-                    </div>
-                    <div>
-                      {selectedPlayer.stats.goals}
-                      <span>goals</span>
-                    </div>
-                    <div>
-                      {selectedPlayer.stats.assists}
-                      <span>assists</span>
-                    </div>
-                    <div>
-                      {selectedPlayer.stats.ratedApps > 0
-                        ? (selectedPlayer.stats.ratingSum / selectedPlayer.stats.ratedApps).toFixed(
-                            2,
-                          )
-                        : '—'}
-                      <span>avg rating</span>
-                    </div>
-                  </div>
-
-                  <div
-                    style={{
-                      font: "700 11px/1 'Barlow Condensed', sans-serif",
-                      letterSpacing: '0.14em',
-                      textTransform: 'uppercase',
-                      color: '#5E574E',
-                      marginTop: '14px',
-                    }}
+                    GK
+                  </span>
+                  <span
+                    className={activeFilter === 'DEF' ? 'on' : ''}
+                    onClick={() => setActiveFilter('DEF')}
                   >
-                    Condition · Morale · Training
-                  </div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      gap: '16px',
-                      marginTop: '8px',
-                      font: '600 13px/1 Inter, sans-serif',
-                      flexWrap: 'wrap',
-                    }}
+                    DEF
+                  </span>
+                  <span
+                    className={activeFilter === 'MID' ? 'on' : ''}
+                    onClick={() => setActiveFilter('MID')}
                   >
-                    <span>
-                      {selectedPlayer.condition}%{' '}
-                      <span style={{ color: '#1E7B3C' }}>
-                        {selectedPlayer.condition >= 85 ? 'fit' : 'recovering'}
-                      </span>
-                      {Boolean((selectedPlayer.rushedBack?.matchesLeft ?? 0) > 0) && (
-                        <span
-                          style={{
-                            marginLeft: '6px',
-                            backgroundColor: '#FEE2E2',
-                            color: '#991B1B',
-                            border: '1px solid #F87171',
-                            borderRadius: '3px',
-                            padding: '1px 6px',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                          }}
-                        >
-                          Not fully fit
-                        </span>
-                      )}
-                    </span>
-                    <span style={{ color: getMoraleLabel(selectedPlayer.morale).color }}>
-                      {getMoraleLabel(selectedPlayer.morale).label}
-                    </span>
-                    <span>
-                      {trainingRating.toFixed(1)} <span style={{ color: '#1E7B3C' }}>▲</span>
-                    </span>
+                    MID
+                  </span>
+                  <span
+                    className={activeFilter === 'FWD' ? 'on' : ''}
+                    onClick={() => setActiveFilter('FWD')}
+                  >
+                    FWD
+                  </span>
+                  {injuredCount > 0 && (
                     <span
-                      style={{
-                        color:
-                          injuryRisk.level === 'High'
-                            ? '#C42B2B'
-                            : injuryRisk.level === 'Medium'
-                              ? '#C98A12'
-                              : '#1E7B3C',
-                      }}
+                      className={activeFilter === 'INJURED' ? 'on' : ''}
+                      onClick={() => setActiveFilter('INJURED')}
                     >
-                      Injury risk: {injuryRisk.level.toLowerCase()} · fatigue{' '}
-                      {selectedPlayer.fatigue ?? 0}
+                      Injured {injuredCount}
                     </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Attributes: Technical, Mental, Physical */}
-              <div className="attrs-grid">
-                <div>
-                  <h5>{isGk ? 'Goalkeeping' : 'Technical'}</h5>
-                  {technicalAttrs.map(([n, v, d, key]) => (
-                    <div key={n} className={`attr-row ${key ? 'key' : ''}`}>
-                      <span>{n}</span>
-                      <i>
-                        <u style={{ width: `${v}%` }} />
-                      </i>
-                      <b>{v}</b>
-                      <em style={{ color: d > 0 ? '#1E7B3C' : d < 0 ? '#C42B2B' : 'transparent' }}>
-                        {d > 0 ? '▲' : d < 0 ? '▼' : ''}
-                      </em>
-                    </div>
-                  ))}
-                </div>
-
-                <div>
-                  <h5>Mental</h5>
-                  {mentalAttrs.map(([n, v, d, key]) => (
-                    <div key={n} className={`attr-row ${key ? 'key' : ''}`}>
-                      <span>{n}</span>
-                      <i>
-                        <u style={{ width: `${v}%` }} />
-                      </i>
-                      <b>{v}</b>
-                      <em style={{ color: d > 0 ? '#1E7B3C' : d < 0 ? '#C42B2B' : 'transparent' }}>
-                        {d > 0 ? '▲' : d < 0 ? '▼' : ''}
-                      </em>
-                    </div>
-                  ))}
-                </div>
-
-                <div>
-                  <h5>Physical</h5>
-                  {physicalAttrs.map(([n, v, d, key]) => (
-                    <div key={n} className={`attr-row ${key ? 'key' : ''}`}>
-                      <span>{n}</span>
-                      <i>
-                        <u style={{ width: `${v}%` }} />
-                      </i>
-                      <b>{v}</b>
-                      <em style={{ color: d > 0 ? '#1E7B3C' : d < 0 ? '#C42B2B' : 'transparent' }}>
-                        {d > 0 ? '▲' : d < 0 ? '▼' : ''}
-                      </em>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Coach's Note */}
-              <div className="coach-note">
-                <b>Coach's note</b>
-                {trainingRating >= 7.5
-                  ? 'Sharper on the ball this month. Ready to be the one who decides big games.'
-                  : trainingRating >= 6.5
-                    ? 'Consistent work in training sessions. Maintaining steady physical output.'
-                    : 'Looking slightly off the pace in tactical drills. Needs extra focus.'}
-              </div>
-
-              {/* Injury & Discipline Record (§12.19 & §12.20) */}
-              <div
-                style={{
-                  marginTop: '12px',
-                  borderTop: '1px solid #E5DFD3',
-                  paddingTop: '8px',
-                }}
-              >
-                <div
-                  style={{
-                    font: "700 11px/1 'Barlow Condensed', sans-serif",
-                    letterSpacing: '0.14em',
-                    textTransform: 'uppercase',
-                    color: '#5E574E',
-                    marginBottom: '4px',
-                  }}
-                >
-                  Disciplinary & Injury Record
-                </div>
-                <div
-                  style={{
-                    fontSize: '12px',
-                    color: '#1B1A17',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '2px',
-                  }}
-                >
-                  <div>
-                    <b>Discipline:</b> {selectedPlayer.disciplineRecord?.length ?? 0} incidents
-                    recorded
-                  </div>
-                  {selectedPlayer.injuryLog && selectedPlayer.injuryLog.length > 0 ? (
-                    <div>
-                      <b>Injuries:</b>{' '}
-                      {selectedPlayer.injuryLog.slice(-3).map((inj, i) => (
-                        <span key={i} style={{ marginRight: '8px' }}>
-                          MD{inj.matchday ?? '—'}: {inj.kind.replace(/_/g, ' ')} ({inj.matchdaysOut}
-                          w{inj.rushed ? ', rushed back' : ''})
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <div style={{ color: '#7E7567' }}>No significant injury absences recorded.</div>
+                  )}
+                  {unhappyCount > 0 && (
+                    <span
+                      className={activeFilter === 'UNHAPPY' ? 'on' : ''}
+                      onClick={() => setActiveFilter('UNHAPPY')}
+                    >
+                      Unhappy {unhappyCount}
+                    </span>
+                  )}
+                  {expiringContractsCount > 0 && (
+                    <span
+                      className={activeFilter === 'CONTRACTS' ? 'on' : ''}
+                      onClick={() => setActiveFilter('CONTRACTS')}
+                    >
+                      Contracts {expiringContractsCount}
+                    </span>
                   )}
                 </div>
               </div>
 
-              {/* Actions */}
-              <div className="file-acts">
-                <button className="btn-act primary" onClick={handleTalkToPlayer}>
-                  Talk to him
-                </button>
-                <button className="btn-act ghost" onClick={handleTrainingFocus}>
-                  Training focus
-                </button>
-                <button className="btn-act ghost" onClick={handleContractOffer}>
-                  Offer new contract
-                </button>
-                <button className="btn-act ghost" onClick={handleMakeCaptain}>
-                  Make captain
-                </button>
-                <button className="btn-act ghost" onClick={handleTransferList}>
-                  {selectedPlayer.transferListed ? 'Remove from list' : 'Transfer list'}
-                </button>
-              </div>
+              <table className="squad-table">
+                <thead>
+                  <tr>
+                    <th onClick={() => handleHeaderSort('number')}>#</th>
+                    <th onClick={() => handleHeaderSort('name')}>Player</th>
+                    <th onClick={() => handleHeaderSort('pos')}>Pos</th>
+                    <th onClick={() => handleHeaderSort('age')}>Age</th>
+                    <th onClick={() => handleHeaderSort('ovr')}>OVR</th>
+                    <th onClick={() => handleHeaderSort('cond')}>Cond</th>
+                    <th onClick={() => handleHeaderSort('morale')}>Morale</th>
+                    <th>Form</th>
+                    <th>Trn</th>
+                    <th>Contract</th>
+                    <th onClick={() => handleHeaderSort('val')}>Value</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {groups.map((grp) => (
+                    <React.Fragment key={grp.name}>
+                      <tr className="grp">
+                        <td colSpan={12}>{grp.name}</td>
+                      </tr>
+                      {grp.players.map((p, pIdx) => {
+                        const isSel = p.id === selectedPlayer?.id;
+                        const pNum = p.squadNumber ?? pIdx + 1;
+                        const primaryPos = p.positions[0]?.pos ?? 'CM';
+                        const altPos = p.positions[1]?.pos;
+                        const ovrVal = ovrAt(p, primaryPos);
+                        const mor = getMoraleLabel(p.morale);
+                        const trnRating = p.ratingHistory?.slice(-1)[0] ?? 7.0;
+                        const contractYears = `${p.contract?.yearsLeft ?? 2}y`;
+                        const is1y = (p.contract?.yearsLeft ?? 2) <= 1;
+
+                        // Icons
+                        const isCap = p.id === userClub.tactics.captain;
+                        const isLdr = leaderIds.has(p.id);
+                        const isInj = p.injury !== null;
+                        const isUnhappy = p.morale < 45;
+                        const isOverloaded = (p.fatigue ?? 0) >= 65;
+
+                        return (
+                          <tr
+                            key={p.id}
+                            className={`squad-row ${isSel ? 'sel' : ''}`}
+                            onClick={() => setSelectedPlayerId(p.id)}
+                          >
+                            <td className="s-no">{pNum}</td>
+                            <td className="s-nm">
+                              {p.knownAs ?? p.lastName}
+                              <small>{p.nationality}</small>
+                            </td>
+                            <td className="s-pos">
+                              <span>{primaryPos}</span>
+                              {altPos && <span className="alt">{altPos}</span>}
+                            </td>
+                            <td>{p.age}</td>
+                            <td>
+                              <span className="s-ovr" style={{ background: getOvrColor(ovrVal) }}>
+                                {ovrVal}
+                              </span>
+                            </td>
+                            <td className="s-cond">
+                              <i>
+                                <u
+                                  style={{
+                                    width: `${p.condition}%`,
+                                    background:
+                                      p.condition < 70
+                                        ? '#C42B2B'
+                                        : p.condition < 85
+                                          ? '#C98A12'
+                                          : '#1E7B3C',
+                                  }}
+                                />
+                              </i>
+                              {Boolean((p.rushedBack?.matchesLeft ?? 0) > 0) && (
+                                <span
+                                  style={{
+                                    fontSize: '10px',
+                                    color: '#C42B2B',
+                                    fontWeight: 700,
+                                    display: 'block',
+                                    lineHeight: 1,
+                                    marginTop: '2px',
+                                  }}
+                                >
+                                  Not fit
+                                </span>
+                              )}
+                            </td>
+                            <td className="s-mor" style={{ color: mor.color }}>
+                              {mor.label}
+                            </td>
+                            <td>
+                              <span className="s-form">
+                                {p.form && p.form.length > 0 ? (
+                                  p.form.slice(-5).map((fVal, fI) => {
+                                    const col =
+                                      fVal >= 7.2 ? '#1E7B3C' : fVal >= 6.3 ? '#a39b8c' : '#C42B2B';
+                                    return (
+                                      <b
+                                        key={fI}
+                                        style={{ background: col }}
+                                        title={`Rating: ${fVal.toFixed(1)}`}
+                                      />
+                                    );
+                                  })
+                                ) : (
+                                  <span style={{ color: '#a39b8c', fontSize: '11px' }}>
+                                    no games
+                                  </span>
+                                )}
+                              </span>
+                            </td>
+                            <td
+                              style={{
+                                font: "700 14px 'Barlow Condensed', sans-serif",
+                                color:
+                                  trnRating >= 7.5
+                                    ? '#1E7B3C'
+                                    : trnRating <= 5.5
+                                      ? '#C42B2B'
+                                      : '#1B1A17',
+                              }}
+                            >
+                              {trnRating.toFixed(1)}
+                            </td>
+                            <td
+                              style={{
+                                color: is1y ? '#C42B2B' : '#1B1A17',
+                                fontWeight: is1y ? 700 : 500,
+                              }}
+                            >
+                              {contractYears}
+                            </td>
+                            <td>{formatMoney(valueOf(p))}</td>
+                            <td>
+                              <span className="s-st">
+                                {isInj && (
+                                  <span className="s-ic" style={{ color: '#C42B2B' }}>
+                                    +
+                                  </span>
+                                )}
+                                {isCap && <span className="s-ic cap">C</span>}
+                                {!isCap && isLdr && <span className="s-ic">L</span>}
+                                {isOverloaded && (
+                                  <span className="s-ic" style={{ color: '#C98A12' }}>
+                                    !
+                                  </span>
+                                )}
+                                {isUnhappy && (
+                                  <span className="s-ic" style={{ color: '#C42B2B' }}>
+                                    ☹
+                                  </span>
+                                )}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
-        )}
+        </div>
+
+        {/* Middle: the player in the room, with a stepper through the list */}
+        <div className="squad-stage">
+          {selectedPlayer && orderedIds.length > 1 && (
+            <div className="squad-step">
+              <button type="button" onClick={() => step(-1)} title="Previous player">
+                ← Prev
+              </button>
+              <span className="who">
+                {selectedPlayer.squadNumber ?? ''}{' '}
+                {selectedPlayer.knownAs ?? selectedPlayer.lastName}
+                <small>{selectedPlayer.positions[0]?.pos ?? ''} · drag him to turn</small>
+              </span>
+              <button type="button" onClick={() => step(1)} title="Next player">
+                Next →
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Right: his file */}
+        <div className="squad-col">
+          {selectedPlayer && (
+            <div className="file-wrap">
+              <div className="file-tab">
+                {selectedPlayer.lastName} · No. {selectedPlayer.squadNumber ?? 8}
+              </div>
+
+              <div className="file-pg">
+                {/* Header */}
+                <div className="file-hd">
+                  <div className="photo-box">
+                    <Portrait
+                      playerId={selectedPlayer.id}
+                      initials={`${selectedPlayer.firstName[0] ?? ''}${selectedPlayer.lastName[0] ?? ''}`}
+                      primaryColor={userClub.colors.primary}
+                      secondaryColor={userClub.colors.secondary}
+                      size={110}
+                    />
+                  </div>
+
+                  <div>
+                    <h2>
+                      {selectedPlayer.firstName} {selectedPlayer.lastName}
+                    </h2>
+                    <div className="file-meta">
+                      <b>{selectedPlayer.age}</b> · {selectedPlayer.nationality} ·{' '}
+                      <b>{selectedPlayer.foot} foot</b> · {selectedPlayer.heightCm} cm ·{' '}
+                      {selectedPlayer.personality ?? 'Professional'} ·{' '}
+                      {leaderIds.has(selectedPlayer.id) ? 'Leader' : 'First-team'}
+                    </div>
+
+                    <div className="file-chips">
+                      {selectedPlayer.positions.map((posInfo, idx) => (
+                        <span key={posInfo.pos} className={idx === 0 ? 'filled' : ''}>
+                          {posInfo.pos} {posInfo.familiarity ?? 100}
+                        </span>
+                      ))}
+                      {(selectedPlayer.traits ?? []).map((t) => (
+                        <span key={t} className="trait">
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="file-meta" style={{ marginTop: '8px' }}>
+                      Value <b>{formatMoney(valueOf(selectedPlayer))}</b> · Wage{' '}
+                      <b>{formatMoney(selectedPlayer.contract?.wagePerWeek ?? 15000)}/wk</b> ·
+                      Contract{' '}
+                      <b>
+                        {selectedPlayer.contract?.yearsLeft ?? 2} year
+                        {(selectedPlayer.contract?.yearsLeft ?? 2) === 1 ? '' : 's'}
+                      </b>{' '}
+                      · Role <b>{selectedPlayer.contract?.role ?? 'Starter'}</b>
+                    </div>
+                  </div>
+
+                  <div className="file-big-ovr">
+                    <b>{bestOvr}</b>
+                    <span>OVR AT {bestPos}</span>
+                    <span className="pot-stars">
+                      {'★'.repeat(potStars)}
+                      <span style={{ color: '#cfc6b6' }}>{'★'.repeat(5 - potStars)}</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Middle row: Radar Chart + Season Facts */}
+                <div className="file-row3">
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <RadarChart player={selectedPlayer} size={190} />
+                  </div>
+
+                  <div>
+                    <div
+                      style={{
+                        font: "700 11px/1 'Barlow Condensed', sans-serif",
+                        letterSpacing: '0.14em',
+                        textTransform: 'uppercase',
+                        color: '#5E574E',
+                      }}
+                    >
+                      This season
+                    </div>
+                    <div className="facts-grid">
+                      <div>
+                        {selectedPlayer.stats.apps}
+                        <span>apps</span>
+                      </div>
+                      <div>
+                        {selectedPlayer.stats.goals}
+                        <span>goals</span>
+                      </div>
+                      <div>
+                        {selectedPlayer.stats.assists}
+                        <span>assists</span>
+                      </div>
+                      <div>
+                        {selectedPlayer.stats.ratedApps > 0
+                          ? (
+                              selectedPlayer.stats.ratingSum / selectedPlayer.stats.ratedApps
+                            ).toFixed(2)
+                          : '—'}
+                        <span>avg rating</span>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        font: "700 11px/1 'Barlow Condensed', sans-serif",
+                        letterSpacing: '0.14em',
+                        textTransform: 'uppercase',
+                        color: '#5E574E',
+                        marginTop: '14px',
+                      }}
+                    >
+                      Condition · Morale · Training
+                    </div>
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: '16px',
+                        marginTop: '8px',
+                        font: '600 13px/1 Inter, sans-serif',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        {selectedPlayer.condition}%{' '}
+                        <span style={{ color: '#1E7B3C' }}>
+                          {selectedPlayer.condition >= 85 ? 'fit' : 'recovering'}
+                        </span>
+                        {Boolean((selectedPlayer.rushedBack?.matchesLeft ?? 0) > 0) && (
+                          <span
+                            style={{
+                              marginLeft: '6px',
+                              backgroundColor: '#FEE2E2',
+                              color: '#991B1B',
+                              border: '1px solid #F87171',
+                              borderRadius: '3px',
+                              padding: '1px 6px',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                            }}
+                          >
+                            Not fully fit
+                          </span>
+                        )}
+                      </span>
+                      <span style={{ color: getMoraleLabel(selectedPlayer.morale).color }}>
+                        {getMoraleLabel(selectedPlayer.morale).label}
+                      </span>
+                      <span>
+                        {trainingRating.toFixed(1)} <span style={{ color: '#1E7B3C' }}>▲</span>
+                      </span>
+                      <span
+                        style={{
+                          color:
+                            injuryRisk.level === 'High'
+                              ? '#C42B2B'
+                              : injuryRisk.level === 'Medium'
+                                ? '#C98A12'
+                                : '#1E7B3C',
+                        }}
+                      >
+                        Injury risk: {injuryRisk.level.toLowerCase()} · fatigue{' '}
+                        {selectedPlayer.fatigue ?? 0}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Attributes: Technical, Mental, Physical */}
+                <div className="attrs-grid">
+                  <div>
+                    <h5>{isGk ? 'Goalkeeping' : 'Technical'}</h5>
+                    {technicalAttrs.map(([n, v, d, key]) => (
+                      <div key={n} className={`attr-row ${key ? 'key' : ''}`}>
+                        <span>{n}</span>
+                        <i>
+                          <u style={{ width: `${v}%` }} />
+                        </i>
+                        <b>{v}</b>
+                        <em
+                          style={{ color: d > 0 ? '#1E7B3C' : d < 0 ? '#C42B2B' : 'transparent' }}
+                        >
+                          {d > 0 ? '▲' : d < 0 ? '▼' : ''}
+                        </em>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div>
+                    <h5>Mental</h5>
+                    {mentalAttrs.map(([n, v, d, key]) => (
+                      <div key={n} className={`attr-row ${key ? 'key' : ''}`}>
+                        <span>{n}</span>
+                        <i>
+                          <u style={{ width: `${v}%` }} />
+                        </i>
+                        <b>{v}</b>
+                        <em
+                          style={{ color: d > 0 ? '#1E7B3C' : d < 0 ? '#C42B2B' : 'transparent' }}
+                        >
+                          {d > 0 ? '▲' : d < 0 ? '▼' : ''}
+                        </em>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div>
+                    <h5>Physical</h5>
+                    {physicalAttrs.map(([n, v, d, key]) => (
+                      <div key={n} className={`attr-row ${key ? 'key' : ''}`}>
+                        <span>{n}</span>
+                        <i>
+                          <u style={{ width: `${v}%` }} />
+                        </i>
+                        <b>{v}</b>
+                        <em
+                          style={{ color: d > 0 ? '#1E7B3C' : d < 0 ? '#C42B2B' : 'transparent' }}
+                        >
+                          {d > 0 ? '▲' : d < 0 ? '▼' : ''}
+                        </em>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Coach's Note */}
+                <div className="coach-note">
+                  <b>Coach's note</b>
+                  {trainingRating >= 7.5
+                    ? 'Sharper on the ball this month. Ready to be the one who decides big games.'
+                    : trainingRating >= 6.5
+                      ? 'Consistent work in training sessions. Maintaining steady physical output.'
+                      : 'Looking slightly off the pace in tactical drills. Needs extra focus.'}
+                </div>
+
+                {/* Injury & Discipline Record (§12.19 & §12.20) */}
+                <div
+                  style={{
+                    marginTop: '12px',
+                    borderTop: '1px solid #E5DFD3',
+                    paddingTop: '8px',
+                  }}
+                >
+                  <div
+                    style={{
+                      font: "700 11px/1 'Barlow Condensed', sans-serif",
+                      letterSpacing: '0.14em',
+                      textTransform: 'uppercase',
+                      color: '#5E574E',
+                      marginBottom: '4px',
+                    }}
+                  >
+                    Disciplinary & Injury Record
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '12px',
+                      color: '#1B1A17',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '2px',
+                    }}
+                  >
+                    <div>
+                      <b>Discipline:</b> {selectedPlayer.disciplineRecord?.length ?? 0} incidents
+                      recorded
+                    </div>
+                    {selectedPlayer.injuryLog && selectedPlayer.injuryLog.length > 0 ? (
+                      <div>
+                        <b>Injuries:</b>{' '}
+                        {selectedPlayer.injuryLog.slice(-3).map((inj, i) => (
+                          <span key={i} style={{ marginRight: '8px' }}>
+                            MD{inj.matchday ?? '—'}: {inj.kind.replace(/_/g, ' ')} (
+                            {inj.matchdaysOut}w{inj.rushed ? ', rushed back' : ''})
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <div style={{ color: '#7E7567' }}>
+                        No significant injury absences recorded.
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="file-acts">
+                  <button className="btn-act primary" onClick={handleTalkToPlayer}>
+                    Talk to him
+                  </button>
+                  <button className="btn-act ghost" onClick={handleTrainingFocus}>
+                    Training focus
+                  </button>
+                  <button className="btn-act ghost" onClick={handleContractOffer}>
+                    Offer new contract
+                  </button>
+                  <button className="btn-act ghost" onClick={handleMakeCaptain}>
+                    Make captain
+                  </button>
+                  <button className="btn-act ghost" onClick={handleTransferList}>
+                    {selectedPlayer.transferListed ? 'Remove from list' : 'Transfer list'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

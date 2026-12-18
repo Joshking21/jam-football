@@ -995,13 +995,15 @@ export const HubScreen: React.FC = () => {
       )}
 
       {/* League / FA case: the chairman's summons (core/people/faCases.ts) */}
-      {gameState.activeFACase && !gameState.activeFACase.resolved && !(gameState.activeIncident && !gameState.activeIncident.resolved) && (
-        <FACaseModal
-          faCase={gameState.activeFACase}
-          player={gameState.players[gameState.activeFACase.playerId]}
-          onChoice={resolveFACaseDecision}
-        />
-      )}
+      {gameState.activeFACase &&
+        !gameState.activeFACase.resolved &&
+        !(gameState.activeIncident && !gameState.activeIncident.resolved) && (
+          <FACaseModal
+            faCase={gameState.activeFACase}
+            player={gameState.players[gameState.activeFACase.playerId]}
+            onChoice={resolveFACaseDecision}
+          />
+        )}
 
       {/* Rushing Player Back Modal (§12.19.2) */}
       {gameState.pendingRushBack &&

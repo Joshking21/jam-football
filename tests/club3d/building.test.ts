@@ -40,8 +40,8 @@ describe('building: what shows', () => {
   const shut = () => 0;
   const officeOpen = (r: string) => (r === 'office' ? 1 : 0);
 
-  it('a room alone with its door shut', () => {
-    expect(visibleRooms('office', 'office', shut)).toEqual(['office']);
+  it('a room with its door shut still shows the corridor (its door leaf)', () => {
+    expect(visibleRooms('office', 'office', shut).sort()).toEqual(['corridor', 'office']);
   });
 
   it('the corridor through an open door, and the room from the corridor', () => {

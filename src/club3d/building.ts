@@ -4,14 +4,21 @@
 // - Which room a point is in: the smallest room whose floor plan holds it (the tunnel's box also covers the stand
 //   above the rooms, so smaller rooms win), keeping the current room while he is still inside it.
 // - What shows: the room the camera is in and the room the coach is in; from the corridor, every room whose door is
-//   open (and the tunnel, whose arch is always open); from a room with its door open, the corridor.
+//   open (and the tunnel, whose arch is always open); from a room off the corridor, always the corridor (its door).
 // - Shared walls: each Blender room has its own copy of the wall it shares with the corridor, built just outside
 //   its own floor (corridor wall z 1.5..1.6, office wall 1.4..1.5). Seen from one side, the other room is clipped at
 //   the wall so its copy never shows through (clip planes; the counts never change, so no shader recompiles).
 import type { RoomId, RoomBounds } from './types';
 
 /** Rooms joined by doorways you can walk through. Outside (exterior, training) is still reached by a fade. */
-export const INDOOR: ReadonlySet<RoomId> = new Set<RoomId>(['corridor', 'office', 'boardroom', 'dressing', 'press', 'tunnel']);
+export const INDOOR: ReadonlySet<RoomId> = new Set<RoomId>([
+  'corridor',
+  'office',
+  'boardroom',
+  'dressing',
+  'press',
+  'tunnel',
+]);
 
 export interface Doorway {
   room: RoomId;
@@ -55,7 +62,13 @@ export function doorSide(d: Doorway, z: number): 1 | -1 {
 }
 
 /** At the door and walking into it (heading dirX, dirZ: where he is trying to go, any length). */
-export function wantsThroughDoor(d: Doorway, x: number, z: number, dirX: number, dirZ: number): boolean {
+export function wantsThroughDoor(
+  d: Doorway,
+  x: number,
+  z: number,
+  dirX: number,
+  dirZ: number,
+): boolean {
   if (d.arch) return false;
   const off = z - d.z;
   if (Math.abs(off) > DOOR_REACH) return false;
@@ -117,7 +130,11 @@ export function neighbours(a: RoomId, b: RoomId): boolean {
  * The rooms to draw. `open(room)` is how far that room's door stands open (0..1).
  * Outside, only the room he is in.
  */
-export function visibleRooms(view: RoomId, coach: RoomId, open: (room: RoomId) => number): RoomId[] {
+export function visibleRooms(
+  view: RoomId,
+  coach: RoomId,
+  open: (room: RoomId) => number,
+): RoomId[] {
   if (!INDOOR.has(coach)) return [coach];
   const set = new Set<RoomId>([view, coach]);
   if (set.has('corridor') || set.has('tunnel')) {
@@ -125,7 +142,9 @@ export function visibleRooms(view: RoomId, coach: RoomId, open: (room: RoomId) =
     set.add('tunnel');
     for (const d of DOORWAYS) if (open(d.room) > 0.001) set.add(d.room);
   }
-  for (const r of [view, coach]) if (r !== 'corridor' && doorwayOf(r) && open(r) > 0.001) set.add('corridor');
+  // From a room off the corridor the corridor is always drawn: its door leaves are the room's door, and without
+  // them a shut doorway looks out into the sky (playtest 18 Dec, refs 10/11).
+  for (const r of [view, coach]) if (r !== 'corridor' && doorwayOf(r)) set.add('corridor');
   return [...set];
 }
 

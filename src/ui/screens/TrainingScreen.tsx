@@ -252,9 +252,11 @@ export const TrainingScreen: React.FC = () => {
           </div>
           <div
             style={{
-              fontSize: 'clamp(13px, 1.15vw, 17px)',
+              // Hyphenated at a syllable, never split mid-letter ("RECOVE / RY") in the narrow day columns.
+              fontSize: 'clamp(11.5px, 1.02vw, 17px)',
               lineHeight: 1.1,
-              overflowWrap: 'break-word',
+              hyphens: 'auto',
+              overflowWrap: 'normal',
               fontWeight: 700,
               textTransform: 'uppercase',
               marginTop: '4px',
@@ -514,7 +516,10 @@ export const TrainingScreen: React.FC = () => {
                 display: 'grid',
                 gridTemplateColumns:
                   'minmax(0, 0.9fr) repeat(4, minmax(0, 1fr)) minmax(0, 1.15fr) minmax(0, 0.9fr)',
-                gridTemplateRows: compact ? '28px 112px 112px' : '32px 142px 142px',
+                // Rows grow to fit a card's text instead of cutting it (playtest 18 Dec, ref 04).
+                gridTemplateRows: compact
+                  ? '28px minmax(112px, auto) minmax(112px, auto)'
+                  : '32px minmax(142px, auto) minmax(142px, auto)',
                 columnGap: '8px',
                 rowGap: '8px',
                 marginTop: '10px',

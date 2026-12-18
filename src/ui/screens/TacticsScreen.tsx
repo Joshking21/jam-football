@@ -757,6 +757,9 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
       style={{
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1fr) minmax(400px, 34%)',
+        // One row exactly the screen's height: a tall player file grew the row past it, which pushed the board
+        // down and left a blank band on top (playtest 18 Dec, ref 13). The right column scrolls instead.
+        gridTemplateRows: 'minmax(0, 1fr)',
         gap: '16px',
         height: '100%',
         padding: table ? '64px 18px 14px 18px' : '14px 18px',
@@ -2440,6 +2443,7 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
           display: 'flex',
           flexDirection: 'column',
           height: '100%',
+          minHeight: 0,
           overflowY: 'auto',
           position: 'relative',
           pointerEvents: 'auto',
@@ -2469,6 +2473,9 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
               flexDirection: 'column',
               gap: '14px',
               minHeight: '100%',
+              // Grows with its content inside the scrolling column: shrunk to the column's height the paper stopped
+              // halfway and the last rows floated over the table (playtest 18 Dec, ref 07).
+              flexShrink: 0,
             }}
           >
             {/* Manila Tab at Top */}
@@ -2499,8 +2506,8 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
               onClick={() => setSelectedSlot(null)}
               style={{
                 position: 'absolute',
-                top: '12px',
-                right: '12px',
+                top: '4px',
+                right: '4px',
                 background: 'none',
                 border: 'none',
                 cursor: 'pointer',
@@ -2521,6 +2528,8 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
                 alignItems: 'center',
                 borderBottom: '2px solid var(--paper-ink, #1B1A17)',
                 paddingBottom: '12px',
+                // Clear of the close button: the × sat on the OVR figure (playtest 18 Dec, ref 13).
+                paddingRight: '26px',
               }}
             >
               {/* Squad Disc */}
@@ -3382,6 +3391,9 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
               flexDirection: 'column',
               gap: '14px',
               minHeight: '100%',
+              // Grows with its content inside the scrolling column: shrunk to the column's height the paper stopped
+              // halfway and the last rows floated over the table (playtest 18 Dec, ref 07).
+              flexShrink: 0,
             }}
           >
             <div
@@ -3666,6 +3678,9 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
               flexDirection: 'column',
               gap: '12px',
               minHeight: '100%',
+              // Grows with its content inside the scrolling column: shrunk to the column's height the paper stopped
+              // halfway and the last rows floated over the table (playtest 18 Dec, ref 07).
+              flexShrink: 0,
             }}
           >
             {/* Manila Header */}

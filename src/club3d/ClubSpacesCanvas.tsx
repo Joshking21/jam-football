@@ -23,6 +23,44 @@ import { perfMark } from '../dev/perfMark';
  * title: the backdrop of the title menu (ClubScene.startTitle). held: kept alive but not drawn under a full-screen 2D
  * screen (new game, board meeting), so the club goes on loading and needs no loading screen after. club: the game.
  */
+/**
+ * [E] at the press room's top table or the boardroom table (playtest 18 Dec, brief §1.7): open what is due there,
+ * or say plainly why the room is quiet, with the board's view when there is no meeting.
+ */
+function openClubScene(which: string) {
+  const st = useStore.getState();
+  const gs = st.gameState;
+  if (!gs) return;
+  if (which === 'press_conference') {
+    if (gs.pendingPress && gs.phase === 'PreMatch') st.setScreen('preMatch');
+    else
+      st.showToast(
+        'Press room quiet. The media gather on Friday evenings and after the big matches.',
+        'info',
+        6000,
+      );
+    return;
+  }
+  if (which === 'board_meeting') {
+    if (gs.phase === 'BoardMeeting') {
+      st.setScreen('boardMeeting');
+      return;
+    }
+    const club = gs.clubs[gs.userClubId];
+    if (!club) return;
+    const fa = gs.activeFACase && !gs.activeFACase.resolved;
+    const conf = Math.round(club.boardConfidence);
+    const mood = conf >= 70 ? 'pleased' : conf >= 45 ? 'watching' : 'worried';
+    st.showToast(
+      fa
+        ? `The board want the League case settled first: answer it on your desk. Confidence ${conf}%.`
+        : `No meeting today. The board are ${mood} (confidence ${conf}%). They expect: ${club.expectation.label}.`,
+      conf < 45 || fa ? 'warning' : 'info',
+      7000,
+    );
+  }
+}
+
 export type ClubWorldMode = 'title' | 'held' | 'club';
 
 // The live Tactics screen, laid on the office's touchscreen table while the coach looks down at it (§11.25.3)
@@ -116,6 +154,10 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
 
     scene.setOnHotspotClick((_hotspotId, targetScreen) => {
       if (!targetScreen) return;
+      if (targetScreen.startsWith('scene:')) {
+        openClubScene(targetScreen.slice(6));
+        return;
+      }
       // Using the surface of the screen that is already current re-opens it (after Esc).
       if (targetScreen === useStore.getState().screen) scene.openScreen(targetScreen, false);
       else setScreen(targetScreen as any);

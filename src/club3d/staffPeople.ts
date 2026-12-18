@@ -11,7 +11,8 @@ import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
 import { tintMaterial } from '../render3d/pitchside';
 import { clipsForBody, hipsHeight } from '../render3d/mocapRig';
 import { restPalms, restWeight, settleArms, type ArmRest } from '../render3d/armRest';
-import { PersonMotion } from './motion';
+import { PersonMotion, rotateInCharFrame } from './motion';
+import { reach } from '../render3d/armReach';
 import type { RoomId } from './types';
 
 type Model = 'coach' | 'manager' | 'ceo' | 'steward' | 'groundsman';
@@ -33,6 +34,8 @@ interface Spec {
   arms: ArmRest;
   /** What he mostly looks at when nothing else takes his eye (x, height, z): Theo at the tactics board. */
   gaze?: [number, number, number];
+  /** Pushes the cylinder mower along his path, hands on its handlebar (models/grounds/groundsman_mower.glb). */
+  mower?: boolean;
 }
 
 const RED: Partial<Record<Model, true>> = { coach: true, manager: true, ceo: true };
@@ -44,12 +47,47 @@ const THEO: ArmRest = { out: 8, elbow: 14, palmBack: 0.35 };
 
 const SPECS: Spec[] = [
   // Office: Theo at the tactics table (centre -13.4, 6.5), on the window side, looking down at the board.
-  { id: 'theo_office', model: 'coach', room: 'office', at: [-13.6, 8.35], face: [-13.4, 6.5], fidgets: ['ScratchHead', 'RubHands', 'LookAround', 'HandOnHip'], arms: THEO, gaze: [-13.4, 0.9, 6.6] },
+  {
+    id: 'theo_office',
+    model: 'coach',
+    room: 'office',
+    at: [-13.6, 8.35],
+    face: [-13.4, 6.5],
+    fidgets: ['ScratchHead', 'RubHands', 'LookAround', 'HandOnHip'],
+    arms: THEO,
+    gaze: [-13.4, 0.9, 6.6],
+  },
   // Dressing room: Theo by the brief board at the front, facing the lockers.
-  { id: 'theo_dressing', model: 'coach', room: 'dressing', at: [5.4, 3.2], face: [4, 7.5], fidgets: ['HandOnHip', 'LookAround', 'RubHands'], arms: THEO },
+  {
+    id: 'theo_dressing',
+    model: 'coach',
+    room: 'dressing',
+    at: [5.4, 3.2],
+    face: [4, 7.5],
+    fidgets: ['HandOnHip', 'LookAround', 'RubHands'],
+    arms: THEO,
+  },
   // Boardroom: the chairman at the window, the chief executive beside him.
-  { id: 'chairman', model: 'manager', room: 'boardroom', at: [-3.2, 9.85], face: [-3.5, 11], fidgets: ['HandOnHip', 'LookAround'], partner: 'ceo', arms: { out: 11, elbow: 14, palmBack: 0.3 } },
-  { id: 'ceo', model: 'ceo', room: 'boardroom', at: [-2.3, 9.2], face: [-3.2, 9.9], fidgets: ['RubHands', 'LookAround'], partner: 'chairman', arms: { out: 8, elbow: 12, palmBack: 0.25 } },
+  {
+    id: 'chairman',
+    model: 'manager',
+    room: 'boardroom',
+    at: [-3.2, 9.85],
+    face: [-3.5, 11],
+    fidgets: ['HandOnHip', 'LookAround'],
+    partner: 'ceo',
+    arms: { out: 11, elbow: 14, palmBack: 0.3 },
+  },
+  {
+    id: 'ceo',
+    model: 'ceo',
+    room: 'boardroom',
+    at: [-2.3, 9.2],
+    face: [-3.2, 9.9],
+    fidgets: ['RubHands', 'LookAround'],
+    partner: 'chairman',
+    arms: { out: 8, elbow: 12, palmBack: 0.25 },
+  },
   // Corridor: a steward walking its length (32 x 4.5 m, z -3.0..1.5), keeping to the car-park side.
   {
     id: 'steward_corridor',
@@ -65,7 +103,15 @@ const SPECS: Spec[] = [
     arms: { out: 13, elbow: 14, palmBack: 0.35 },
   },
   // Training: Theo on the touchline coaching; the groundsman walking the pitch just inside the near touchline.
-  { id: 'theo_training', model: 'coach', room: 'training', at: [57, -54], face: [48, -72], fidgets: ['HandOnHip', 'LookAround'], arms: THEO },
+  {
+    id: 'theo_training',
+    model: 'coach',
+    room: 'training',
+    at: [57, -54],
+    face: [48, -72],
+    fidgets: ['HandOnHip', 'LookAround'],
+    arms: THEO,
+  },
   {
     id: 'groundsman',
     model: 'groundsman',
@@ -78,6 +124,8 @@ const SPECS: Spec[] = [
     ],
     fidgets: ['LookAround', 'ScratchHead'],
     arms: { out: 10, elbow: 16, palmBack: 0.4 },
+    // Mowing the touchline strip, up and back (playtest polish brief, 18 Dec: the groundsman with his mower).
+    mower: true,
   },
 ];
 
@@ -106,9 +154,24 @@ interface Person {
 
 const _v = new THREE.Vector3();
 const _h = new THREE.Vector3();
+const _t = new THREE.Vector3();
+const _k = new THREE.Vector3();
+const _x = new THREE.Vector3();
+const DEG = Math.PI / 180;
 /** Their own Meshy clips they keep (Theo's touchline calls); everything else comes from the coach's set. */
 const OWN = ['Shout', 'Clap'];
-const COACH = ['Idle', 'Walk', 'QuickWalk', 'Agree', 'Listen', 'TalkOpen', 'LookAround', 'ScratchHead', 'HandOnHip', 'RubHands'];
+const COACH = [
+  'Idle',
+  'Walk',
+  'QuickWalk',
+  'Agree',
+  'Listen',
+  'TalkOpen',
+  'LookAround',
+  'ScratchHead',
+  'HandOnHip',
+  'RubHands',
+];
 
 export class StaffPeople {
   readonly group = new THREE.Group();
@@ -130,6 +193,9 @@ export class StaffPeople {
       ...models.map((m) => loadModelAsset(`models/pitchside/${m}.glb`)),
     ]);
     const gltfs = new Map(models.map((m, i) => [m, loaded[i]] as const));
+    const mowerGltf = SPECS.some((sp) => sp.mower)
+      ? await loadModelAsset('models/grounds/groundsman_mower.glb')
+      : null;
     const coachClips = coach ? coach.animations.filter((c) => COACH.includes(c.name)) : [];
     const clipCache = new Map<Model, THREE.AnimationClip[]>();
     SPECS.forEach((spec, i) => {
@@ -138,7 +204,9 @@ export class StaffPeople {
       let clips = clipCache.get(spec.model);
       if (!clips) {
         const mine = gltf.animations.filter((c) => OWN.includes(c.name));
-        clips = coach ? [...clipsForBody(coachClips, hipsHeight(gltf) / hipsHeight(coach)), ...mine] : gltf.animations;
+        clips = coach
+          ? [...clipsForBody(coachClips, hipsHeight(gltf) / hipsHeight(coach)), ...mine]
+          : gltf.animations;
         clipCache.set(spec.model, clips);
       }
       const body = cloneModelScene(gltf);
@@ -168,6 +236,16 @@ export class StaffPeople {
       root.name = `staff_${spec.id}`;
       root.add(body);
       root.position.set(spec.at[0], 0, spec.at[1]);
+      if (spec.mower && mowerGltf) {
+        // The machine faces -x as built (handlebar at +x): turned to run ahead of him, its grips at his hands.
+        const mower = cloneModelScene(mowerGltf);
+        mower.position.set(0, 0, 0.92);
+        mower.rotation.y = Math.PI / 2;
+        mower.traverse((o) =>
+          (o as THREE.Mesh).isMesh ? ((o as THREE.Mesh).castShadow = true) : null,
+        );
+        root.add(mower);
+      }
       const yaw = Math.atan2(spec.face[0] - spec.at[0], spec.face[1] - spec.at[1]);
       root.rotation.y = yaw;
       const motion = new PersonMotion(root, body, actions, clips);
@@ -222,6 +300,13 @@ export class StaffPeople {
     p.motion.playGesture(clip);
   }
 
+  /** Where the people in a room stand, for the coach's collisions. */
+  footprints(room: RoomId): { x: number; z: number }[] {
+    return this.people
+      .filter((p) => p.root.visible && p.spec.room === room)
+      .map((p) => ({ x: p.root.position.x, z: p.root.position.z }));
+  }
+
   update(dt: number, shown: ReadonlySet<RoomId>, coach: THREE.Vector3 | null) {
     const coachHead = coach ? _h.copy(coach).setY(1.65) : null;
     for (const p of this.people) {
@@ -236,6 +321,7 @@ export class StaffPeople {
       p.mixer.update(dt);
       p.motion.afterMixer(dt);
       this.restArms(p);
+      this.pushMower(p);
     }
     this.talk(dt);
   }
@@ -248,7 +334,8 @@ export class StaffPeople {
     const pos = p.root.position;
     const near = !!coachHead && Math.hypot(coachHead.x - pos.x, coachHead.z - pos.z) < 3.2;
     if (near && !p.near) p.noticed = 2.5 + Math.random() * 2;
-    else if (near && p.noticed <= 0 && Math.random() < dt / 9) p.noticed = 1.5 + Math.random() * 1.5;
+    else if (near && p.noticed <= 0 && Math.random() < dt / 9)
+      p.noticed = 1.5 + Math.random() * 1.5;
     p.near = near;
     p.noticed = Math.max(0, p.noticed - dt);
     if (p.noticed > 0 && coachHead) {
@@ -260,7 +347,9 @@ export class StaffPeople {
       const t = this.talks.get(this.pairKey(p));
       // Listening: eyes on the speaker; speaking: on the listener most of the time.
       if (t && (t.speaker !== p.spec.id || Math.sin(t.left * 1.3) > -0.4)) {
-        p.motion.lookAt = (p.motion.lookAt ?? new THREE.Vector3()).copy(mate.head.getWorldPosition(_v));
+        p.motion.lookAt = (p.motion.lookAt ?? new THREE.Vector3()).copy(
+          mate.head.getWorldPosition(_v),
+        );
         return;
       }
     }
@@ -275,7 +364,14 @@ export class StaffPeople {
 
   /** Arms hanging by his sides, wrists straight, palms to the thighs; eased off while he gestures or claps. */
   private restArms(p: Person) {
-    settleArms((n) => p.bones.get(n), p.root, p.palms, p.motion.currentSpeed, restWeight(p.motion.gesture, p.motion.gestureWeight), p.spec.arms);
+    settleArms(
+      (n) => p.bones.get(n),
+      p.root,
+      p.palms,
+      p.motion.currentSpeed,
+      restWeight(p.motion.gesture, p.motion.gestureWeight),
+      p.spec.arms,
+    );
   }
 
   private pairKey(p: Person): string {
@@ -297,14 +393,39 @@ export class StaffPeople {
       t.left -= dt;
       if (t.left > 0) continue;
       // A new turn: usually the other one answers; sometimes a pause with nobody speaking.
-      t.speaker = Math.random() < 0.75 ? (t.speaker === p.spec.id ? mate.spec.id : p.spec.id) : t.speaker;
+      t.speaker =
+        Math.random() < 0.75 ? (t.speaker === p.spec.id ? mate.spec.id : p.spec.id) : t.speaker;
       t.left = 4 + Math.random() * 5;
       const speaker = t.speaker === p.spec.id ? p : mate;
       const listener = speaker === p ? mate : p;
       if (speaker.noticed > 0) continue;
       speaker.motion.playGesture(Math.random() < 0.7 ? 'TalkOpen' : 'Listen');
       // The listener answers a beat later, not on the same frame.
-      if (Math.random() < 0.55) setTimeout(() => listener.motion.playGesture(Math.random() < 0.6 ? 'Agree' : 'Listen'), 900 + Math.random() * 900);
+      if (Math.random() < 0.55)
+        setTimeout(
+          () => listener.motion.playGesture(Math.random() < 0.6 ? 'Agree' : 'Listen'),
+          900 + Math.random() * 900,
+        );
+    }
+  }
+
+  /** His hands on the mower's handlebar (the grips 0.45 m ahead of him, 0.2 m either side), leaning into it. */
+  private pushMower(p: Person) {
+    if (!p.spec.mower) return;
+    const spine = p.bones.get('Spine');
+    if (spine) rotateInCharFrame(spine, p.root, _x.set(1, 0, 0), 6 * DEG);
+    for (const sd of ['Left', 'Right'] as const) {
+      const arm = p.bones.get(`${sd}Arm`);
+      const fore = p.bones.get(`${sd}ForeArm`);
+      const hand = p.bones.get(`${sd}Hand`);
+      if (!arm || !fore || !hand) continue;
+      const out = sd === 'Left' ? 1 : -1;
+      const target = p.root.localToWorld(_t.set(out * 0.2, 0.92, 0.42));
+      const pole = p.root
+        .localToWorld(_k.set(out * 0.6, 0.6, -0.4))
+        .sub(p.root.getWorldPosition(_v))
+        .normalize();
+      reach(arm, fore, hand, target, pole, 1);
     }
   }
 

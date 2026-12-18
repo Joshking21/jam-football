@@ -1535,3 +1535,7 @@ export const useStore = create<AppState>((set, get) => {
 });
 
 export const useSettings = () => useStore((state) => state.settings);
+
+// Dev captures drive screens from a script (tools/dev/capture_seq.mjs): window.__store.getState().setScreen(...).
+if (import.meta.env.DEV && typeof window !== 'undefined')
+  (window as unknown as { __store?: typeof useStore }).__store = useStore;

@@ -9,6 +9,7 @@ import { addWind } from './wind';
 import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
 import { rotateInCharFrame } from './motion';
 import { TrainingDrill, drillForBeat, type DrillKind } from './trainingDrill';
+import { loadPlayerBodies, type BodyName, type PlayerBody } from '../render3d/playerBodies';
 import type { Player } from '../core/types';
 import { TeamBusController } from './teamBus';
 import { generateCrestSvg, CLUB_EMBLEMS } from '../assets/procedural/crest';
@@ -66,6 +67,8 @@ export class GroundsModel extends GlbRoomModel {
 
   /** Players in a rondo on the near training pitch (trainingDrill.ts). */
   private drill: TrainingDrill | null = null;
+  /** The match's Meshy bodies for the drill (playerBodies.ts). */
+  private bodies: Record<BodyName, PlayerBody> | null = null;
   private drillKey = '';
   /** Someone is training right now (Theo goes out to the touchline). */
   get hasDrill() {
@@ -302,9 +305,11 @@ export class GroundsModel extends GlbRoomModel {
     await this.teamBus.load(playerGltf);
     if (this.club) this.teamBus.applyClub(this.club);
 
-    // 2. Training drill + Bronze Statue from player.glb
+    // 2. Training drill (the squad on their match bodies) + Bronze Statue from player.glb
     if (playerGltf) {
       this.playerGltf = playerGltf;
+      this.bodies = (await loadPlayerBodies().catch(() => null))?.bodies ?? null;
+      this.loadEquipment();
       this.refreshDrill();
       this.buildBronzeStatue(playerGltf);
     }
@@ -321,6 +326,34 @@ export class GroundsModel extends GlbRoomModel {
       photographer: photoGltf,
     });
     this.applyLivePieces();
+  }
+
+  /**
+   * The training kit on the near pitch (models/training/training_equipment_pack.glb, Meshy, split into item_0 a
+   * mannequin with the ball bag at its feet, item_1 a free-kick mannequin, item_2 a pair of hurdles): a four-man
+   * wall in front of the west goal, the bag by Theo's spot on the touchline, a line of hurdles for the sprints.
+   */
+  private async loadEquipment() {
+    const gltf = await loadModelAsset('models/training/training_equipment_pack.glb').catch(
+      () => null,
+    );
+    if (!gltf) return;
+    const item = (n: number) => gltf.scene.getObjectByName(`item_${n}`);
+    const kit = new THREE.Group();
+    kit.name = 'training_kit';
+    const place = (src: THREE.Object3D | undefined, x: number, z: number, yaw: number) => {
+      if (!src) return;
+      const o = src.clone();
+      o.position.set(x, 0, z);
+      o.rotation.set(0, yaw, 0);
+      o.traverse((m) => ((m as THREE.Mesh).isMesh ? ((m as THREE.Mesh).castShadow = true) : null));
+      kit.add(o);
+    };
+    // The wall: shoulder to shoulder 9 m out from the goal, facing the free kick (+x).
+    for (let k = 0; k < 4; k++) place(item(1), 39.2, -76.9 + k * 0.62, Math.PI / 2);
+    place(item(0), 60.5, -47.6, Math.PI * 0.85);
+    for (let k = 0; k < 3; k++) place(item(2), 84 + k * 3.4, -54, 0);
+    this.group.add(kit);
   }
 
   private drillBeat: TimeOfDayBeat | null = null;
@@ -342,7 +375,14 @@ export class GroundsModel extends GlbRoomModel {
     }
     if (kind === 'none' || this.squadFit.length < 6) return;
     const club = clubColors();
-    this.drill = new TrainingDrill(this.playerGltf, this.squadFit, kind, club.primary, club.secondary);
+    this.drill = new TrainingDrill(
+      this.playerGltf,
+      this.squadFit,
+      kind,
+      club.primary,
+      club.secondary,
+      this.bodies,
+    );
     this.group.add(this.drill.group);
     this.drill.update(1 / 60);
   }

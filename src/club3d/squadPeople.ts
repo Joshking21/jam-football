@@ -17,11 +17,19 @@ import type { GameState, Kit, Player } from '../core/types';
 import { resolveMatchKits } from '../core/match/kits';
 import { loadModelAsset } from '../render3d/modelLoader';
 import { clipsForBody, dressBody, hipsHeight, type DressedBody } from '../render3d/mocapRig';
-import { armsFor, bodyFor, buildFor, loadPlayerBodies, type BodyName, type PlayerBody } from '../render3d/playerBodies';
+import {
+  armsFor,
+  bodyFor,
+  buildFor,
+  loadPlayerBodies,
+  type BodyName,
+  type PlayerBody,
+} from '../render3d/playerBodies';
 import { lookForPlayer } from '../render3d/playerLook';
 import type { RigKit } from '../render3d/playerRig';
 import { PersonMotion, rotateInCharFrame } from './motion';
 import { restPalms, restWeight, settleArms } from '../render3d/armRest';
+import { reach } from '../render3d/armReach';
 import { hipOffset, sitAmount, SIT_CLIP_SECONDS, SIT_REACH } from './sit';
 import type { RoomId, TimeOfDayBeat } from './types';
 
@@ -38,7 +46,7 @@ const WALK = 1.15;
 
 /** The three runs of lockers (tools/blender/build_dressing.py locker_run): start, along, into the room, count, length. */
 const RUNS = [
-  { start: [0, 2.6], dir: [0, 1], inward: [1, 0], count: 11, length: 8.8, first: 0 },
+  { start: [0, 3.0], dir: [0, 1], inward: [1, 0], count: 11, length: 8.4, first: 0 },
   { start: [0.55, 11.5], dir: [1, 0], inward: [0, -1], count: 8, length: 6.9, first: 11 },
   { start: [8, 11.45], dir: [0, -1], inward: [-1, 0], count: 11, length: 8.8, first: 19 },
 ] as const;
@@ -65,13 +73,18 @@ function lockerSpot(i: number): Spot | null {
     run.start[1] + run.dir[1] * u + run.inward[1] * v,
   );
   const fwd = new THREE.Vector3(run.inward[0], 0, run.inward[1]);
-  return { seat, fwd, along: new THREE.Vector3(run.dir[0], 0, run.dir[1]), yaw: Math.atan2(fwd.x, fwd.z) };
+  return {
+    seat,
+    fwd,
+    along: new THREE.Vector3(run.dir[0], 0, run.dir[1]),
+    yaw: Math.atan2(fwd.x, fwd.z),
+  };
 }
 
 /** Places the wanderer goes, and what he looks at there. */
 const ERRANDS: { at: [number, number]; look: [number, number, number] }[] = [
-  { at: [4.7, 2.55], look: [5.0, 1.55, 1.5] }, // the team sheet on the squad board
-  { at: [3.95, 2.75], look: [4.0, 0.45, 2.0] }, // the water bottles
+  { at: [6.0, 2.6], look: [6.0, 1.55, 1.5] }, // the team sheet on the squad board
+  { at: [4.8, 2.75], look: [4.8, 0.45, 2.0] }, // the water bottles
   { at: [3.3, 3.6], look: [3.6, 0.1, 3.2] }, // the ball on the floor
 ];
 
@@ -128,35 +141,6 @@ const _h = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _dq = new THREE.Quaternion();
 
-/** Turn `bone` so that its child, now along `from` (world), lies along `to`, by weight `w`. */
-function aim(bone: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3, w: number) {
-  bone.parent!.getWorldQuaternion(_q).invert();
-  const a = from.clone().applyQuaternion(_q).normalize();
-  const b = to.clone().applyQuaternion(_q).normalize();
-  _dq.setFromUnitVectors(a, b);
-  bone.quaternion.premultiply(new THREE.Quaternion().slerp(_dq, w));
-  bone.updateMatrixWorld(true);
-}
-
-/** Two-bone arm reach: the wrist to `target`, the elbow bent toward `pole`. */
-function reach(arm: THREE.Bone, fore: THREE.Bone, hand: THREE.Bone, target: THREE.Vector3, pole: THREE.Vector3, w: number) {
-  arm.getWorldPosition(_s);
-  fore.getWorldPosition(_e);
-  hand.getWorldPosition(_h);
-  const a = _s.distanceTo(_e);
-  const bl = _e.distanceTo(_h);
-  const dir = target.clone().sub(_s);
-  const d = THREE.MathUtils.clamp(dir.length(), Math.abs(a - bl) + 1e-3, a + bl - 1e-3);
-  dir.normalize();
-  const along = (a * a + d * d - bl * bl) / (2 * d);
-  const bend = pole.clone().projectOnPlane(dir).normalize();
-  const elbow = _s.clone().addScaledVector(dir, along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
-  aim(arm, _e.clone().sub(_s), elbow.sub(_s), w);
-  fore.getWorldPosition(_e);
-  hand.getWorldPosition(_h);
-  aim(fore, _h.clone().sub(_e), target.clone().sub(_e), w);
-}
-
 export class SquadPeople {
   readonly group = new THREE.Group();
   private bodies: Record<BodyName, PlayerBody> | null = null;
@@ -193,13 +177,41 @@ export class SquadPeople {
   }
 
   /** The moves for one body: the coach's set, plus the players' own few that the coach has no match for. */
-  private clipsFor(body: GLTF, coach: GLTF, slim: GLTF, extras: GLTF | null): THREE.AnimationClip[] {
+  private clipsFor(
+    body: GLTF,
+    coach: GLTF,
+    slim: GLTF,
+    extras: GLTF | null,
+  ): THREE.AnimationClip[] {
     const h = hipsHeight(body);
-    const COACH = ['Idle', 'Walk', 'QuickWalk', 'Sit', 'SitDown', 'StandUp', 'Agree', 'Listen', 'TalkOpen', 'LookAround', 'ScratchHead', 'HandOnHip', 'RubHands'];
-    const fromCoach = clipsForBody(coach.animations.filter((c) => COACH.includes(c.name)), h / hipsHeight(coach));
-    const fromSlim = clipsForBody(slim.animations.filter((c) => ['Breath', 'Despair'].includes(c.name)), h / hipsHeight(slim));
+    const COACH = [
+      'Idle',
+      'Walk',
+      'QuickWalk',
+      'Sit',
+      'SitDown',
+      'StandUp',
+      'Agree',
+      'Listen',
+      'TalkOpen',
+      'LookAround',
+      'ScratchHead',
+      'HandOnHip',
+      'RubHands',
+    ];
+    const fromCoach = clipsForBody(
+      coach.animations.filter((c) => COACH.includes(c.name)),
+      h / hipsHeight(coach),
+    );
+    const fromSlim = clipsForBody(
+      slim.animations.filter((c) => ['Breath', 'Despair'].includes(c.name)),
+      h / hipsHeight(slim),
+    );
     const fromExtras = extras
-      ? clipsForBody(extras.animations.filter((c) => ['Clap', 'Loose'].includes(c.name)), h / hipsHeight(extras))
+      ? clipsForBody(
+          extras.animations.filter((c) => ['Clap', 'Loose'].includes(c.name)),
+          h / hipsHeight(extras),
+        )
       : [];
     return [...fromCoach, ...fromSlim, ...fromExtras];
   }
@@ -237,9 +249,10 @@ export class SquadPeople {
       }
       return -1;
     };
-    const sitter = pick(0, 11, fit);
-    const wanderer = pick(11, 19, fit);
-    const talkA = pick(19, 29, (i) => fit(i) && fit(i + 1) && i + 1 < 30);
+    // Kept off the corners, where two runs meet and their men would stand in each other (playtest 18 Dec, ref 12).
+    const sitter = pick(2, 10, fit);
+    const wanderer = pick(12, 17, fit);
+    const talkA = pick(21, 28, (i) => fit(i) && fit(i + 1));
     const cast: [number, Role][] = [
       [sitter, 'sitter'],
       [wanderer, 'wanderer'],
@@ -257,11 +270,19 @@ export class SquadPeople {
     // The two talkers face each other, a little open to the room.
     const [a, b] = this.men.filter((m) => m.role === 'talker');
     if (a && b) {
-      const mid = a.spot.seat.clone().add(b.spot.seat).multiplyScalar(0.5).addScaledVector(a.spot.fwd, 0.95);
+      const mid = a.spot.seat
+        .clone()
+        .add(b.spot.seat)
+        .multiplyScalar(0.5)
+        .addScaledVector(a.spot.fwd, 0.95);
       a.home.copy(mid).addScaledVector(a.spot.along, -0.48);
       b.home.copy(mid).addScaledVector(b.spot.along, 0.48);
-      a.homeYaw = Math.atan2(b.home.x - a.home.x, b.home.z - a.home.z) - 18 * DEG * Math.sign(a.spot.along.x || a.spot.along.z);
-      b.homeYaw = Math.atan2(a.home.x - b.home.x, a.home.z - b.home.z) + 18 * DEG * Math.sign(a.spot.along.x || a.spot.along.z);
+      a.homeYaw =
+        Math.atan2(b.home.x - a.home.x, b.home.z - a.home.z) -
+        18 * DEG * Math.sign(a.spot.along.x || a.spot.along.z);
+      b.homeYaw =
+        Math.atan2(a.home.x - b.home.x, a.home.z - b.home.z) +
+        18 * DEG * Math.sign(a.spot.along.x || a.spot.along.z);
       for (const m of [a, b]) {
         m.group.position.copy(m.home);
         m.yaw = m.homeYaw;
@@ -374,7 +395,12 @@ export class SquadPeople {
     if (once) a.timeScale = 0; // the pose is set to the hips' moment by hand (sit.ts)
     a.reset().fadeIn(fade).play();
     for (const [n, other] of m.actions) {
-      if (n !== name && other.enabled && other.getEffectiveWeight() > 0 && !['Idle', 'Walk', 'QuickWalk'].includes(n))
+      if (
+        n !== name &&
+        other.enabled &&
+        other.getEffectiveWeight() > 0 &&
+        !['Idle', 'Walk', 'QuickWalk'].includes(n)
+      )
         other.fadeOut(fade);
     }
   }
@@ -407,13 +433,29 @@ export class SquadPeople {
     m.t = 0;
   }
 
+  /** Where each man stands, for the coach's collisions (seated: his knees, in front of the bench). */
+  footprints(): { x: number; z: number }[] {
+    if (!this.group.visible) return [];
+    return this.men.map((m) => {
+      const p = m.group.position;
+      if (m.pose === 'stand' || m.pose === 'walk') return { x: p.x, z: p.z };
+      return { x: p.x + m.spot.fwd.x * 0.25, z: p.z + m.spot.fwd.z * 0.25 };
+    });
+  }
+
   private walkTo(m: Man, goal: THREE.Vector3, then: 'sit' | 'errand' | null) {
     m.goal = goal.clone().setY(0);
     m.then = then;
     m.pose = 'walk';
   }
 
-  update(dt: number, shown: ReadonlySet<RoomId>, beat: TimeOfDayBeat, coach: THREE.Vector3 | null, theo: { clip: string | null; at: THREE.Vector3 } | null) {
+  update(
+    dt: number,
+    shown: ReadonlySet<RoomId>,
+    beat: TimeOfDayBeat,
+    coach: THREE.Vector3 | null,
+    theo: { clip: string | null; at: THREE.Vector3 } | null,
+  ) {
     const on = shown.has('dressing') && beat !== 'matchday' && this.men.length > 0;
     this.group.visible = on;
     if (!on) {
@@ -435,15 +477,27 @@ export class SquadPeople {
       m.mixer.update(dt);
       m.motion.afterMixer(dt);
       // Standing and walking: arms hanging by his sides, palms to the thighs (not while gesturing or seated).
-      settleArms((n) => m.dressed.bones.get(n), m.group, m.palms, m.motion.currentSpeed, restWeight(m.motion.gesture, m.motion.gestureWeight) * (1 - m.hands), armsFor(m.body));
+      settleArms(
+        (n) => m.dressed.bones.get(n),
+        m.group,
+        m.palms,
+        m.motion.currentSpeed,
+        restWeight(m.motion.gesture, m.motion.gestureWeight) * (1 - m.hands),
+        armsFor(m.body),
+      );
       this.handsOnThighs(m, dt);
       this.headLayer(m, dt);
     }
   }
 
   /** The coach coming in, standing by them, and Theo shouting: who looks where, a nod, a clap after a win. */
-  private react(dt: number, coach: THREE.Vector3 | null, theo: { clip: string | null; at: THREE.Vector3 } | null) {
-    const inRoom = !!coach && coach.x > ROOM.x0 && coach.x < ROOM.x1 && coach.z > ROOM.z0 && coach.z < ROOM.z1;
+  private react(
+    dt: number,
+    coach: THREE.Vector3 | null,
+    theo: { clip: string | null; at: THREE.Vector3 } | null,
+  ) {
+    const inRoom =
+      !!coach && coach.x > ROOM.x0 && coach.x < ROOM.x1 && coach.z > ROOM.z0 && coach.z < ROOM.z1;
     const coachHead = coach ? coach.clone().setY(1.65) : null;
     if (inRoom && !this.coachIn && coachHead) {
       // He walks in: they look up, one after another; after a win one of them claps him in.
@@ -522,7 +576,11 @@ export class SquadPeople {
         if (act) act.time = u * act.getClip().duration;
         const off = hipOffset(sitAmount(kind, u), m.reach, m.drop);
         const mark = this.mark(m);
-        g.position.set(mark.x - m.spot.fwd.x * off.back, -off.down, mark.z - m.spot.fwd.z * off.back);
+        g.position.set(
+          mark.x - m.spot.fwd.x * off.back,
+          -off.down,
+          mark.z - m.spot.fwd.z * off.back,
+        );
         g.rotation.y = m.yaw = m.spot.yaw;
         if (u < 1) return;
         if (kind === 'down') {
@@ -563,7 +621,8 @@ export class SquadPeople {
         d = Math.atan2(Math.sin(d), Math.cos(d));
         m.yaw += THREE.MathUtils.clamp(d, -2.6 * dt, 2.6 * dt);
         g.rotation.y = m.yaw;
-        if (Math.abs(d) < 0.7) g.position.addScaledVector(to.normalize(), Math.min(dist, WALK * dt));
+        if (Math.abs(d) < 0.7)
+          g.position.addScaledVector(to.normalize(), Math.min(dist, WALK * dt));
         if (dist > 0.04) return;
         m.goal = null;
         if (m.then === 'sit') {
@@ -609,7 +668,8 @@ export class SquadPeople {
 
   private standFidgets(): string[] {
     const base = ['LookAround', 'HandOnHip', 'ScratchHead', 'RubHands'];
-    if (this.beat === 'wednesday_afternoon' || this.beat === 'friday_evening') base.push('Breath', 'Loose');
+    if (this.beat === 'wednesday_afternoon' || this.beat === 'friday_evening')
+      base.push('Breath', 'Loose');
     else base.push('Loose');
     if (this.result === 'L') base.push('Despair');
     return base;
@@ -643,9 +703,16 @@ export class SquadPeople {
       if (!hip || !knee || !arm || !fore || !hand) continue;
       const out = sd === 'Left' ? 1 : -1;
       // On the top of the thigh, two thirds of the way to the knee, a touch to the outside.
-      const target = hip.getWorldPosition(_t).lerp(knee.getWorldPosition(_k), 0.62).addScaledVector(left, out * 0.035);
+      const target = hip
+        .getWorldPosition(_t)
+        .lerp(knee.getWorldPosition(_k), 0.62)
+        .addScaledVector(left, out * 0.035);
       target.y += 0.075;
-      const pole = _p.copy(fwd).multiplyScalar(-1).addScaledVector(left, out * 0.7).add(_k.set(0, -0.25, 0));
+      const pole = _p
+        .copy(fwd)
+        .multiplyScalar(-1)
+        .addScaledVector(left, out * 0.7)
+        .add(_k.set(0, -0.25, 0));
       reach(arm, fore, hand, target, pole, m.hands);
     }
   }
