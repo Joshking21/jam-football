@@ -1,4 +1,5 @@
 // Implements SPEC §11.16–11.18 & §14 Complete 3D Match Day Screen
+import { OrderCourier, ORDER_DELAY, describeChange, type Order } from './Match/OrderCourier';
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { useStore } from '../../state/store';
 import {
@@ -81,6 +82,16 @@ export const MatchScreen: React.FC = () => {
   useEffect(() => {
     sceneRef.current?.setCoachClipboard(tacticsOpen);
   }, [tacticsOpen]);
+  // Tactical changes still on their way to the players (OrderCourier).
+  const [orders, setOrders] = useState<Order[]>([]);
+  const orderSeq = useRef(0);
+  const sendOrder = (text: string) => {
+    const at = playbackRef.current?.pt ?? 0;
+    // A newer order replaces one still on its way.
+    setOrders((list) => [...list.filter((o) => at - o.at >= ORDER_DELAY), { id: ++orderSeq.current, text, at }]);
+  };
+  if (import.meta.env.DEV) (window as unknown as { __sendOrder?: typeof sendOrder }).__sendOrder = sendOrder;
+  const dropOrder = useCallback((id: number) => setOrders((list) => list.filter((o) => o.id !== id)), []);
   const [playbackState, setPlaybackState] = useState<PlaybackState>({
     pt: 0,
     half: 1,
@@ -718,6 +729,9 @@ export const MatchScreen: React.FC = () => {
             ? () => {
                 const act: AdviceAction = adv.apply!;
                 if (act.type === 'setInstructions') {
+                  sendOrder(
+                    describeChange(userClub.tactics.instructions, { ...userClub.tactics.instructions, ...act.instructions }),
+                  );
                   const command: MatchCommand = {
                     kind: 'instructions',
                     side: userSide,
@@ -1558,6 +1572,9 @@ export const MatchScreen: React.FC = () => {
             }}
           />
 
+          {/* Tactical changes on their way to the players (30 match seconds), on the right edge */}
+          <OrderCourier orders={orders} pt={playbackState.pt} onDone={dropOrder} />
+
           {/* Touchline clipboard: live tactical switches (T) */}
           <MatchTacticsPanel
             open={tacticsOpen}
@@ -1568,6 +1585,7 @@ export const MatchScreen: React.FC = () => {
             them={userSide === 'home' ? liveStats.away : liveStats.home}
             players={gameState.players}
             onInstructions={(next) => {
+              sendOrder(describeChange(userClub.tactics.instructions, next));
               judgeTactics(userClub.tactics.instructions.mentality, next.mentality);
               const command: MatchCommand = {
                 kind: 'instructions',
@@ -1589,7 +1607,7 @@ export const MatchScreen: React.FC = () => {
               const p = userClub.tactics.plans?.[plan];
               if (p) judgeTactics(userClub.tactics.instructions.mentality, p.instructions.mentality);
               updateUserTactics({ activePlan: plan, ...(p ? { instructions: p.instructions } : {}) });
-              showToast(`Switched to ${p?.name ?? `Plan ${'ABC'[plan]}`}`, 'info');
+              sendOrder(`Switch to ${p?.name ?? `Plan ${'ABC'[plan]}`}`);
             }}
             onOpenSubs={() => setSubsOpen(true)}
             onOpenShout={() => setShoutOpen(true)}
