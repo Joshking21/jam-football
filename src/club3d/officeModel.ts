@@ -16,6 +16,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { scaleLights } from './roomModel';
 import { createContactShadow } from './rigUtil';
 import { paintCorkboard } from './officeCorkboard';
+import { paintTv, tvFeed, TV_W, TV_H } from './officeTv';
 
 export const OFFICE_CX = -12;
 export const OFFICE_CZ = 6.5; // 10 x 8 m office (28 Nov): door wall on the corridor at z 1.5
@@ -91,6 +92,13 @@ export class OfficeModel {
   private byName = new Map<string, THREE.Object3D>();
   private clockPivots: { hour: THREE.Object3D; minute: THREE.Object3D } | null = null;
   /** The cork board's painted notes (officeCorkboard.ts), laid over the cork by the door. */
+  /** The wall TV left on: Meridian Sports News (officeTv.ts). */
+  private tv: {
+    ctx: CanvasRenderingContext2D;
+    tex: THREE.CanvasTexture;
+    feed: ReturnType<typeof tvFeed> | null;
+    acc: number;
+  } | null = null;
   private cork: { canvas: HTMLCanvasElement; tex: THREE.CanvasTexture; key: string } | null = null;
   private paper: { canvas: HTMLCanvasElement; tex: THREE.CanvasTexture; headline: string } | null =
     null;
@@ -224,6 +232,7 @@ export class OfficeModel {
     this.buildClock();
     this.buildPaper();
     this.buildCork();
+    this.buildTv();
     this.buildDeskBlotter(model);
     this.buildSteam();
     this.phoneLight = this.byName.get('live_phone_light') ?? null;
@@ -499,6 +508,25 @@ export class OfficeModel {
     for (const [n, o] of this.byName) if (/^live_(result|sticker)_\d+_\d+$/.test(n)) o.visible = false;
   }
 
+  private buildTv() {
+    const mesh = this.byName.get('screen_tv') as THREE.Mesh | undefined;
+    if (!mesh) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = TV_W;
+    canvas.height = TV_H;
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.flipY = false; // glTF UVs
+    // The plane is built facing the wall (build_office.py turns it 180° about Z): seen from the room, from its back,
+    // so it is double-sided and read with u flipped.
+    tex.repeat.set(-1, 1);
+    tex.offset.set(1, 0);
+    tex.anisotropy = 4;
+    // A lit screen: unlit and outside tone mapping, a touch under full white so it glows rather than burns.
+    mesh.material = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, color: 0xdddddd, side: THREE.DoubleSide });
+    this.tv = { ctx: canvas.getContext('2d')!, tex, feed: null, acc: 1 };
+  }
+
   private buildPaper() {
     const mesh = this.byName.get('screen_paper') as THREE.Mesh | undefined;
     if (!mesh) return;
@@ -659,6 +687,8 @@ export class OfficeModel {
       gs.news[gs.news.length - 1];
     this.drawPaper(story?.headline ?? `${club.name} prepare for the new season`);
 
+    if (this.tv) this.tv.feed = tvFeed(gs, club);
+
     if (this.cork) {
       const squad = Object.values(gs.players).filter((p) => p.clubId === club.id);
       const key = [
@@ -719,6 +749,16 @@ export class OfficeModel {
     if (!this.model) return;
     this.t += dt;
     if (this.phoneLight && this.phoneBlink) this.phoneLight.visible = Math.sin(this.t * 6) > -0.2;
+    // The TV: about six frames a second is enough for the ticker and the sweep.
+    const tv = this.tv;
+    if (tv?.feed) {
+      tv.acc += dt;
+      if (tv.acc >= 0.16) {
+        tv.acc = 0;
+        paintTv(tv.ctx, tv.feed, this.t);
+        tv.tex.needsUpdate = true;
+      }
+    }
     if (this.catLife) this.catLife.update(dt);
     else if (this.cat) {
       // The cat breathes in its sleep.
