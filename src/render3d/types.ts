@@ -48,4 +48,6 @@ export interface Match3DContext {
   timeSlot?: TimeSlot;
   quality?: QualityPreset;
   choreographer?: any;
+  /** The user's side: his coach stands in that technical area. */
+  userSide?: 'home' | 'away';
 }

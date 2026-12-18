@@ -57,7 +57,7 @@ function modelPathForRole(role: PersonInstance['role']): string {
  * The coach's tie is modelled in a flat key green (tools/fal/ref.py): recolour those texels to the club colour,
  * keeping the texture's shading. Applied in the shader so one texture serves every club.
  */
-function applyClubTie(root: THREE.Object3D, color: THREE.Color) {
+export function applyClubTie(root: THREE.Object3D, color: THREE.Color) {
   const uTie = { value: color };
   root.traverse((o) => {
     const mesh = o as THREE.Mesh;

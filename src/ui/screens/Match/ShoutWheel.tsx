@@ -64,6 +64,11 @@ interface WheelProps {
   concentrateAllowed: boolean;
   onPick: (id: ShoutId) => void;
   onClose: () => void;
+  /** Who delivers it: the coach from the line, or Theo relays it. */
+  by: 'coach' | 'assistant';
+  onBy: (by: 'coach' | 'assistant') => void;
+  /** He shouted from the line inside the last 5 minutes: his voice has less bite. */
+  hoarse: boolean;
 }
 
 export const ShoutWheel: React.FC<WheelProps> = ({
@@ -74,6 +79,9 @@ export const ShoutWheel: React.FC<WheelProps> = ({
   concentrateAllowed,
   onPick,
   onClose,
+  by,
+  onBy,
+  hoarse,
 }) => {
   useEffect(() => {
     if (!open) return;
@@ -82,6 +90,12 @@ export const ShoutWheel: React.FC<WheelProps> = ({
       if (e.key === 'Escape' || e.key === 'y' || e.key === 'Y') {
         e.stopPropagation();
         onClose();
+        return;
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        e.stopPropagation();
+        onBy(by === 'coach' ? 'assistant' : 'coach');
         return;
       }
       const n = Number(e.key);
@@ -94,7 +108,7 @@ export const ShoutWheel: React.FC<WheelProps> = ({
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [open, onClose, onPick, concentrateAllowed]);
+  }, [open, onClose, onPick, concentrateAllowed, by, onBy]);
 
   if (!open) return null;
 
@@ -216,17 +230,57 @@ export const ShoutWheel: React.FC<WheelProps> = ({
           >
             Shout
             <div
+              role="radiogroup"
+              aria-label="Who delivers it"
+              style={{ display: 'flex', justifyContent: 'center', gap: 6, marginTop: 8 }}
+            >
+              {(
+                [
+                  ['coach', 'Myself'],
+                  ['assistant', 'Send Theo'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={by === id}
+                  onClick={() => onBy(id)}
+                  style={{
+                    padding: '5px 10px',
+                    borderRadius: 4,
+                    border: by === id ? '1px solid #F2B705' : '1px solid rgba(255,255,255,0.2)',
+                    background: by === id ? '#F2B705' : 'transparent',
+                    color: by === id ? '#111' : '#fff',
+                    fontFamily: 'var(--font-head)',
+                    fontWeight: 700,
+                    fontSize: 13,
+                    letterSpacing: '0.04em',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div
               style={{
                 fontFamily: 'var(--font-body)',
                 fontWeight: 400,
                 letterSpacing: 0,
                 textTransform: 'none',
                 fontSize: 12,
-                opacity: 0.75,
-                marginTop: 4,
+                opacity: 0.8,
+                marginTop: 6,
+                lineHeight: 1.35,
               }}
             >
-              1–7 or click · Esc closes
+              {by === 'coach'
+                ? hoarse
+                  ? 'You were just at the line: they hear less of it.'
+                  : 'From the line: heard in 5 s, hits harder.'
+                : 'Theo relays it: 18 s, a softer touch.'}
+              <div style={{ opacity: 0.75, marginTop: 3 }}>1–7 · Tab switches · Esc closes</div>
             </div>
           </div>
           {renderCard(3)}

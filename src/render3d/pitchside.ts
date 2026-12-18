@@ -114,6 +114,8 @@ export interface PitchsideBundle {
   group: THREE.Group;
   update: (delta: number, ball: THREE.Vector3) => void;
   cue: (cue: PitchsideCue) => void;
+  /** The user's assistant (Theo, or the away bench's man) relays a shout from the edge of the area. */
+  assistantShout: () => void;
   dispose: () => void;
 }
 
@@ -206,6 +208,8 @@ export function createPitchside(
   home: Club,
   away: Club | undefined,
   quality: QualityPreset = 'Medium',
+  /** The user's bench: its man stands aside as the assistant, the coach himself takes the front (touchlineCoach). */
+  userSide: 'home' | 'away' = 'home',
 ): PitchsideBundle {
   const group = new THREE.Group();
   group.name = 'Pitchside';
@@ -244,7 +248,11 @@ export function createPitchside(
     root.rotation.y = Math.atan2(face[0] - x, face[1] - z);
   };
 
-  const spots = quality === 'Low' ? SPOTS.filter((s) => !s.extra) : SPOTS;
+  const assistantRole: Role = userSide === 'home' ? 'coach' : 'manager';
+  const spots = (quality === 'Low' ? SPOTS.filter((s) => !s.extra) : SPOTS).map((s) =>
+    // Beside the coach, a step back toward the dugout's far end.
+    s.role === assistantRole ? { ...s, x: s.x + (userSide === 'home' ? -2.6 : 2.6), z: s.z - 0.5 } : s,
+  );
   const roles = [...new Set(spots.map((s) => s.role))];
 
   roles.forEach((role) => {
@@ -408,6 +416,12 @@ export function createPitchside(
           );
           break;
       }
+    },
+    assistantShout: () => {
+      const f = figures.find((x) => x.role === assistantRole);
+      if (!f) return;
+      play(f, f.actions.has('Shout') ? 'Shout' : 'Clap', 0.3);
+      f.reactLeft = 3.2;
     },
     dispose: () => {
       disposed = true;

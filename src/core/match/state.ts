@@ -71,6 +71,8 @@ export interface LiveTeamState {
   focusBoostExpiryT: number;
   activeShout?: ActiveShoutState | null;
   lastShoutEndT?: Partial<Record<ShoutId, number>>;
+  /** When the coach last shouted from the line himself (his voice carries less if he never stops). */
+  lastCoachShoutT?: number;
   shoutCountThisHalf?: Partial<Record<ShoutId, number>>;
   lastConcededT?: number;
   matchPlans?: MatchPlanRule[];
@@ -78,6 +80,8 @@ export interface LiveTeamState {
   askMeFirst?: boolean;
   playerFocusBoost?: Partial<Record<PlayerId, { boost: number; expiresAtT: number }>>;
   teamFocusBoost?: { boost: number; expiresAtT: number } | null;
+  /** The home crowd behind them (+) or on their backs (-): a standing focus nudge. */
+  crowdFocus?: number;
 }
 
 export interface LivePlayerState {

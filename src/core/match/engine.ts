@@ -234,12 +234,14 @@ export class MatchEngine implements MatchSim {
     lane: 'Left' | 'Right' | 'Centre',
   ): number {
     const oppTeam = defendingSide === 'home' ? this.homeTeam : this.awayTeam;
-    let mod = 0;
+    const attTeam = defendingSide === 'home' ? this.awayTeam : this.homeTeam;
+    // The shooting side's focus (shouts, the crowd) less the defenders'.
+    let mod = this.focusOf(attTeam, null) - this.focusOf(oppTeam, null) * 0.5;
     if (oppTeam.activeShout?.shout === 'keepTight') {
-      mod += K.shouts.keepTight.oppShotCtxMod * (oppTeam.activeShout.isHalfEffect ? 0.5 : 1.0);
+      mod += K.shouts.keepTight.oppShotCtxMod * shoutStrength(oppTeam.activeShout);
     }
     if (oppTeam.activeShout?.shout === 'concentrate') {
-      mod += K.shouts.concentrate.oppShotCtxMod * (oppTeam.activeShout.isHalfEffect ? 0.5 : 1.0);
+      mod += K.shouts.concentrate.oppShotCtxMod * shoutStrength(oppTeam.activeShout);
     }
     if (this.phase.type === 'COUNTER') {
       const fDef = FORMATIONS[oppTeam.formation];
@@ -330,13 +332,13 @@ export class MatchEngine implements MatchSim {
       this.homeTeam.activeShout?.shout === 'pushForward'
         ? 1 +
           (K.shouts.pushForward.fatigueDrainMult - 1) *
-            (this.homeTeam.activeShout.isHalfEffect ? 0.5 : 1.0)
+            shoutStrength(this.homeTeam.activeShout)
         : 1.0;
     const awayShoutDrain =
       this.awayTeam.activeShout?.shout === 'pushForward'
         ? 1 +
           (K.shouts.pushForward.fatigueDrainMult - 1) *
-            (this.awayTeam.activeShout.isHalfEffect ? 0.5 : 1.0)
+            shoutStrength(this.awayTeam.activeShout)
         : 1.0;
 
     this.homeDrainRate =
@@ -575,6 +577,19 @@ export class MatchEngine implements MatchSim {
 
   private rngFloat(min: number, max: number): number {
     return min + this.rng.next() * (max - min);
+  }
+
+  /**
+   * A side's focus nudge right now: the team-wide shout boost (Encourage), a player's own (Demand More), and the
+   * home crowd. Small: a few hundredths on a decision's logit.
+   */
+  private focusOf(team: LiveTeamState, playerId: string | null): number {
+    let f = team.crowdFocus ?? 0;
+    const tb = team.teamFocusBoost;
+    if (tb && this.t < tb.expiresAtT) f += tb.boost;
+    const pb = playerId ? team.playerFocusBoost?.[playerId] : undefined;
+    if (pb && this.t < pb.expiresAtT) f += pb.boost;
+    return f;
   }
 
   public applyCommand(c: MatchCommand): void {
@@ -1042,9 +1057,20 @@ export class MatchEngine implements MatchSim {
           importance: 0,
         });
       }
+    } else if (cmd.kind === 'crowd') {
+      team.crowdFocus = Math.max(-0.05, Math.min(0.05, cmd.focus));
     } else if (cmd.kind === 'shout') {
       const lastEnd = team.lastShoutEndT?.[cmd.shout] ?? -99999;
       const isHalfEffect = this.t - lastEnd < 900;
+      // Who said it: the coach at the line lands harder, but less so if he is never off his feet shouting.
+      let power = 1;
+      if (cmd.by === 'coach') {
+        power = this.t - (team.lastCoachShoutT ?? -99999) < 300 ? 0.75 : 1.25;
+        team.lastCoachShoutT = this.t;
+      } else if (cmd.by === 'assistant') {
+        power = 0.85;
+      }
+      const sm = (isHalfEffect ? 0.5 : 1.0) * power;
 
       // SPEC §13.21: concentrate only after 75' or within 5' of conceding; once per half
       if (cmd.shout === 'concentrate') {
@@ -1073,6 +1099,7 @@ export class MatchEngine implements MatchSim {
         issuedAtT: cmd.issuedAtT,
         expiresAtT: this.t + 600,
         isHalfEffect,
+        power,
       };
 
       const ourScore = cmd.side === 'home' ? this.score.home : this.score.away;
@@ -1083,12 +1110,12 @@ export class MatchEngine implements MatchSim {
         if (goalDiff >= 2) {
           // Complacency
           team.teamFocusBoost = {
-            boost: -0.01 * (isHalfEffect ? 0.5 : 1.0),
+            boost: -0.01 * sm,
             expiresAtT: this.t + 600,
           };
         } else {
           team.teamFocusBoost = {
-            boost: 0.02 * (isHalfEffect ? 0.5 : 1.0),
+            boost: 0.02 * sm,
             expiresAtT: this.t + 600,
           };
           for (const id of team.lineup) {
@@ -1121,7 +1148,7 @@ export class MatchEngine implements MatchSim {
             } else if (personality === 'Temperamental') {
               boost = this.rng.chance(0.4) ? -0.02 : 0.03;
             }
-            if (isHalfEffect) boost *= 0.5;
+            boost *= sm;
             team.playerFocusBoost[id] = {
               boost,
               expiresAtT: this.t + 600,
@@ -2184,6 +2211,7 @@ export class MatchEngine implements MatchSim {
         holderTraits: this.getEffectivePlayerTraits(holderId),
         activeShout: team.activeShout?.shout ?? null,
         isHalfEffectShout: team.activeShout?.isHalfEffect ?? false,
+        shoutPower: team.activeShout?.power ?? 1,
       };
 
       if (this.holdsUpRecycleBonus) {
@@ -2418,8 +2446,9 @@ export class MatchEngine implements MatchSim {
         ctx += K.d2.pi.riskyPasses.passCtxAdd;
       }
       if (team.activeShout?.shout === 'concentrate') {
-        ctx += K.shouts.concentrate.passCtxMod * (team.activeShout.isHalfEffect ? 0.5 : 1.0);
+        ctx += K.shouts.concentrate.passCtxMod * shoutStrength(team.activeShout);
       }
+      ctx += this.focusOf(team, holderId);
       const isReturnPass = this.lastPassType === 'short' && this.lastPasserId === receiverId;
       const holderTraits = this.getEffectivePlayerTraits(holderId);
       if (holderTraits.includes('playsOneTwos') && isReturnPass) {
@@ -4571,4 +4600,9 @@ export function restoreMatch(snapshot: MatchSnapshot): MatchSim {
 export function simulateInstant(input: MatchInput, seed: number): MatchResult {
   const sim = new MatchEngine(input, seed, false);
   return sim.result();
+}
+
+/** How hard an active shout bites: halved when repeated inside 15 minutes, scaled by who delivered it. */
+function shoutStrength(s: { isHalfEffect: boolean; power?: number }): number {
+  return (s.isHalfEffect ? 0.5 : 1.0) * (s.power ?? 1);
 }

@@ -55,6 +55,7 @@ export interface ActionSelectionContext {
   holderTraits?: TraitId[];
   activeShout?: ShoutId | null;
   isHalfEffectShout?: boolean;
+  shoutPower?: number;
 }
 
 export function getLegalCandidateActions(
@@ -114,7 +115,7 @@ export function selectAction(
     else if (effectiveMentality === 'Balanced') effectiveMentality = 'Defensive';
     else if (effectiveMentality === 'Defensive') effectiveMentality = 'VeryDefensive';
 
-    const shoutMult = ctx.isHalfEffectShout ? 0.5 : 1.0;
+    const shoutMult = (ctx.isHalfEffectShout ? 0.5 : 1.0) * (ctx.shoutPower ?? 1);
     if (utilities.shot !== undefined) {
       utilities.shot += shoutMult * K.shouts.keepTight.ourShotUtilMod;
     }

@@ -448,6 +448,8 @@ export interface ActiveShoutState {
   issuedAtT: number;
   expiresAtT: number;
   isHalfEffect: boolean;
+  /** Strength from who delivered it (coach 1.25, or 0.75 shouted again inside 5 minutes; assistant 0.85). */
+  power?: number;
 }
 
 // SPEC §13.22 Match Plans
@@ -1141,6 +1143,15 @@ export type MatchCommand =
       kind: 'shout';
       side: Side;
       shout: ShoutId;
+      issuedAtT: number;
+      /** Who delivers it: the coach himself at the line (quicker, stronger, tires with use) or the assistant. */
+      by?: 'coach' | 'assistant';
+    }
+  | {
+      /** The home crowd's mood as a focus nudge for the home side (core/match/crowdMood.ts crowdFocus). */
+      kind: 'crowd';
+      side: Side;
+      focus: number;
       issuedAtT: number;
     }
   | {

@@ -35,7 +35,16 @@ import { MatchTacticsPanel } from './Match/MatchTacticsPanel';
 import { FullTimeModal } from './Match/FullTimeModal';
 import { ShoutWheel, ShoutChip, PlanAskCard, ActiveShout, SHOUTS } from './Match/ShoutWheel';
 import { KnockChoiceCard } from './Match/KnockChoiceCard';
-import type { ShoutId } from '../../core/types';
+import type { Mentality, ShoutId } from '../../core/types';
+import {
+  MOOD_START,
+  crowdFocus,
+  moodAfterCoachShout,
+  moodAfterEvent,
+  moodAfterTactics,
+  moodDrift,
+  moodWord,
+} from '../../core/match/crowdMood';
 import { TalkTone, getHalfTimeTalkContext } from '../../core/player/talks';
 import { createMatch, simulateInstant } from '../../core/match/engine';
 import { createDefaultSetPieceTactics } from '../../core/match/setPieces';
@@ -65,12 +74,13 @@ export const MatchScreen: React.FC = () => {
 
   // UI Reactive States
   const [hudVisible, setHudVisible] = useState(true);
-  // The touchline clipboard (MatchTacticsPanel): T toggles; the Touchline camera opens it.
+  // The touchline clipboard (MatchTacticsPanel): T toggles. While it is open the coach holds his clipboard and
+  // looks down at it (the Touchline camera shows him over his shoulder).
   const [tacticsOpen, setTacticsOpen] = useState(false);
   const [cameraMode, setCameraMode] = useState<CameraMode>('broadcast');
   useEffect(() => {
-    if (cameraMode === 'coach') setTacticsOpen(true);
-  }, [cameraMode]);
+    sceneRef.current?.setCoachClipboard(tacticsOpen);
+  }, [tacticsOpen]);
   const [playbackState, setPlaybackState] = useState<PlaybackState>({
     pt: 0,
     half: 1,
@@ -89,6 +99,42 @@ export const MatchScreen: React.FC = () => {
 
   // Touchline shouts (§13.21) and match-plan prompts (§13.22)
   const [shoutOpen, setShoutOpen] = useState(false);
+  // Who delivers a shout (the coach at the line, or Theo), and when the coach last went to the line himself.
+  const [shoutBy, setShoutBy] = useState<'coach' | 'assistant'>('coach');
+  const [coachShoutPt, setCoachShoutPt] = useState(-99999);
+  // The home crowd's mood (core/match/crowdMood.ts): heard, shown in a chip, and sent to the engine as focus.
+  const moodRef = useRef({ mood: MOOD_START, t: 0, sentFocus: 0 });
+  const [moodShown, setMoodShown] = useState(MOOD_START);
+  const setCrowdMood = (mood: number, t: number) => {
+    const m = moodRef.current;
+    m.mood = mood;
+    m.t = t;
+    audioEngine.setCrowdMood(mood);
+    setMoodShown((prev) => (Math.abs(prev - mood) > 0.015 ? mood : prev));
+    const focus = crowdFocus(mood);
+    if (Math.abs(focus - m.sentFocus) >= 0.005 && workerRef.current) {
+      m.sentFocus = focus;
+      const command: MatchCommand = { kind: 'crowd', side: 'home', focus, issuedAtT: t };
+      workerRef.current.postMessage({ type: 'command', command } satisfies ClientToWorkerMessage);
+    }
+  };
+  /** The home crowd's verdict on a change of approach (only the home coach's changes are theirs to judge). */
+  const judgeTactics = (from: Mentality, to: Mentality) => {
+    if (userSide !== 'home' || from === to) return;
+    const pt = playbackRef.current?.pt ?? 0;
+    const sc = playbackRef.current?.score ?? { home: 0, away: 0 };
+    const m = moodRef.current;
+    const r = moodAfterTactics(moodDrift(m.mood, Math.max(0, pt - m.t)), from, to, sc.home - sc.away, Math.floor(pt / 60));
+    setCrowdMood(r.mood, pt);
+    if (r.reaction === 'cheer') {
+      void audioEngine.playCrowd('chant');
+      sceneRef.current?.crowdVerdict('cheer');
+    } else if (r.reaction === 'jeer') {
+      void audioEngine.playCrowd('boo_foul', { volume: 0.85 });
+      sceneRef.current?.crowdVerdict('jeer');
+      showToast('The home end whistles: they want you to go for it', 'info');
+    }
+  };
   const [activeShout, setActiveShout] = useState<ActiveShout | null>(null);
   const [shoutLastEnd, setShoutLastEnd] = useState<Partial<Record<ShoutId, number>>>({});
   const [concentrateHalf, setConcentrateHalf] = useState<number | null>(null);
@@ -208,6 +254,10 @@ export const MatchScreen: React.FC = () => {
         // Trigger spatial match audio and crowd reactions (§17.3)
         const cameraX = sceneRef.current?.cameras?.camera?.position?.x ?? 52.5;
         matchAudio.onEvent(ev, userSide, cameraX);
+        {
+          const m = moodRef.current;
+          setCrowdMood(moodAfterEvent(moodDrift(m.mood, Math.max(0, ev.t - m.t)), ev), ev.t);
+        }
 
         // Trigger commentary voice queue and caption synchronization (§17.4)
         voiceQueue.updateSimTime(ev.t);
@@ -366,6 +416,7 @@ export const MatchScreen: React.FC = () => {
       weather,
       timeSlot,
       quality,
+      userSide,
     });
     sceneRef.current = scene;
     scene.cameras.setUserSide(userSide);
@@ -882,13 +933,19 @@ export const MatchScreen: React.FC = () => {
     if (!playback) return;
     const pt = playback.pt;
     if (workerRef.current) {
-      const command: MatchCommand = { kind: 'shout', side: userSide, shout: id, issuedAtT: pt };
+      const command: MatchCommand = { kind: 'shout', side: userSide, shout: id, issuedAtT: pt, by: shoutBy };
       workerRef.current.postMessage({ type: 'command', command } satisfies ClientToWorkerMessage);
     }
     setShoutLastEnd((prev) =>
       activeShout && pt < activeShout.endPt ? { ...prev, [activeShout.id]: pt } : prev,
     );
-    setActiveShout({ id, startPt: pt + 10, endPt: pt + 10 + 600 });
+    const lag = shoutBy === 'coach' ? 5 : 18;
+    setActiveShout({ id, startPt: pt + lag, endPt: pt + lag + 600 });
+    sceneRef.current?.coachShout(shoutBy);
+    if (shoutBy === 'coach') {
+      setCoachShoutPt(pt);
+      if (userSide === 'home') setCrowdMood(moodAfterCoachShout(moodRef.current.mood), pt);
+    }
     if (id === 'concentrate') setConcentrateHalf(playback.half);
     setShoutOpen(false);
   };
@@ -1341,6 +1398,47 @@ export const MatchScreen: React.FC = () => {
               Shout <span style={{ opacity: 0.55, marginLeft: 6 }}>Y</span>
             </button>
           </div>
+          {/* The home end's mood: what your touchline does moves it, and it moves your players (crowdMood.ts). */}
+          <div
+            className="crowd-mood"
+            title="The home crowd: goals, chances and your touchline move it; a loud ground steadies the home side"
+            style={{
+              position: 'absolute',
+              top: 134,
+              left: 24,
+              zIndex: 30,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '6px 10px',
+              background: 'rgba(10,13,18,0.82)',
+              border: '1px solid rgba(255,255,255,0.12)',
+              borderRadius: 4,
+              color: '#fff',
+              fontFamily: 'var(--font-head)',
+              fontSize: 12,
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+              pointerEvents: 'auto',
+            }}
+          >
+            <span style={{ opacity: 0.6 }}>{userSide === 'home' ? 'Home end' : 'Their crowd'}</span>
+            <span
+              aria-hidden
+              style={{ width: 54, height: 5, borderRadius: 3, background: 'rgba(255,255,255,0.14)', overflow: 'hidden' }}
+            >
+              <span
+                style={{
+                  display: 'block',
+                  height: '100%',
+                  width: `${Math.round(moodShown * 100)}%`,
+                  background: moodShown >= 0.62 ? '#7ED38E' : moodShown >= 0.42 ? '#F2B705' : '#F28B82',
+                  transition: 'width 0.8s ease, background 0.8s ease',
+                }}
+              />
+            </span>
+            <span>{moodWord(moodShown)}</span>
+          </div>
           <ShoutWheel
             open={shoutOpen}
             pt={playbackState.pt}
@@ -1349,6 +1447,9 @@ export const MatchScreen: React.FC = () => {
             concentrateAllowed={concentrateAllowed}
             onPick={handleShout}
             onClose={() => setShoutOpen(false)}
+            by={shoutBy}
+            onBy={setShoutBy}
+            hoarse={playbackState.pt - coachShoutPt < 300}
           />
           {planAsk && (
             <PlanAskCard
@@ -1463,6 +1564,7 @@ export const MatchScreen: React.FC = () => {
             them={userSide === 'home' ? liveStats.away : liveStats.home}
             players={gameState.players}
             onInstructions={(next) => {
+              judgeTactics(userClub.tactics.instructions.mentality, next.mentality);
               const command: MatchCommand = {
                 kind: 'instructions',
                 side: userSide,
@@ -1481,6 +1583,7 @@ export const MatchScreen: React.FC = () => {
               };
               workerRef.current?.postMessage({ type: 'command', command } satisfies ClientToWorkerMessage);
               const p = userClub.tactics.plans?.[plan];
+              if (p) judgeTactics(userClub.tactics.instructions.mentality, p.instructions.mentality);
               updateUserTactics({ activePlan: plan, ...(p ? { instructions: p.instructions } : {}) });
               showToast(`Switched to ${p?.name ?? `Plan ${'ABC'[plan]}`}`, 'info');
             }}

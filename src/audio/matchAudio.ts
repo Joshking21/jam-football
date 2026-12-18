@@ -153,8 +153,9 @@ export class MatchAudioController {
         break;
 
       case 'SAVE':
-        // A home chance saved: the 'ooh'; their keeper saving from the visitors: relief and applause, quieter.
-        this.engine.playCrowd('ooh_save', { volume: ev.side === 'home' ? 1 : 0.55 });
+        // SAVE carries the keeper's (defending) side. Their keeper denying a home chance: the full 'ooh'; ours saving
+        // from the visitors: relief and applause, quieter.
+        this.engine.playCrowd('ooh_save', { volume: ev.side === 'away' ? 1 : 0.55 });
         break;
 
       case 'MISS':

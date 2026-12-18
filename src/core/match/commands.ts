@@ -42,9 +42,13 @@ export function shouldApplyCommand(
   }
 
   if (cmd.kind === 'shout') {
-    // Shouts take effect at first step at or after issuedAtT + 10 (§13.21)
-    return currentT >= cmd.issuedAtT + 10;
+    // Shouts take effect at first step at or after issuedAtT + 10 (§13.21); the coach's own voice reaches them in
+    // 5 s, a message passed through the assistant in 18 s.
+    const lag = cmd.by === 'coach' ? 5 : cmd.by === 'assistant' ? 18 : 10;
+    return currentT >= cmd.issuedAtT + lag;
   }
+
+  if (cmd.kind === 'crowd') return currentT >= cmd.issuedAtT;
 
   if (cmd.kind === 'knock') {
     // Knocks take effect at the first dead ball at or after issuedAtT (§12.19.1)

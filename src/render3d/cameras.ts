@@ -19,6 +19,8 @@ export interface CameraBundle {
   setGoalFocus: (focusPos: THREE.Vector3 | null) => void;
   /** Which bench is ours: the coach (touchline) camera stands in that technical area. */
   setUserSide: (side: 'home' | 'away') => void;
+  /** The coach in his technical area: the touchline camera hangs over his shoulder (live, followed each frame). */
+  setCoachAnchor: (p: THREE.Vector3 | null) => void;
   update: (
     delta: number,
     ballPos: THREE.Vector3,
@@ -45,6 +47,9 @@ export function createCameras(domElement: HTMLElement, aspectRatio: number): Cam
   let goalFocus: THREE.Vector3 | null = null;
   let userSide: 'home' | 'away' = 'home';
   let coachPace = 0;
+  let coachAnchor: THREE.Vector3 | null = null;
+  let coachSide = -1;
+  const coachLook = new THREE.Vector3();
   const smoothLead = new THREE.Vector3();
   const orbitShift = new THREE.Vector3();
   camera.position.copy(currentPos);
@@ -107,6 +112,9 @@ export function createCameras(domElement: HTMLElement, aspectRatio: number): Cam
     setGoalFocus: (focusPos: THREE.Vector3 | null) => {
       goalFocus = focusPos ? focusPos.clone() : null;
     },
+    setCoachAnchor: (p) => {
+      coachAnchor = p;
+    },
     setUserSide: (side) => {
       userSide = side;
     },
@@ -160,6 +168,25 @@ export function createCameras(domElement: HTMLElement, aspectRatio: number): Cam
         const inBox = Math.abs(ballPos.x) > 36 && Math.abs(ballPos.z) < 20;
         const targetFov = goalFocus ? Math.max(20, B.fovBox - 4.5) : inBox ? B.fovBox : B.fov;
         setFov(targetFov, delta);
+      } else if (currentMode === 'coach' && coachAnchor) {
+        // Over the coach's shoulder (playtest 18 Dec): hanging behind and above his head at the front of the stand,
+        // the man himself in the foreground and the game beyond him. The view turns with play, but only so far: he
+        // stays in the shot; the far end opens out as the camera lifts and widens.
+        const c = coachAnchor;
+        const focus = goalFocus ?? ballPos;
+        const off = THREE.MathUtils.clamp(focus.x - c.x, -34, 34);
+        const far = Math.abs(off) / 34;
+        // High enough to clear the dugout roof behind him, looking down past his shoulder: he sits in the lower
+        // third, the pitch fills the rest.
+        // A three-quarter view from behind him, on the side away from play, so the line from the lens to the ball
+        // passes beside his shoulder rather than through his head.
+        const away = off >= 0 ? -1 : 1;
+        coachSide += (away - coachSide) * Math.min(1, delta * 0.8);
+        coachLook.set(c.x + off * 0.5, 0, THREE.MathUtils.clamp(focus.z * 0.3 - 21, -28, -9));
+        targetCamPos.set(c.x + coachSide * 4.6, 3.8 + far * 0.6, c.z - 3.35);
+        targetLook.copy(coachLook);
+        setFov(56 + far * 6, delta);
+        damp = Math.min(1, delta * 2.2);
       } else if (currentMode === 'coach') {
         // The coach's own view: standing in his technical area at eye height, pacing a couple of metres along the
         // touchline with play, turning to follow the ball across the pitch; tighter when it is in a box.

@@ -8,7 +8,7 @@ import { createCrowd, CrowdBundle } from './crowd';
 import { createStandFlags, StandFlagsBundle } from './standFlags';
 import { createBall, BallBundle } from './ball';
 import { createPlayers, PlayersBundle, upgradePlayersToRigs } from './players';
-import { MocapRig, clipsForBody, hipsHeight, type MocapBody } from './mocapRig';
+import { MocapRig, clipsForBody, dressBody, hipsHeight, type MocapBody } from './mocapRig';
 import { bodyFor, buildFor, loadKitMask, loadPlayerBodies } from './playerBodies';
 import { makeFlag, refereeColour, REFEREE_SKIN_LUM } from './officialsLook';
 import { officialCues, type OfficialCue } from './officialSignals';
@@ -17,6 +17,7 @@ import { assetUrl } from '../assets/registry';
 import { loadModelAsset } from './modelLoader';
 import { createCameras, CameraBundle } from './cameras';
 import { createPitchside, PitchsideBundle } from './pitchside';
+import { createTouchlineCoach, type TouchlineCoach, type TouchlineCue } from './touchlineCoach';
 import { createDugouts, type DugoutsBundle } from './dugouts';
 import { createLights, LightsBundle } from './lights';
 import { Choreographer, PlayerPaceMap, PlayerSteeringState } from './choreographer';
@@ -42,6 +43,11 @@ export class MatchScene {
   public crowd: CrowdBundle;
   public standFlags: StandFlagsBundle;
   public pitchside: PitchsideBundle;
+  /** The user's coach in his technical area (and the touchline camera's anchor). */
+  public touchline: TouchlineCoach;
+  /** Shirt numbers by player id (the fourth official's board). */
+  private squadNumbers = new Map<string, number>();
+  private userSide: 'home' | 'away';
   private dugouts: DugoutsBundle;
   public ball: BallBundle;
   public players: PlayersBundle;
@@ -157,8 +163,15 @@ export class MatchScene {
     this.standFlags = createStandFlags(ctx.homeClub, ctx.awayClub, this.quality);
     this.scene.add(this.standFlags.group);
     // 7b. Matchday staff round the pitch (they load in after kick-off).
-    this.pitchside = createPitchside(ctx.homeClub, ctx.awayClub, this.quality);
+    this.userSide = ctx.userSide ?? 'home';
+    for (const p of [...ctx.homePlayers, ...ctx.awayPlayers]) if (p.squadNumber != null) this.squadNumbers.set(p.id, p.squadNumber);
+    this.pitchside = createPitchside(ctx.homeClub, ctx.awayClub, this.quality, this.userSide);
     this.scene.add(this.pitchside.group);
+    // 7b'. The user's coach in his technical area, the touchline camera over his shoulder.
+    const myClub = this.userSide === 'home' ? ctx.homeClub : ctx.awayClub;
+    this.touchline = createTouchlineCoach(this.userSide, myClub.colors.primary);
+    this.scene.add(this.touchline.group);
+    this.cameras.setCoachAnchor(this.touchline.position);
     // 7c. The dugouts and technical areas, where the managers stand.
     this.dugouts = createDugouts(ctx.homeClub, ctx.awayClub, this.quality);
     this.scene.add(this.dugouts.group);
@@ -394,6 +407,94 @@ export class MatchScene {
         console.warn('Recorded-move official failed, keeping the procedural rig:', e);
       }
     });
+    this.buildFourthOfficial(body, stature, colour, dark);
+  }
+
+  /**
+   * The fourth official between the technical areas, on the referee's body in the same kit, the electronic board in
+   * his hand: it lights up red (off) and green (on) with the shirt numbers at each substitution.
+   */
+  private buildFourthOfficial(body: MocapBody, stature: number, colour: string, dark: boolean) {
+    const base = this.players.referee.rigKit;
+    if (!base) return;
+    const kit = { ...base, shirt: colour, shirt2: colour, shorts: '#141519', socks: dark ? '#141519' : colour, skin: '#A87452', isGK: false, heightCm: 178 };
+    const d = dressBody(body, { kit, heightScale: 1.78 / stature, build: [1.04, 1], castShadow: this.quality !== 'Low' });
+    const g = new THREE.Group();
+    g.name = 'FourthOfficial';
+    g.add(d.root);
+    g.position.set(0, 0, -35.7);
+    const mixer = new THREE.AnimationMixer(d.root);
+    const idle = body.clips.find((c) => c.name === 'Idle');
+    if (idle) mixer.clipAction(idle).play();
+    // The board: a slim black panel with a handle, its face a canvas he turns toward the pitch.
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 128;
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const face = new THREE.MeshBasicMaterial({ map: tex });
+    const frame = new THREE.MeshStandardMaterial({ color: '#16181c', roughness: 0.5, metalness: 0.3 });
+    const board = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.27, 0.04), frame);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.23), face);
+    screen.position.z = 0.021;
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 8), frame);
+    handle.position.y = -0.2;
+    board.add(box, screen, handle);
+    g.add(board);
+    const draw = (off: string, on: string, lit: boolean) => {
+      const x = c.getContext('2d')!;
+      x.fillStyle = '#050607';
+      x.fillRect(0, 0, 256, 128);
+      if (!lit) return void (tex.needsUpdate = true);
+      x.font = "700 92px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+      x.textAlign = 'center';
+      x.textBaseline = 'middle';
+      x.shadowBlur = 14;
+      x.shadowColor = '#ff3b30';
+      x.fillStyle = '#ff4a3d';
+      x.fillText(off, 66, 68);
+      x.shadowColor = '#34ff6a';
+      x.fillStyle = '#4dff7c';
+      x.fillText(on, 190, 68);
+      tex.needsUpdate = true;
+    };
+    draw('', '', false);
+    this.scene.add(g);
+    this.fourth = { group: g, mixer, board, draw, lit: 0, root: d.root, materials: d.materials };
+  }
+
+  private fourth: {
+    group: THREE.Group;
+    mixer: THREE.AnimationMixer;
+    board: THREE.Group;
+    draw: (off: string, on: string, lit: boolean) => void;
+    lit: number;
+    root: THREE.Object3D;
+    materials: THREE.Material[];
+  } | null = null;
+
+  /** Each frame: he breathes and turns with play; the board up at his chest while it is lit, else down at his side. */
+  private updateFourth(delta: number, ball: THREE.Vector3) {
+    const f = this.fourth;
+    if (!f) return;
+    f.mixer.update(delta);
+    const want = Math.atan2(ball.x * 0.5, 30);
+    f.group.rotation.y += (want - f.group.rotation.y) * Math.min(1, delta * 1.5);
+    if (f.lit > 0) {
+      f.lit -= delta;
+      if (f.lit <= 0) f.draw('', '', false);
+    }
+    const up = f.lit > 0;
+    f.board.position.set(up ? 0 : 0.3, up ? 1.95 : 0.9, up ? 0.28 : 0.12);
+    f.board.rotation.set(up ? 0 : -0.25, 0, up ? 0 : -1.3);
+  }
+
+  private showSubBoard(offNo: number | undefined, onNo: number | undefined) {
+    const f = this.fourth;
+    if (!f) return;
+    f.draw(offNo !== undefined ? String(offNo) : '', onNo !== undefined ? String(onNo) : '', true);
+    f.lit = 9;
   }
 
   private officials = new Map<string, PlayerSteeringState>();
@@ -554,6 +655,7 @@ export class MatchScene {
         this.crowd.triggerGoal(this.pendingGoalSide);
         this.standFlags.triggerGoal(this.pendingGoalSide);
         this.pitchside.cue(this.pendingGoalSide === 'home' ? 'goalHome' : 'goalAway');
+        this.coachCue(this.pendingGoalSide === this.userSide ? 'goalFor' : 'goalAgainst');
       }
       this.pendingGoalSide = null;
     }
@@ -646,6 +748,8 @@ export class MatchScene {
     this.crowd.update(delta);
     this.standFlags.update(delta);
     this.pitchside.update(delta, bPos);
+    this.touchline.update(delta, bPos);
+    this.updateFourth(delta, bPos);
     this.players.update(delta);
 
     // Falls (§14.12.4): a knocked-down player follows his body's real rotation.
@@ -973,6 +1077,7 @@ export class MatchScene {
     switch (ev.type) {
       case 'SHOT':
         this.pitchside.cue(ev.side === 'home' ? 'shotHome' : 'shotAway');
+        this.coachCue(ev.side === this.userSide ? 'chanceFor' : 'chanceAgainst');
         c.react(ev.side, 'tense', 2.5);
         c.react(other(ev.side), 'tense', 2.5);
         break;
@@ -987,6 +1092,7 @@ export class MatchScene {
         break;
       case 'FOUL':
         this.pitchside.cue(ev.side === 'home' ? 'foulOnAway' : 'foulOnHome');
+        if (ev.side !== this.userSide) this.coachCue('foulAgainst');
         c.react(other(ev.side), 'appeal', 3.5);
         c.react(ev.side, 'appeal', 2);
         break;
@@ -1001,6 +1107,11 @@ export class MatchScene {
       case 'CROSS':
         if (ev.importance >= 1 || ev.type === 'CORNER') c.react(ev.side, 'tense', 3);
         break;
+      case 'SUB': {
+        const num = (id: string | undefined) => (id ? this.squadNumbers.get(id) : undefined);
+        this.showSubBoard(num(ev.playerId), num(ev.targetId));
+        break;
+      }
       case 'HALF_TIME':
       case 'FULL_TIME':
         this.pitchside.cue('whistle');
@@ -1008,6 +1119,27 @@ export class MatchScene {
         c.react('away', 'applause', 6);
         break;
     }
+  }
+
+  private coachCue(c: TouchlineCue) {
+    this.touchline.cue(c);
+  }
+
+  /** A touchline shout: the coach strides to the line himself, or his assistant relays it. */
+  public coachShout(by: 'coach' | 'assistant') {
+    if (by === 'coach') this.touchline.shout();
+    else this.pitchside.assistantShout();
+  }
+
+  /** The home stands answer the coach's change: on their feet applauding, or whistling and appealing. */
+  public crowdVerdict(kind: 'cheer' | 'jeer') {
+    if (kind === 'cheer') this.crowd.react('home', 'applause', 4);
+    else this.crowd.react('home', 'appeal', 4);
+  }
+
+  /** The coach holds his clipboard while the tactics board is open. */
+  public setCoachClipboard(on: boolean) {
+    this.touchline.setClipboard(on);
   }
 
   public setCameraMode(mode: CameraMode) {
@@ -1062,6 +1194,12 @@ export class MatchScene {
     this.crowd.dispose();
     this.standFlags.dispose();
     this.pitchside.dispose();
+    this.touchline.dispose();
+    if (this.fourth) {
+      this.fourth.mixer.stopAllAction();
+      this.fourth.materials.forEach((m) => m.dispose());
+      this.scene.remove(this.fourth.group);
+    }
     this.dugouts.dispose();
     this.ball.dispose();
     this.turfSpray.dispose();

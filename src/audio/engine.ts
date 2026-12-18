@@ -31,6 +31,7 @@ import { DuckingManager } from './ducking';
 import { RoomAmbienceManager } from './ambience';
 
 export class AudioEngine {
+  private crowdMood = 0.55;
   private ctx: AudioContext | null = null;
   private isUnlocked = false;
 
@@ -625,8 +626,10 @@ export class AudioEngine {
       const tau = BALANCE.audio.dangerSmoothingSec * 0.5;
       const d = Math.max(0, Math.min(1, danger));
 
-      const calmVol = (1.0 - 0.7 * d) * 0.7;
-      const tenseVol = Math.pow(d, 1.3) * 0.85;
+      // A rocking ground is louder throughout; a hostile, flat one quieter (whistles come as one-shots).
+      const moodMul = 0.78 + 0.44 * this.crowdMood;
+      const calmVol = (1.0 - 0.7 * d) * 0.7 * moodMul;
+      const tenseVol = Math.pow(d, 1.3) * 0.85 * moodMul;
 
       this.crowdCalmGain.gain.setTargetAtTime(calmVol, now, tau);
       this.crowdTenseGain.gain.setTargetAtTime(tenseVol, now, tau);
@@ -645,7 +648,8 @@ export class AudioEngine {
     if (!this.isMatchAudioRunning) return;
     const minSec = BALANCE.audio.chantIntervalMinSec;
     const maxSec = BALANCE.audio.chantIntervalMaxSec;
-    const delayMs = (minSec + Math.random() * (maxSec - minSec)) * 1000;
+    // They sing more when they are happy: twice as often rocking, half as often hostile.
+    const delayMs = (minSec + Math.random() * (maxSec - minSec)) * 1000 * (1.5 - this.crowdMood);
 
     this.chantTimer = setTimeout(() => {
       if (this.isMatchAudioRunning) {
@@ -653,6 +657,11 @@ export class AudioEngine {
         this.scheduleNextChant();
       }
     }, delayMs);
+  }
+
+  /** The home crowd's mood, 0 hostile .. 1 rocking (core/match/crowdMood.ts): loudness and how often they sing. */
+  public setCrowdMood(mood: number): void {
+    this.crowdMood = Math.max(0, Math.min(1, mood));
   }
 
   /**
