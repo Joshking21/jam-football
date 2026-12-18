@@ -9,22 +9,20 @@ import * as THREE from 'three';
 import { GlbRoomModel, clubColors } from './roomModel';
 import { TacticsBoard } from './surfaces/TacticsBoard';
 import { loadModelAsset } from '../render3d/modelLoader';
-import { PlayerRig, type RigKit } from '../render3d/playerRig';
-import type { PlayerSteeringState } from '../render3d/choreographer';
+import type { RigKit } from '../render3d/playerRig';
+import { clipsForBody, dressBody, hipsHeight, type DressedBody } from '../render3d/mocapRig';
+import { armsFor, bodyFor, buildFor, loadPlayerBodies, type BodyName, type PlayerBody } from '../render3d/playerBodies';
+import { lookForPlayer } from '../render3d/playerLook';
+import { resolveMatchKits } from '../core/match/kits';
+import { restPalms, restWeight, settleArms } from '../render3d/armRest';
+import { PersonMotion } from './motion';
 import { createContactShadow } from './rigUtil';
 import { loadProp, setPropAt } from './props';
 import { wonLeague } from './trophyCabinet';
 import type { GameState, Player } from '../core/types';
 import type { TimeOfDayBeat } from './types';
 
-const SHOWCASE_SKINS = ['#f0c8a4', '#d6a079', '#a8704c', '#6a4330', '#c48d66'];
-const SHOWCASE_HAIRS = ['#1e1612', '#3b2a1c', '#6e4a2a', '#c9a45c', '#141414'];
 
-function hashStr(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return Math.abs(h);
-}
 
 const LOCKERS = 30;
 const PLATE_COLS = 3;
@@ -130,6 +128,9 @@ function buildMergedGeometry(
   return merged;
 }
 
+/** Small standing gestures for the Squad screen's player (the coach's set, by bone name). */
+const SHOWCASE_FIDGETS = ['LookAround', 'HandOnHip', 'RubHands', 'ScratchHead'];
+
 export class DressingModel extends GlbRoomModel {
   private squad: Player[] = [];
   private lastResult: 'W' | 'D' | 'L' | null = null;
@@ -154,10 +155,12 @@ export class DressingModel extends GlbRoomModel {
 
   // Live 3D Squad Player Showcase (1 shared player.glb rig standing in front of the lockers during Squad screen).
   private showcaseGroup = new THREE.Group();
-  private showcaseRig: PlayerRig | null = null;
-  private showcaseState: PlayerSteeringState | null = null;
+  /** The Squad screen's player: his own Meshy body (as in matches), standing on the coach's idle with his life layer. */
+  private showcaseRig: { dressed: DressedBody; mixer: THREE.AnimationMixer; motion: PersonMotion; body: BodyName; palms: Map<string, THREE.Vector3> } | null = null;
+  private showcaseBodies: Record<BodyName, PlayerBody> | null = null;
+  private showcaseClips: Partial<Record<BodyName, THREE.AnimationClip[]>> = {};
   private showcasePlayerId: string | null = null;
-  private showcaseGltf: Awaited<ReturnType<typeof loadModelAsset>> = null;
+  private showcaseCoach: Awaited<ReturnType<typeof loadModelAsset>> = null;
   private showcaseYaw = Math.PI * 0.48;
   private showcaseActive = false;
 
@@ -217,7 +220,7 @@ export class DressingModel extends GlbRoomModel {
     if (this.champagne) this.champagne.visible = this.celebrate;
     this.applyLivePieces();
     this.applyBoard();
-    if (this.showcaseActive && !this.showcaseRig && this.showcaseGltf) {
+    if (this.showcaseActive && !this.showcaseRig && this.showcaseBodies) {
       this.rebuildShowcaseRig();
     }
   }
@@ -235,8 +238,13 @@ export class DressingModel extends GlbRoomModel {
   }
 
   protected override async loadExtras() {
-    const [showcase, champagne] = await Promise.all([loadModelAsset('models/player.glb'), loadProp('models/props/champagne.glb')]);
-    this.showcaseGltf = showcase;
+    const [bodies, coach, champagne] = await Promise.all([
+      loadPlayerBodies(),
+      loadModelAsset('models/coach.glb'),
+      loadProp('models/props/champagne.glb'),
+    ]);
+    this.showcaseBodies = bodies?.bodies ?? null;
+    this.showcaseCoach = coach;
     // Champagne by the water bottles after a title or a big win (trophyCabinet.wonLeague; a win by 3+).
     const bottle = this.byName.get('live_bottle');
     if (champagne && bottle) {
@@ -264,8 +272,21 @@ export class DressingModel extends GlbRoomModel {
     this.showcaseYaw += deltaYaw;
   }
 
+  /** The coach's standing moves, fitted to a body's hips: the idle and a few small gestures. */
+  private showcaseClipsFor(name: BodyName): THREE.AnimationClip[] {
+    const have = this.showcaseClips[name];
+    if (have) return have;
+    const coach = this.showcaseCoach;
+    const body = this.showcaseBodies?.[name];
+    if (!coach || !body) return [];
+    const keep = ['Idle', ...SHOWCASE_FIDGETS];
+    const clips = clipsForBody(coach.animations.filter((c) => keep.includes(c.name)), hipsHeight(body.gltf) / hipsHeight(coach));
+    this.showcaseClips[name] = clips;
+    return clips;
+  }
+
   private rebuildShowcaseRig() {
-    if (!this.showcaseGltf || !this.gameState) return;
+    if (!this.showcaseBodies || !this.gameState) return;
     const gs = this.gameState;
     const club = gs.clubs[gs.userClubId];
     if (!club) return;
@@ -273,63 +294,67 @@ export class DressingModel extends GlbRoomModel {
     const player = pid ? gs.players[pid] : this.squad[0];
     if (!player) return;
 
-    // Remove previous rig children (keep contact_shadow at index 0) and dispose old GPU resources
     if (this.showcaseRig) {
-      this.showcaseRig.dispose();
+      this.showcaseRig.mixer.stopAllAction();
       this.showcaseRig = null;
     }
     for (const c of [...this.showcaseGroup.children]) {
       if (c.name !== 'contact_shadow') this.showcaseGroup.remove(c);
     }
-    const isGk = player.positions[0]?.pos === 'GK';
-    const h = hashStr(player.id);
+    // Dressed as in the dressing room and on the pitch: home kit, his own look, height and build, name and number.
+    const isGK = player.positions[0]?.pos === 'GK';
+    const kits = resolveMatchKits(club, club);
+    const src = isGK ? kits.homeGk : kits.homeOutfield;
+    const look = lookForPlayer(player, isGK, src.shirt);
     const kit: RigKit = {
-      shirt: isGk ? '#1e7b4b' : club.colors.primary,
-      shirt2: club.colors.secondary,
-      shorts: isGk ? '#14181e' : club.colors.secondary,
-      socks: isGk ? '#1e7b4b' : club.colors.primary,
-      text: club.colors.text || '#ffffff',
-      pattern: 'solid',
-      skin: SHOWCASE_SKINS[h % SHOWCASE_SKINS.length]!,
-      hair: SHOWCASE_HAIRS[(h >> 3) % SHOWCASE_HAIRS.length]!,
-      number: player.squadNumber ?? 9,
+      shirt: src.shirt,
+      shirt2: src.shirt2,
+      shorts: src.shorts,
+      socks: src.socks,
+      text: src.text,
+      pattern: src.pattern,
+      skin: look.skin,
+      hair: look.hair,
+      number: player.squadNumber ?? undefined,
+      look,
       heightCm: player.heightCm,
-      isGK: isGk,
+      isGK,
       isCaptain: club.tactics.captain === player.id,
     };
-    const rigHolder = new THREE.Group();
-    this.showcaseGroup.add(rigHolder);
-    this.showcaseRig = new PlayerRig(
-      { gltf: this.showcaseGltf },
+    const name = bodyFor(isGK, look, player.age, player.id, new Set());
+    const body = this.showcaseBodies[name];
+    const metres = THREE.MathUtils.clamp((player.heightCm || 180) / 100, 1.62, 2.02);
+    const dressed = dressBody(body, {
       kit,
-      rigHolder,
-      player.foot ?? 'Right',
-      false,
-    );
-    this.showcaseState = {
-      currentPos: new THREE.Vector3(2.05, 0, 6.2),
-      targetPos: new THREE.Vector3(2.05, 0, 6.2),
-      velocity: new THREE.Vector3(),
-      facingAngle: this.showcaseYaw,
-      speed: 0,
-      isKicking: false,
-      isTackling: false,
-      isDiving: false,
-    };
+      heightScale: metres / body.stature,
+      build: buildFor(look),
+      castShadow: true,
+      name: `${player.firstName} ${player.lastName}`,
+      number: player.squadNumber ?? undefined,
+    });
+    this.showcaseGroup.add(dressed.root);
+    const clips = this.showcaseClipsFor(name);
+    const mixer = new THREE.AnimationMixer(dressed.root);
+    const actions = new Map<string, THREE.AnimationAction>();
+    for (const c of clips) actions.set(c.name, mixer.clipAction(c));
+    // Breathing, glances, and now and then a small gesture, like the coach standing in his office.
+    const motion = new PersonMotion(this.showcaseGroup, dressed.root, actions, clips);
+    motion.fidgets = SHOWCASE_FIDGETS;
+    this.showcaseRig = { dressed, mixer, motion, body: name, palms: restPalms((n) => dressed.bones.get(n)) };
   }
+
 
   public override update(dt: number, beat: TimeOfDayBeat) {
     super.update(dt, beat);
-    if (this.showcaseActive && this.showcaseRig && this.showcaseState) {
-      this.showcaseYaw += dt * 0.14; // gentle turntable breath
+    const rig = this.showcaseRig;
+    if (this.showcaseActive && rig) {
+      this.showcaseYaw += dt * 0.14; // a slow turntable
       this.showcaseGroup.rotation.y = this.showcaseYaw;
-      this.showcaseState.facingAngle = this.showcaseYaw;
-      this.showcaseRig.resetFeet();
-      this.showcaseRig.update(dt, {
-        state: this.showcaseState,
-        ball: new THREE.Vector3(5.05, 1.55, 6.05),
-        fallen: false,
-      });
+      rig.motion.update(dt);
+      rig.motion.beforeMixer();
+      rig.mixer.update(dt);
+      rig.motion.afterMixer(dt);
+      settleArms((n) => rig.dressed.bones.get(n), this.showcaseGroup, rig.palms, rig.motion.currentSpeed, restWeight(rig.motion.gesture, rig.motion.gestureWeight), armsFor(rig.body));
     }
   }
 
