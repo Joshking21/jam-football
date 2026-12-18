@@ -382,7 +382,7 @@ export const TopBar: React.FC = () => {
           </div>
         )}
       </div>
-      {!tablet && (
+      {(
         // A quiet pull-tab at the top edge: says the menu is there and opens it on a click (H, controls, lives
         // bottom-left with the controls strip).
         <button
@@ -397,8 +397,8 @@ export const TopBar: React.FC = () => {
         </button>
       )}
 
-      {/* The rundown: slides down from the top edge. */}
-      {!tablet && (
+      {/* The rundown: slides down from the top edge (on the desk tablet too: playtest 18 Dec, it replaces the dock). */}
+      {(
         <nav
           aria-label="Club"
           onMouseEnter={show}

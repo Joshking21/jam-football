@@ -3683,7 +3683,7 @@ export class ClubScene {
       // At the press top table: over his and the player's heads from the backdrop, onto the reporters' faces.
       const pressSeat = this.seated?.id === 'seat_top_table' && !this.sitTween;
       if (pressSeat) {
-        camTarget.set(coachPos.x + 0.62, 2.05, -10.72);
+        camTarget.set(coachPos.x + 0.62, 1.9, -10.8);
         follow = 1 - Math.exp(-3 * dt);
       }
       this.camera.position.lerp(camTarget, this.snapFollow ? 1 : follow);
@@ -3691,7 +3691,7 @@ export class ClubScene {
       // Aim a little ahead of him along the look axis, keeping the shoulder offset.
       this.camera.lookAt(
         pressSeat
-          ? new THREE.Vector3(coachPos.x + 0.55, 0.95, -5.2)
+          ? new THREE.Vector3(coachPos.x + 0.62, 1.1, -5.2)
           : coachPos
               .clone()
               .add(new THREE.Vector3(0, 1.5, 0))
@@ -3771,7 +3771,7 @@ export class ClubScene {
         shown,
         this.timeOfDayController.getBeat(),
         this.coachPerson?.group.position ?? null,
-        this.seated?.id === 'seat_top_table',
+        this.seated?.id === 'seat_top_table' && !this.sitTween, // questions once he is in the chair
       );
     }
 

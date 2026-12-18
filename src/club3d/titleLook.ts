@@ -351,7 +351,7 @@ export class TitleLook {
     for (let k = 0; k < 8; k++) {
       const glow = new THREE.Mesh(
         new THREE.PlaneGeometry(1.7, 2.5),
-        new THREE.MeshBasicMaterial({ color: '#ffcf8a', transparent: true, opacity: 0.55, depthWrite: false }),
+        new THREE.MeshBasicMaterial({ color: '#ffb35c', transparent: true, opacity: 0.32, depthWrite: false }),
       );
       glow.position.set(-41.4 + k * 2.4, 1.3, -12.035); // on the booth's face, behind the bars
       glow.rotation.y = Math.PI;

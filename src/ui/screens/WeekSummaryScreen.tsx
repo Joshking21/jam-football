@@ -1,5 +1,6 @@
 // Implements SPEC §11.19 Week Summary screen (on-air broadcast world)
 // Round match results, updated table excerpt, medical updates, training growth, finance line, Continue.
+import { AwardFigure } from '../components/AwardFigure';
 import React from 'react';
 import { useStore } from '../../state/store';
 import { Panel } from '../components/Panel';
@@ -42,6 +43,26 @@ export const WeekSummaryScreen: React.FC = () => {
   const roundFixtures = gameState.fixtures.filter(
     (f) => f.matchday === completedMatchday && f.result !== null,
   );
+
+  // Stars of the round: each game's man of the match, best rating first (his last match rating).
+  const stars = roundFixtures
+    .map((f) => {
+      const p = f.result ? gameState.players[f.result.motm] : undefined;
+      if (!p || !f.result) return null;
+      const home = p.clubId === f.homeId;
+      const goals = f.result.scorers.filter((sc) => sc.playerId === p.id && !sc.ownGoal).length;
+      return {
+        p,
+        club: p.clubId ? gameState.clubs[p.clubId] : undefined,
+        rating: p.form[p.form.length - 1] ?? 0,
+        goals,
+        line: `${gameState.clubs[f.homeId]?.shortName ?? ''} ${f.result.homeGoals}-${f.result.awayGoals} ${gameState.clubs[f.awayId]?.shortName ?? ''}`,
+        home,
+      };
+    })
+    .filter((x): x is NonNullable<typeof x> => !!x && !!x.club)
+    .sort((a, b) => b.rating - a.rating)
+    .slice(0, 3);
 
   // Table excerpt (top 3 + user)
   const top3 = gameState.table.slice(0, 3);
@@ -161,6 +182,44 @@ export const WeekSummaryScreen: React.FC = () => {
                 Speak with Player <ChevronRight size={16} />
               </Button>
             </div>
+          )}
+
+          {/* Stars of the round: the best man of the match walks up beside his numbers (like the monthly awards). */}
+          {stars.length > 0 && !gameState.awardCeremony && (
+            <Panel title={`STARS OF MATCHDAY ${completedMatchday}`}>
+              <div style={{ display: 'flex', gap: '20px', alignItems: 'flex-end' }}>
+                <AwardFigure who={{ kind: 'player', player: stars[0]!.p }} club={stars[0]!.club!} delay={0.4} />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', flex: 1, paddingBottom: '8px' }}>
+                  {stars.map((st, i) => (
+                    <div
+                      key={st.p.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'baseline',
+                        gap: '14px',
+                        padding: i === 0 ? '10px 14px' : '6px 14px',
+                        background: i === 0 ? 'var(--surface-2)' : 'transparent',
+                        borderLeft: `3px solid ${i === 0 ? 'var(--accent)' : 'var(--border)'}`,
+                      }}
+                    >
+                      <span style={{ fontFamily: 'var(--font-head)', fontSize: i === 0 ? '26px' : '18px', minWidth: '46px' }}>
+                        {st.rating ? st.rating.toFixed(1) : '–'}
+                      </span>
+                      <span style={{ fontFamily: 'var(--font-head)', fontSize: i === 0 ? '20px' : '15px', flex: 1 }}>
+                        {st.p.firstName} {st.p.lastName}
+                        <span style={{ color: 'var(--text-dim)', fontSize: '13px', marginLeft: '10px', fontFamily: 'var(--font-body)' }}>
+                          {st.club!.name}
+                        </span>
+                      </span>
+                      <span style={{ color: 'var(--text-dim)', fontSize: '13px' }}>
+                        {st.goals > 0 ? `${st.goals} goal${st.goals > 1 ? 's' : ''} · ` : ''}
+                        {st.line}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Panel>
           )}
 
           {/* Grid: Round Results + Table Excerpt */}

@@ -4,7 +4,6 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { ScreenRect } from './tableMode';
 import { SCREEN_SURFACES } from './liveSurfaces';
-import { TabletDock } from '../ui/components/TopBar';
 import { SurfaceExitChip, SURFACE_GLASS } from './SurfaceExitChip';
 
 const PhoneInbox = lazy(() => import('../ui/screens/PhoneInbox').then((m) => ({ default: m.PhoneInbox })));
@@ -380,7 +379,7 @@ export const SurfacePanel: React.FC<Props> = ({
           <Screen />
         </Suspense>
         {/* The tablet's own app dock: the club's tabs live in the device at the desk. */}
-        {tablet && <TabletDock />}
+        {/* The tablet's dock is gone: the club menu at the top edge does it everywhere (playtest 18 Dec). */}
         {tablet && (
           // The glass: a faint sheen across it, the banker's lamp warming the far right corner, the display's edge
           // a touch darker where it meets the bezel. Never takes a click.

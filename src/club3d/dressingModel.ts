@@ -229,7 +229,7 @@ export class DressingModel extends GlbRoomModel {
     // The crate of water bottles sat right under the squad board (x 4.6..5.0, z 2.0) and blocked it in the Squad
     // view: move it, bottles and all, to the far north bench beside the orange tray.
     for (const [n, o] of this.byName)
-      if (n === 'static_plastic_crate_01' || /^live_bottle(\.\d+)?$/.test(n)) {
+      if (n === 'static_plastic_crate_01' || /^live_bottle(\.?\d+)?$/.test(n)) {
         o.position.x -= 2.0;
         o.position.z += 8.55;
       }
