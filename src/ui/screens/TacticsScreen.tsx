@@ -48,6 +48,7 @@ import {
   SetPieceTactics,
   ForwardsUp,
   SetPieceTakers,
+  Tactics,
 } from '../../core/types';
 import { FORMATIONS } from '../../config/formations';
 import {
@@ -68,6 +69,7 @@ import {
   computeInstructionFit,
 } from '../../config/roles';
 import { RadarChart } from '../components/RadarChart';
+import { ARROW_BLUE, ARROW_RED, arrowEnd, computeSlotArrows } from '../../config/tacticalArrows';
 import { getAllRoleShapes } from '../../core/player/roleShapes';
 import { validateLineup } from '../../core/game/advance';
 import { ovrAt, getPrimaryOvr } from '../../core/player/ratings';
@@ -93,6 +95,118 @@ import {
 
 // Pitch coordinates inside board SVG (viewBox 0 0 1050 790)
 const P = { x: 34, y: 24, w: 982, h: 620 };
+
+/**
+ * Each starter's orders as marker strokes on the board (config/tacticalArrows.ts): cobalt attacking, crimson dashed
+ * defending. The selected player's are bold with tags; the rest faint, so the whole shape reads at a glance. The
+ * current phase's kind leads; the other kind is fainter still.
+ */
+function SlotArrowsLayer({
+  tactics,
+  slots,
+  phase,
+  selectedSlot,
+}: {
+  tactics: Tactics;
+  slots: { slot: number; anchor: { x: number; y: number } }[];
+  phase: 'withBall' | 'withoutBall';
+  selectedSlot: number | null;
+}) {
+  const ins = tactics.instructions;
+  const lead = phase === 'withBall' ? 'att' : 'def';
+  const items = slots.flatMap((slotDef) => {
+    if (!tactics.lineup[slotDef.slot]) return [];
+    const nx = slotDef.anchor.x / 105;
+    // Same shape as the magnets: out of possession the block drops (defNormX in the board).
+    const defNx = Math.max(
+      0.05,
+      Math.min(0.94, 0.07 + (nx - 0.05) * 0.62 + (ins.line === 'High' ? 0.04 : ins.line === 'Deep' ? -0.03 : 0)),
+    );
+    const x = (phase === 'withBall' ? nx : defNx) * 105;
+    const arrows = computeSlotArrows(
+      x,
+      slotDef.anchor.y,
+      (tactics.attInstructions ?? tactics.playerInstructions)?.[slotDef.slot],
+      tactics.defInstructions?.[slotDef.slot],
+      (tactics.attRoles ?? tactics.roles)?.[slotDef.slot],
+      tactics.defRoles?.[slotDef.slot],
+    );
+    return arrows.map((a, i) => ({ a, i, slot: slotDef.slot }));
+  });
+  const X = (m: number) => P.x + (m / 105) * P.w;
+  const Y = (m: number) => P.y + (m / 68) * P.h;
+  return (
+    <g style={{ pointerEvents: 'none' }}>
+      {items.map(({ a, i, slot }) => {
+        const sel = slot === selectedSlot;
+        const pts = a.points.map(([x, y]) => [X(x), Y(y)] as [number, number]);
+        const color = a.kind === 'att' ? ARROW_BLUE : ARROW_RED;
+        const base = a.subtle ? 0.32 : 0.78;
+        const opacity = sel ? 1 : selectedSlot !== null ? base * 0.45 : a.kind === lead ? base : base * 0.55;
+        const d =
+          a.curve && pts.length === 3
+            ? `M${pts[0]![0]} ${pts[0]![1]} Q${pts[1]![0]} ${pts[1]![1]} ${pts[2]![0]} ${pts[2]![1]}`
+            : `M${pts.map((p) => `${p[0]} ${p[1]}`).join(' L')}`;
+        const e = arrowEnd(a, pts);
+        const hl = sel ? 17 : 14;
+        return (
+          <g key={`${slot}-${i}`} opacity={opacity} style={{ transition: 'opacity 200ms ease' }}>
+            <path
+              d={d}
+              fill="none"
+              stroke={color}
+              strokeWidth={sel ? 5 : a.subtle ? 2.5 : 3.5}
+              strokeDasharray={a.dashed ? '10 8' : undefined}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {a.head === 'arrow' && (
+              <polygon
+                fill={color}
+                points={`${e.x},${e.y} ${e.x - e.ux * hl - e.uy * hl * 0.55},${e.y - e.uy * hl + e.ux * hl * 0.55} ${e.x - e.ux * hl + e.uy * hl * 0.55},${e.y - e.uy * hl - e.ux * hl * 0.55}`}
+              />
+            )}
+            {a.head === 'bar' && (
+              <line
+                x1={e.x - e.uy * 10}
+                y1={e.y + e.ux * 10}
+                x2={e.x + e.uy * 10}
+                y2={e.y - e.ux * 10}
+                stroke={color}
+                strokeWidth={sel ? 5 : 3.5}
+                strokeLinecap="round"
+              />
+            )}
+            {sel && (
+              <text
+                x={e.x + e.ux * 10 + (e.uy !== 0 ? 0 : 0)}
+                y={e.y + e.uy * 10 - 8}
+                fill={color}
+                fontFamily="var(--font-head)"
+                fontSize="15"
+                fontWeight="700"
+                letterSpacing="0.06em"
+                textAnchor={e.ux < -0.3 ? 'end' : 'start'}
+                stroke="#E9ECEA"
+                strokeWidth="4"
+                paintOrder="stroke"
+              >
+                {a.tag}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      {/* Legend, bottom-right of the pitch */}
+      <g transform={`translate(${P.x + P.w - 214} ${P.y + P.h - 14})`} fontFamily="var(--font-head)" fontSize="13" fontWeight="700" letterSpacing="0.06em">
+        <line x1="0" y1="-4" x2="22" y2="-4" stroke={ARROW_BLUE} strokeWidth="3" strokeLinecap="round" />
+        <text x="28" y="0" fill={ARROW_BLUE}>→ ATTACKING</text>
+        <line x1="112" y1="-4" x2="134" y2="-4" stroke={ARROW_RED} strokeWidth="3" strokeDasharray="6 5" />
+        <text x="140" y="0" fill={ARROW_RED}>⇢ DEFENSIVE</text>
+      </g>
+    </g>
+  );
+}
 const BENCH_Y = 728;
 const BENCH_X0 = 160;
 const BENCH_DX = 86;
@@ -1874,6 +1988,14 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
                     </g>
                   )}
                 </>
+              )}
+              {boardTab === 'us' && activeDivider !== 'setpieces' && (
+                <SlotArrowsLayer
+                  tactics={tactics}
+                  slots={formationDef.slots}
+                  phase={phase}
+                  selectedSlot={selectedSlot}
+                />
               )}
             </svg>
 

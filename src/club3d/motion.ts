@@ -212,13 +212,27 @@ export class PersonMotion {
 
     if (!this.loco) return;
     this.locoW = Math.min(1, this.locoW + dt * this.fadeRate);
+    // Loco clips must always be looping and live: a stray fade-out or a finished one-shot setting once stopped the
+    // Run mid-sprint (he slid on, frozen). Put any that has dropped out straight back.
+    for (const n of LOCO_CLIPS) {
+      const a = this.actions.get(n);
+      if (!a) continue;
+      if (a.loop !== THREE.LoopRepeat) a.setLoop(THREE.LoopRepeat, Infinity);
+      a.clampWhenFinished = false;
+      a.paused = false;
+      if (!a.isRunning()) {
+        a.stopFading();
+        a.enabled = true;
+        a.play();
+      }
+    }
     // Short shuffling steps during a pivot.
     const s = Math.max(this.speed, Math.min(0.34, Math.abs(this.yawRate) * 0.09));
     const moving = smoothstep(0.08, 0.6, s);
     const hasQuick = this.gaits.has('QuickWalk');
     // Walk up to a stroll, QuickWalk for a brisk walk (his own pace between rooms), Run only when asked to hurry.
     const quick = hasQuick ? smoothstep(1.6, 1.95, s) : 0;
-    const running = smoothstep(2.5, 3.2, s);
+    const running = smoothstep(2.2, 2.95, s);
     const g = this.updateGesture(dt, s);
     const keep = (1 - g) * this.locoW;
     const weights: [string, number][] = [

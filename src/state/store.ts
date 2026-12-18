@@ -77,6 +77,33 @@ export type AppScreen =
   | 'credits'
   | 'devGallery';
 
+export type WeekTask = 'inbox' | 'squad' | 'training' | 'tactics' | 'trainingGround';
+
+export interface DayTransition {
+  id: number;
+  /** "MONDAY NIGHT" */
+  night: string;
+  /** "WEDNESDAY 14:30" */
+  next: string;
+  /** "TRAINING DAY" */
+  label: string;
+}
+
+const DAY_CARDS: Record<string, Omit<DayTransition, 'id'>> = {
+  wednesday_afternoon: { night: 'Monday night', next: 'Wednesday 14:30', label: 'Training day' },
+  friday_evening: { night: 'Wednesday night', next: 'Friday 19:00', label: 'Pre-match prep' },
+  matchday: { night: 'Friday night', next: 'Saturday', label: 'Matchday' },
+};
+let dayCardId = 0;
+
+const SCREEN_TASK: Partial<Record<string, WeekTask>> = {
+  inbox: 'inbox',
+  hub: 'inbox',
+  squad: 'squad',
+  training: 'training',
+  tactics: 'tactics',
+};
+
 export interface ToastMessage {
   id: string;
   message: string;
@@ -108,6 +135,12 @@ export interface AppState {
   setClubDay: (day: NonNullable<GameState['clubDay']>) => void;
   /** The team talk was given in the dressing room: Continue walks out next. */
   markTeamTalkGiven: () => void;
+  /** The overnight card between two club days (ClubSpacesCanvas), or null. */
+  dayTransition: DayTransition | null;
+  clearDayTransition: () => void;
+  /** This match week's jobs done (the Activity Bar): `${clubDay}:${task}`, reset each matchday. */
+  weekTasks: { md: number; done: string[] };
+  markWeekTask: (task: WeekTask) => void;
 
   // Actions
   setScreen: (screen: AppScreen) => void;
@@ -281,8 +314,26 @@ export const useStore = create<AppState>((set, get) => {
       const i = order.indexOf(state.clubDay ?? 'monday_morning');
       const day = order[Math.min(i + 1, order.length - 1)]!;
       const next = { ...state, clubDay: day };
-      set({ gameState: next });
+      const card = day !== state.clubDay ? DAY_CARDS[day] : undefined;
+      set({
+        gameState: next,
+        ...(card && !get().settings?.reduceMotion
+          ? { dayTransition: { id: ++dayCardId, ...card } }
+          : {}),
+      });
       triggerDebouncedAutosave(next);
+    },
+    dayTransition: null,
+    clearDayTransition: () => set({ dayTransition: null }),
+    weekTasks: { md: -1, done: [] },
+    markWeekTask: (task) => {
+      const gs = get().gameState;
+      if (!gs) return;
+      const key = `${gs.phase === 'PreMatch' ? (gs.clubDay ?? 'monday_morning') : gs.phase}:${task}`;
+      const cur = get().weekTasks;
+      const done = cur.md === gs.matchday ? cur.done : [];
+      if (done.includes(key)) return;
+      set({ weekTasks: { md: gs.matchday, done: [...done, key] } });
     },
     setClubDay: (day) => {
       const state = get().gameState;
@@ -297,7 +348,11 @@ export const useStore = create<AppState>((set, get) => {
       triggerDebouncedAutosave(next);
     },
 
-    setScreen: (screen: AppScreen) => set({ screen }),
+    setScreen: (screen: AppScreen) => {
+      set({ screen });
+      const task = SCREEN_TASK[screen];
+      if (task) get().markWeekTask(task);
+    },
 
     toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
 

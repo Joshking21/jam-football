@@ -681,6 +681,8 @@ export class TitleLook {
       pitchMgrGltf,
       ballboyGltf,
       mascotGltf,
+      slimGltf,
+      stockyGltf,
     ] = await Promise.all([
       loadModelAsset('models/coach.glb'),
       loadModelAsset('models/pitchside/steward.glb'),
@@ -689,6 +691,8 @@ export class TitleLook {
       loadModelAsset('models/pitchside/manager.glb'),
       loadModelAsset('models/pitchside/ballboy.glb'),
       loadModelAsset('models/pitchside/mascot.glb'),
+      loadModelAsset('models/pitchside/player_slim.glb'),
+      loadModelAsset('models/pitchside/player_stocky.glb'),
     ]);
     if (!this.enabled) return;
 
@@ -715,79 +719,81 @@ export class TitleLook {
       patrol?: boolean;
     };
 
-    // Every route uses only real 28-joint Meshy characters, crosses the bollard line (z = -24.75) strictly at
-    // clear bollard midpoints (-38.0, -35.3, -26.9, -24.1, -17.8, -14.2, -10.2), and stays well clear of the
-    // metal bins (-31.2, -23.8), statue + benches (x -28.4..-18.6, z -22.4..-16.6), street lamps, and kiosk.
+    // Open-air routes only (playtest 18 Dec): nobody walks up to the turnstile booths or the shut front doors (they
+    // popped out against the brick). Every route keeps to z <= -13.8, starts and ends off camera (x <= -50 or x >= 13),
+    // crosses the bollard line (z = -24.75) only at clear gaps (-38.0, -14.2), and keeps clear of the statue island
+    // and benches (x -28.8..-18.2, z -22.5..-16.5), the kiosk (x -10.2..-6.8, z -20.8..-17.6), bins (z -23.8),
+    // lamps (z -24.4), the canopy posts (z -14.75) and the people standing on the plaza.
     const walkers: WalkerSpec[] = [
       {
-        // Club Coach (pitchside/coach.glb) -> Gate A2
+        // Club Coach: westbound along the plaza's south pavement, past the lamps.
         gltf: pitchCoachGltf ?? coachGltf,
         retarget: true,
-        path: [V(-47.0, -33.5), V(-38.0, -29.0), V(-38.0, -22.5), V(-39.0, -12.6)],
+        path: [V(14.0, -23.25), V(-52.0, -23.25)],
         speed: 1.32,
         clipPace: 1.45,
       },
       {
-        // Overcoat Manager / VIP (pitchside/manager.glb) -> Gate A3
+        // Overcoat Manager / VIP: eastbound on the plaza side of the same pavement.
         gltf: pitchMgrGltf ?? coachGltf,
         retarget: true,
-        path: [V(-46.0, -30.0), V(-35.3, -27.0), V(-35.3, -21.5), V(-36.6, -12.6)],
+        path: [V(-52.0, -22.6), V(14.0, -22.6)],
         speed: 1.3,
         clipPace: 1.45,
       },
       {
-        // Young Fan / Ballboy in red tracksuit (pitchside/ballboy.glb) from south pavement -> Gate A4
+        // Young Fan in a red tracksuit: eastbound on the far pavement across the road.
         gltf: ballboyGltf ?? coachGltf,
         retarget: true,
-        path: [V(-36.0, -38.4), V(-35.3, -31.5), V(-35.3, -23.0), V(-34.2, -12.6)],
+        path: [V(-52.0, -38.2), V(14.0, -38.2)],
         speed: 1.42,
         clipPace: 1.45,
       },
       {
-        // Groundsman (pitchside/groundsman.glb) crossing well east of the bins -> Gate A5
+        // Groundsman: westbound on the far pavement.
         gltf: groundsmanGltf ?? coachGltf,
         retarget: true,
-        path: [V(-26.5, -38.4), V(-26.9, -29.5), V(-26.9, -23.3), V(-30.0, -21.6), V(-31.8, -12.6)],
+        path: [V(14.0, -38.7), V(-52.0, -38.7)],
         speed: 1.35,
         clipPace: 1.45,
       },
       {
-        // Smart-suited club director / guest (untinted coach.glb) -> Gate A6
+        // Smart-suited guest: crosses the road at the west gap, up past the queues and away west along the stand.
         gltf: coachGltf,
         retarget: false,
-        path: [V(-19.5, -38.4), V(-24.1, -30.5), V(-24.1, -23.3), V(-29.6, -21.8), V(-29.4, -12.6)],
+        path: [V(-52.0, -38.2), V(-41.0, -38.2), V(-38.0, -34.0), V(-38.0, -18.3), V(-41.0, -18.3), V(-52.0, -18.3)],
         speed: 1.28,
         clipPace: 1.45,
       },
       {
-        // Staff / Manager (pitchside/manager.glb) -> Main Entrance
+        // Staff member: crosses at the centre gap, then east along the stand front under the canopy's lee.
         gltf: pitchMgrGltf ?? coachGltf,
         retarget: true,
-        path: [V(-12.0, -33.0), V(-17.8, -27.5), V(-17.8, -21.0), V(-17.2, -13.0)],
+        path: [V(14.0, -38.7), V(-6.0, -38.7), V(-14.2, -32.0), V(-14.2, -16.2), V(-11.0, -16.2), V(14.0, -16.2)],
         speed: 1.3,
         clipPace: 1.45,
       },
       {
-        // Coaching Staff (pitchside/coach.glb) -> Main Entrance
+        // Coaching staff: west along the stand front from the east end, round the statue's north side, off west.
         gltf: pitchCoachGltf ?? coachGltf,
         retarget: true,
-        path: [V(-4.0, -31.0), V(-14.2, -26.8), V(-14.2, -19.5), V(-15.0, -13.0)],
+        path: [V(14.0, -15.9), V(-10.0, -15.9), V(-17.6, -16.0), V(-29.4, -16.1), V(-31.0, -17.6), V(-52.0, -17.6)],
         speed: 1.36,
         clipPace: 1.45,
       },
       {
-        // Young Supporter / Ballboy looping south of Programme Kiosk -> Main Entrance
+        // Young supporter: westbound plaza pavement, a little behind the coach.
         gltf: ballboyGltf ?? coachGltf,
         retarget: true,
-        path: [V(2.0, -29.0), V(-10.2, -26.5), V(-10.2, -23.2), V(-14.2, -21.5), V(-14.8, -13.0)],
+        path: [V(14.0, -23.25), V(-52.0, -23.25)],
         speed: 1.4,
         clipPace: 1.45,
       },
       {
-        // Patrolling Hi-Vis Steward walking steadily along Gates A1-A6 concourse
+        // Patrolling hi-vis steward: up and down in front of the queues (behind them, the turnstiles).
         gltf: stewardGltf ?? coachGltf,
         retarget: true,
-        path: [V(-38.5, -15.4), V(-26.0, -15.4), V(-38.5, -15.4)],
+        path: [V(-46.0, -16.9), V(-30.5, -16.9), V(-46.0, -16.9)],
         speed: 1.18,
         clipPace: 1.45,
         patrol: true,
@@ -846,6 +852,11 @@ export class TitleLook {
         pos: [-13.4, 0.1, -14.2],
         yaw: -2.65,
       },
+      // Supporters queuing and chatting at the turnstiles (replica shirts), facing the gates.
+      { gltf: slimGltf, clipNames: ['Wait'], pos: [-34.2, 0.1, -14.3], yaw: 0 },
+      { gltf: stockyGltf, clipNames: ['Clap', 'Wait'], pos: [-34.0, 0.1, -15.3], yaw: 0.12 },
+      { gltf: stockyGltf, clipNames: ['Wait'], pos: [-31.8, 0.1, -14.5], yaw: -0.35 },
+      { gltf: slimGltf, clipNames: ['Clap', 'Wait'], pos: [-31.0, 0.1, -15.5], yaw: -0.6 },
       {
         // Club mascot waving warmly to arriving supporters beside the statue
         gltf: mascotGltf,

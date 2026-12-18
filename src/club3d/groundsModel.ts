@@ -84,6 +84,7 @@ export class GroundsModel extends GlbRoomModel {
   private staffGateAngle = 0;
   private frontDoorAngle = 0;
   private backDoorAngle = 0;
+  private backLeaves: [THREE.Group, THREE.Group] | null = null;
   private boomAngle = 0;
   private coachPos = new THREE.Vector3(20.6, 0, -9.8);
 
@@ -173,6 +174,48 @@ export class GroundsModel extends GlbRoomModel {
     this.onStewardLine = cb;
   }
 
+  /**
+   * The Players & Staff Entrance: grounds.glb has one 1.92 m slab pivoting at its middle (it spun like a revolving
+   * divider). Hide it and hang two 0.95 m leaves on the jambs (z -1.71 and +0.21), with a dark vestibule behind.
+   */
+  private buildBackDoors() {
+    const old = this.byName.get('door_back_staff');
+    if (!old) return;
+    const mat = (n: string) => (this.byName.get(n) as THREE.Mesh | undefined)?.material as THREE.Material | undefined;
+    const steelDark = mat('bs_leaf') ?? new THREE.MeshStandardMaterial({ color: '#2a2f36' });
+    const glass = mat('bs_glass_l') ?? steelDark;
+    const steel = mat('bs_push') ?? steelDark;
+    old.visible = false;
+    old.traverse((o) => (o.visible = false));
+    const parent = old.parent ?? this.group;
+    const leaf = (hingeZ: number, dir: 1 | -1, name: string) => {
+      const g = new THREE.Group();
+      g.name = `door_back_staff_${name}`;
+      g.position.set(18.3, 0, hingeZ);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.24, 0.94), steelDark);
+      slab.name = `door_back_staff_${name}_slab`;
+      slab.position.set(0, 1.12, dir * 0.475);
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.35, 0.38), glass);
+      pane.name = `door_back_staff_${name}_glass`;
+      pane.position.set(0.04, 1.38, dir * 0.5);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.7), steel);
+      bar.name = `door_back_staff_${name}_push`;
+      bar.position.set(0.06, 1.05, dir * 0.5);
+      g.add(slab, pane, bar);
+      parent.add(g);
+      return g;
+    };
+    const vestibule = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.92, 2.24),
+      new THREE.MeshBasicMaterial({ color: '#0d0f12' }),
+    );
+    vestibule.name = 'door_back_staff_vestibule';
+    vestibule.rotation.y = Math.PI / 2; // faces +x, out of the building
+    vestibule.position.set(18.2, 1.12, -0.75);
+    parent.add(vestibule);
+    this.backLeaves = [leaf(-1.71, 1, 'south'), leaf(0.21, -1, 'north')];
+  }
+
   public setCoachPosition(p: THREE.Vector3) {
     this.coachPos.copy(p);
   }
@@ -183,9 +226,20 @@ export class GroundsModel extends GlbRoomModel {
       new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2),
       new THREE.MeshStandardMaterial({ color: '#3d5a2c', roughness: 1 }),
     );
-    field.position.set(40, -0.09, -60);
+    // Just under the rough (-0.01): at -0.09 it left a 9 cm pit between the back compound and the training rough.
+    field.position.set(40, -0.025, -60);
     field.receiveShadow = true;
     this.group.add(field);
+    // Turf apron round the training fence, flush with the rough (top -0.01): stepping off path_south lands on it.
+    const apron = new THREE.Mesh(
+      new THREE.BoxGeometry(112, 0.04, 6.2),
+      new THREE.MeshStandardMaterial({ color: '#3f5e2d', roughness: 1 }),
+    );
+    apron.name = 'ground_turf_apron';
+    apron.position.set(78, -0.03, -39.6);
+    apron.receiveShadow = true;
+    this.group.add(apron);
+    this.buildBackDoors();
 
     this.sun = new THREE.DirectionalLight('#ffe2c0', 2.5);
     this.sun.userData.noPresence = true;
@@ -962,8 +1016,11 @@ export class GroundsModel extends GlbRoomModel {
     const bdDist = Math.hypot(p.x - 18.3, p.z - -0.75);
     const bdWant = bdDist < 2.8 || this.teamBus.isDriving() ? 1.35 : 0;
     this.backDoorAngle += (bdWant - this.backDoorAngle) * ease;
-    const bd = this.byName.get('door_back_staff');
-    if (bd) bd.rotation.y = this.backDoorAngle;
+    // Double leaves hinged at the jambs, both swinging out (+x) toward the bus bay.
+    if (this.backLeaves) {
+      this.backLeaves[0].rotation.y = this.backDoorAngle;
+      this.backLeaves[1].rotation.y = -this.backDoorAngle;
+    }
 
     const boomDist = Math.hypot(p.x - 15.0, p.z - -27.5);
     const boomWant = this.teamBus.wantsBoomOpen() || boomDist < 4.5 ? 1.42 : 0;

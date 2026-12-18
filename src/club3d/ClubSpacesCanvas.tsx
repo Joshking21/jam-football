@@ -9,6 +9,7 @@ import type { PawnRef, ProjectedPawnLabel } from './surfaces/TacticsTable3D';
 import { deOverlap, estimateChipWidth } from './labelLayout';
 import { escapeTaken, installEscapeTracker } from '../ui/escapeStack';
 import { PauseMenu } from '../ui/components/PauseMenu';
+import { Crest } from '../ui/components/Crest';
 import { SurfacePanel, hasSurfacePanel } from './SurfacePanel';
 import { isSurfaceScreen } from './liveSurfaces';
 import { prefetchClub, onClubDownload } from './clubAssets';
@@ -156,6 +157,11 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
 
     scene.setOnHotspotClick((_hotspotId, targetScreen) => {
       if (!targetScreen) return;
+      if (targetScreen === 'action:headHome') {
+        // His car: home for the night, on to the next club day (the overnight card plays).
+        useStore.getState().stepClubDay();
+        return;
+      }
       if (targetScreen.startsWith('scene:')) {
         openClubScene(targetScreen.slice(6));
         return;
@@ -178,7 +184,10 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
       setPrompt(p);
     });
     scene.setOnStewardBanner(setStewardLine);
-    scene.setOnLocationChange((loc) => useStore.getState().updateLastLocation(loc));
+    scene.setOnLocationChange((loc) => {
+      useStore.getState().updateLastLocation(loc);
+      if (loc.room === 'training') useStore.getState().markWeekTask('trainingGround');
+    });
 
     scene.setOnTableSettled(setTableSettled);
 
@@ -664,30 +673,16 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
         </div>
       )}
 
+      {mode === 'club' && <DayTransitionCard />}
+
       {mode === 'club' && !loadingGone && (
-        <div
-          className={`club-loading${ready ? ' is-done' : ''}`}
-          aria-busy={!ready}
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(
-            (ready ? 1 : Math.max(warmth, 0.35 * download + 0.65 * warmth)) * 100,
-          )}
-        >
-          <div className="club-loading__logo">TOUCHLINE</div>
-          <div className="club-loading__track">
-            <div
-              className="club-loading__bar"
-              style={{
-                transform: `scaleX(${ready ? 1 : Math.max(warmth, 0.35 * download + 0.65 * warmth)})`,
-              }}
-            />
-          </div>
-          <div className="club-loading__club">
-            {gameState ? gameState.clubs[gameState.userClubId]?.name : ''}
-          </div>
-        </div>
+        <ClubLoader
+          ready={ready}
+          progress={ready ? 1 : Math.max(warmth, 0.35 * download + 0.65 * warmth)}
+          download={download}
+          warmth={warmth}
+          gameState={gameState}
+        />
       )}
 
       {/* Interaction HUD: quiet, in the room's own voice (5 Dec, with the top bar: no glowing boxes). */}
@@ -874,3 +869,128 @@ const ControlsHint: React.FC<{ mode: 'auto' | 'always' | 'minimal'; dragOnly: bo
     </>
   );
 };
+
+/**
+ * The club's loading screen: a broadcast-style card over floodlight beams and a faint half-pitch, the club's crest,
+ * the wordmark, one bar and the stage in words. Drawn in CSS/SVG only (no downloads); still under reduced motion.
+ */
+function ClubLoader({
+  ready,
+  progress,
+  download,
+  warmth,
+  gameState,
+}: {
+  ready: boolean;
+  progress: number;
+  download: number;
+  warmth: number;
+  gameState: ReturnType<typeof useStore.getState>['gameState'];
+}) {
+  const club = gameState ? gameState.clubs[gameState.userClubId] : undefined;
+  const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100);
+  const stage = ready
+    ? 'Ready for the touchline'
+    : download < 0.999
+      ? 'Opening the stadium gates…'
+      : warmth < 0.55
+        ? 'Preparing the dressing room…'
+        : 'Checking the pitch & floodlights…';
+  return (
+    <div
+      className={`club-loading${ready ? ' is-done' : ''}`}
+      aria-busy={!ready}
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+      aria-valuetext={`${pct}% · ${stage}`}
+      style={
+        club
+          ? ({
+              '--ld-accent': club.colors.secondary,
+              '--ld-primary': club.colors.primary,
+            } as React.CSSProperties)
+          : undefined
+      }
+    >
+      <div className="club-loading__beams" aria-hidden>
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+      <svg className="club-loading__pitch" viewBox="0 0 680 420" aria-hidden>
+        <g fill="none" stroke="currentColor" strokeWidth="2">
+          <rect x="20" y="20" width="640" height="380" />
+          <line x1="340" y1="20" x2="340" y2="400" />
+          <circle cx="340" cy="210" r="62" />
+          <circle cx="340" cy="210" r="3" fill="currentColor" />
+          <rect x="20" y="110" width="104" height="200" />
+          <rect x="20" y="160" width="36" height="100" />
+          <path d="M124 170 A 56 56 0 0 1 124 250" />
+          <rect x="556" y="110" width="104" height="200" />
+          <rect x="624" y="160" width="36" height="100" />
+          <path d="M556 170 A 56 56 0 0 0 556 250" />
+        </g>
+      </svg>
+      <div className="club-loading__card">
+        {club && (
+          <div className="club-loading__crest">
+            <Crest
+              clubId={club.id}
+              code={club.code}
+              primaryColor={club.colors.primary}
+              secondaryColor={club.colors.secondary}
+              size={64}
+            />
+          </div>
+        )}
+        <div className="club-loading__kicker">A season in the dugout</div>
+        <div className="club-loading__logo">TOUCHLINE</div>
+        <div className="club-loading__rule" aria-hidden />
+        <div className="club-loading__track">
+          <div className="club-loading__bar" style={{ transform: `scaleX(${progress})` }} />
+          <div className="club-loading__shine" aria-hidden />
+        </div>
+        <div className="club-loading__status">
+          <span className="club-loading__stage">{stage}</span>
+          <span className="club-loading__pct">{pct}%</span>
+        </div>
+        <div className="club-loading__club">
+          {club ? `${club.name}${club.stadium?.name ? ` · ${club.stadium.name}` : ''}` : ''}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Overnight between two club days (store.dayTransition): "MONDAY NIGHT" fades to "WEDNESDAY 14:30 · TRAINING DAY"
+ * in about 1.2 s; a click or any key skips it.
+ */
+function DayTransitionCard() {
+  const card = useStore((st) => st.dayTransition);
+  const clear = useStore((st) => st.clearDayTransition);
+  useEffect(() => {
+    if (!card) return;
+    const t = window.setTimeout(clear, 1250);
+    const skip = () => clear();
+    window.addEventListener('keydown', skip, { once: true });
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('keydown', skip);
+    };
+  }, [card, clear]);
+  if (!card) return null;
+  return (
+    <div key={card.id} className="day-card" onClick={clear} role="status" aria-live="polite">
+      <div className="day-card__night">{card.night}</div>
+      <div className="day-card__next">
+        <span>{card.next}</span>
+        <i aria-hidden />
+        <b>{card.label}</b>
+      </div>
+    </div>
+  );
+}

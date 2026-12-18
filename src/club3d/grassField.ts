@@ -259,6 +259,8 @@ export const CLUB_GRASS: GrassArea[] = [
   // Paths first (the first area a blade falls in wins; height 0 = no blades): the paved walk inside the training
   // ground's gate along the near touchline (build_grounds.py path_touchline).
   { x0: 28.8, x1: 64.0, z0: -44.1, z1: -42.0, y: 0.04, height: 0, stripe: 0 },
+  // The paved path from the back compound to the training gate (build_grounds.py path_south).
+  { x0: 28.4, x1: 31.6, z0: -42.5, z1: -37.0, y: 0.02, height: 0, stripe: 0 },
   // Stadium: the 115 x 78 m grass round the 105 x 68 pitch, centred on (10.5, 63), 12 stripes (render3d/pitch.ts).
   { x0: -47, x1: 68, z0: 27.2, z1: 102, y: -0.6, height: 0.045, stripe: 115 / 12, stripeX0: -47 },
   // Training pitches (tools/blender/build_grounds.py: 90 x 60 m each, 12 stripes).
@@ -284,6 +286,6 @@ export const CLUB_GRASS: GrassArea[] = [
     stripeX0: 30,
     lines: true,
   },
-  // The rough inside the training ground's fence.
-  { x0: 24, x1: 132, z0: -180, z1: -42, y: -0.01, height: 0.07, stripe: 0 }, // ankle-deep at most
+  // The rough inside the training ground's fence, out to the turf apron at the back compound's edge (z -37.5).
+  { x0: 24, x1: 132, z0: -180, z1: -37.5, y: -0.01, height: 0.055, stripe: 0 }, // ankle-deep at most
 ];

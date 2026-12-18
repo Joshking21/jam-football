@@ -31,6 +31,7 @@ import { QuickSubsModal } from './Match/QuickSubsModal';
 import { GoalBanner, ReplayOverlay } from './Match/GoalBanner';
 import { RadarOverlay } from './Match/RadarOverlay';
 import { HalfTimeModal } from './Match/HalfTimeModal';
+import { MatchTacticsPanel } from './Match/MatchTacticsPanel';
 import { FullTimeModal } from './Match/FullTimeModal';
 import { ShoutWheel, ShoutChip, PlanAskCard, ActiveShout, SHOUTS } from './Match/ShoutWheel';
 import { KnockChoiceCard } from './Match/KnockChoiceCard';
@@ -64,7 +65,12 @@ export const MatchScreen: React.FC = () => {
 
   // UI Reactive States
   const [hudVisible, setHudVisible] = useState(true);
+  // The touchline clipboard (MatchTacticsPanel): T toggles; the Touchline camera opens it.
+  const [tacticsOpen, setTacticsOpen] = useState(false);
   const [cameraMode, setCameraMode] = useState<CameraMode>('broadcast');
+  useEffect(() => {
+    if (cameraMode === 'coach') setTacticsOpen(true);
+  }, [cameraMode]);
   const [playbackState, setPlaybackState] = useState<PlaybackState>({
     pt: 0,
     half: 1,
@@ -362,6 +368,7 @@ export const MatchScreen: React.FC = () => {
       quality,
     });
     sceneRef.current = scene;
+    scene.cameras.setUserSide(userSide);
     // The broadcast intro before kick-off (MatchScene.startIntro), the clock held until it ends. Not for capture
     // states that jump into the match (half-time, full time, events); ?intro=0 turns it off.
     {
@@ -836,6 +843,8 @@ export const MatchScreen: React.FC = () => {
         if (playback.lastGoalEvent) {
           playback.triggerGoalReplay(playback.lastGoalEvent);
         }
+      } else if (e.key === 't' || e.key === 'T') {
+        setTacticsOpen((prev) => !prev);
       } else if (e.key === 'y' || e.key === 'Y') {
         setShoutOpen((prev) => !prev);
       } else if (e.key === 's' || e.key === 'S') {
@@ -1423,6 +1432,15 @@ export const MatchScreen: React.FC = () => {
                 setCameraMode(sceneRef.current.getCameraMode());
               }
             }}
+            tacticsOpen={tacticsOpen}
+            onTouchline={() => {
+              const scene = sceneRef.current;
+              if (!scene) return;
+              const next = scene.getCameraMode() === 'coach' ? 'broadcast' : 'coach';
+              scene.setCameraMode(next);
+              setCameraMode(next);
+            }}
+            onToggleTactics={() => setTacticsOpen((v) => !v)}
             onToggleStats={() => setStatsOpen((prev) => !prev)}
             onToggleAssistant={() => setAssistantOpen((prev) => !prev)}
             onInstantResult={handleFinishInstant}
@@ -1433,6 +1451,41 @@ export const MatchScreen: React.FC = () => {
                 document.exitFullscreen().catch(() => {});
               }
             }}
+          />
+
+          {/* Touchline clipboard: live tactical switches (T) */}
+          <MatchTacticsPanel
+            open={tacticsOpen}
+            onToggle={() => setTacticsOpen((v) => !v)}
+            tactics={userClub.tactics}
+            pt={playbackState.pt}
+            us={userSide === 'home' ? liveStats.home : liveStats.away}
+            them={userSide === 'home' ? liveStats.away : liveStats.home}
+            players={gameState.players}
+            onInstructions={(next) => {
+              const command: MatchCommand = {
+                kind: 'instructions',
+                side: userSide,
+                instructions: next,
+                issuedAtT: playbackRef.current?.pt ?? playbackState.pt,
+              };
+              workerRef.current?.postMessage({ type: 'command', command } satisfies ClientToWorkerMessage);
+              updateUserTactics({ instructions: next });
+            }}
+            onPlan={(plan) => {
+              const command: MatchCommand = {
+                kind: 'plan',
+                side: userSide,
+                plan,
+                issuedAtT: playbackRef.current?.pt ?? playbackState.pt,
+              };
+              workerRef.current?.postMessage({ type: 'command', command } satisfies ClientToWorkerMessage);
+              const p = userClub.tactics.plans?.[plan];
+              updateUserTactics({ activePlan: plan, ...(p ? { instructions: p.instructions } : {}) });
+              showToast(`Switched to ${p?.name ?? `Plan ${'ABC'[plan]}`}`, 'info');
+            }}
+            onOpenSubs={() => setSubsOpen(true)}
+            onOpenShout={() => setShoutOpen(true)}
           />
 
           {/* Bottom Commentary Caption Strip */}
@@ -1530,7 +1583,7 @@ export const MatchScreen: React.FC = () => {
         outOfTownScores={outOfTownScores}
         onSecondHalf={handleResumeSecondHalf}
         onOpenSubs={() => setSubsOpen(true)}
-        onOpenTactics={() => showToast('Adjust tactics in the drawer or pause', 'info')}
+        onOpenTactics={() => setTacticsOpen(true)}
         onApplyAdvice={(act) => {
           const pt = playbackRef.current?.pt ?? 2700;
           if (act.type === 'setInstructions') {

@@ -562,7 +562,9 @@ export class MatchScene {
     // Update 3D player figures from steering states + track celebrating scorer & tackle/shot turf spray
     let celebFocus: THREE.Vector3 | null = null;
     this.players.allPlayers.forEach((visual, pid) => {
-      const state = this.choreographer.getPlayerState(pid);
+      const state = this.intro
+        ? this.introState(pid, visual, this.choreographer.getPlayerState(pid), delta)
+        : this.choreographer.getPlayerState(pid);
       if (state) {
         visual.group.position.copy(state.currentPos);
         visual.group.rotation.y = state.facingAngle;
@@ -592,7 +594,9 @@ export class MatchScene {
     // Skinned rigs: gait with planted feet, kicks, tackles, dives, head look-at (§14.12.5).
     this.players.allPlayers.forEach((visual, pid) => {
       if (visual.mocap) {
-        const st = this.choreographer.getPlayerState(pid);
+        const st = this.intro
+          ? this.introStates.get(pid)?.state
+          : this.choreographer.getPlayerState(pid);
         if (st)
           visual.mocap.update(delta, {
             state: st,
@@ -604,7 +608,9 @@ export class MatchScene {
         return;
       }
       if (!visual.rig) return;
-      const state = this.choreographer.getPlayerState(pid);
+      const state = this.intro
+        ? this.introStates.get(pid)?.state
+        : this.choreographer.getPlayerState(pid);
       if (!state) return;
       visual.rig.update(delta, {
         state,
@@ -625,9 +631,11 @@ export class MatchScene {
     });
     [ref, ...this.players.linesmen].forEach((off, i) => {
       const cue = i === 0 ? cues.referee : cues.linesmen[i - 1];
-      const st = this.officialState(off, bPos, delta, cue);
+      const st = this.intro
+        ? this.introState(off.id, off, this.officials.get(off.id) ?? null, delta)
+        : this.officialState(off, bPos, delta, cue);
       if (off.mocap) {
-        off.mocap.setGesture(cue?.gesture ?? null);
+        off.mocap.setGesture(this.intro ? null : (cue?.gesture ?? null));
         off.mocap.update(delta, { state: st, ball: bPos, fallen: false });
       } else if (off.rig) off.rig.update(delta, { state: st, ball: bPos, fallen: false });
     });
@@ -766,10 +774,106 @@ export class MatchScene {
    */
   public startIntro() {
     this.intro = { t: 0, dur: 9 };
+    this.introStates.clear();
+    this.buildIntroLine();
+  }
+
+  private buildIntroLine() {
+    // Two rows in front of the main stand (z -14), home on the left, away on the right, officials between.
+    const row = (side: 'home' | 'away') =>
+      [...this.players.allPlayers.values()]
+        .filter((v) => v.side === side)
+        .sort((a, b) => a.number - b.number);
+    const place = (vs: Player3DVisual[], x0: number, x1: number) =>
+      vs.forEach((v, i) => {
+        const x = vs.length > 1 ? x0 + ((x1 - x0) * i) / (vs.length - 1) : (x0 + x1) / 2;
+        this.introLine.set(v.id, new THREE.Vector3(x, 0, -14));
+      });
+    this.introLine.clear();
+    place(row('home'), -13, -2);
+    place(row('away'), 2, 13);
+    const offs = [this.players.referee, ...this.players.linesmen];
+    offs.forEach((o, i) => this.introLine.set(o.id, new THREE.Vector3([0, -1, 1][i] ?? 0, 0, -14)));
+    // Officials: where their own state will pick up after the intro (their kick-off spots).
+    for (const o of offs) {
+      if (!this.officials.has(o.id))
+        this.officials.set(o.id, {
+          currentPos: o.group.position.clone(),
+          targetPos: o.group.position.clone(),
+          velocity: new THREE.Vector3(),
+          facingAngle: 0,
+          speed: 0,
+          isKicking: false,
+          isTackling: false,
+          isDiving: false,
+        });
+    }
   }
 
   public skipIntro() {
+    // Straight to the kick-off marks: the next frame reads the director's states (and the physics follows them).
     this.intro = null;
+    this.introStates.clear();
+  }
+
+  private introLine = new Map<string, THREE.Vector3>();
+  private introStates = new Map<string, { state: PlayerSteeringState; delay: number }>();
+
+  /**
+   * One player's place during the intro: lined up facing the main stand (0-3.4 s), jogging out to his kick-off mark
+   * (3.4-7.6 s, each a beat apart), settled on it facing play (7.6-9 s). `target` is the director's state at kick-off.
+   */
+  private introState(
+    pid: string,
+    visual: Player3DVisual,
+    target: PlayerSteeringState | null | undefined,
+    dt: number,
+  ): PlayerSteeringState {
+    const t = this.intro?.t ?? 9;
+    // Players can arrive after startIntro (bodies load async): line everyone up again when one is new.
+    if (!this.introLine.has(pid)) this.buildIntroLine();
+    const from = this.introLine.get(pid) ?? visual.group.position;
+    const to = target?.currentPos ?? from;
+    let e = this.introStates.get(pid);
+    if (!e) {
+      // A stagger from the shirt number, so the rows break up like people, not a drill.
+      const seed = (visual.number * 37 + (visual.side === 'away' ? 11 : 0)) % 10;
+      e = {
+        delay: seed * 0.05,
+        state: {
+          currentPos: from.clone(),
+          targetPos: to.clone(),
+          velocity: new THREE.Vector3(),
+          facingAngle: Math.PI,
+          speed: 0,
+          isKicking: false,
+          isTackling: false,
+          isDiving: false,
+        },
+      };
+      this.introStates.set(pid, e);
+    }
+    const st = e.state;
+    const t0 = 3.4 + e.delay;
+    const t1 = 7.6;
+    const u = THREE.MathUtils.clamp((t - t0) / (t1 - t0), 0, 1);
+    // Ease in and out (smootherstep): a jog that starts and pulls up, no snapping.
+    const k = u * u * u * (u * (u * 6 - 15) + 10);
+    const prev = this.tmpV.copy(st.currentPos);
+    st.currentPos.lerpVectors(from, to, k);
+    st.currentPos.y = 0;
+    st.targetPos.copy(to);
+    st.velocity.subVectors(st.currentPos, prev).divideScalar(Math.max(dt, 1e-3)).setY(0);
+    st.speed = st.velocity.length();
+    if (u <= 0) st.facingAngle = Math.PI; // lined up, facing the main stand
+    else if (st.speed > 0.4) {
+      const want = Math.atan2(st.velocity.x, st.velocity.z);
+      st.facingAngle += Math.atan2(Math.sin(want - st.facingAngle), Math.cos(want - st.facingAngle)) * Math.min(1, dt * 8);
+    } else if (u >= 1) {
+      const want = target?.facingAngle ?? st.facingAngle;
+      st.facingAngle += Math.atan2(Math.sin(want - st.facingAngle), Math.cos(want - st.facingAngle)) * Math.min(1, dt * 4);
+    }
+    return st;
   }
 
   public get introPlaying(): boolean {

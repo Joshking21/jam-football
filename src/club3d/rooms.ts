@@ -21,13 +21,23 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
       min: [-48, 0, -40],
       max: [60, 24, 15.5],
     },
-    doorPosition: [20.6, 0, -9.8],
+    doorPosition: [21.0, 0, -10.2],
     cameraRail: {
       position: [-36, 2.8, -36],
       target: [-16, 8.2, -11.5],
       fov: 50,
     },
     hotspots: [
+      {
+        // His car in the MANAGER bay (live_manager_car): home for the night = on to the next club day.
+        // Not on matchday (he came on the team bus; the bay is empty).
+        id: 'manager_car',
+        name: 'Your Car · Head home for the night',
+        position: [22.5, 1.1, -12.0],
+        radius: 2.4,
+        room: 'exterior',
+        opens: { action: 'headHome' },
+      },
       {
         id: 'back_staff_door',
         name: 'Players & Staff Entrance · Corridor',

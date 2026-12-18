@@ -2,7 +2,17 @@
 import React from 'react';
 import { PlaybackMode } from './playback';
 import { CameraMode } from '../../../render3d/types';
-import { Play, Pause, Camera, Zap, BarChart2, MessageSquare, Maximize2 } from 'lucide-react';
+import {
+  Play,
+  Pause,
+  Camera,
+  Zap,
+  BarChart2,
+  MessageSquare,
+  Maximize2,
+  Eye,
+  ClipboardList,
+} from 'lucide-react';
 
 interface MatchControlsProps {
   paused: boolean;
@@ -19,6 +29,10 @@ interface MatchControlsProps {
   onToggleAssistant: () => void;
   onInstantResult: () => void;
   onToggleFullscreen: () => void;
+  /** The coach's own touchline camera (toggles with the broadcast one). */
+  onTouchline?: () => void;
+  tacticsOpen?: boolean;
+  onToggleTactics?: () => void;
 }
 
 export const MatchControls: React.FC<MatchControlsProps> = ({
@@ -36,6 +50,9 @@ export const MatchControls: React.FC<MatchControlsProps> = ({
   onToggleAssistant,
   onInstantResult,
   onToggleFullscreen,
+  onTouchline,
+  tacticsOpen,
+  onToggleTactics,
 }) => {
   return (
     <div
@@ -184,8 +201,58 @@ export const MatchControls: React.FC<MatchControlsProps> = ({
         }}
       >
         <Camera size={14} />
-        <span style={{ textTransform: 'capitalize' }}>{cameraMode}</span>
+        <span style={{ textTransform: 'capitalize' }}>
+          {cameraMode === 'coach' ? 'Bench' : cameraMode}
+        </span>
       </button>
+
+      {/* Touchline camera + tactics clipboard */}
+      {onTouchline && (
+        <button
+          onClick={onTouchline}
+          title="Touchline view: stand in your technical area"
+          aria-pressed={cameraMode === 'coach'}
+          style={{
+            background: cameraMode === 'coach' ? '#2563EB' : 'rgba(255, 255, 255, 0.08)',
+            color: '#FFF',
+            border: 'none',
+            borderRadius: 6,
+            padding: '6px 8px',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 4,
+            fontSize: 12,
+            fontWeight: 600,
+          }}
+        >
+          <Eye size={14} />
+          <span>Touchline</span>
+        </button>
+      )}
+      {onToggleTactics && (
+        <button
+          onClick={onToggleTactics}
+          title="Live tactics (T)"
+          aria-pressed={!!tacticsOpen}
+          style={{
+            background: tacticsOpen ? '#2563EB' : 'rgba(255, 255, 255, 0.08)',
+            color: '#FFF',
+            border: 'none',
+            borderRadius: 6,
+            padding: '6px 8px',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 4,
+            fontSize: 12,
+            fontWeight: 600,
+          }}
+        >
+          <ClipboardList size={14} />
+          <span>Tactics</span>
+        </button>
+      )}
 
       {/* Stats Drawer Toggle */}
       <button

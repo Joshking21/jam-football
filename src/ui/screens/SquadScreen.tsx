@@ -5,6 +5,8 @@ import { Player, Position, AttributeKey } from '../../core/types';
 import { formatMoney } from '../../core/math';
 import { Portrait } from '../components/Portrait';
 import { RadarChart } from '../components/RadarChart';
+import { TRAIT_PLAIN } from '../components/TraitChips';
+import { TRAIT_DEFINITIONS } from '../../core/player/traits';
 import { getClubLeaders, getInjuryRisk } from '../../core/club/clubDepth';
 import { isGoalkeeper } from '../../core/player/roleShapes';
 import { valueOf } from '../../core/player/value';
@@ -629,6 +631,8 @@ export const SquadScreen: React.FC = () => {
         /* Right Dossier File */
         .file-wrap {
           position: relative;
+          /* The Continue button sits bottom-right: keep the file's foot clear of it. */
+          padding-bottom: 96px;
         }
         .file-tab {
           position: absolute;
@@ -722,10 +726,32 @@ export const SquadScreen: React.FC = () => {
         }
         .file-row3 {
           display: grid;
-          grid-template-columns: 200px 1fr;
-          gap: 20px;
+          grid-template-columns: 205px minmax(0, 1fr);
+          gap: 16px;
           margin-top: 16px;
+          align-items: start;
         }
+        .file-status {
+          display: grid;
+          gap: 5px;
+          margin-top: 8px;
+          font: 600 13px/1.25 Inter, sans-serif;
+        }
+        .file-status > span {
+          display: flex;
+          align-items: baseline;
+          flex-wrap: wrap;
+          gap: 4px;
+        }
+        .file-status i {
+          font-style: normal;
+          flex: 0 0 82px;
+          font: 700 10px/1.25 'Barlow Condensed', sans-serif;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          color: #8a8172;
+        }
+        .file-status b { font-weight: 600; }
         .facts-grid {
           display: grid;
           grid-template-columns: repeat(4, 1fr);
@@ -756,11 +782,17 @@ export const SquadScreen: React.FC = () => {
         }
         .attr-row {
           display: grid;
-          grid-template-columns: 1fr 65px 22px 10px;
+          grid-template-columns: minmax(0, 1fr) 48px 22px 10px;
           align-items: center;
           gap: 6px;
-          height: 21px;
+          min-height: 21px;
           font-size: 12px;
+        }
+        /* A long name ("First touch", "Off the ball") may take two lines: the row grows, never overlaps the next. */
+        .attr-row > span {
+          min-width: 0;
+          line-height: 1.1;
+          padding: 2px 0;
         }
         .attr-row i {
           display: block;
@@ -838,12 +870,12 @@ export const SquadScreen: React.FC = () => {
         .file-hd { grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; }
         .file-hd .photo-box { height: 120px; }
         .file-hd h2 { font-size: 32px; overflow-wrap: anywhere; }
-        .file-row3 { grid-template-columns: 196px minmax(0, 1fr) !important; gap: 10px !important; }
+        .file-row3 { grid-template-columns: 196px minmax(0, 1fr) !important; gap: 12px !important; }
         .file-wrap { padding-top: 31px; }
         .file-pg { margin-top: 0; }
         .sheetwrap { padding-top: 1px; }
         .attrs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 0 10px !important; }
-        .attr-row { grid-template-columns: minmax(0, 1fr) 30px 18px 8px !important; gap: 4px !important; font-size: 11.5px !important; }
+        .attr-row { grid-template-columns: minmax(0, 1fr) 24px 18px 8px !important; gap: 4px !important; font-size: 11px !important; }
       `}</style>
 
       <div className="squad-layout">
@@ -1147,8 +1179,16 @@ export const SquadScreen: React.FC = () => {
                         </span>
                       ))}
                       {(selectedPlayer.traits ?? []).map((t) => (
-                        <span key={t} className="trait">
-                          {t}
+                        <span
+                          key={t}
+                          className="trait"
+                          title={
+                            TRAIT_PLAIN[t]
+                              ? `${TRAIT_PLAIN[t].gain} ${TRAIT_PLAIN[t].cost}`
+                              : undefined
+                          }
+                        >
+                          {TRAIT_DEFINITIONS[t]?.name ?? t}
                         </span>
                       ))}
                     </div>
@@ -1224,18 +1264,11 @@ export const SquadScreen: React.FC = () => {
                         marginTop: '14px',
                       }}
                     >
-                      Condition · Morale · Training
+                      Status
                     </div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        gap: '16px',
-                        marginTop: '8px',
-                        font: '600 13px/1 Inter, sans-serif',
-                        flexWrap: 'wrap',
-                      }}
-                    >
+                    <div className="file-status">
                       <span>
+                        <i>Condition</i>
                         {selectedPlayer.condition}%{' '}
                         <span style={{ color: '#1E7B3C' }}>
                           {selectedPlayer.condition >= 85 ? 'fit' : 'recovering'}
@@ -1257,10 +1290,14 @@ export const SquadScreen: React.FC = () => {
                           </span>
                         )}
                       </span>
-                      <span style={{ color: getMoraleLabel(selectedPlayer.morale).color }}>
-                        {getMoraleLabel(selectedPlayer.morale).label}
+                      <span>
+                        <i>Morale</i>
+                        <b style={{ color: getMoraleLabel(selectedPlayer.morale).color }}>
+                          {getMoraleLabel(selectedPlayer.morale).label}
+                        </b>
                       </span>
                       <span>
+                        <i>Training</i>
                         {trainingRating.toFixed(1)} <span style={{ color: '#1E7B3C' }}>▲</span>
                       </span>
                       <span
@@ -1273,8 +1310,8 @@ export const SquadScreen: React.FC = () => {
                                 : '#1E7B3C',
                         }}
                       >
-                        Injury risk: {injuryRisk.level.toLowerCase()} · fatigue{' '}
-                        {selectedPlayer.fatigue ?? 0}
+                        <i>Injury risk</i>
+                        {injuryRisk.level.toLowerCase()} · fatigue {selectedPlayer.fatigue ?? 0}
                       </span>
                     </div>
                   </div>
@@ -1286,7 +1323,7 @@ export const SquadScreen: React.FC = () => {
                     <h5>{isGk ? 'Goalkeeping' : 'Technical'}</h5>
                     {technicalAttrs.map(([n, v, d, key]) => (
                       <div key={n} className={`attr-row ${key ? 'key' : ''}`}>
-                        <span>{n}</span>
+                        <span title={n}>{n}</span>
                         <i>
                           <u style={{ width: `${v}%` }} />
                         </i>
@@ -1304,7 +1341,7 @@ export const SquadScreen: React.FC = () => {
                     <h5>Mental</h5>
                     {mentalAttrs.map(([n, v, d, key]) => (
                       <div key={n} className={`attr-row ${key ? 'key' : ''}`}>
-                        <span>{n}</span>
+                        <span title={n}>{n}</span>
                         <i>
                           <u style={{ width: `${v}%` }} />
                         </i>
@@ -1322,7 +1359,7 @@ export const SquadScreen: React.FC = () => {
                     <h5>Physical</h5>
                     {physicalAttrs.map(([n, v, d, key]) => (
                       <div key={n} className={`attr-row ${key ? 'key' : ''}`}>
-                        <span>{n}</span>
+                        <span title={n}>{n}</span>
                         <i>
                           <u style={{ width: `${v}%` }} />
                         </i>

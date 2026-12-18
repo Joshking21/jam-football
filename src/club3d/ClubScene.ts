@@ -479,6 +479,8 @@ export class ClubScene {
       return;
     }
     this.timeOfDayController.setBeat(day, !animate);
+    // A new week starts with him pulling into his bay on Monday morning.
+    if (day === 'monday_morning' && animate) this.arriveAtCar();
   }
 
   /** Into the world: Matchday plays Team Bus arrival; saved games resume where saved; new midweek days start at Home. */
@@ -502,17 +504,8 @@ export class ClubScene {
       return;
     }
     {
-      // Start in the club Back Compound.
-      this.loadRoom('exterior');
-      const coach = this.coachPerson;
-      if (coach) {
-        coach.group.visible = true;
-        coach.group.position.set(20.6, 0, -9.8);
-        coach.group.rotation.y = Math.atan2(18.5 - 20.6, -0.75 - -9.8);
-      }
-      this.camYaw = Math.PI - 0.18;
-      this.camPitch = 0.14;
-      this.snapFollow = true;
+      // Start beside his car in the Back Compound's MANAGER bay.
+      this.arriveAtCar();
       this.startWarmUp();
     }
   }
@@ -1294,6 +1287,13 @@ export class ClubScene {
 
   /** A room's group, built (and its model loading) if it isn't yet; `userData.modelReady` once its model is in. */
   private roomGroup(roomId: RoomId): THREE.Group {
+    // The training ground is part of grounds.glb: one group, one model, one set of collisions with the exterior
+    // (a second copy loaded late, with a box floor 9 cm above the field and no collisions, stalled him at the gate).
+    if (roomId === 'training') {
+      const ext = this.roomGroup('exterior');
+      this.loadedRooms.set('training', ext);
+      return ext;
+    }
     let g = this.loadedRooms.get(roomId);
     if (!g) {
       g = buildRoomMesh(roomId);
@@ -1552,8 +1552,9 @@ export class ClubScene {
       });
     }
     // Only these rooms: the others hidden for the draw.
-    for (const [id, g] of this.loadedRooms) {
-      if (ids.includes(id) || !g.visible) continue;
+    const warmed = new Set(ids.map((id) => this.loadedRooms.get(id)));
+    for (const g of new Set(this.loadedRooms.values())) {
+      if (warmed.has(g) || !g.visible) continue;
       g.visible = false;
       restore.push(() => (g.visible = true));
     }
@@ -1808,7 +1809,9 @@ export class ClubScene {
     if (key !== this.shownKey) {
       this.shownKey = key;
       this.shownRooms = shown;
-      for (const [id, g] of this.loadedRooms) g.visible = shown.includes(id);
+      // Rooms can share a group (exterior + training): visible if any of its ids is shown.
+      const showG = new Set(shown.map((r) => this.loadedRooms.get(r)));
+      for (const g of new Set(this.loadedRooms.values())) g.visible = showG.has(g);
       shown.forEach((r) => this.assignClip(r));
     }
     this.setClip(view);
@@ -2210,6 +2213,17 @@ export class ClubScene {
   }
   /** A room's collisions, built once its model is in (resolves when built; `place` puts him inside its door). */
   private ensureCollision(roomId: RoomId, group: THREE.Group, place = true): Promise<void> {
+    if (roomId === 'training') {
+      // Shared with the exterior (same grounds model): the same collision world under both ids.
+      const shared = this.ensureCollision('exterior', group, false).then(() => {
+        this.collisions.set('training', this.collisions.get('exterior') ?? null);
+        this.doorsAttached.add('training');
+      });
+      if (!this.collisions.has('training'))
+        this.collisions.set('training', this.collisions.get('exterior') ?? null);
+      this.doorsAttached.add('training');
+      return shared;
+    }
     const job = this.collisionJobs.get(roomId);
     if (job) {
       if (place)
@@ -2259,7 +2273,7 @@ export class ClubScene {
     this.lastGameState = gs;
     this.squadPeople?.applyState(gs);
     this.pressPeople?.applyState(gs);
-    for (const grp of this.loadedRooms.values()) {
+    for (const grp of new Set(this.loadedRooms.values())) {
       const model = grp.userData.model as RoomModelLike | undefined;
       model?.tintClub?.();
       model?.applyState?.(gs);
@@ -2430,6 +2444,7 @@ export class ClubScene {
 
     // Releasing held keys when the tab loses focus avoids a stuck walk
     window.addEventListener('blur', this.clearKeys);
+    document.addEventListener('visibilitychange', this.onVisibility);
 
     window.addEventListener('keydown', (e) => {
       // Ignore if typing in input
@@ -2467,12 +2482,14 @@ export class ClubScene {
         }
       }
 
-      const move = ClubScene.moveKey(key);
+      const move = ClubScene.codeMove(e.code) ?? ClubScene.moveKey(key);
       if (move) {
         this.keysDown[move] = true;
-        if (key.startsWith('arrow')) e.preventDefault(); // no page scroll
+        if (e.code.startsWith('Arrow') || key.startsWith('arrow')) e.preventDefault(); // no page scroll
       }
-      if (e.shiftKey) this.keysDown.shift = true;
+      // Shift is tracked by physical key, so releasing another key (or one Shift of two) never drops the run.
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.shiftCodes.add(e.code);
+      if (e.shiftKey || this.shiftCodes.size) this.keysDown.shift = true;
       if (e.key === ' ') this.keysDown.space = true;
 
       // Seated (UX brief §2A): at a work desk [E] uses the desk and [F] / WASD stand; in a plain chair
@@ -2499,9 +2516,11 @@ export class ClubScene {
     });
 
     window.addEventListener('keyup', (e) => {
-      const move = ClubScene.moveKey(e.key.toLowerCase());
+      const move = ClubScene.codeMove(e.code) ?? ClubScene.moveKey(e.key.toLowerCase());
       if (move) this.keysDown[move] = false;
-      if (!e.shiftKey) this.keysDown.shift = false;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.shiftCodes.delete(e.code);
+      if (e.key === 'Shift' && !e.code) this.shiftCodes.clear();
+      this.keysDown.shift = this.shiftCodes.size > 0;
       if (e.key === ' ') this.keysDown.space = false;
     });
 
@@ -2715,6 +2734,10 @@ export class ClubScene {
 
   /** What [E] on a hotspot does: go through a door, open a screen, or look closer. */
   private useHotspot(hotspot: Hotspot) {
+    if (hotspot.opens?.action) {
+      if (this.hotspotAvailable(hotspot)) this.onHotspotClick?.(hotspot.id, `action:${hotspot.opens.action}`);
+      return;
+    }
     if (hotspot.opens) {
       const id = hotspot.id as string;
       const opens = hotspot.opens as any;
@@ -2748,6 +2771,29 @@ export class ClubScene {
         this.enterFocus(hotspot);
       }
     }
+  }
+
+  /** Spots that only work at times: his car takes him home on a club day before matchday, not on matchday itself. */
+  private hotspotAvailable(spot: Hotspot): boolean {
+    if (spot.id !== 'manager_car') return true;
+    const gs = this.lastGameState;
+    return (
+      !!gs &&
+      gs.phase === 'PreMatch' &&
+      (gs.clubDay ?? 'monday_morning') !== 'matchday' &&
+      this.timeOfDayController.getBeat() !== 'matchday' &&
+      !this.busArrival
+    );
+  }
+
+  /** Arrive for the day at his car in the MANAGER bay (live_manager_car at 22.5, -12.0), facing the staff entrance. */
+  private arriveAtCar() {
+    const spot: [number, number, number] = [21.0, 0, -10.2];
+    this.loadRoom('exterior', spot, Math.atan2(18.5 - spot[0], -0.75 - spot[2]));
+    if (this.coachPerson) this.coachPerson.group.visible = true;
+    this.camYaw = Math.PI - 0.18;
+    this.camPitch = 0.14;
+    this.snapFollow = true;
   }
 
   /**
@@ -2787,8 +2833,25 @@ export class ClubScene {
     return null;
   }
 
+  /** Movement by physical key (WASD / arrows), so the layout or a held Shift never changes what a key does. */
+  private static codeMove(code: string): 'w' | 'a' | 's' | 'd' | null {
+    if (code === 'KeyW' || code === 'ArrowUp') return 'w';
+    if (code === 'KeyS' || code === 'ArrowDown') return 's';
+    if (code === 'KeyA' || code === 'ArrowLeft') return 'a';
+    if (code === 'KeyD' || code === 'ArrowRight') return 'd';
+    return null;
+  }
+
+  private shiftCodes = new Set<string>();
+  private blockedFrames = 0;
+
+  private onVisibility = () => {
+    if (document.hidden) this.clearKeys();
+  };
+
   private clearKeys = () => {
     this.keysDown.w = this.keysDown.a = this.keysDown.s = this.keysDown.d = false;
+    this.shiftCodes.clear();
     this.keysDown.shift = false;
     this.keysDown.space = false;
   };
@@ -2893,9 +2956,12 @@ export class ClubScene {
       }
     }
 
+    const updated = new Set<THREE.Group>();
     for (const r of new Set<RoomId>([...this.shownRooms, 'corridor', this.currentRoomId])) {
       const g = this.loadedRooms.get(r);
-      if (g?.userData.modelReady)
+      if (!g || updated.has(g)) continue;
+      updated.add(g);
+      if (g.userData.modelReady)
         (g.userData.model as RoomModelLike | undefined)?.update?.(dt, beat);
     }
     this.surfaceManager.update(dt);
@@ -3008,7 +3074,10 @@ export class ClubScene {
         }
         // Blocked by a wall: his pace drops to what he really managed, so he doesn't walk on the spot into it.
         const moved = Math.hypot(curPos.x - before.x, curPos.z - before.z) / Math.max(dt, 1e-4);
-        if (moved < vel.length() * 0.5)
+        // Only after 2+ blocked frames: a one-frame snag on a ground seam or kerb must not kill a sprint.
+        if (moved < vel.length() * 0.35) this.blockedFrames++;
+        else this.blockedFrames = 0;
+        if (this.blockedFrames >= 2)
           vel.multiplyScalar(Math.max(0.2, moved / Math.max(vel.length(), 1e-4)));
       }
       if (isMoving) {
@@ -3032,9 +3101,18 @@ export class ClubScene {
           // Doors you walk through (they open by themselves) need no [E].
           if (spot.opens?.room && INDOOR.has(spot.opens.room) && INDOOR.has(this.currentRoomId))
             continue;
+          if (!this.hotspotAvailable(spot)) continue;
           const sPos = new THREE.Vector3(...spot.position);
           const dist = this.coachPerson.group.position.distanceTo(sPos);
-          if (dist < minDist) {
+          // Action spots (his car) use their own reach, on the floor (the spot is at door-handle height).
+          const flat = Math.hypot(
+            this.coachPerson.group.position.x - spot.position[0],
+            this.coachPerson.group.position.z - spot.position[2],
+          );
+          if (spot.opens?.action && flat < spot.radius && flat < minDist + 0.4) {
+            minDist = flat;
+            closest = spot;
+          } else if (dist < minDist) {
             minDist = dist;
             closest = spot;
           }
@@ -3293,6 +3371,7 @@ export class ClubScene {
     }
     window.removeEventListener('resize', this.onResize);
     window.removeEventListener('blur', this.clearKeys);
+    document.removeEventListener('visibilitychange', this.onVisibility);
     if (document.pointerLockElement === this.renderer.domElement) document.exitPointerLock();
     this.surfaceManager.dispose();
     this.grass.dispose();

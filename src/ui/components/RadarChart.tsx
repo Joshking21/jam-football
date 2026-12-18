@@ -53,7 +53,10 @@ export const RadarChart: React.FC<RadarChartProps> = ({
   );
 
   // SVG dimensions
-  const padding = 28;
+  // Room for the axis names: big enough that no label leaves the viewBox.
+  const padding = Math.max(44, Math.round(size * 0.24));
+  // Small charts stack the name over the value, centred on the spoke.
+  const compact = size <= 220;
   const cx = size / 2;
   const cy = size / 2;
   const maxRadius = cx - padding;
@@ -76,7 +79,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({
         width={size}
         height={size}
         viewBox={`0 0 ${size} ${size}`}
-        style={{ overflow: 'visible' }}
+        style={{ overflow: 'hidden' }}
       >
         {/* Background grid rings */}
         {rings.map((ring) => (
@@ -166,7 +169,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({
         {/* Axis Labels & Values */}
         {axesInfo.map((axis, i) => {
           const angle = ANGLES[i] ?? 0;
-          const labelDist = maxRadius + 14;
+          const labelDist = maxRadius + (compact ? 20 : 14);
           const [lx, ly] = getPoint(cx, cy, labelDist, angle);
 
           const playerVal = playerValues[i] ?? 0;
@@ -176,11 +179,18 @@ export const RadarChart: React.FC<RadarChartProps> = ({
 
           // Alignment adjustments based on angle
           let textAnchor: 'middle' | 'start' | 'end' = 'middle';
-          if (Math.cos(angle) > 0.3) textAnchor = 'start';
-          else if (Math.cos(angle) < -0.3) textAnchor = 'end';
+          if (!compact) {
+            if (Math.cos(angle) > 0.3) textAnchor = 'start';
+            else if (Math.cos(angle) < -0.3) textAnchor = 'end';
+          }
 
           let dy = 4;
-          if (Math.sin(angle) < -0.8)
+          if (compact) {
+            // Two lines (name, value): keep the pair off the ring.
+            if (Math.sin(angle) < -0.8) dy = -10;
+            else if (Math.sin(angle) > 0.8) dy = 8;
+            else dy = -2;
+          } else if (Math.sin(angle) < -0.8)
             dy = -4; // top
           else if (Math.sin(angle) > 0.8) dy = 12; // bottom
 
@@ -198,14 +208,17 @@ export const RadarChart: React.FC<RadarChartProps> = ({
                 textAnchor={textAnchor}
                 style={{
                   fontFamily: 'var(--font-head)',
-                  fontSize: '11px',
+                  fontSize: compact ? '10px' : '11px',
                   fontWeight: 600,
                   fill: isWarning ? 'var(--warn, #EA580C)' : 'var(--paper-dim, #4B5563)',
                   letterSpacing: '0.02em',
                 }}
               >
-                {axis.name}{' '}
+                {axis.name}
+                {compact ? null : ' '}
                 <tspan
+                  x={compact ? lx : undefined}
+                  dy={compact ? 12 : undefined}
                   style={{
                     fontWeight: 700,
                     fill: isWarning ? 'var(--warn, #EA580C)' : 'var(--paper-ink, #111827)',

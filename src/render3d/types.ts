@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Club, Player, Side } from '../core/types';
 
 export type QualityPreset = 'Low' | 'Medium' | 'High';
-export type CameraMode = 'broadcast' | 'tactical' | 'player' | 'orbit';
+export type CameraMode = 'broadcast' | 'tactical' | 'player' | 'orbit' | 'coach';
 export type TimeSlot = 'night' | 'evening' | 'afternoon';
 export type WeatherType = 'dry' | 'rain' | 'snow';
 

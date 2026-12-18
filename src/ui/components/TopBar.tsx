@@ -9,6 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useStore, AppScreen } from '../../state/store';
 import { Crest } from './Crest';
 import { ContinueButton } from './ContinueButton';
+import { ActivityBar } from './ActivityBar';
 import { formatMoney } from '../../core/math';
 import { Settings, FolderOpen } from 'lucide-react';
 import { SCREEN_SURFACES } from '../../club3d/liveSurfaces';
@@ -274,6 +275,7 @@ export const TopBar: React.FC = () => {
 
   return (
     <div className="club-hud" style={{ userSelect: 'none' }}>
+      <ActivityBar />
       {/* Score bug, top-left: the club's colour block with the crest, then the standing, then the money. */}
       <div
         className="club-hud-bug"

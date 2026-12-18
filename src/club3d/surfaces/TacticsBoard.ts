@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { FORMATIONS } from '../../config/formations';
 import { getPrimaryOvr, ovrAt } from '../../core/player/ratings';
 import type { Club, Player, PlayerId } from '../../core/types';
+import { ARROW_BLUE, ARROW_RED, arrowEnd, computeSlotArrows } from '../../config/tacticalArrows';
 
 /** Board units, shared with TacticsScreen.tsx (P, BENCH_Y, BENCH_X0, BENCH_DX, TREAT_X). */
 const BW = 1050;
@@ -83,14 +84,18 @@ export class TacticsBoard {
     ctx.setTransform(S, 0, 0, S, 0, 0);
     this.drawSurface();
     this.drawPitch();
-    if (this.last && !this.omitPawns) this.drawTeam(this.last.club, this.last.players);
+    if (this.last) {
+      // Team marks and the players' instruction arrows show even under the 3D pawns (only the magnets are skipped).
+      const ins = this.last.club.tactics.instructions;
+      this.drawInstructionMarks(ins.line, ins.pressing, ins.width, ins.focus, ins.offsideTrap);
+      this.drawSlotArrows(this.last.club);
+      if (!this.omitPawns) this.drawTeam(this.last.club, this.last.players);
+    }
     if (this.texture) this.texture.needsUpdate = true;
   }
 
   private drawTeam(club: Club, players: Record<PlayerId, Player>) {
     const tactics = club.tactics;
-    const ins = tactics.instructions;
-    this.drawInstructionMarks(ins.line, ins.pressing, ins.width, ins.focus, ins.offsideTrap);
 
     const { primary, secondary } = club.colors;
     const form = FORMATIONS[tactics.formation];
@@ -152,6 +157,58 @@ export class TacticsBoard {
       );
       this.ctx.restore();
     }
+  }
+
+  /** Each starter's orders as marker strokes (config/tacticalArrows.ts): cobalt attacking, crimson dashed defending. */
+  private drawSlotArrows(club: Club) {
+    const ctx = this.ctx;
+    const t = club.tactics;
+    const form = FORMATIONS[t.formation];
+    if (!form) return;
+    const X = (m: number) => P.x + (m / 105) * P.w;
+    const Y = (m: number) => P.y + (m / 68) * P.h;
+    form.slots.forEach((slot) => {
+      if (!t.lineup[slot.slot]) return;
+      const arrows = computeSlotArrows(
+        slot.anchor.x,
+        slot.anchor.y,
+        (t.attInstructions ?? t.playerInstructions)?.[slot.slot],
+        t.defInstructions?.[slot.slot],
+        (t.attRoles ?? t.roles)?.[slot.slot],
+        t.defRoles?.[slot.slot],
+      );
+      for (const a of arrows) {
+        const pts = a.points.map(([x, y]) => [X(x), Y(y)] as [number, number]);
+        const color = a.kind === 'att' ? ARROW_BLUE : ARROW_RED;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.globalAlpha = a.subtle ? 0.32 : 0.78;
+        ctx.lineWidth = a.subtle ? 2.5 : 3.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.setLineDash(a.dashed ? [10, 8] : []);
+        ctx.beginPath();
+        ctx.moveTo(pts[0]![0], pts[0]![1]);
+        if (a.curve && pts.length === 3) ctx.quadraticCurveTo(pts[1]![0], pts[1]![1], pts[2]![0], pts[2]![1]);
+        else for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const e = arrowEnd(a, pts);
+        if (a.head === 'arrow') {
+          const hl = 14;
+          ctx.beginPath();
+          ctx.moveTo(e.x, e.y);
+          ctx.lineTo(e.x - e.ux * hl - e.uy * hl * 0.55, e.y - e.uy * hl + e.ux * hl * 0.55);
+          ctx.lineTo(e.x - e.ux * hl + e.uy * hl * 0.55, e.y - e.uy * hl - e.ux * hl * 0.55);
+          ctx.closePath();
+          ctx.fill();
+        } else if (a.head === 'bar') {
+          this.line(e.x - e.uy * 10, e.y + e.ux * 10, e.x + e.uy * 10, e.y - e.ux * 10);
+        }
+        ctx.restore();
+      }
+    });
   }
 
   /** The whiteboard: off-white with a few old marker ghosts, as in the reference. */

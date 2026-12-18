@@ -17,6 +17,8 @@ export interface CameraBundle {
   triggerShake: (strength: number) => void;
   /** Gently pushes broadcast zoom in toward the celebrating scorer after a goal. */
   setGoalFocus: (focusPos: THREE.Vector3 | null) => void;
+  /** Which bench is ours: the coach (touchline) camera stands in that technical area. */
+  setUserSide: (side: 'home' | 'away') => void;
   update: (
     delta: number,
     ballPos: THREE.Vector3,
@@ -41,6 +43,8 @@ export function createCameras(domElement: HTMLElement, aspectRatio: number): Cam
   let shakeMag = 0;
   let shakeT = 0;
   let goalFocus: THREE.Vector3 | null = null;
+  let userSide: 'home' | 'away' = 'home';
+  let coachPace = 0;
   const smoothLead = new THREE.Vector3();
   const orbitShift = new THREE.Vector3();
   camera.position.copy(currentPos);
@@ -55,7 +59,7 @@ export function createCameras(domElement: HTMLElement, aspectRatio: number): Cam
   controls.maxDistance = 70; // far enough to see a whole half, close enough to keep the ball readable
   controls.maxPolarAngle = (85 * Math.PI) / 180; // Never under the ground plane
 
-  const modes: CameraMode[] = ['broadcast', 'tactical', 'player', 'orbit'];
+  const modes: CameraMode[] = ['broadcast', 'coach', 'tactical', 'player', 'orbit'];
 
   const setMode = (newMode: CameraMode) => {
     currentMode = newMode;
@@ -102,6 +106,9 @@ export function createCameras(domElement: HTMLElement, aspectRatio: number): Cam
     },
     setGoalFocus: (focusPos: THREE.Vector3 | null) => {
       goalFocus = focusPos ? focusPos.clone() : null;
+    },
+    setUserSide: (side) => {
+      userSide = side;
     },
     update: (
       delta: number,
@@ -153,6 +160,22 @@ export function createCameras(domElement: HTMLElement, aspectRatio: number): Cam
         const inBox = Math.abs(ballPos.x) > 36 && Math.abs(ballPos.z) < 20;
         const targetFov = goalFocus ? Math.max(20, B.fovBox - 4.5) : inBox ? B.fovBox : B.fov;
         setFov(targetFov, delta);
+      } else if (currentMode === 'coach') {
+        // The coach's own view: standing in his technical area at eye height, pacing a couple of metres along the
+        // touchline with play, turning to follow the ball across the pitch; tighter when it is in a box.
+        const baseX = userSide === 'home' ? -9 : 9;
+        const paceWant = THREE.MathUtils.clamp((ballPos.x - baseX) * 0.06, -2.2, 2.2);
+        coachPace += (paceWant - coachPace) * Math.min(1, delta * 0.6);
+        targetCamPos.set(baseX + coachPace, 1.72, -35.0);
+        const focus = goalFocus ?? ballPos;
+        targetLook.set(
+          THREE.MathUtils.clamp(focus.x + smoothLead.x * 0.5, -54, 54),
+          Math.max(0.4, focus.y * 0.5),
+          THREE.MathUtils.clamp(focus.z, -32, 34),
+        );
+        const inBox = Math.abs(ballPos.x) > 36 && Math.abs(ballPos.z) < 20;
+        setFov(inBox || goalFocus ? 40 : 48, delta);
+        damp = Math.min(1, delta * 5.0);
       } else if (currentMode === 'tactical') {
         // Tactical: high, whole pitch visible.
         targetCamPos.set(ballPos.x * 0.25, 72, -32);
