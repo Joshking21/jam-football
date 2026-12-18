@@ -125,9 +125,9 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
         radius: 1.5,
         room: 'corridor',
         focusView: {
-          position: [-15.9, 1.3, -0.55],
-          target: [-15.9, 1.0, 1.4],
-          fov: 48,
+          position: [-15.9, 1.25, -1.6],
+          target: [-15.9, 1.05, 1.4],
+          fov: 50,
         },
       },
       {

@@ -342,6 +342,22 @@ export class TitleLook {
       ambient.intensity = was.ai;
     });
 
+    // Matchday night: the turnstiles are open for the queue (not shuttered like a midweek), each bay lit inside.
+    const shutters = grounds.getObjectByName('live_turnstile_shutters');
+    if (shutters?.visible) {
+      shutters.visible = false;
+      this.undo.push(() => (shutters.visible = true));
+    }
+    for (let k = 0; k < 8; k++) {
+      const glow = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.7, 2.5),
+        new THREE.MeshBasicMaterial({ color: '#ffcf8a', transparent: true, opacity: 0.55, depthWrite: false }),
+      );
+      glow.position.set(-41.4 + k * 2.4, 1.3, -12.035); // on the booth's face, behind the bars
+      glow.rotation.y = Math.PI;
+      this.root.add(glow);
+    }
+
     // The model: windows burning, box cars away, the lit front mirrored, the ground wet.
     const seen = new Set<THREE.Material>();
     grounds.traverse((o) => {

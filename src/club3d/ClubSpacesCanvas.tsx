@@ -803,7 +803,7 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
               }}
             />
           )}
-          {stewardLine && !focusedHotspot && !pressAsk && (
+          {stewardLine && (!focusedHotspot || focusedHotspot.id === 'trophy_cabinet') && !pressAsk && (
             <div
               style={{
                 position: 'absolute',

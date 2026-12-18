@@ -878,13 +878,21 @@ export class GroundsModel extends GlbRoomModel {
           g.fillRect(0, 0, w, h);
           g.fillStyle = secondary;
           g.fillRect(0, h - 8, w, 8);
+          // One gate number over each of the eight bays (the band spans 17.5 m; bays every 2.4 m), and the word
+          // TURNSTILES between the middle two: short, read at a glance across the plaza.
           g.fillStyle = '#f5f6f8';
-          g.font = "700 42px 'Barlow Condensed', sans-serif";
           g.textAlign = 'center';
           g.textBaseline = 'middle';
-          g.fillText('GATES A1 – A8   ·   HOME SUPPORTERS', w / 2, h / 2 - 2, w - 72);
+          g.font = "800 50px 'Barlow Condensed', sans-serif";
+          for (let k = 0; k < 8; k++) {
+            if (k === 3 || k === 4) continue;
+            const x = w / 2 + ((k - 3.5) * 2.4 * w) / 17.5;
+            g.fillText(`A${k + 1}`, x, h / 2 - 2);
+          }
+          g.font = "700 40px 'Barlow Condensed', sans-serif";
+          g.fillText('T U R N S T I L E S', w / 2, h / 2 - 2);
         },
-        0.24,
+        0.12,
       ),
     );
 
@@ -1039,7 +1047,7 @@ export class GroundsModel extends GlbRoomModel {
       'screen_staff_only_sign',
       utilitySign('PLAYERS & STAFF ONLY', 'NO PUBLIC ACCESS', '#121923', '#d97706'),
     );
-    setSign('screen_back_door_sign', utilitySign('PLAYERS & STAFF ENTRANCE'));
+    setSign('screen_back_door_sign', utilitySign("PLAYERS' ENTRANCE"));
     setSign('screen_manager_bay_sign', utilitySign('FIRST TEAM MANAGER', 'RESERVED BAY'));
     setSign(
       'screen_training_sign',

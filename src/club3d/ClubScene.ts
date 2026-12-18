@@ -3100,6 +3100,7 @@ export class ClubScene {
   private useHotspot(hotspot: Hotspot) {
     if (hotspot.id === 'trophy_cabinet') {
       this.enterFocus(hotspot);
+      if (this.coachPerson) this.coachPerson.group.visible = false; // the camera stands where he does
       const cab = this.corridorModel()?.cabinet;
       if (cab) {
         cab.setOpen(true);
