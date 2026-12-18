@@ -13,6 +13,7 @@ import { onTitleReady, titleFlyIn, titleEnter, setVeil } from '@/club3d/titleLin
 
 const TAGLINE = 'A season in the dugout';
 
+
 function savedAgo(iso: string): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
   if (!isFinite(s)) return '';
@@ -36,7 +37,7 @@ function readSave(gs: GameState) {
   return {
     club,
     position: i >= 0 ? i + 1 : null,
-    points: i >= 0 ? (gs.table[i]?.pts ?? 0) : 0,
+    points: i >= 0 ? gs.table[i]?.pts ?? 0 : 0,
     matchday: gs.matchday,
     next:
       next && home && away
@@ -189,8 +190,7 @@ export const TitleScreen: React.FC = () => {
             <span className="title__continue-text">
               <span className="title__continue-label">Continue</span>
               <span className="title__continue-line">
-                {autosaveMeta.clubName} ·{' '}
-                {save && save.matchday === 0 ? 'Preseason' : `Matchday ${autosaveMeta.matchday}`}
+                {autosaveMeta.clubName} · {save && save.matchday === 0 ? 'Preseason' : `Matchday ${autosaveMeta.matchday}`}
                 {save?.position ? (
                   <>
                     {' · '}
@@ -242,9 +242,7 @@ export const TitleScreen: React.FC = () => {
             {save.next.home} v {save.next.away}
           </span>
           <span className="title__tonight-meta">
-            {[save.next.ground, save.next.time, save.next.night ? 'floodlights on' : '']
-              .filter(Boolean)
-              .join(' · ')}
+            {[save.next.ground, save.next.time, save.next.night ? 'floodlights on' : ''].filter(Boolean).join(' · ')}
           </span>
         </aside>
       )}

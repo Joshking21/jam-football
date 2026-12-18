@@ -373,12 +373,7 @@ export const MatchScreen: React.FC = () => {
         const hit = allEvents.filter((e) => e.type === type)[Number(n) || 0];
         const t = hit ? Math.max(0, hit.t - 2) : 0;
         playback.seek(t);
-        setPlaybackState((prev) => ({
-          ...prev,
-          pt: t,
-          half: hit?.half ?? 1,
-          score: playback.getScoreAt(t),
-        }));
+        setPlaybackState((prev) => ({ ...prev, pt: t, half: hit?.half ?? 1, score: playback.getScoreAt(t) }));
       } else if (captureState === 'kickoff') {
         playback.seek(0);
         setPlaybackState((prev) => ({ ...prev, pt: 0, half: 1, score: { home: 0, away: 0 } }));
@@ -1138,12 +1133,7 @@ export const MatchScreen: React.FC = () => {
     }
     const c = clubColors();
     const start = () => {
-      scene.startTrophyLift({
-        side: userSide,
-        captainId: userClub?.tactics.captain ?? null,
-        primary: c.primary,
-        secondary: c.secondary,
-      });
+      scene.startTrophyLift({ side: userSide, captainId: userClub?.tactics.captain ?? null, primary: c.primary, secondary: c.secondary });
       setLift('playing');
     };
     // Dev: ?lift=<seconds> starts it that long after the whistle (captures need it at a known moment).
@@ -1474,34 +1464,14 @@ export const MatchScreen: React.FC = () => {
             zIndex: 40,
           }}
         >
-          <div
-            style={{
-              textAlign: 'center',
-              color: '#fff',
-              textShadow: '0 2px 18px rgba(0,0,0,0.55)',
-            }}
-          >
-            <div
-              style={{
-                font: '600 13px/1 var(--font-body)',
-                letterSpacing: '0.32em',
-                opacity: 0.85,
-              }}
-            >
+          <div style={{ textAlign: 'center', color: '#fff', textShadow: '0 2px 18px rgba(0,0,0,0.55)' }}>
+            <div style={{ font: '600 13px/1 var(--font-body)', letterSpacing: '0.32em', opacity: 0.85 }}>
               MERIDIAN LEAGUE
             </div>
-            <div
-              style={{
-                font: '800 clamp(28px, 4vw, 56px)/1.05 var(--font-head)',
-                letterSpacing: '0.04em',
-                marginTop: 10,
-              }}
-            >
+            <div style={{ font: '800 clamp(28px, 4vw, 56px)/1.05 var(--font-head)', letterSpacing: '0.04em', marginTop: 10 }}>
               CHAMPIONS
             </div>
-            <div style={{ font: '500 16px/1.3 var(--font-body)', marginTop: 8, opacity: 0.9 }}>
-              {userClub?.name}
-            </div>
+            <div style={{ font: '500 16px/1.3 var(--font-body)', marginTop: 8, opacity: 0.9 }}>{userClub?.name}</div>
           </div>
           <button
             type="button"
