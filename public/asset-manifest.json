@@ -76,6 +76,9 @@
     "models/office/office.glb": {
       "bytes": 1202332
     },
+    "models/office/smartphone.glb": {
+      "bytes": 83024
+    },
     "models/office/tactable.glb": {
       "bytes": 146132
     },

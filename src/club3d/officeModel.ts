@@ -470,6 +470,7 @@ export class OfficeModel {
     canvas.width = 768;
     canvas.height = 1024;
     const tex = new THREE.CanvasTexture(canvas);
+    tex.flipY = false; // glTF UVs: a canvas drawn the default way up showed mirrored on the desk
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
     mesh.material = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 });

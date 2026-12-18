@@ -7,6 +7,8 @@ import { SCREEN_SURFACES } from './liveSurfaces';
 import { TabletDock } from '../ui/components/TopBar';
 import { SurfaceExitChip, SURFACE_GLASS } from './SurfaceExitChip';
 
+const PhoneInbox = lazy(() => import('../ui/screens/PhoneInbox').then((m) => ({ default: m.PhoneInbox })));
+
 const lazyScreen = <M,>(load: () => Promise<M>, key: keyof M) =>
   lazy(() => load().then((m) => ({ default: m[key] as unknown as React.ComponentType })));
 
@@ -109,6 +111,63 @@ export const SurfacePanel: React.FC<Props> = ({
   void aspect;
 
   const room = SCREEN_SURFACES[screen]?.room;
+
+  // The inbox at the desk is the coach's phone (playtest 18 Dec, brief §5): a portrait panel right of centre, laid
+  // exactly over the display of the Blender phone the scene holds up in front of the lens (ClubScene.updatePhone).
+  if (screen === 'inbox' && tablet) {
+    return (
+      <div
+        onClick={(e) => {
+          if (settled && e.target === e.currentTarget) onExit();
+        }}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          padding: `${TOP + 10}px 14vw ${BOTTOM + 10}px ${SIDE}px`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'flex-end',
+          pointerEvents: settled ? 'auto' : 'none',
+          zIndex: 50,
+        }}
+      >
+        <div
+          ref={ref}
+          className="surface-panel"
+          style={{
+            position: 'relative',
+            height: `min(calc(100vh - ${TOP + BOTTOM + 20}px), 760px)`,
+            aspectRatio: '0.068 / 0.148',
+            width: 'auto',
+            background: '#0c1016',
+            overflow: 'hidden',
+            borderRadius: '7%/3.2%',
+            opacity: settled ? 1 : 0,
+            transition: 'opacity 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+            pointerEvents: settled ? 'auto' : 'none',
+          }}
+        >
+          <Suspense fallback={null}>
+            <PhoneInbox />
+          </Suspense>
+          <div
+            aria-hidden
+            style={{
+              position: 'absolute',
+              inset: 0,
+              pointerEvents: 'none',
+              borderRadius: 'inherit',
+              background:
+                'linear-gradient(122deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.015) 28%, rgba(255,255,255,0) 44%)',
+              boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.6)',
+              zIndex: 5,
+            }}
+          />
+        </div>
+        <SurfaceExitChip room={room} visible={settled} onExit={onExit} />
+      </div>
+    );
+  }
 
   // Live 3D Training Pitch dock: keeps the top of the screen open on the live pitch and rondo drill. "Expand
   // Clipboard" grows the dock to nearly full height for planning; "Expand Pitch" drops it back.

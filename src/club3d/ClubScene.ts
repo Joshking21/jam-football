@@ -162,6 +162,11 @@ export class ClubScene {
   private tvRemoteLoad: Promise<void> | null = null;
   private tvRemoteShow = 0;
   private tvRemotePress: { mesh: THREE.Object3D; t: number; z: number } | null = null;
+  /** The inbox at the desk opens on the coach's phone, held up in front of the lens (brief §5). */
+  private phoneMode = false;
+  private phone: THREE.Group | null = null;
+  private phoneLoad: Promise<void> | null = null;
+  private phoneShow = 0;
   private onTableSettled?: (settled: boolean) => void;
   // Live surfaces (liveSurfaces.ts): every screen lies on a surface like the table. The panel's aspect comes from
   // the mesh; laid is false when the room has no such mesh yet (the panel is then centred over the room).
@@ -995,6 +1000,7 @@ export class ClubScene {
   public openScreen(screen: string, walksEnabled = true) {
     if (this.teamTalk) return; // the talk scene owns the coach and the camera
     const target = SCREEN_SURFACES[screen];
+    this.phoneMode = screen === 'inbox' && target?.surfaceId === 'screen_desk';
     if (!target) {
       this.goToScreen(screen, walksEnabled);
       return;
@@ -1096,6 +1102,64 @@ export class ClubScene {
       p.mesh.position.z = p.z - (p.t > 0 ? 0.0012 : 0);
       if (p.t <= 0) this.tvRemotePress = null;
     }
+  }
+
+  /**
+   * The coach's phone (models/office/smartphone.glb) held up in front of the lens while the inbox is open at the desk:
+   * placed every frame so its display lies exactly under the inbox panel (SurfacePanel's phone variant), rising
+   * into view as the panel fades in.
+   */
+  private updatePhone(dt: number) {
+    const want = this.phoneMode && this.isFocused && this.tableSettled && !!this.tableRect;
+    if (want && !this.phoneLoad) {
+      this.phoneLoad = loadModelAsset('models/office/smartphone.glb')
+        .then((g) => {
+          if (!g) return;
+          const root = new THREE.Group();
+          root.name = 'coach_phone';
+          const model = g.scene;
+          model.traverse((o) => {
+            const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+            if (m && 'emissive' in m) {
+              m.emissive = m.color.clone().multiplyScalar(0.3);
+              m.emissiveIntensity = 1;
+            }
+            (o as THREE.Mesh).frustumCulled = false;
+          });
+          // Built lying face up: stood up to face the lens, then moved so the display's centre is the origin.
+          model.rotation.x = Math.PI / 2;
+          model.updateMatrixWorld(true);
+          const screen = model.getObjectByName('phone_screen');
+          const c = new THREE.Vector3();
+          if (screen) new THREE.Box3().setFromObject(screen).getCenter(c);
+          model.position.set(-c.x, -c.y, -c.z);
+          root.add(model);
+          root.scale.setScalar(0);
+          this.scene.add(root);
+          this.phone = root;
+        })
+        .catch(() => undefined);
+    }
+    const ph = this.phone;
+    if (!ph) return;
+    this.phoneShow = THREE.MathUtils.clamp(this.phoneShow + (want ? dt / 0.22 : -dt / 0.16), 0, 1);
+    const k = this.phoneShow * this.phoneShow * (3 - 2 * this.phoneShow);
+    const rect = this.tableRect;
+    if (k < 0.001 || !rect) {
+      ph.scale.setScalar(0);
+      return;
+    }
+    const cam = this.camera;
+    const vw = this.container.clientWidth;
+    const vh = this.container.clientHeight;
+    const d = 0.35;
+    const wpp = (2 * d * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) / Math.max(1, vh);
+    const rise = (1 - k) * 60; // px, up into place as the panel fades in
+    const cx = rect.x + rect.w / 2 - vw / 2;
+    const cy = rect.y + rect.h / 2 + rise - vh / 2;
+    ph.scale.setScalar((rect.h * wpp) / 0.148);
+    ph.position.copy(new THREE.Vector3(cx * wpp, -cy * wpp, -d).applyQuaternion(cam.quaternion).add(cam.position));
+    ph.quaternion.copy(cam.quaternion);
   }
 
   /** A click on the remote: true when it hit a button (the channel changes, the button sinks). */
@@ -1206,6 +1270,7 @@ export class ClubScene {
     } else if (this.coachPerson) {
       this.coachPerson.group.visible = true;
     }
+    this.phoneMode = false;
     this.focusTarget = null;
     this.focusHotspot = null;
     this.isFocused = false;
@@ -2741,6 +2806,16 @@ export class ClubScene {
     if (!frame) return null;
     // Level surfaces (the desk) are seen from just above; walls from where the view is comfortable.
     const level = Math.abs(frame.normal.y) > 0.7;
+    // On the phone the view is the seated coach's own: across the desk into the office, eyes a little down, the phone
+    // held up in front of it (updatePhone). Seen straight down the desk's props read as flat slabs.
+    if (this.phoneMode && level) {
+      const fwd = frame.up.clone().setY(0).normalize();
+      const position = frame.centre.clone().addScaledVector(fwd, -0.62);
+      position.y = frame.centre.y + 0.46;
+      const look = position.clone().add(fwd.clone().multiplyScalar(3)).add(new THREE.Vector3(0, -0.55, 0));
+      const m = new THREE.Matrix4().lookAt(position, look, new THREE.Vector3(0, 1, 0));
+      return { position, quaternion: new THREE.Quaternion().setFromRotationMatrix(m), fov: 56 };
+    }
     return surfaceCameraPose(frame, this.tableRect, viewport, level ? 1.15 : undefined);
   }
 
@@ -2984,6 +3059,7 @@ export class ClubScene {
 
     this.updateBuilding(dt);
     this.updateTvRemote(dt);
+    this.updatePhone(dt);
 
     const headPositions = this.peopleManager.getAll().map((p) => {
       return [p.position[0], p.position[1] + 1.62, p.position[2]] as [number, number, number];
