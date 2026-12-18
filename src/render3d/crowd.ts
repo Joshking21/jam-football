@@ -176,12 +176,13 @@ export function createCrowd(
   group.name = 'Crowd';
 
   // A full house on Medium and High (still one draw call: the cost is the pixels the fans cover, measured Dec 16);
-  // Low keeps 2,000, with the seats under them painted in crowd colours (StadiumOptions.occupancy).
+  // Low keeps about 3,600, packed into the front rows the cameras see up close and thinning toward the back, where the
+  // seats are painted in crowd colours (StadiumOptions.occupancy) and read as people from across the pitch. (It was
+  // 2,000 spread evenly: close to the touchline the front rows looked half empty.)
   const share = quality === 'High' ? 0.95 : quality === 'Medium' ? 0.9 : 0;
-  const lowCap = 2000;
 
   // Collect candidate seats.
-  const seats: { pos: THREE.Vector3; yaw: number; away: boolean; phase: number; stand: boolean }[] = [];
+  const seats: { pos: THREE.Vector3; yaw: number; away: boolean; phase: number; stand: boolean; front: number }[] = [];
   const tmp = new THREE.Vector3();
   STANDS.forEach((s, sIdx) => {
     if (opts.omitStands?.includes(s.key)) return;
@@ -204,12 +205,15 @@ export function createCrowd(
           phase: hash01(sIdx, r, i),
           // The ends stand: the home end (left) almost to a fan, the away supporters in their block of the right.
           stand: (s.key === 'left' && hash01(sIdx, r, i + 977) < 0.86) || (away && hash01(sIdx, r, i + 977) < 0.92),
+          // How near the front (1 = the first row): Low fills by this.
+          front: 1 - r / Math.max(1, s.rows - 1),
         });
       }
     }
   });
-  const keep = share > 0 ? share : Math.min(1, lowCap / seats.length);
-  const chosen = seats.filter((_, i) => hash01(i, 3, 11) < keep);
+  // Low: nearly full in the first rows, a fifth at the back.
+  const lowKeep = (f: number) => 0.1 + 0.8 * f * f * f;
+  const chosen = seats.filter((st, i) => hash01(i, 3, 11) < (share > 0 ? share : lowKeep(st.front)));
   const count = chosen.length;
 
   // One unit quad, feet at the bottom; the shader sizes it for the sheet in use (see uReal).
