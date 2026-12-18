@@ -20,6 +20,7 @@
 // standing with a hand on the pan bar and watching the stage, and two stills photographers on low stools either side
 // of the stage, who lift their cameras and fire a flash now and then, more while the coach is at the table. All on
 // the Meshy photographer (pitchside), each in his own jacket colour in place of the matchday bib.
+import { audioEngine } from '../audio';
 import * as THREE from 'three';
 import type { GameState, Player } from '../core/types';
 import { resolveMatchKits } from '../core/match/kits';
@@ -596,6 +597,7 @@ export class PressPeople {
             c.flash.position.add(_v.set(Math.sin(c.group.rotation.y), 0.12, Math.cos(c.group.rotation.y)).multiplyScalar(0.22));
           }
           (c.flash.material as THREE.SpriteMaterial).opacity = 1;
+          if (this.coachNear) void audioEngine.playSfx('camera_shutter', { volume: 0.3 + Math.random() * 0.2 });
           c.flash.visible = true;
           this.flashAt = c.flash.position.clone();
           c.flashT = this.burstT > 0 ? 0.12 + Math.random() * 0.25 : atTable ? 0.6 + Math.random() * 1.8 : 1.5 + Math.random() * 3;
@@ -710,6 +712,7 @@ export class PressPeople {
 
   /** As he sits at the top table: clapped in after a good run, hands on heads after a hiding. */
   private greet() {
+    void audioEngine.playSfx('mic_tap', { volume: 0.5 });
     const free = this.free();
     if (this.mood === 'buoyant') {
       free.forEach((r, k) => {
@@ -750,6 +753,7 @@ export class PressPeople {
     if (beat !== this.beat) this.reset(beat);
     if (!on) return;
     const inRoom = !!coach && coach.x > -10 && coach.x < 0 && coach.z > -11 && coach.z < -3;
+    this.coachNear = inRoom;
     if (inRoom && !this.coachWasIn) this.attention = 3 + Math.random() * 2;
     this.coachWasIn = inRoom;
     this.attention = Math.max(0, this.attention - dt);
@@ -843,6 +847,8 @@ export class PressPeople {
   }
 
   private thanked = false;
+  /** The coach is in the room (the shutters are heard). */
+  private coachNear = false;
 
   /** Someone walking out within reach of the corridor door (ClubScene holds it open for them). */
   nearDoor(): boolean {

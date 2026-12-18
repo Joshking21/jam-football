@@ -11,6 +11,7 @@
 // coach when he comes in and to whoever is talking, a nod when he stands by them, eyes on Theo when he shouts, and a
 // mood from the last result and each man's morale (heads down and fewer words after a defeat, a clap after a win),
 // out of breath after training.
+import { audioEngine } from '../audio';
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { GameState, Kit, Player } from '../core/types';
@@ -483,6 +484,7 @@ export class SquadPeople {
   }
 
   private startRise(m: Man) {
+    if (this.coachIn && Math.random() < 0.35) void audioEngine.playSfx('locker_bang', { volume: 0.35 + Math.random() * 0.2 });
     this.play(m, 'StandUp');
     m.pose = 'rising';
     m.t = 0;

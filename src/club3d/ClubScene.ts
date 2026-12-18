@@ -27,6 +27,7 @@ import { TimeOfDayController } from './timeOfDay';
 import { TalkSceneManager } from './talkScenes';
 import { SurfaceManager } from './surfaces/SurfaceManager';
 import { audioEngine } from '../audio';
+import { MatchdayHum } from './matchdayHum';
 import {
   tableCameraPose,
   surfaceFrame,
@@ -2451,6 +2452,7 @@ export class ClubScene {
       if (u >= 1) {
         next('sit');
         this.peopleManager.playClip('coach', 'SitDown');
+        void audioEngine.playSfx('chair_creak', { volume: 0.55 });
       }
       return;
     }
@@ -2483,6 +2485,9 @@ export class ClubScene {
     if (!tw.exit || this.stepToward(tw.exit, dt) || tw.t > 3) this.sitTween = null;
   }
 
+  /** The crowd next door on matchday (matchdayHum.ts). */
+  private matchdayHum = new MatchdayHum();
+
   /** True while a press-conference stand-up waits for his yes. */
   private standConfirm = false;
 
@@ -2505,6 +2510,7 @@ export class ClubScene {
     const seat = this.seated;
     if (!coach || !seat?.sit || this.sitTween) return;
     this.seated = null;
+    void audioEngine.playSfx('chair_creak', { volume: 0.45, rate: 1.08 });
     const fwd = ClubScene.seatForward(seat);
     const reach = this.standReach(seat);
     const mark = new THREE.Vector3(...seat.position).addScaledVector(
@@ -3732,6 +3738,10 @@ export class ClubScene {
     if (coachMotion) coachMotion.fidgets = ROOM_FIDGETS[this.currentRoomId] ?? DEFAULT_FIDGETS;
     this.peopleManager.update(dt, null, null);
     this.handsOnTable(dt);
+    this.matchdayHum.update(
+      !this.title && this.timeOfDayController.getBeat() === 'matchday',
+      this.currentRoomId,
+    );
     {
       const cab = this.corridorModel()?.cabinet;
       const cp = this.coachPerson?.group.position;
@@ -3784,6 +3794,7 @@ export class ClubScene {
   }
 
   public dispose() {
+    this.matchdayHum.dispose();
     this.isDisposed = true;
     this.passVeil?.remove();
     if (this.animFrameId) {

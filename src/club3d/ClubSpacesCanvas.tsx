@@ -1,4 +1,5 @@
 // SPEC §11.25 React Canvas integration — GTA-style immersive 3D world
+import { audioEngine } from '../audio';
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { setSurfaceFocus } from '@/state/surfaceFocus';
 import { useStore } from '../state/store';
@@ -96,6 +97,17 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
   const [travel, setTravel] = useState<{ stadium: string; fixture: string; id: number } | null>(
     null,
   );
+  // Little sounds of the club: the phone buzzes with new mail, a knock when the chairman sends for him.
+  const unread = useStore((st) => (st.gameState ? st.gameState.inbox.filter((m) => !m.read).length : 0));
+  const summoned = useStore((st) => !!st.gameState?.boardSummons);
+  const lastUnread = useRef(unread);
+  useEffect(() => {
+    if (mode === 'club' && unread > lastUnread.current) void audioEngine.playSfx('notification', { volume: 0.5 });
+    lastUnread.current = unread;
+  }, [unread, mode]);
+  useEffect(() => {
+    if (mode === 'club' && summoned) void audioEngine.playSfx('door_knock', { volume: 0.6 });
+  }, [summoned, mode]);
   const boardMeetingOpen = useStore((st) => st.boardMeetingOpen);
   const meetingState = useStore((st) => (st.boardMeetingOpen ? st.gameState : null));
   const [focusedHotspot, setFocusedHotspot] = useState<Hotspot | null>(null);
@@ -199,6 +211,7 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
         return;
       }
       if (targetScreen === 'action:headHome') {
+        void audioEngine.playSfx('car_door', { volume: 0.7 });
         // His car: home for the night, on to the next club day (the overnight card plays).
         useStore.getState().stepClubDay();
         return;

@@ -71,6 +71,16 @@ export const App: React.FC = () => {
     }
   }, [screen]);
 
+  // A soft click under every button press (synth blip, ui sounds have no files: §19.7).
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const el = (e.target as HTMLElement | null)?.closest('button, [role="button"], a');
+      if (el && !(el as HTMLButtonElement).disabled) void audioEngine.playSfx('ui_click', { volume: 0.5 });
+    };
+    window.addEventListener('click', onClick, true);
+    return () => window.removeEventListener('click', onClick, true);
+  }, []);
+
   // Global Keyboard Navigation (SPEC §11.0)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
