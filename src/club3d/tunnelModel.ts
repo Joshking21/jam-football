@@ -74,6 +74,7 @@ export class TunnelModel extends GlbRoomModel {
     full: boolean;
   } | null = null;
   private opponent: Club | null = null;
+  private awayDay = false;
   /** Matchday: both teams lined up in the tunnel before kick-off. */
   private lineup: TunnelLineup | null = null;
   /** The coach, in world space (ClubScene sets it each frame): the line-up's heads turn to him. */
@@ -157,10 +158,14 @@ export class TunnelModel extends GlbRoomModel {
       .sort((a, b) => a.matchday - b.matchday)[0];
     const oppId = next ? (next.homeId === gs.userClubId ? next.awayId : next.homeId) : null;
     const opp = oppId ? (gs.clubs[oppId] ?? null) : null;
+    // An away day: the ground round the tunnel is theirs (stands, colours, crowd), his side lines up as the visitors.
+    const awayDay = !!next && next.awayId === gs.userClubId && gs.clubDay === 'matchday';
     const changed =
-      (club && club.id !== this.club?.id) || (this.ground?.full && opp?.id !== this.opponent?.id);
+      (club && club.id !== this.club?.id) ||
+      (this.ground?.full && (opp?.id !== this.opponent?.id || awayDay !== this.awayDay));
     if (club) this.club = club;
     this.opponent = opp;
+    this.awayDay = awayDay;
     // Who lines up: each side's first eleven by squad number, fit men first (the line-up shows six of them).
     const side = (id: string | null) =>
       id
@@ -169,7 +174,9 @@ export class TunnelModel extends GlbRoomModel {
             .sort((a, b) => (a.squadNumber ?? 99) - (b.squadNumber ?? 99))
             .slice(0, 11)
         : [];
-    this.squads = { home: side(gs.userClubId), away: side(oppId) };
+    this.squads = awayDay
+      ? { home: side(oppId), away: side(gs.userClubId) }
+      : { home: side(gs.userClubId), away: side(oppId) };
     this.paintCover();
     this.drawPlate();
     if (changed && this.model) this.buildGround();
@@ -248,9 +255,13 @@ export class TunnelModel extends GlbRoomModel {
    * through the main stand's front; seats are empty except on matchday.
    */
   private buildGround() {
-    const club = this.club;
-    if (!club) return;
+    const own = this.club;
+    if (!own) return;
     const full = this.beat === 'matchday';
+    // Whose ground: theirs on an away matchday (the empty ground on other days is always his own).
+    const away = full && this.awayDay && !!this.opponent;
+    const club = away ? this.opponent! : own;
+    const visitors = away ? own : this.opponent;
     const rebuild = !!this.ground;
     if (this.ground) {
       this.group.remove(this.ground.group);
@@ -279,11 +290,11 @@ export class TunnelModel extends GlbRoomModel {
     pitch.mesh.receiveShadow = true;
     const goals = createGoals();
     // The match's dugouts and technical areas (the model's own plain dugouts are hidden on load).
-    const dugouts = createDugouts(club, this.opponent, 'Low', -36.75);
+    const dugouts = createDugouts(club, visitors, 'Low', -36.75);
     group.add(stadium.group, pitch.mesh, goals.group, dugouts.group);
     // Matchday: the crowd is in (the match's own supporters, the away end in the visitors' colours). Built every
     // day and hidden when the ground is empty, so the warm-up builds its shader (no freeze when matchday comes).
-    const crowd: CrowdBundle = createCrowd(club, this.opponent ?? club, 'Low', {
+    const crowd: CrowdBundle = createCrowd(club, visitors ?? club, 'Low', {
       notch: { stand: 'near', halfWidth: 14.5, height: 5.0 },
     });
     crowd.group.visible = full;
@@ -291,7 +302,7 @@ export class TunnelModel extends GlbRoomModel {
     this.group.add(group);
     this.ground = { group, stadium, pitch, goals, crowd, dugouts, full };
     if (full) {
-      this.lineup = createTunnelLineup(club, this.opponent, this.squads, (x, z) => this.floorAt(x, z));
+      this.lineup = createTunnelLineup(club, visitors, this.squads, (x, z) => this.floorAt(x, z));
       this.group.add(this.lineup.group);
     }
     this.groundVersion++;

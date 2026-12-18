@@ -1,4 +1,5 @@
 // SPEC §11.25.1-11.25.4 ClubScene and scene manager
+import type { AskedQuestion } from './pressQuestions';
 import * as THREE from 'three';
 import { loadModelAsset } from '../render3d/modelLoader';
 import type { OfficeModel } from './officeModel';
@@ -587,6 +588,27 @@ export class ClubScene {
     this.onStewardBanner = cb;
   }
 
+  private onPressAsk?: (q: AskedQuestion | null) => void;
+  /** A reporter's question waiting for the coach's answer at the top table (null: none now). */
+  public setOnPressAsk(cb: (q: AskedQuestion | null) => void) {
+    this.onPressAsk = cb;
+    if (this.pressPeople) this.pressPeople.onAsk = cb;
+  }
+
+  /** Sit him in a seat of the room he is in (walks up and sits, as E on the chair does); false if he can't. */
+  public sitAt(seatId: string): boolean {
+    if (this.seated) return this.seated.id === seatId;
+    const seat = ROOM_DEFINITIONS[this.currentRoomId]?.hotspots.find((h) => h.id === seatId);
+    if (!seat?.sit) return false;
+    this.sitDown(seat);
+    return true;
+  }
+
+  /** The coach answers the waiting press question; returns it (for the game's effects), or null. */
+  public answerPress(index: number): AskedQuestion | null {
+    return this.pressPeople?.answer(index) ?? null;
+  }
+
   public setOnLocationChange(
     cb: (loc: { room: RoomId; x: number; z: number; yaw: number }) => void,
   ) {
@@ -624,6 +646,17 @@ export class ClubScene {
     this.timeOfDayController.setBeat('matchday', true);
     this.loadRoom('exterior');
     const gModel = this.groundsModel();
+    // An away day: the bus leaves from here instead of bringing the squad in.
+    const host = this.awayHost();
+    if (host) {
+      this.playAwayDeparture(host);
+      // Already on the road today (a reload after boarding): straight back to their dressing room.
+      if (this.lastGameState?.travelledMd === this.lastGameState?.matchday) this.arriveAway();
+      return;
+    }
+    this.awayDeparture = null;
+    gModel?.teamBus.stopBoarding();
+    gModel?.teamBus.setDestination(null);
     // Auto-Skip Repeat Cutscenes: once seen, the bus is simply parked when you arrive.
     let seen = false;
     try {
@@ -646,6 +679,60 @@ export class ClubScene {
     this.currentPrompt = null;
     this.stewardMsgTimer = 9.5;
     this.onStewardBanner?.('Matchday Team Bus Arrival · Press Space or Esc to skip');
+  }
+
+  /** The club hosting today's match when he is the away side (matchday only), else null. */
+  private awayHost(): import('../core/types').Club | null {
+    const gs = this.lastGameState;
+    if (!gs) return null;
+    const next = gs.fixtures
+      .filter((f) => !f.result && (f.homeId === gs.userClubId || f.awayId === gs.userClubId))
+      .sort((a, b) => a.matchday - b.matchday)[0];
+    if (!next || next.awayId !== gs.userClubId) return null;
+    return gs.clubs[next.homeId] ?? null;
+  }
+
+  /** Away day: which ground the bus is taking them to, while it waits for him at the door. */
+  private awayDeparture: { host: import('../core/types').Club } | null = null;
+
+  /**
+   * Away day (playtest critique 18 Dec): the bus waits in the Team Coach Bay with the destination on its LED, the squad
+   * files out of the Players' Entrance and onto it in their tracksuits, and he boards last at the door (E).
+   */
+  private playAwayDeparture(host: import('../core/types').Club) {
+    const gModel = this.groundsModel();
+    this.busArrival = null;
+    this.awayDeparture = { host };
+    gModel?.teamBus.setDestination(`AWAY  ·  ${host.shortName.toUpperCase()}`);
+    gModel?.teamBus.startBoarding();
+    const coach = this.coachPerson;
+    if (coach) {
+      coach.group.visible = true;
+      coach.group.position.set(20.2, 0, -1.6);
+      coach.group.rotation.y = Math.atan2(28.5 - 20.2, -3.5 - -1.6);
+      this.peopleManager.playClip('coach', 'Idle');
+    }
+    // Behind him, looking past him to the bus and the squad filing on.
+    this.camYaw = Math.atan2(28.5 - 20.2, -3.5 - -1.6) + Math.PI;
+    this.camPitch = 0.15;
+    this.snapFollow = true;
+    this.stewardMsgTimer = 10;
+    this.onStewardBanner?.(`Away at ${host.stadium.name} today. The squad are boarding: get on the bus at the door (E).`);
+  }
+
+  /** He has boarded (after the travel card): the visitors' dressing room at their ground. */
+  public arriveAway() {
+    const dep = this.awayDeparture;
+    this.awayDeparture = null;
+    this.groundsModel()?.teamBus.stopBoarding();
+    if (!this.coachPerson) return;
+    this.loadRoom('dressing', [3.7, 0, 4.5], 0.12);
+    this.peopleManager.playClip('coach', 'Idle');
+    this.coachPerson.group.visible = true;
+    this.stewardMsgTimer = 8;
+    this.onStewardBanner?.(
+      dep ? `The visitors' dressing room · ${dep.host.stadium.name}` : `The visitors' dressing room`,
+    );
   }
 
   /**
@@ -1602,6 +1689,7 @@ export class ClubScene {
       await press.load();
       if (this.isDisposed) return;
       if (this.lastGameState) press.applyState(this.lastGameState);
+      press.onAsk = (q) => this.onPressAsk?.(q);
       press.onCaption = (text) => {
         this.onStewardBanner?.(text);
         // Held while the question is asked and answered; cleared by the next one or when they leave.
@@ -2981,6 +3069,7 @@ export class ClubScene {
 
   /** Spots that only work at times: his car takes him home on a club day before matchday, not on matchday itself. */
   private hotspotAvailable(spot: Hotspot): boolean {
+    if (spot.id === 'team_bus_door') return !!this.awayDeparture;
     if (spot.id !== 'manager_car') return true;
     const gs = this.lastGameState;
     return (

@@ -16,6 +16,8 @@ import {
   TrainingTemplateId,
   OneToOneType,
   FACaseChoice,
+  PressQuestion,
+  Journalist,
 } from '@/core/types';
 import { replaceStaffMember } from '@/core/club/clubDepth';
 import { DisciplineChoice, resolveDisciplineIncident } from '@/core/people/incidents';
@@ -35,7 +37,13 @@ import { pickBestLineup } from '@/core/match/aiManager';
 import { replaceUnavailablePlayers, describeSwaps } from '@/core/game/lineupFix';
 import { applyClubTheme } from '@/config/clubThemes';
 import { TalkContext, TalkTone, TeamTalkResult, applyTeamTalk } from '@/core/player/talks';
-import { applyPressAnswer, PressAnswerResult } from '@/core/game/press';
+import { resolveSummons } from '@/core/game/boardSummons';
+import {
+  applyPressAnswer,
+  applyRoomPressAnswer,
+  pressHeadline,
+  PressAnswerResult,
+} from '@/core/game/press';
 import { applyConversationReply, ConversationResolution } from '@/core/player/conversations';
 import { deriveSeed, createRng } from '@/core/rng';
 import { canScoutPlayer, queueScoutPlayer } from '@/core/transfers/scouting';
@@ -118,6 +126,13 @@ export interface AppState {
   isCreditsOpen: boolean;
   isLoadGameOpen: boolean;
   isConversationModalOpen: boolean;
+  /** A meeting open at the boardroom table: the chairman's summons, or the League / FA case. */
+  boardMeetingOpen: 'summons' | 'fa' | null;
+  setBoardMeetingOpen: (which: 'summons' | 'fa' | null) => void;
+  /** He has seen the monthly award presentation. */
+  dismissAwardCeremony: () => void;
+  /** His reply to the chairman's summons; returns what the chairman says back. */
+  resolveBoardSummons: (replyId: string) => string;
   activeModal: string | null;
   selectedPlayerId: PlayerId | null;
   sidebarCollapsed: boolean;
@@ -178,6 +193,14 @@ export interface AppState {
   markInboxRead: (id: string) => void;
   performTeamTalk: (context: TalkContext, tone: TalkTone) => TeamTalkResult | null;
   answerPressQuestion: (answerId: string) => PressAnswerResult | null;
+  /** An answer given at the 3D top table: the pending conference in full, the rest of the room at half. */
+  answerRoomPress: (
+    question: PressQuestion,
+    answerId: string,
+    journalist: Journalist,
+    pending: boolean,
+    dayKey: string,
+  ) => PressAnswerResult | null;
   skipPressConference: () => void;
   openConversationModal: () => void;
   closeConversationModal: () => void;
@@ -298,6 +321,7 @@ export const useStore = create<AppState>((set, get) => {
     isCreditsOpen: false,
     isLoadGameOpen: false,
     isConversationModalOpen: false,
+    boardMeetingOpen: null,
     activeModal: null,
     selectedPlayerId: null,
     sidebarCollapsed: false,
@@ -310,7 +334,12 @@ export const useStore = create<AppState>((set, get) => {
     stepClubDay: () => {
       const state = get().gameState;
       if (!state || state.phase !== 'PreMatch') return;
-      const order = ['monday_morning', 'wednesday_afternoon', 'friday_evening', 'matchday'] as const;
+      const order = [
+        'monday_morning',
+        'wednesday_afternoon',
+        'friday_evening',
+        'matchday',
+      ] as const;
       const i = order.indexOf(state.clubDay ?? 'monday_morning');
       const day = order[Math.min(i + 1, order.length - 1)]!;
       const next = { ...state, clubDay: day };
@@ -714,6 +743,30 @@ export const useStore = create<AppState>((set, get) => {
       return result;
     },
 
+    answerRoomPress: (question, answerId, journalist, pending, dayKey) => {
+      const state = get().gameState;
+      if (!state) return null;
+      const next = JSON.parse(JSON.stringify(state)) as GameState;
+      const result =
+        pending && next.pendingPress
+          ? applyPressAnswer(next, next.pendingPress, answerId)
+          : applyRoomPressAnswer(next, question, answerId);
+      next.roomPressDone = dayKey;
+      const a = question.answers.find((x) => x.id === answerId);
+      const weight =
+        (a?.effects.fans ?? 0) + (a?.effects.board ?? 0) + (a?.effects.squadMorale ?? 0);
+      pressHeadline(
+        next,
+        result.managerSpeech,
+        result.tone,
+        journalist,
+        pending ? weight * 1.5 : weight,
+      );
+      set({ gameState: next });
+      triggerDebouncedAutosave(next);
+      return result;
+    },
+
     skipPressConference: () => {
       const state = get().gameState;
       if (!state || !state.pendingPress) return;
@@ -723,6 +776,23 @@ export const useStore = create<AppState>((set, get) => {
       triggerDebouncedAutosave(next);
     },
 
+    setBoardMeetingOpen: (which) => set({ boardMeetingOpen: which }),
+    dismissAwardCeremony: () => {
+      const state = get().gameState;
+      if (!state?.awardCeremony) return;
+      const next = { ...state, awardCeremony: null };
+      set({ gameState: next });
+      triggerDebouncedAutosave(next);
+    },
+    resolveBoardSummons: (replyId) => {
+      const state = get().gameState;
+      if (!state?.boardSummons) return '';
+      const next = JSON.parse(JSON.stringify(state)) as GameState;
+      const answer = resolveSummons(next, replyId);
+      set({ gameState: next });
+      triggerDebouncedAutosave(next);
+      return answer;
+    },
     openConversationModal: () => set({ isConversationModalOpen: true }),
     closeConversationModal: () => set({ isConversationModalOpen: false }),
 

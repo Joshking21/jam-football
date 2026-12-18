@@ -15,7 +15,39 @@ interface Task {
   go: () => void;
 }
 
+/** Today's jobs, with the chairman's summons or a League case first when one is waiting in the boardroom. */
 export function weekTasks(
+  gs: GameState,
+  done: (key: string) => boolean,
+  act: { open: (s: AppScreen) => void; stepDay: () => void; advance: () => void },
+): { title: string; tasks: Task[] } {
+  const day = dayTasks(gs, done, act);
+  if (gs.phase !== 'PreMatch') return day;
+  const toBoardroom = () =>
+    useStore
+      .getState()
+      .showToast('Walk to the boardroom and take your seat at the table (E).', 'info', 5000);
+  const extra: Task[] = [];
+  if (gs.boardSummons)
+    extra.push({
+      id: 'summons',
+      label: gs.boardSummons.kind === 'ultimatum' ? 'The chairman wants you' : 'Halfway review',
+      where: 'Boardroom · before the match',
+      done: false,
+      go: toBoardroom,
+    });
+  if (gs.activeFACase && !gs.activeFACase.resolved)
+    extra.push({
+      id: 'facase',
+      label: 'Answer the League case',
+      where: 'Boardroom',
+      done: false,
+      go: toBoardroom,
+    });
+  return extra.length ? { ...day, tasks: [...extra, ...day.tasks] } : day;
+}
+
+function dayTasks(
   gs: GameState,
   done: (key: string) => boolean,
   act: {
@@ -31,35 +63,75 @@ export function weekTasks(
     case 'BoardMeeting':
       return {
         title: 'Interview day',
-        tasks: [{ id: 'job', label: 'Meet the board', where: 'Boardroom', done: false, go: act.advance }],
+        tasks: [
+          { id: 'job', label: 'Meet the board', where: 'Boardroom', done: false, go: act.advance },
+        ],
       };
     case 'Preseason':
       return {
         title: 'Preseason',
         tasks: [
-          { id: 'squad', label: 'Meet the squad', where: 'Dressing room', done: k('squad'), go: open('squad') },
-          { id: 'tactics', label: 'Set your tactics', where: 'Office · tactics table', done: k('tactics'), go: open('tactics') },
+          {
+            id: 'squad',
+            label: 'Meet the squad',
+            where: 'Dressing room',
+            done: k('squad'),
+            go: open('squad'),
+          },
+          {
+            id: 'tactics',
+            label: 'Set your tactics',
+            where: 'Office · tactics table',
+            done: k('tactics'),
+            go: open('tactics'),
+          },
           { id: 'go', label: 'On to matchday 1', where: 'Continue', done: false, go: act.advance },
         ],
       };
     case 'PostMatch':
       return {
         title: 'After the match',
-        tasks: [{ id: 'go', label: 'The week in review', where: 'Office TV', done: false, go: act.advance }],
+        tasks: [
+          {
+            id: 'go',
+            label: 'The week in review',
+            where: 'Office TV',
+            done: false,
+            go: act.advance,
+          },
+        ],
       };
     case 'WeekSummary':
       return {
         title: 'Week in review',
         tasks: [
-          { id: 'go', label: `On to matchday ${gs.matchday + 1}`, where: 'Continue', done: false, go: act.advance },
+          {
+            id: 'go',
+            label: `On to matchday ${gs.matchday + 1}`,
+            where: 'Continue',
+            done: false,
+            go: act.advance,
+          },
         ],
       };
     case 'TransferWindow':
       return {
         title: 'Transfer window',
         tasks: [
-          { id: 'transfers', label: 'Work the market', where: 'Office desk', done: false, go: open('transfers') },
-          { id: 'go', label: 'Next day of the window', where: 'Continue', done: false, go: act.advance },
+          {
+            id: 'transfers',
+            label: 'Work the market',
+            where: 'Office desk',
+            done: false,
+            go: open('transfers'),
+          },
+          {
+            id: 'go',
+            label: 'Next day of the window',
+            where: 'Continue',
+            done: false,
+            go: act.advance,
+          },
         ],
       };
     case 'PreMatch':
@@ -71,10 +143,34 @@ export function weekTasks(
     return {
       title: 'Monday morning',
       tasks: [
-        { id: 'inbox', label: 'Check the inbox', where: 'Office · desk', done: k('inbox'), go: open('inbox') },
-        { id: 'squad', label: 'Review the squad', where: 'Dressing room', done: k('squad'), go: open('squad') },
-        { id: 'training', label: 'Set the training plan', where: 'Training ground', done: k('training'), go: open('training') },
-        { id: 'next', label: 'Advance to Wednesday', where: 'Your car · or Continue', done: false, go: act.stepDay },
+        {
+          id: 'inbox',
+          label: 'Check the inbox',
+          where: 'Office · desk',
+          done: k('inbox'),
+          go: open('inbox'),
+        },
+        {
+          id: 'squad',
+          label: 'Review the squad',
+          where: 'Dressing room',
+          done: k('squad'),
+          go: open('squad'),
+        },
+        {
+          id: 'training',
+          label: 'Set the training plan',
+          where: 'Training ground',
+          done: k('training'),
+          go: open('training'),
+        },
+        {
+          id: 'next',
+          label: 'Advance to Wednesday',
+          where: 'Your car · or Continue',
+          done: false,
+          go: act.stepDay,
+        },
       ],
     };
   if (day === 'wednesday_afternoon')
@@ -88,34 +184,90 @@ export function weekTasks(
           done: k('trainingGround') || k('training'),
           go: open('training'),
         },
-        { id: 'tactics', label: 'Fine-tune tactics', where: 'Office · tactics table', done: k('tactics'), go: open('tactics') },
-        { id: 'next', label: 'Advance to Friday', where: 'Your car · or Continue', done: false, go: act.stepDay },
+        {
+          id: 'tactics',
+          label: 'Fine-tune tactics',
+          where: 'Office · tactics table',
+          done: k('tactics'),
+          go: open('tactics'),
+        },
+        {
+          id: 'next',
+          label: 'Advance to Friday',
+          where: 'Your car · or Continue',
+          done: false,
+          go: act.stepDay,
+        },
       ],
     };
   if (day === 'friday_evening')
     return {
       title: 'Friday evening',
       tasks: [
-        ...(gs.pendingPress || k('press')
-          ? [
-              {
-                id: 'press',
-                label: 'Press conference',
-                where: 'Press room',
-                done: !gs.pendingPress,
-                go: open('preMatch'),
-              },
-            ]
-          : []),
-        { id: 'tactics', label: 'Finalise the XI & tactics', where: 'Office · tactics table', done: k('tactics'), go: open('tactics') },
-        { id: 'next', label: 'Head home for matchday', where: 'Your car · or Continue', done: false, go: act.stepDay },
+        {
+          id: 'press',
+          label: 'Face the press',
+          where: 'Press room · top table',
+          done: !gs.pendingPress && gs.roomPressDone === `${gs.matchday}:friday_evening`,
+          go: () =>
+            useStore
+              .getState()
+              .showToast(
+                'Walk to the press room and take your seat at the top table (E).',
+                'info',
+                5000,
+              ),
+        },
+        {
+          id: 'tactics',
+          label: 'Finalise the XI & tactics',
+          where: 'Office · tactics table',
+          done: k('tactics'),
+          go: open('tactics'),
+        },
+        {
+          id: 'next',
+          label: 'Head home for matchday',
+          where: 'Your car · or Continue',
+          done: false,
+          go: act.stepDay,
+        },
       ],
     };
   const talk = gs.teamTalkMd === gs.matchday;
+  // Away: the bus leaves from the club first, and the talk is in their visitors' dressing room.
+  const next = gs.fixtures
+    .filter((f) => !f.result && (f.homeId === gs.userClubId || f.awayId === gs.userClubId))
+    .sort((a, b) => a.matchday - b.matchday)[0];
+  const host = next && next.awayId === gs.userClubId ? gs.clubs[next.homeId] : undefined;
   return {
-    title: 'Matchday',
+    title: host ? `Matchday · away at ${host.shortName}` : 'Matchday',
     tasks: [
-      { id: 'talk', label: 'Team talk', where: 'Dressing room', done: talk, go: open('preMatch') },
+      ...(host
+        ? [
+            {
+              id: 'bus',
+              label: 'Board the team bus',
+              where: 'Back compound · bus door',
+              done: gs.travelledMd === gs.matchday || talk,
+              go: () =>
+                useStore
+                  .getState()
+                  .showToast(
+                    'The team bus waits in the back compound: board at the door (E).',
+                    'info',
+                    5000,
+                  ),
+            },
+          ]
+        : []),
+      {
+        id: 'talk',
+        label: 'Team talk',
+        where: host ? "Visitors' dressing room" : 'Dressing room',
+        done: talk,
+        go: open('preMatch'),
+      },
       { id: 'walk', label: 'Walk out to the match', where: 'Tunnel', done: false, go: act.advance },
     ],
   };

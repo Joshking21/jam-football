@@ -20,6 +20,10 @@ import type { TitleClub } from './titleLook';
 import { CLUBS_DATA } from '../core/world/clubs.data';
 import { resolveQuality } from '../render3d/quality';
 import { perfMark } from '../dev/perfMark';
+import { pressDayKey, type AskedQuestion } from './pressQuestions';
+import { PressAnswerCards } from './PressAnswerCards';
+import { BoardSummonsModal } from '../ui/components/BoardSummonsModal';
+import { FACaseModal } from '../ui/components/FACaseModal';
 
 /**
  * title: the backdrop of the title menu (ClubScene.startTitle). held: kept alive but not drawn under a full-screen 2D
@@ -51,6 +55,15 @@ function openClubScene(which: string) {
     const club = gs.clubs[gs.userClubId];
     if (!club) return;
     const fa = gs.activeFACase && !gs.activeFACase.resolved;
+    // The chairman called him in, or a League case waits: the meeting opens at the table.
+    if (gs.boardSummons) {
+      st.setBoardMeetingOpen('summons');
+      return;
+    }
+    if (fa) {
+      st.setBoardMeetingOpen('fa');
+      return;
+    }
     const conf = Math.round(club.boardConfidence);
     const mood = conf >= 70 ? 'pleased' : conf >= 45 ? 'watching' : 'worried';
     st.showToast(
@@ -79,6 +92,12 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
   const sceneRef = useRef<ClubScene | null>(null);
   const [prompt, setPrompt] = useState<string | null>(null);
   const [stewardLine, setStewardLine] = useState<string | null>(null);
+  const [pressAsk, setPressAsk] = useState<AskedQuestion | null>(null);
+  const [travel, setTravel] = useState<{ stadium: string; fixture: string; id: number } | null>(
+    null,
+  );
+  const boardMeetingOpen = useStore((st) => st.boardMeetingOpen);
+  const meetingState = useStore((st) => (st.boardMeetingOpen ? st.gameState : null));
   const [focusedHotspot, setFocusedHotspot] = useState<Hotspot | null>(null);
   const [tableSettled, setTableSettled] = useState(false);
   const [tactics3DMode, setTactics3DMode] = useState(true);
@@ -158,13 +177,54 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
 
     scene.setOnHotspotClick((_hotspotId, targetScreen) => {
       if (!targetScreen) return;
+      if (targetScreen === 'action:boardBus') {
+        // Away day: on the bus, the road, then their ground (the scene changes under the dark of the card).
+        const gs = useStore.getState().gameState;
+        const next = gs?.fixtures
+          .filter((f) => !f.result && (f.homeId === gs.userClubId || f.awayId === gs.userClubId))
+          .sort((a, b) => a.matchday - b.matchday)[0];
+        const host = next && gs ? gs.clubs[next.homeId] : undefined;
+        const mine = gs ? gs.clubs[gs.userClubId] : undefined;
+        setTravel(
+          host && mine
+            ? { stadium: host.stadium.name, fixture: `${host.name} v ${mine.name}`, id: Date.now() }
+            : { stadium: 'The away ground', fixture: '', id: Date.now() },
+        );
+        window.setTimeout(() => {
+          scene.arriveAway();
+          const st = useStore.getState();
+          if (st.gameState)
+            st.setGameState({ ...st.gameState, travelledMd: st.gameState.matchday });
+        }, 1300);
+        return;
+      }
       if (targetScreen === 'action:headHome') {
         // His car: home for the night, on to the next club day (the overnight card plays).
         useStore.getState().stepClubDay();
         return;
       }
       if (targetScreen.startsWith('scene:')) {
-        openClubScene(targetScreen.slice(6));
+        const which = targetScreen.slice(6);
+        // A press day: E at the top table takes his seat there, and the room's questions begin.
+        if (which === 'press_conference') {
+          const gs = useStore.getState().gameState;
+          const beat = scene.timeOfDayController.getBeat();
+          const pressDay = beat === 'friday_evening' || beat === 'matchday';
+          if (gs && pressDay && gs.roomPressDone !== pressDayKey(gs, beat)) {
+            if (scene.sitAt('seat_top_table')) return;
+          }
+        }
+        // A meeting due in the boardroom: he takes his chair first, then the papers come out.
+        if (which === 'board_meeting') {
+          const gs = useStore.getState().gameState;
+          const due =
+            !!gs && (!!gs.boardSummons || (!!gs.activeFACase && !gs.activeFACase.resolved));
+          if (due && scene.sitAt('seat_board')) {
+            window.setTimeout(() => openClubScene(which), 2200);
+            return;
+          }
+        }
+        openClubScene(which);
         return;
       }
       // Using the surface of the screen that is already current re-opens it (after Esc).
@@ -185,6 +245,7 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
       setPrompt(p);
     });
     scene.setOnStewardBanner(setStewardLine);
+    scene.setOnPressAsk(setPressAsk);
     scene.setOnLocationChange((loc) => {
       useStore.getState().updateLastLocation(loc);
       if (loc.room === 'training') useStore.getState().markWeekTask('trainingGround');
@@ -676,6 +737,7 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
       )}
 
       {mode === 'club' && <DayTransitionCard />}
+      {mode === 'club' && travel && <TravelCard travel={travel} onDone={() => setTravel(null)} />}
 
       {mode === 'club' && !loadingGone && (
         <ClubLoader
@@ -688,10 +750,60 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
       )}
 
       {/* Interaction HUD: quiet, in the room's own voice (5 Dec, with the top bar: no glowing boxes). */}
+      {mode === 'club' && boardMeetingOpen === 'summons' && meetingState && (
+        <BoardSummonsModal
+          gameState={meetingState}
+          onReply={(id) => useStore.getState().resolveBoardSummons(id)}
+          onClose={() => useStore.getState().setBoardMeetingOpen(null)}
+        />
+      )}
+      {mode === 'club' &&
+        boardMeetingOpen === 'fa' &&
+        meetingState?.activeFACase &&
+        !meetingState.activeFACase.resolved && (
+          <FACaseModal
+            faCase={meetingState.activeFACase}
+            player={meetingState.players[meetingState.activeFACase.playerId]}
+            onChoice={(c) => {
+              const st = useStore.getState();
+              st.resolveFACaseDecision(c);
+              st.setBoardMeetingOpen(null);
+            }}
+          />
+        )}
       {mode === 'club' && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 60, pointerEvents: 'none' }}>
           {prompt && !focusedHotspot && <WorldPrompt text={prompt} />}
-          {stewardLine && !focusedHotspot && (
+          {pressAsk && !focusedHotspot && (
+            <PressAnswerCards
+              ask={pressAsk}
+              onAnswer={(i) => {
+                const scene = sceneRef.current;
+                const q = scene?.answerPress(i);
+                const st = useStore.getState();
+                const gs = st.gameState;
+                const a = q?.question?.answers[i];
+                if (!scene || !q?.question || !a || !gs) return;
+                const res = st.answerRoomPress(
+                  q.question,
+                  a.id,
+                  q.journalist,
+                  !!q.pending,
+                  pressDayKey(gs, scene.timeOfDayController.getBeat()),
+                );
+                if (res) {
+                  const parts = [
+                    res.fansDelta && `Fans ${res.fansDelta > 0 ? '+' : ''}${res.fansDelta}`,
+                    res.boardDelta && `Board ${res.boardDelta > 0 ? '+' : ''}${res.boardDelta}`,
+                    res.squadMoraleDelta &&
+                      `Squad ${res.squadMoraleDelta > 0 ? '+' : ''}${res.squadMoraleDelta}`,
+                  ].filter(Boolean);
+                  if (parts.length) st.showToast(`${a.tone}: ${parts.join(' · ')}`, 'info', 3500);
+                }
+              }}
+            />
+          )}
+          {stewardLine && !focusedHotspot && !pressAsk && (
             <div
               style={{
                 position: 'absolute',
@@ -884,7 +996,10 @@ const CL_BANKS: { x: number; y: number; s: number; rot: number; beam: string }[]
   { x: 1670, y: 760, s: 1, rot: 6, beam: '-60,-560 60,-560 260,180 -520,180' },
 ];
 const CL_ORDER = [0, 3, 1, 2]; // the corner pylons first, as in the splash
-const CL_LAMPS = Array.from({ length: 15 }, (_, i) => ({ x: -40 + (i % 5) * 16.5, y: -16 + Math.floor(i / 5) * 14.5 }));
+const CL_LAMPS = Array.from({ length: 15 }, (_, i) => ({
+  x: -40 + (i % 5) * 16.5,
+  y: -16 + Math.floor(i / 5) * 14.5,
+}));
 const CL_STRIPES = [
   'M100 888 L315 888 L240 1080 L0 1080 Z',
   'M315 888 L530 888 L480 1080 L240 1080 Z',
@@ -943,7 +1058,12 @@ function ClubLoader({
       aria-valuetext={`${pct}% · ${stage}`}
       style={{ '--cl-accent': accent } as React.CSSProperties}
     >
-      <svg className="cl-scene" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden>
+      <svg
+        className="cl-scene"
+        viewBox="0 0 1920 1080"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden
+      >
         <defs>
           <linearGradient id="cl-beam" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#fff3d4" stopOpacity=".2" />
@@ -993,7 +1113,15 @@ function ClubLoader({
                 <circle className="cl-halo" r="190" fill="url(#cl-halo)" />
                 <rect x="-46" y="-22" width="92" height="50" fill="#0a0f18" />
                 {CL_LAMPS.map((l, j) => (
-                  <rect key={j} className="cl-lamp" x={l.x} y={l.y} width="13" height="11" rx="1.5" />
+                  <rect
+                    key={j}
+                    className="cl-lamp"
+                    x={l.x}
+                    y={l.y}
+                    width="13"
+                    height="11"
+                    rx="1.5"
+                  />
                 ))}
               </g>
             </g>
@@ -1006,7 +1134,15 @@ function ClubLoader({
         <path d="M140 668 L1780 668 L1820 880 L100 880 Z" fill={primary} opacity=".22" />
         <path d="M100 640 L1820 640 L1840 610 L80 610 Z" fill="#0f1521" />
         <rect x="80" y="604" width="1760" height="6" fill="#161e2d" />
-        <rect className="cl-fade" x="120" y="640" width="1680" height="3" fill={accent} opacity={lit ? 0.55 : 0.15} />
+        <rect
+          className="cl-fade"
+          x="120"
+          y="640"
+          width="1680"
+          height="3"
+          fill={accent}
+          opacity={lit ? 0.55 : 0.15}
+        />
         <text
           className="cl-text cl-fade"
           x="960"
@@ -1020,7 +1156,14 @@ function ClubLoader({
           {stadium}
         </text>
         <rect x="936" y="842" width="48" height="38" fill="#1a2232" />
-        <rect className="cl-fade" x="944" y="850" width="32" height="30" fill={lit >= 2 ? '#d8b56a' : '#2a2416'} />
+        <rect
+          className="cl-fade"
+          x="944"
+          y="850"
+          width="32"
+          height="30"
+          fill={lit >= 2 ? '#d8b56a' : '#2a2416'}
+        />
         <path d="M100 880 L1820 880 L1820 888 L100 888 Z" fill="#0a0e16" />
         <g clipPath="url(#cl-pitch)">
           <rect y="888" width="1920" height="192" fill="#0f1d14" />
@@ -1059,7 +1202,15 @@ function ClubLoader({
           </foreignObject>
         )}
         <g className="cl-in cl-text" style={{ animationDelay: '120ms' }}>
-          <text x="960" y="360" textAnchor="middle" fontSize="20" fontWeight="600" letterSpacing="10" fill="rgba(236,230,216,.55)">
+          <text
+            x="960"
+            y="360"
+            textAnchor="middle"
+            fontSize="20"
+            fontWeight="600"
+            letterSpacing="10"
+            fill="rgba(236,230,216,.55)"
+          >
             FLOODLIT · A SEASON IN THE DUGOUT
           </text>
           <text
@@ -1075,15 +1226,55 @@ function ClubLoader({
             {name}
           </text>
           {[0, 1, 2, 3].map((i) => (
-            <rect key={i} className={`cl-pip${i < lit ? ' is-on' : ''}`} x={912 + i * 22} y="508" width="18" height="3" />
+            <rect
+              key={i}
+              className={`cl-pip${i < lit ? ' is-on' : ''}`}
+              x={912 + i * 22}
+              y="508"
+              width="18"
+              height="3"
+            />
           ))}
-          <text x="960" y="540" textAnchor="middle" fontSize="15" fontWeight="600" letterSpacing="5" fill="rgba(236,230,216,.62)">
+          <text
+            x="960"
+            y="540"
+            textAnchor="middle"
+            fontSize="15"
+            fontWeight="600"
+            letterSpacing="5"
+            fill="rgba(236,230,216,.62)"
+          >
             {stage.toUpperCase()} · {pct}%
           </text>
         </g>
 
         <rect className="cl-flash" width="1920" height="1080" fill="#fff3d4" />
       </svg>
+    </div>
+  );
+}
+
+/** The road to an away ground: the bus pulls out under the dark, their stadium's name comes up, and he is there. */
+function TravelCard({
+  travel,
+  onDone,
+}: {
+  travel: { stadium: string; fixture: string; id: number };
+  onDone: () => void;
+}) {
+  useEffect(() => {
+    const t = window.setTimeout(onDone, 3600);
+    return () => window.clearTimeout(t);
+  }, [travel, onDone]);
+  return (
+    <div key={travel.id} className="day-card travel-card" role="status" aria-live="polite">
+      <div className="day-card__night">On the road</div>
+      <div className="day-card__next">
+        <span>{travel.stadium}</span>
+        <i aria-hidden />
+        <b>Away day</b>
+      </div>
+      {travel.fixture && <div className="travel-card__fixture">{travel.fixture}</div>}
     </div>
   );
 }

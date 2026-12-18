@@ -10,6 +10,7 @@ import { formatMoney } from '../../core/math';
 import { Player } from '../../core/types';
 import { DisciplineIncidentModal } from '../components/DisciplineIncidentModal';
 import { FACaseModal } from '../components/FACaseModal';
+import { AwardCeremony } from '../components/AwardCeremony';
 import { RushBackModal } from '../components/RushBackModal';
 import {
   Calendar,
@@ -29,6 +30,7 @@ export const WeekSummaryScreen: React.FC = () => {
   const resolveDisciplineDecision = useStore((state) => state.resolveDisciplineDecision);
   const resolveFACaseDecision = useStore((state) => state.resolveFACaseDecision);
   const resolveRushBackOffer = useStore((state) => state.resolveRushBackOffer);
+  const dismissAwardCeremony = useStore((state) => state.dismissAwardCeremony);
 
   if (!gameState) return null;
 
@@ -487,12 +489,19 @@ export const WeekSummaryScreen: React.FC = () => {
       )}
 
       {/* League / FA case: the chairman's summons (core/people/faCases.ts) */}
-      {gameState.activeFACase && !gameState.activeFACase.resolved && !(gameState.activeIncident && !gameState.activeIncident.resolved) && (
-        <FACaseModal
-          faCase={gameState.activeFACase}
-          player={gameState.players[gameState.activeFACase.playerId]}
-          onChoice={resolveFACaseDecision}
-        />
+      {gameState.activeFACase &&
+        !gameState.activeFACase.resolved &&
+        !(gameState.activeIncident && !gameState.activeIncident.resolved) && (
+          <FACaseModal
+            faCase={gameState.activeFACase}
+            player={gameState.players[gameState.activeFACase.playerId]}
+            onChoice={resolveFACaseDecision}
+          />
+        )}
+
+      {/* The monthly award presentation, before anything else this week */}
+      {gameState.awardCeremony && (
+        <AwardCeremony gameState={gameState} onDone={dismissAwardCeremony} />
       )}
 
       {/* Rushing Player Back Modal (§12.19.2) */}

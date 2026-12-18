@@ -26,6 +26,6 @@ describe('press room questions', () => {
     const gs = createNewGame({ seed: 1234, userClubId: 'c01' });
     const q = pressQuestions(gs, 'matchday', 3)[0]!;
     gs.pendingPress = { id: 'p', context: 'POST_WIN', journalist: q.journalist, question: { id: 'zz', context: ['POST_WIN'], text: 'Pending?', voText: '', answers: [] } };
-    expect(pressQuestions(gs, 'matchday', 3)[0]).toEqual({ journalist: q.journalist, text: 'Pending?' });
+    expect(pressQuestions(gs, 'matchday', 3)[0]).toMatchObject({ journalist: q.journalist, text: 'Pending?', pending: true });
   });
 });

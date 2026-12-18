@@ -39,6 +39,15 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
         opens: { action: 'headHome' },
       },
       {
+        // Away days only (ClubScene.hotspotAvailable): the team bus waits at the kerb for him to board.
+        id: 'team_bus_door',
+        name: 'Team Bus · Board for the away game',
+        position: [28.6, 1.2, -3.6],
+        radius: 2.2,
+        room: 'exterior',
+        opens: { action: 'boardBus' },
+      },
+      {
         id: 'back_staff_door',
         name: 'Players & Staff Entrance · Corridor',
         position: [19.0, 1.1, -0.75],

@@ -58,6 +58,7 @@ import {
 import { checkConversationTriggers, evaluatePromisesAfterMatch } from '../player/conversations';
 import { generateMatchNews, checkRivalRumour } from '../news/news';
 import { advanceWindowRound } from '../transfers/transfers';
+import { afterUserMatch, checkBoardSummons } from './boardSummons';
 import {
   applyPositionTraining,
   computeWeeklyCohesion,
@@ -285,6 +286,20 @@ export function applyMatchResults(
     if (p.suspendedMatches > 0 && p.clubId && playingClubs.has(p.clubId)) {
       p.suspendedMatches -= 1;
     }
+  }
+
+  // The board's summons / ultimatum: the user's points this round.
+  const userFixture = next.fixtures.find(
+    (f) =>
+      f.matchday === currentMatchday &&
+      results[f.id] &&
+      (f.homeId === next.userClubId || f.awayId === next.userClubId),
+  );
+  if (userFixture) {
+    const r = results[userFixture.id]!;
+    const mine = userFixture.homeId === next.userClubId ? r.homeGoals : r.awayGoals;
+    const theirs = userFixture.homeId === next.userClubId ? r.awayGoals : r.homeGoals;
+    afterUserMatch(next, mine > theirs ? 3 : mine === theirs ? 1 : 0);
   }
 
   // 1. Update fixtures
@@ -1244,19 +1259,8 @@ export function runWeeklyProcessing(state: GameState): GameState {
     }
 
     // 3. User Club Sacking & Board Warnings (§12.7, §12.11)
-    if (userClub.boardConfidence < BALANCE.board.warningThreshold && !next.boardWarningSent) {
-      next.counters.inbox++;
-      next.inbox.unshift({
-        id: `inbox_${next.counters.inbox}`,
-        matchday: currentMatchday,
-        kind: 'Board',
-        title: 'Final Warning Regarding Recent Performance',
-        body: `The board of ${userClub.name} is deeply concerned by recent performances and results. Immediate improvement is required if you are to retain your position.`,
-        read: false,
-        requiresAction: false,
-      });
-      next.boardWarningSent = true;
-    }
+    // The chairman calls him in: halfway review at MD 9, an ultimatum on the first fall below the warning line.
+    checkBoardSummons(next, BALANCE.board.warningThreshold);
 
     // Board praise when confidence >= 80 for the first time (§12.11)
     if (userClub.boardConfidence >= BALANCE.board.praiseThreshold && !next.boardPraiseSent) {
@@ -1274,8 +1278,9 @@ export function runWeeklyProcessing(state: GameState): GameState {
     }
 
     if (
-      currentMatchday >= BALANCE.board.sackingMatchdayStart &&
-      userClub.boardConfidence < BALANCE.board.sackingThreshold
+      (currentMatchday >= BALANCE.board.sackingMatchdayStart &&
+        userClub.boardConfidence < BALANCE.board.sackingThreshold) ||
+      next.boardUltimatum?.failed
     ) {
       next.phase = 'Sacked';
       return next;

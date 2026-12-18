@@ -184,7 +184,15 @@ export class TeamBusController {
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
-  private drawDestinationLed(club: Club) {
+  /** An away day: the LED reads where the bus is going. Null puts back the club's own line. */
+  public setDestination(text: string | null) {
+    if (this.ledClub) this.drawDestinationLed(this.ledClub, text);
+  }
+
+  private ledClub: Club | null = null;
+
+  private drawDestinationLed(club: Club, text: string | null = null) {
+    this.ledClub = club;
     if (typeof document === 'undefined' || !this.busRoot) return;
     const c = document.createElement('canvas');
     c.width = 512;
@@ -196,7 +204,7 @@ export class TeamBusController {
     g.font = "700 38px 'Barlow Condensed', monospace";
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(`${club.shortName.toUpperCase()}  ·  FIRST TEAM`, c.width / 2, c.height / 2 + 2);
+    g.fillText(text ?? `${club.shortName.toUpperCase()}  ·  FIRST TEAM`, c.width / 2, c.height / 2 + 2);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.flipY = false; // glTF UVs on Blender plane() meshes
@@ -298,6 +306,27 @@ export class TeamBusController {
     });
   }
 
+  /** Away day: the squad files out of the Players' Entrance and onto the parked bus, one by one (looping no more). */
+  public startBoarding() {
+    this.snapParked();
+    this.boarding = true;
+    this.spawnDisembarkSquad();
+    this.squad.forEach((p, i) => (p.delay = 0.6 + i * 1.6));
+  }
+
+  /** Back to arriving (home days) and the squad off the stage. */
+  public stopBoarding() {
+    this.boarding = false;
+    this.clearSquad();
+  }
+
+  /** True once every man is on board (away day). */
+  public allAboard(): boolean {
+    return this.boarding && this.squad.every((p) => p.done);
+  }
+
+  private boarding = false;
+
   private spawnDisembarkSquad() {
     this.clearSquad();
     this.men.forEach((man, i) => {
@@ -368,8 +397,11 @@ export class TeamBusController {
       this.doorOpen = Math.min(1, this.doorOpen + dt * 1.5);
       this.applyDoor();
       // Update squad players walking from kerbside bus door (28.5, -3.5) into Players' Entrance (18.8, -0.75)
-      const start = new THREE.Vector3(28.5, 0, -3.5);
-      const end = new THREE.Vector3(18.7, 0, -0.75);
+      // Away day: the other way, from the entrance onto the bus.
+      const door = new THREE.Vector3(28.5, 0, -3.5);
+      const entrance = new THREE.Vector3(18.7, 0, -0.75);
+      const start = this.boarding ? entrance : door;
+      const end = this.boarding ? door : entrance;
       const walkYaw = Math.atan2(end.x - start.x, end.z - start.z);
       const sideDir = new THREE.Vector3(Math.cos(walkYaw), 0, -Math.sin(walkYaw));
       for (const p of this.squad) {

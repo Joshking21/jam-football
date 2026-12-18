@@ -213,22 +213,23 @@ describe('Finances, Board and Fans System (SPEC §12.7, §12.10, §12.14)', () =
       expect(next.clubs['c01']!.boardConfidence).toBe(51);
     });
 
-    it('generates a single final warning when confidence drops below 25', () => {
+    it('calls him to the boardroom once (the ultimatum summons) when confidence drops below 25', () => {
       const state = createTestGame('c01');
       state.matchday = 3;
       state.clubs['c01']!.boardConfidence = 20;
 
       const week1 = runWeeklyProcessing(state);
       expect(week1.boardWarningSent).toBe(true);
+      expect(week1.boardSummons?.kind).toBe('ultimatum');
       const warnings = week1.inbox.filter(
-        (i) => i.kind === 'Board' && i.title.includes('Final Warning'),
+        (i) => i.kind === 'Board' && i.title.includes('My boardroom'),
       );
       expect(warnings.length).toBe(1);
 
       // Subsequent week below 25 does NOT spam additional warnings
       const week2 = runWeeklyProcessing(week1);
       const warnings2 = week2.inbox.filter(
-        (i) => i.kind === 'Board' && i.title.includes('Final Warning'),
+        (i) => i.kind === 'Board' && i.title.includes('My boardroom'),
       );
       expect(warnings2.length).toBe(1);
     });

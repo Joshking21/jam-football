@@ -805,6 +805,10 @@ export interface GameState {
   inbox: InboxItem[];
   news: NewsItem[];
   pressHistory: string[]; // question ids already asked
+  /** The press day answered at the 3D top table ('<matchday>:<beat>'), so the room can't be farmed. */
+  roomPressDone?: string;
+  /** The matchday he took the team bus to an away ground. */
+  travelledMd?: number;
   conversationsHistory: string[];
   activeConversation?: ActiveConversation | null; // pending player conversation (§12.9)
   tutorial: { step: number; done: boolean };
@@ -814,6 +818,10 @@ export interface GameState {
   focusBoost?: number; // team-wide z-unit boost from pre-match team talk (§12.8)
   awards: SeasonAwards | null;
   boardWarningSent?: boolean;
+  /** The chairman has called him to the boardroom (core/game/boardSummons.ts), until he goes or the next match. */
+  boardSummons?: BoardSummons | null;
+  /** The board's ultimatum after a summons: points needed from the next few games, and how it is going. */
+  boardUltimatum?: BoardUltimatum | null;
   boardPraiseSent?: boolean;
   shortlist?: PlayerId[];
   scoutedThisMatchday?: PlayerId[];
@@ -827,6 +835,8 @@ export interface GameState {
   /** A League / FA case waiting on the manager (the chairman's summons), and the matchdays cases were opened. */
   activeFACase?: FACase | null;
   monthlyAwards?: MonthlyAward[];
+  /** The user's monthly award(s) to present on the week summary (AwardCeremony), until he has seen it. */
+  awardCeremony?: AwardCeremony | null;
   /** Season totals at the last monthly award (goals, assists, rating sum, rated apps, clean sheets). */
   awardSnapshot?: Record<string, [number, number, number, number, number]>;
   faCaseMatchdays?: number[];
@@ -856,6 +866,22 @@ export type PressContext =
   | 'PLAYER_CRITICISM'
   | 'TRANSFER_RUMOUR'
   | 'OPENING_DAY';
+
+export interface BoardSummons {
+  kind: 'halfway' | 'ultimatum';
+  matchday: number;
+}
+
+export interface BoardUltimatum {
+  startMatchday: number;
+  games: number;
+  pointsNeeded: number;
+  played: number;
+  points: number;
+  /** Board confidence gained if he makes it. */
+  reward: number;
+  failed?: boolean;
+}
 
 export interface Journalist {
   id: string;
@@ -1219,6 +1245,15 @@ export interface DisciplineIncident {
 }
 
 /** A monthly award (core/game/monthlyAwards.ts). */
+export interface AwardCeremony {
+  matchday: number;
+  month: number;
+  /** His Manager of the Month block: played, won, drawn, lost, points, goal difference. */
+  manager?: { gp: number; w: number; d: number; l: number; pts: number; gd: number };
+  /** His player's Player of the Month block. */
+  player?: { id: PlayerId; apps: number; avg: number; goals: number; assists: number; cleanSheets: number };
+}
+
 export interface MonthlyAward {
   matchday: number;
   month: number;

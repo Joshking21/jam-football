@@ -272,3 +272,62 @@ export function applyPressAnswer(
     tone: answer?.tone ?? 'Measured',
   };
 }
+
+/**
+ * A question from the rest of the room at the 3D top table (not the game's own pending conference): the same
+ * answer effects at a fraction (default half), without a next-match condition, and a headline for the paper /
+ * office TV when the answer is a strong one.
+ */
+export function applyRoomPressAnswer(
+  gameState: GameState,
+  question: PressQuestion,
+  answerId: string,
+  scale = 0.5,
+): PressAnswerResult {
+  const userClub = gameState.clubs[gameState.userClubId];
+  const answer = question.answers.find((a) => a.id === answerId);
+  const r = (v: number | undefined) => Math.round((v ?? 0) * scale);
+  const fansDelta = r(answer?.effects.fans);
+  const boardDelta = r(answer?.effects.board);
+  const squadMoraleDelta = r(answer?.effects.squadMorale);
+  if (userClub) {
+    userClub.fanMood = clamp(userClub.fanMood + fansDelta, 0, 100);
+    userClub.boardConfidence = clamp(userClub.boardConfidence + boardDelta, 0, 100);
+    if (squadMoraleDelta !== 0) {
+      for (const p of Object.values(gameState.players)) {
+        if (p.clubId === userClub.id) p.morale = clamp(p.morale + squadMoraleDelta, 0, 100);
+      }
+    }
+  }
+  if (!gameState.pressHistory.includes(question.id)) gameState.pressHistory.push(question.id);
+  return {
+    fansDelta,
+    boardDelta,
+    squadMoraleDelta,
+    playerMoraleDelta: 0,
+    managerSpeech: answer?.text ?? '',
+    tone: answer?.tone ?? 'Measured',
+  };
+}
+
+/** Front-page line for a press answer worth printing (strong words either way), or null. */
+export function pressHeadline(
+  gameState: GameState,
+  answerText: string,
+  tone: string,
+  journalist: Journalist,
+  weight: number,
+): void {
+  if (Math.abs(weight) < 3) return;
+  const club = gameState.clubs[gameState.userClubId];
+  if (!club) return;
+  const quote = answerText.length > 90 ? `${answerText.slice(0, 87).trimEnd()}...` : answerText;
+  gameState.news.unshift({
+    id: `news_press_${gameState.matchday}_${gameState.news.length}`,
+    matchday: gameState.matchday,
+    headline: `${club.shortName} boss: "${quote}"`,
+    body: `Speaking to ${journalist.name} of ${journalist.outlet}, the ${club.name} manager struck a ${tone.toLowerCase()} note.`,
+    clubIds: [club.id],
+    playerIds: [],
+  });
+}

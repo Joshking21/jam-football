@@ -1842,3 +1842,30 @@ body.reduce-motion .title__tonight {
 .mtp-actions button:hover {
   background: rgba(255, 255, 255, 0.12);
 }
+
+/* Press answers at the top table (club3d/PressAnswerCards.tsx) */
+.press-answer-card {
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+.press-answer-card:hover,
+.press-answer-card:focus-visible {
+  background: rgba(26, 34, 50, 0.96) !important;
+  border-color: var(--club-secondary, #f2b705) !important;
+  transform: translateY(-2px);
+  outline: none;
+}
+
+/* Away day travel card (ClubSpacesCanvas TravelCard): the day card held longer, with the fixture under it */
+.travel-card {
+  animation: day-card 3.6s ease-in-out forwards !important;
+}
+.travel-card .day-card__night,
+.travel-card .day-card__next {
+  animation-duration: 2.4s;
+}
+.travel-card__fixture {
+  font-size: 15px;
+  letter-spacing: 0.24em;
+  color: #8592ad;
+  animation: day-card-night 2.4s ease-in-out forwards;
+}

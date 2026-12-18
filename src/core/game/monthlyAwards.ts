@@ -6,7 +6,7 @@
 //   MOTM: points per game in the block, plus a bonus for beating better-known clubs and for goal difference. The
 //         user's win lifts the board and the fans, and puts a plaque on the office shelf / in the trophy cabinet.
 // Block stats are the season totals minus a snapshot taken at the last award.
-import type { ClubId, GameState, MonthlyAward, NewsItem, PlayerId } from '../types';
+import type { AwardCeremony, ClubId, GameState, MonthlyAward, NewsItem, PlayerId } from '../types';
 import { BALANCE } from '../../config/balance';
 import { clamp } from '../math';
 
@@ -27,7 +27,7 @@ export function applyMonthlyAwards(next: GameState): MonthlyAward | null {
   const snap = (next.awardSnapshot ?? {}) as Record<string, Snap>;
 
   // Player of the Month
-  let best: { id: PlayerId; score: number } | null = null;
+  let best: { id: PlayerId; score: number; block: Snap } | null = null;
   const fresh: Record<string, Snap> = {};
   for (const [id, p] of Object.entries(next.players)) {
     const s = p.stats;
@@ -47,11 +47,15 @@ export function applyMonthlyAwards(next: GameState): MonthlyAward | null {
       cfg.potmWeights.goals * clamp(goals / 4, 0, 1) +
       cfg.potmWeights.assists * clamp(assists / 3, 0, 1) +
       cfg.potmWeights.cleanSheets * clamp(clean / 3, 0, 1);
-    if (!best || score > best.score || (score === best.score && id < best.id)) best = { id: id as PlayerId, score };
+    if (!best || score > best.score || (score === best.score && id < best.id))
+      best = { id: id as PlayerId, score, block: [goals, assists, avg, apps, clean] };
   }
 
   // Manager of the Month
-  const table = new Map<ClubId, { pts: number; gp: number; gd: number; upset: number }>();
+  const table = new Map<
+    ClubId,
+    { pts: number; gp: number; gd: number; upset: number; w: number; d: number }
+  >();
   for (const f of next.fixtures) {
     if (!f.result || f.matchday < from || f.matchday > md) continue;
     for (const side of ['home', 'away'] as const) {
@@ -59,11 +63,13 @@ export function applyMonthlyAwards(next: GameState): MonthlyAward | null {
       const opp = side === 'home' ? f.awayId : f.homeId;
       const gf = side === 'home' ? f.result.homeGoals : f.result.awayGoals;
       const ga = side === 'home' ? f.result.awayGoals : f.result.homeGoals;
-      const row = table.get(id) ?? { pts: 0, gp: 0, gd: 0, upset: 0 };
+      const row = table.get(id) ?? { pts: 0, gp: 0, gd: 0, upset: 0, w: 0, d: 0 };
       row.gp += 1;
       row.gd += gf - ga;
       const pts = gf > ga ? 3 : gf === ga ? 1 : 0;
       row.pts += pts;
+      if (pts === 3) row.w += 1;
+      else if (pts === 1) row.d += 1;
       const gap = (next.clubs[opp]?.reputation ?? 3) - (next.clubs[id]?.reputation ?? 3);
       if (pts > 0 && gap > 0) row.upset += gap * (pts === 3 ? 1 : 0.4);
       table.set(id, row);
@@ -78,13 +84,20 @@ export function applyMonthlyAwards(next: GameState): MonthlyAward | null {
   next.awardSnapshot = fresh;
   if (!best || !motm) return null;
 
-  const award: MonthlyAward = { matchday: md, month, potm: best.id, potmClub: next.players[best.id]!.clubId!, motm: motm.id };
+  const award: MonthlyAward = {
+    matchday: md,
+    month,
+    potm: best.id,
+    potmClub: next.players[best.id]!.clubId!,
+    motm: motm.id,
+  };
   next.monthlyAwards = [...(next.monthlyAwards ?? []), award];
 
   const p = next.players[best.id]!;
   p.morale = clamp(p.morale + cfg.potmMorale, 0, 100);
   const user = next.clubs[next.userClubId];
-  if (user && p.clubId === user.id) user.cohesion = clamp((user.cohesion ?? 50) + cfg.potmCohesion, 0, 100);
+  if (user && p.clubId === user.id)
+    user.cohesion = clamp((user.cohesion ?? 50) + cfg.potmCohesion, 0, 100);
   if (user && motm.id === user.id) {
     user.boardConfidence = clamp(user.boardConfidence + cfg.motmBoard, 0, 100);
     user.fanMood = clamp(user.fanMood + cfg.motmFans, 0, 100);
@@ -111,5 +124,43 @@ export function applyMonthlyAwards(next: GameState): MonthlyAward | null {
     },
   ];
   next.news.unshift(...news);
+
+  // His own award(s): a letter from the League with the block's numbers, and the presentation on the week summary.
+  const mine = user && motm.id === user.id;
+  const myPlayer = user && p.clubId === user.id;
+  if (user && (mine || myPlayer)) {
+    const cer: AwardCeremony = { matchday: md, month };
+    const lines: string[] = [];
+    if (mine) {
+      const r = table.get(user.id)!;
+      cer.manager = { gp: r.gp, w: r.w, d: r.d, l: r.gp - r.w - r.d, pts: r.pts, gd: r.gd };
+      lines.push(
+        `Manager of the Month: ${r.w} won, ${r.d} drawn, ${r.gp - r.w - r.d} lost, ${r.pts} points from ${r.gp} games (goal difference ${r.gd >= 0 ? '+' : ''}${r.gd}).`,
+      );
+    }
+    if (myPlayer) {
+      const [g, a, avg, apps, cs] = best.block;
+      cer.player = { id: p.id, apps, avg, goals: g, assists: a, cleanSheets: cs };
+      lines.push(
+        `Player of the Month: ${p.firstName} ${p.lastName}, ${avg.toFixed(2)} average over ${apps} games, ${g} goals, ${a} assists${cs ? `, ${cs} clean sheets` : ''}.`,
+      );
+    }
+    next.awardCeremony = cer;
+    next.counters.inbox++;
+    next.inbox.unshift({
+      id: `inbox_${next.counters.inbox}`,
+      matchday: md,
+      kind: 'League',
+      title:
+        mine && myPlayer
+          ? 'League awards: a double for the club'
+          : mine
+            ? 'League awards: Manager of the Month'
+            : `League awards: ${p.lastName} is Player of the Month`,
+      body: `Congratulations from the League on the ${name} block of the season. ${lines.join(' ')} The plaque has been delivered to the club and is going into the trophy cabinet in the corridor.`,
+      read: false,
+      requiresAction: false,
+    });
+  }
   return award;
 }

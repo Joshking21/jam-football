@@ -9,6 +9,15 @@ import type { TimeOfDayBeat } from './types';
 export interface AskedQuestion {
   journalist: Journalist;
   text: string;
+  /** The question with its answers (names filled in), for the coach to answer at the top table. */
+  question?: PressQuestion;
+  /** The game's own pending press conference (full effects; the rest of the room counts for half). */
+  pending?: boolean;
+}
+
+/** The key that marks a press day as answered (GameState.roomPressDone), so it can't be farmed. */
+export function pressDayKey(gs: GameState, beat: TimeOfDayBeat): string {
+  return `${gs.matchday}:${beat}`;
 }
 
 const hash = (s: string) => {
@@ -56,7 +65,7 @@ export function pressContexts(gs: GameState, beat: TimeOfDayBeat): PressContext[
 }
 
 /** Up to `n` questions for today, each from a journalist (none asks twice in a row), names filled in. */
-export function pressQuestions(gs: GameState, beat: TimeOfDayBeat, n = 4): AskedQuestion[] {
+export function pressQuestions(gs: GameState, beat: TimeOfDayBeat, n = 3): AskedQuestion[] {
   const journalists = getJournalists();
   const all = getAllPressQuestions();
   const me = gs.clubs[gs.userClubId];
@@ -80,7 +89,7 @@ export function pressQuestions(gs: GameState, beat: TimeOfDayBeat, n = 4): Asked
   const used = new Set<string>();
   const pending = gs.pendingPress;
   if (pending) {
-    out.push({ journalist: pending.journalist, text: pending.question.text });
+    out.push({ journalist: pending.journalist, text: pending.question.text, question: pending.question, pending: true });
     used.add(pending.question.id);
   }
   const seed = hash(`${gs.seed}:${gs.matchday}:${beat}`);
@@ -94,7 +103,8 @@ export function pressQuestions(gs: GameState, beat: TimeOfDayBeat, n = 4): Asked
     const prev = out[out.length - 1]?.journalist.id;
     const choices = journalists.filter((j) => j.id !== prev);
     const journalist = choices[(seed + out.length) % choices.length] ?? journalists[0]!;
-    out.push({ journalist, text: replaceTokens(q.text, tokens) });
+    const answers = q.answers.map((a) => ({ ...a, text: replaceTokens(a.text, tokens).replace(/\{player\}/g, 'the lad') }));
+    out.push({ journalist, text: replaceTokens(q.text, tokens), question: { ...q, answers } });
     if (out.length >= n) break;
   }
   return out;

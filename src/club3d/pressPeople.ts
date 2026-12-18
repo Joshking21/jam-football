@@ -33,7 +33,7 @@ import { restPalms, restWeight, settleArms, type ArmRest } from '../render3d/arm
 import { PersonMotion } from './motion';
 import { MouthAnimator } from './mouth';
 import { hipOffset, sitAmount, SIT_CLIP_SECONDS, SIT_REACH } from './sit';
-import { pressMood, pressQuestions, type AskedQuestion, type PressMood } from './pressQuestions';
+import { pressDayKey, pressMood, pressQuestions, type AskedQuestion, type PressMood } from './pressQuestions';
 import type { RoomId, TimeOfDayBeat } from './types';
 import { pressCameraCount } from './pressModel';
 
@@ -191,7 +191,9 @@ export class PressPeople {
   private state: GameState | null = null;
   private questions: AskedQuestion[] = [];
   /** The press conference: not started, asking question i, or over (they leave once he stands). */
-  private session: { i: number; wait: number; asked: number } | null = null;
+  private session: { i: number; wait: number; asked: number; awaiting: AskedQuestion | null } | null = null;
+  /** The photographers fire together for this long (a strong answer). */
+  private burstT = 0;
   private over = false;
   private coachWasIn = false;
   private attention = 0;
@@ -200,6 +202,8 @@ export class PressPeople {
   private flashAt: THREE.Vector3 | null = null;
   /** Shows a caption (the asker's name and question), or clears it. */
   public onCaption: ((text: string | null) => void) | null = null;
+  /** A question waiting for the coach's answer (the answer cards), or null to take them away. */
+  public onAsk: ((q: AskedQuestion | null) => void) | null = null;
 
   constructor() {
     this.group.name = 'PressPeople';
@@ -544,6 +548,8 @@ export class PressPeople {
       }
       // Photographers: rest, then a spell with the camera up and a few frames fired; more often at the table.
       c.next -= dt;
+      // A strong answer: every camera goes up at once and fires fast.
+      if (this.burstT > 0 && !c.shooting) c.next = 0;
       if (c.next <= 0) {
         c.shooting = !c.shooting;
         const shoot = c.actions.get('Shoot');
@@ -568,7 +574,7 @@ export class PressPeople {
           (c.flash.material as THREE.SpriteMaterial).opacity = 1;
           c.flash.visible = true;
           this.flashAt = c.flash.position.clone();
-          c.flashT = atTable ? 0.6 + Math.random() * 1.8 : 1.5 + Math.random() * 3;
+          c.flashT = this.burstT > 0 ? 0.12 + Math.random() * 0.25 : atTable ? 0.6 + Math.random() * 1.8 : 1.5 + Math.random() * 3;
         }
       }
       if (c.flash?.visible) {
@@ -606,7 +612,8 @@ export class PressPeople {
     this.state = gs;
     this.cameras = pressCameraCount(gs);
     this.mood = pressMood(gs);
-    if (this.beat) {
+    // Mid-conference the questions stay as asked (answering the pending one changes the state).
+    if (this.beat && !this.session) {
       this.questions = pressQuestions(gs, this.beat);
       this.placeGuest(gs, this.beat);
     }
@@ -617,6 +624,7 @@ export class PressPeople {
     this.session = null;
     this.over = false;
     this.onCaption?.(null);
+    this.onAsk?.(null);
     if (this.state) {
       this.questions = pressQuestions(this.state, beat);
       this.placeGuest(this.state, beat);
@@ -631,6 +639,44 @@ export class PressPeople {
       r.cross = r !== this.guest && (this.mood === 'hostile' || this.mood === 'shock') && k++ % 2 === 0;
       this.seatNow(r, 0);
     }
+    // Already answered today (this visit or before a reload): the room has emptied.
+    if (this.state && this.state.roomPressDone === pressDayKey(this.state, beat)) {
+      this.over = true;
+      for (const r of this.people) r.pose = 'gone';
+    }
+  }
+
+  /**
+   * The coach answers the question waiting (by its index among the answers): the room reacts to what he said
+   * (warm words clapped, fighting talk met with wagging fingers and a burst of flashes, a dull one with crossed
+   * arms), his words show as the caption, and the next question follows. Returns the question answered.
+   */
+  answer(index: number): AskedQuestion | null {
+    const s = this.session;
+    const q = s?.awaiting;
+    const a = q?.question?.answers[index];
+    if (!s || !q || !a) return null;
+    s.awaiting = null;
+    this.onAsk?.(null);
+    this.onCaption?.(`You: “${a.text}”`);
+    const e = a.effects;
+    const warmth = (e.fans ?? 0) + (e.squadMorale ?? 0);
+    const spicy = /combative|defiant|dismissive|furious|aggressive|blunt|critical|ruthless|cheeky|challenging|frustrated|stubborn|bold|psychological/i.test(a.tone);
+    const free = this.free().sort(() => Math.random() - 0.5);
+    if (spicy) {
+      this.burstT = 2.2;
+      free.slice(0, 2).forEach((r, k) => (r.queued = { name: k === 0 ? 'SitWagNo' : 'SitHandsHead', wait: 0.5 + k * 0.7 }));
+    } else if (warmth >= 3) {
+      this.burstT = 1;
+      free.slice(0, 3).forEach((r, k) => (r.queued = { name: 'SitClap', wait: 0.4 + k * 0.3 }));
+    } else if (warmth < 0 || (e.board ?? 0) < 0) {
+      free.slice(0, 2).forEach((r, k) => (r.queued = { name: 'SitArmsCrossed', wait: 0.6 + k * 0.8 }));
+    } else {
+      this.burstT = 0.6;
+    }
+    // The answer reads on screen, then the next hand goes up.
+    s.wait = 2.5 + a.text.length / 18;
+    return q;
   }
 
   /** The reporters who can react now: sat, quiet, nothing playing. */
@@ -684,6 +730,7 @@ export class PressPeople {
     this.coachWasIn = inRoom;
     this.attention = Math.max(0, this.attention - dt);
     this.conference(dt, coachAtTable);
+    this.burstT = Math.max(0, this.burstT - dt);
     const coachHead = coach ? coach.clone().setY(coachAtTable ? TOP_TABLE_HEAD.y : 1.65) : null;
     this.updateCrew(dt, inRoom ? coachHead : null, coachAtTable);
     const asker = this.people.find((p) => p.speaking);
@@ -728,13 +775,23 @@ export class PressPeople {
       return;
     }
     if (!this.session) {
-      this.session = { i: 0, wait: 2.5, asked: 0 };
+      this.session = { i: 0, wait: 2.5, asked: 0, awaiting: null };
+      this.thanked = false;
       this.greet();
     }
     const s = this.session;
+    if (s.awaiting) return;
     if (this.people.some((p) => p.speaking || p.pose === 'rising' || p.pose === 'sitting' || p.then)) return;
     s.wait -= dt;
-    if (s.wait > 0 || s.i >= this.questions.length) return;
+    if (s.wait > 0) return;
+    if (s.i >= this.questions.length) {
+      // All answered: thanks from the front row, and the room starts to pack up once he stands.
+      if (!this.thanked && s.asked > 0) {
+        this.thanked = true;
+        this.onCaption?.('That’s all we have time for. Thank you, gaffer.');
+      }
+      return;
+    }
     const q = this.questions[s.i]!;
     const askers = this.people.filter((p) => p !== this.guest && !p.who.extra);
     const r = askers.find((p) => p.who.id === q.journalist.id) ?? askers[s.i % askers.length];
@@ -753,9 +810,15 @@ export class PressPeople {
       this.play(r, 'SitTalk', 0.4);
     }
     this.answerReaction(r);
-    // Then the coach's answer: a pause before the next.
+    // Then the coach's answer: he picks it (the answer cards); a question without answers just gets a pause.
+    if (q.question?.answers.length) {
+      s.awaiting = q;
+      this.onAsk?.(q);
+    }
     s.wait = 6 + Math.random() * 3;
   }
+
+  private thanked = false;
 
   private pendingText = new Map<Reporter, string>();
 
@@ -763,6 +826,7 @@ export class PressPeople {
   private leave() {
     this.over = true;
     this.onCaption?.(null);
+    this.onAsk?.(null);
     this.people.forEach((r, k) => {
       r.t = -(0.8 + k * 1.6 + Math.random() * 0.8);
       r.path = r === this.guest
