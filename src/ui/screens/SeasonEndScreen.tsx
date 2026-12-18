@@ -7,6 +7,14 @@ import { computeSeasonEnd } from '@/core/game/advance';
 import { Trophy, Award, Star, ArrowRight, RotateCcw, Download, Home, Sparkles } from 'lucide-react';
 import { formatMoney } from '@/core/math';
 
+/** The award card's line: a player's real average match rating. */
+function avgRatingText(
+  p: { stats: { ratingSum: number; ratedApps: number } } | null | undefined,
+): string {
+  if (!p || p.stats.ratedApps === 0) return '';
+  return `${(p.stats.ratingSum / p.stats.ratedApps).toFixed(2)} avg rating`;
+}
+
 export const SeasonEndScreen: React.FC = () => {
   const gameState = useStore((state) => state.gameState);
   const setScreen = useStore((state) => state.setScreen);
@@ -605,7 +613,11 @@ export const SeasonEndScreen: React.FC = () => {
               }}
             >
               {[
-                { title: 'Player of Season', p: playerOfTheSeason, stat: '7.62 avg rating' },
+                {
+                  title: 'Player of Season',
+                  p: playerOfTheSeason,
+                  stat: avgRatingText(playerOfTheSeason),
+                },
                 {
                   title: 'Golden Boot',
                   p: goldenBootPlayer,
@@ -616,8 +628,12 @@ export const SeasonEndScreen: React.FC = () => {
                   p: playmakerPlayer,
                   stat: `${playmakerPlayer?.stats.assists ?? 0} Assists`,
                 },
-                { title: 'Golden Glove', p: goldenGlovePlayer, stat: 'Clean sheets leader' },
-                { title: 'Young Player', p: youngPlayer, stat: 'Under 21 breakout' },
+                {
+                  title: 'Golden Glove',
+                  p: goldenGlovePlayer,
+                  stat: `${goldenGlovePlayer?.stats.cleanSheets ?? 0} Clean sheets`,
+                },
+                { title: 'Young Player', p: youngPlayer, stat: avgRatingText(youngPlayer) },
               ].map((aw, i) => {
                 const isUserWinner = aw.p?.clubId === userClub.id;
                 return (

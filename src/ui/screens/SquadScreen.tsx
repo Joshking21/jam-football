@@ -348,9 +348,31 @@ export const SquadScreen: React.FC = () => {
     const next = JSON.parse(JSON.stringify(gameState));
     const p = next.players[selectedPlayer.id];
     if (p && p.contract) {
-      p.contract.yearsLeft = (p.contract.yearsLeft ?? 1) + 2;
+      // A real negotiation in miniature: only men with two years or less left will talk, an unhappy
+      // one won't, and a new deal costs a 20% rise (same terms as the conversation reply).
+      const years = p.contract.yearsLeft ?? 1;
+      if (years >= 3) {
+        showToast(
+          `${p.lastName} already has ${years} years left. No need to talk terms yet.`,
+          'info',
+        );
+        return;
+      }
+      if ((p.morale ?? 50) < 35) {
+        showToast(
+          `${p.lastName}'s agent says he isn't ready to discuss a new deal right now.`,
+          'info',
+        );
+        return;
+      }
+      const newWage = Math.round((p.contract.wagePerWeek * 1.2) / 500) * 500;
+      p.contract.yearsLeft = Math.min(4, years + 2);
+      p.contract.wagePerWeek = newWage;
       setGameState(next);
-      showToast(`Offered 2-year contract extension to ${p.lastName}. Deal agreed!`, 'success');
+      showToast(
+        `${p.lastName} signs a ${p.contract.yearsLeft}-year deal at ${formatMoney(newWage)} a week.`,
+        'success',
+      );
     }
   };
 

@@ -268,10 +268,22 @@ export function applyMatchResults(
   const currentMatchday = next.matchday;
   next.focusBoost = 0; // Reset pre-match focus boost after match results are applied
 
+  // Clubs that play this round: their banned players serve one match of the ban now, before
+  // this round's cards are added (bans used to be cut the same week they were given).
+  const playingClubs = new Set<string>();
+  for (const f of next.fixtures) {
+    if (f.matchday !== currentMatchday || !results[f.id]) continue;
+    playingClubs.add(f.homeId);
+    playingClubs.add(f.awayId);
+  }
+
   // Reset minutesLastMatch for all players before applying this round's minutes
   for (const p of Object.values(next.players)) {
     if (p.stats) {
       p.stats.minutesLastMatch = 0;
+    }
+    if (p.suspendedMatches > 0 && p.clubId && playingClubs.has(p.clubId)) {
+      p.suspendedMatches -= 1;
     }
   }
 
@@ -426,13 +438,25 @@ export function applyMatchResults(
       }
     }
 
-    // 3. Clean sheets for GKs
+    // 3. Clean sheets for GKs: the keeper who was in goal longest (the starter may have gone off)
+    const keeperOf = (side: 'home' | 'away', fallback: string | null | undefined) => {
+      let best: string | undefined;
+      let most = -1;
+      for (const pl of res.players) {
+        if (pl.side !== side || next.players[pl.playerId]?.positions[0]?.pos !== 'GK') continue;
+        if (pl.minutes > most) {
+          most = pl.minutes;
+          best = pl.playerId;
+        }
+      }
+      return best ?? fallback;
+    };
     if (res.awayGoals === 0) {
-      const homeGkId = homeClub.tactics.lineup[0];
+      const homeGkId = keeperOf('home', homeClub.tactics.lineup[0]);
       if (homeGkId && next.players[homeGkId]) next.players[homeGkId].stats.cleanSheets++;
     }
     if (res.homeGoals === 0) {
-      const awayGkId = awayClub.tactics.lineup[0];
+      const awayGkId = keeperOf('away', awayClub.tactics.lineup[0]);
       if (awayGkId && next.players[awayGkId]) next.players[awayGkId].stats.cleanSheets++;
     }
 
@@ -825,6 +849,11 @@ export function runWeeklyProcessing(state: GameState): GameState {
       p.fatigue = clamp(Math.round(p.fatigue - fatRec), 0, 100);
     }
 
+    // An injury picked up this week (in the match just played or in training below) starts
+    // counting from the next matchday: a 1-week injury must still miss one match.
+    let injuredThisWeek =
+      !!p.injury && p.injuryLog?.[p.injuryLog.length - 1]?.matchday === currentMatchday;
+
     // Training injury check per SPEC §12.3 & §12.18.3 (only for healthy players)
     if (!p.injury && p.clubId) {
       const workloadInjMult = BALANCE.training.workload[workload]?.injury ?? 1.0;
@@ -843,6 +872,7 @@ export function runWeeklyProcessing(state: GameState): GameState {
           BALANCE.club.physioInjuryLenBase - BALANCE.club.physioInjuryLenPerStar * physioStars;
         trainingInj.matchdaysOut = Math.max(1, Math.round(trainingInj.matchdaysOut * physioFactor));
         p.injury = trainingInj;
+        injuredThisWeek = true;
         if (p.clubId === next.userClubId) {
           next.counters.inbox++;
           next.inbox.unshift({
@@ -890,7 +920,7 @@ export function runWeeklyProcessing(state: GameState): GameState {
     });
 
     // Injury healing (§12.5)
-    if (p.injury) {
+    if (p.injury && !injuredThisWeek) {
       p.injury.matchdaysOut -= 1;
       if (p.injury.matchdaysOut <= 0) {
         p.injury = null;
@@ -908,11 +938,6 @@ export function runWeeklyProcessing(state: GameState): GameState {
           });
         }
       }
-    }
-
-    // Suspension decremented if player missed a matchday
-    if (p.suspendedMatches > 0) {
-      p.suspendedMatches = Math.max(0, p.suspendedMatches - 1);
     }
 
     // Fractional Development & Age Decline (§12.4, §12.17.4)
@@ -1354,7 +1379,10 @@ export function runWeeklyProcessing(state: GameState): GameState {
   applyMonthlyAwards(next);
 
   // 7. A League / FA case against a player (rare; never on top of a discipline incident).
-  const faCase = checkForFACase(next, createRng(deriveSeed(next.seed, 'fa-case', `${currentMatchday}`)));
+  const faCase = checkForFACase(
+    next,
+    createRng(deriveSeed(next.seed, 'fa-case', `${currentMatchday}`)),
+  );
   if (faCase) {
     next.activeFACase = faCase;
     next.faCaseMatchdays = [...(next.faCaseMatchdays ?? []), next.matchday];
@@ -1487,19 +1515,24 @@ export function computeSeasonEnd(state: GameState): GameState {
     allPlayers.filter((p) => p.positions.some((pos) => ['ST', 'LW', 'RW', 'CF'].includes(pos.pos))),
   );
 
-  const bestGk = gks[0]?.id ?? goldenGlove;
-  const bestDefs = [defs[0]?.id, defs[1]?.id, defs[2]?.id, defs[3]?.id].filter(
-    (id): id is string => !!id,
-  );
-  const bestMids = [mids[0]?.id, mids[1]?.id, mids[2]?.id].filter((id): id is string => !!id);
-  const bestFwds = [fwds[0]?.id, fwds[1]?.id, fwds[2]?.id].filter((id): id is string => !!id);
-
-  const teamOfTheSeason: string[] = [
-    bestGk,
-    ...(bestDefs.length >= 4 ? bestDefs.slice(0, 4) : allPlayers.slice(0, 4).map((p) => p.id)),
-    ...(bestMids.length >= 3 ? bestMids.slice(0, 3) : allPlayers.slice(4, 7).map((p) => p.id)),
-    ...(bestFwds.length >= 3 ? bestFwds.slice(0, 3) : allPlayers.slice(7, 10).map((p) => p.id)),
-  ];
+  // One place per player (a CB/DM can't fill two slots), and only men with a real season
+  // (10+ rated apps) unless a position has too few of them.
+  const taken = new Set<string>();
+  const pick = (list: typeof allPlayers, n: number): string[] => {
+    const out: string[] = [];
+    const regulars = list.filter((p) => p.stats.ratedApps >= 10);
+    for (const pool of [regulars, list, sortByRating(allPlayers)]) {
+      for (const p of pool) {
+        if (out.length >= n) break;
+        if (taken.has(p.id)) continue;
+        taken.add(p.id);
+        out.push(p.id);
+      }
+    }
+    return out;
+  };
+  const bestGk = pick(gks, 1)[0] ?? goldenGlove;
+  const teamOfTheSeason: string[] = [bestGk, ...pick(defs, 4), ...pick(mids, 3), ...pick(fwds, 3)];
 
   next.awards = {
     playerOfTheSeason,
@@ -1704,7 +1737,13 @@ export function advance(
     }
 
     case 'TransferWindow': {
-      return advanceWindowRound(state);
+      const next = advanceWindowRound(state);
+      // Closing the window lands on the next PreMatch: run the same pre-match checks as any other week
+      if (next.phase === 'PreMatch') {
+        checkPreMatchDerbyPress(next);
+        checkPreMatchWarmupScare(next);
+      }
+      return next;
     }
 
     case 'SeasonEnd':
