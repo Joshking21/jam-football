@@ -56,7 +56,7 @@ export class CorridorModel extends GlbRoomModel {
    * and handle onto the room side. Door materials carry no clip planes (an open leaf swings into the room).
    */
   /** The trophy cabinet by the front doors (trophyCabinet.ts): what stands in it follows the save. */
-  private cabinet = new TrophyCabinet();
+  public readonly cabinet = new TrophyCabinet();
 
   public override applyState(gs: GameState) {
     this.cabinet.applyState(gs);

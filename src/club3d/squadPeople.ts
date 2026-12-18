@@ -159,6 +159,7 @@ export class SquadPeople {
   private pending: GameState | null = null;
   /** Matchday: the XI and the bench in kit at their lockers, waiting for the team talk. */
   private matchdayXI = false;
+  private talkDone = false;
   /** The starters' folded tracksuits on matchday. */
   private piles: THREE.InstancedMesh | null = null;
   /** The team talk going on: heads on the coach; then the squad's answer (+ fired up, - flat). */
@@ -247,6 +248,8 @@ export class SquadPeople {
 
     // Matchday: the whole XI and the bench sit at their lockers in kit (playtest 18 Dec, brief §4.2).
     this.matchdayXI = gs.clubDay === 'matchday' && gs.phase === 'PreMatch';
+    // After the talk they're out in the tunnel: gone once the coach has left the room.
+    this.talkDone = gs.teamTalkMd === gs.matchday;
     if (this.matchdayXI) {
       const ids = [...club.tactics.lineup, ...club.tactics.bench].filter(
         (id): id is string => !!id,
@@ -424,7 +427,7 @@ export class SquadPeople {
       this.seatNow(man);
       man.timer =
         role === 'matchday'
-          ? 1e9
+          ? 10 + Math.random() * 55
           : role === 'sitter'
             ? 25 + Math.random() * 30
             : 6 + Math.random() * 10;
@@ -544,6 +547,7 @@ export class SquadPeople {
       shown.has('dressing') &&
       beat !== 'wednesday_afternoon' &&
       (beat !== 'matchday') !== this.matchdayXI &&
+      !(this.matchdayXI && this.talkDone && !this.coachIn) &&
       this.men.length > 0;
     this.group.visible = on;
     if (!on) {
@@ -590,10 +594,16 @@ export class SquadPeople {
     const coachHead = coach ? coach.clone().setY(1.65) : null;
     if (inRoom && !this.coachIn && coachHead) {
       // He walks in: they look up, one after another; after a win one of them claps him in.
-      let clapper = this.result === 'W';
+      let clapper = this.result === 'W' || this.matchdayXI;
+      let risers = this.matchdayXI ? 3 : 0;
       this.men.forEach((m, i) => {
         m.attention = { at: coachHead.clone(), t: 2.2 + i * 0.35 + Math.random() * 1.2 };
         if (clapper && m.pose === 'stand' && m.motion.playGesture('Clap')) clapper = false;
+        // Matchday: the gaffer's in. A few get to their feet, clapping, ready for him.
+        else if (risers > 0 && m.pose === 'seated' && i % 3 === 1) {
+          risers -= 1;
+          m.timer = 0.4 + risers * 0.5;
+        }
       });
     }
     this.coachIn = inRoom;
@@ -760,7 +770,9 @@ export class SquadPeople {
     if (this.beat === 'wednesday_afternoon' || this.beat === 'friday_evening')
       base.push('Breath', 'Loose');
     else base.push('Loose');
-    if (this.result === 'L') base.push('Despair');
+    // Matchday nerves: up on his toes, clapping the lads on, a word to the man beside him.
+    if (this.matchdayXI) base.push('Loose', 'Clap', 'Clap', 'TalkOpen', 'RubHands');
+    if (this.result === 'L' && !this.matchdayXI) base.push('Despair');
     return base;
   }
 

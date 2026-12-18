@@ -54,7 +54,13 @@ const SEAT_TOP = 0.464;
 const HIP_OVER_SEAT = 0.13;
 /** Where the coach sits at the top table: they look at him there. */
 const TOP_TABLE_HEAD = new THREE.Vector3(-5.55, 1.45, -10.2);
-const EXIT = [new THREE.Vector3(DOOR_X, 0, -6.6), new THREE.Vector3(DOOR_X, 0, -3.5)];
+// Out through the door (ClubScene opens it as they come up) and away down the corridor, before they are taken off.
+const EXIT = [
+  new THREE.Vector3(DOOR_X, 0, -6.6),
+  new THREE.Vector3(DOOR_X, 0, -3.5),
+  new THREE.Vector3(DOOR_X, 0, -1.6),
+  new THREE.Vector3(DOOR_X - 6, 0, -1.2),
+];
 const WALK = 1.2;
 type Glb = NonNullable<Awaited<ReturnType<typeof loadModelAsset>>>;
 
@@ -170,6 +176,8 @@ interface Crew {
   next: number;
   flash: THREE.Sprite | null;
   flashT: number;
+  /** Snappers: the stills camera in his hands. */
+  dslr?: THREE.Group;
   /** Operators: the pan bar and its grip (in the room group, shown with him). */
   bar?: THREE.Mesh[];
 }
@@ -518,6 +526,9 @@ export class PressPeople {
         flash.visible = false;
         this.group.add(flash);
         c.flash = flash;
+        // His camera: a stills body with a lens and a flash gun, held between his hands each frame.
+        c.dslr = stillsCamera();
+        this.group.add(c.dslr);
       }
       this.group.add(group);
       return c;
@@ -561,6 +572,19 @@ export class PressPeople {
         }
         c.next = c.shooting ? 3 + Math.random() * 4 : atTable ? 2 + Math.random() * 4 : 7 + Math.random() * 10;
         c.flashT = c.shooting ? 0.7 + Math.random() * 0.8 : 0;
+      }
+      if (c.dslr) {
+        const l = c.bones.get('LeftHand');
+        const r = c.bones.get('RightHand');
+        if (l && r) {
+          l.getWorldPosition(_v);
+          r.getWorldPosition(c.dslr.position);
+          c.dslr.position.add(_v).multiplyScalar(0.5);
+          const yaw = c.group.rotation.y;
+          c.dslr.position.add(_v.set(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(0.04));
+          this.group.worldToLocal(c.dslr.position);
+          c.dslr.rotation.set(c.shooting ? 0 : 0.9, yaw, 0, 'YXZ');
+        }
       }
       if (c.shooting && c.flash) {
         c.flashT -= dt;
@@ -719,7 +743,7 @@ export class PressPeople {
   }
 
   update(dt: number, shown: ReadonlySet<RoomId>, beat: TimeOfDayBeat, coach: THREE.Vector3 | null, coachAtTable: boolean) {
-    const pressDay = beat === 'friday_evening' || beat === 'matchday';
+    const pressDay = beat === 'friday_evening';
     const on = shown.has('press') && pressDay && this.people.length > 0;
     this.group.visible = on;
     if (!pressDay) return;
@@ -819,6 +843,18 @@ export class PressPeople {
   }
 
   private thanked = false;
+
+  /** Someone walking out within reach of the corridor door (ClubScene holds it open for them). */
+  nearDoor(): boolean {
+    return this.people.some(
+      (r) => r.pose === 'walk' && r.group.visible && Math.hypot(r.group.position.x - DOOR_X, r.group.position.z + 3.1) < 1.7,
+    );
+  }
+
+  /** A conference under way: questions still to come or one waiting for his answer. */
+  get inConference(): boolean {
+    return !!this.session && !this.over && !this.thanked && this.session.asked > 0;
+  }
 
   private pendingText = new Map<Reporter, string>();
 
@@ -1159,4 +1195,23 @@ vec3 jkHsv(vec3 c) {
   };
   m.customProgramCacheKey = () => 'press-crew-jacket';
   return m;
+}
+
+/** A press photographer's camera: body, grip, lens and a flash gun on top (faces +z, about 0.3 m long). */
+function stillsCamera(): THREE.Group {
+  const g = new THREE.Group();
+  const black = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.55, metalness: 0.2 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x0b1520, roughness: 0.1, metalness: 0.6 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.11, 0.08), black);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, 0.17, 16), black);
+  lens.rotation.x = Math.PI / 2;
+  lens.position.set(0, -0.005, 0.12);
+  const front = new THREE.Mesh(new THREE.CircleGeometry(0.034, 16), glass);
+  front.position.set(0, -0.005, 0.206);
+  const gun = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.06), black);
+  gun.position.set(0, 0.1, 0.01);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.045, 0.02), new THREE.MeshStandardMaterial({ color: 0xe8e8e8, emissive: 0x333333 }));
+  head.position.set(0, 0.105, 0.045);
+  g.add(body, lens, front, gun, head);
+  return g;
 }

@@ -1,5 +1,6 @@
 // Physical 3D magnetic tactics pawns & live tactical overlays standing on the office's screen_table.
 // Uses lightweight shared geometries + 1 shared jersey-number atlas texture (~3,200 tris total, < 0.3 ms/frame).
+import { getTacticsPhase, onTacticsPhase, type TacticsPhase } from './tacticsPhase';
 import * as THREE from 'three';
 import { FORMATIONS } from '../../config/formations';
 import { getPrimaryOvr, ovrAt } from '../../core/player/ratings';
@@ -365,6 +366,12 @@ export class TacticsTable3D {
     return out.set(x, 0, z);
   }
 
+  private phase: TacticsPhase = getTacticsPhase();
+  private phaseOff = onTacticsPhase((p) => {
+    this.phase = p;
+    this.syncPositions(false);
+  });
+
   public updateTactics(club: Club, players: Record<PlayerId, Player>) {
     const first = !this.club;
     this.club = club;
@@ -397,6 +404,11 @@ export class TacticsTable3D {
 
     this.boardToLocal(P.x + P.w * 0.52, pitchCenterY, this.tmpV);
     this.chevronsGroup.position.set(this.tmpV.x, 0.004, this.tmpV.z);
+    // With the ball: the attacking arrows; without it: the defensive line and the pressing zone.
+    const withBall = this.phase === 'withBall';
+    this.chevronsGroup.visible = withBall;
+    this.defLineMesh.visible = !withBall;
+    this.pressZoneMesh.visible = !withBall;
 
     // Update all 18 pawns
     for (let i = 0; i < 11; i++) {
@@ -411,7 +423,11 @@ export class TacticsTable3D {
       p.group.visible = !!player;
 
       if (slot) {
-        const bx = P.x + (slot.anchor.x / 105) * P.w;
+        const nx = slot.anchor.x / 105;
+        // Out of possession the block drops, as the board's magnets do (TacticsScreen defNormX).
+        const lineShift = t.instructions.line === 'High' ? 0.04 : t.instructions.line === 'Deep' ? -0.03 : 0;
+        const defNx = Math.max(0.05, Math.min(0.94, 0.07 + (nx - 0.05) * 0.62 + lineShift));
+        const bx = P.x + (withBall ? nx : defNx) * P.w;
         const by = P.y + (slot.anchor.y / 68) * P.h;
         this.boardToLocal(bx, by, this.tmpV);
         if (instant) {
@@ -787,6 +803,7 @@ export class TacticsTable3D {
   }
 
   public dispose() {
+    this.phaseOff();
     this.baseGeo.dispose();
     this.domeGeo.dispose();
     this.ringGeo.dispose();

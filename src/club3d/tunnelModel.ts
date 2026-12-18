@@ -75,6 +75,7 @@ export class TunnelModel extends GlbRoomModel {
   } | null = null;
   private opponent: Club | null = null;
   private awayDay = false;
+  private talkDone = false;
   /** Matchday: both teams lined up in the tunnel before kick-off. */
   private lineup: TunnelLineup | null = null;
   /** The coach, in world space (ClubScene sets it each frame): the line-up's heads turn to him. */
@@ -166,6 +167,8 @@ export class TunnelModel extends GlbRoomModel {
     if (club) this.club = club;
     this.opponent = opp;
     this.awayDay = awayDay;
+    // The teams are in their dressing rooms until the talk is given; only then do they line up in the tunnel.
+    this.talkDone = gs.teamTalkMd === gs.matchday;
     // Who lines up: each side's first eleven by squad number, fit men first (the line-up shows six of them).
     const side = (id: string | null) =>
       id
@@ -326,7 +329,8 @@ export class TunnelModel extends GlbRoomModel {
     super.update(dt, beat);
     this.stewardMixer?.update(dt);
     this.ground?.crowd?.update(dt);
-    if (this.lineup) {
+    if (this.lineup) this.lineup.group.visible = this.talkDone;
+    if (this.lineup?.group.visible) {
       const c = this.coachPos ? this.lineup.group.worldToLocal(this.coachLocal.copy(this.coachPos)) : null;
       this.lineup.update(dt, c);
     }

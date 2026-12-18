@@ -209,7 +209,7 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
         if (which === 'press_conference') {
           const gs = useStore.getState().gameState;
           const beat = scene.timeOfDayController.getBeat();
-          const pressDay = beat === 'friday_evening' || beat === 'matchday';
+          const pressDay = beat === 'friday_evening';
           if (gs && pressDay && gs.roomPressDone !== pressDayKey(gs, beat)) {
             if (scene.sitAt('seat_top_table')) return;
           }

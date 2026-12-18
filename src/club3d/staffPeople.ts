@@ -102,6 +102,43 @@ const SPECS: Spec[] = [
     fidgets: ['LookAround'],
     arms: { out: 13, elbow: 14, palmBack: 0.35 },
   },
+  // Matchday in the corridor (ClubScene shows these on matchday only): a steward on the tunnel arch, a club official
+  // and the chief executive (out of the boardroom for the day) walking it.
+  {
+    id: 'steward_tunnel',
+    model: 'steward',
+    room: 'corridor',
+    at: [12.7, 0.9],
+    face: [10.5, 0.2],
+    fidgets: ['LookAround', 'HandOnHip'],
+    arms: { out: 13, elbow: 14, palmBack: 0.35 },
+  },
+  {
+    id: 'official_corridor',
+    model: 'manager',
+    room: 'corridor',
+    at: [11.5, 0.35],
+    face: [-14, 0.35],
+    path: [
+      [11.5, 0.35],
+      [-14, 0.35],
+    ],
+    fidgets: ['LookAround'],
+    arms: { out: 11, elbow: 14, palmBack: 0.3 },
+  },
+  {
+    id: 'ceo_corridor',
+    model: 'ceo',
+    room: 'corridor',
+    at: [-10, -0.7],
+    face: [8, -0.7],
+    path: [
+      [-10, -0.7],
+      [8, -0.7],
+    ],
+    fidgets: ['RubHands', 'LookAround'],
+    arms: { out: 8, elbow: 12, palmBack: 0.25 },
+  },
   // Training: Theo on the touchline coaching; the groundsman walking the pitch just inside the near touchline.
   {
     id: 'theo_training',

@@ -699,6 +699,22 @@ export class GroundsModel extends GlbRoomModel {
       [11.58, -23.55, 3.14, 'Clap'],
       [13.06, -24.35, 2.93, 'Wait'],
       [14.14, -23.55, 3.21, 'Cheer'],
+      // Behind the autograph rope by the players' drop-off, where the coach walks in (playtest: 'limited fans').
+      [22.6, -11.35, 0.15, 'Wait'],
+      [24.0, -11.5, -0.1, 'Clap'],
+      [25.4, -11.3, 0.05, 'Wait'],
+      [26.9, -11.55, 0.2, 'Cheer'],
+      [28.2, -11.35, -0.15, 'Wait'],
+      [29.5, -11.5, 0.1, 'Clap'],
+      [23.3, -12.3, 0.0, 'Wait'],
+      [27.6, -12.35, 0.1, 'Wait'],
+      // A second queue at the turnstiles and more on the plaza.
+      [-30.6, -12.9, 0, 'Wait'],
+      [-30.8, -13.7, 0.1, 'Wait'],
+      [-30.5, -14.5, -0.1, 'Clap'],
+      [-19.4, -19.2, 1.4, 'Wait'],
+      [-18.3, -19.8, -1.8, 'Wait'],
+      [-12.8, -17.6, 0.6, 'Cheer'],
     ];
     // Their red jackets and hats in the club's colours (most in the main colour, every third in the second), one
     // tinted material per model and colour.
@@ -791,6 +807,20 @@ export class GroundsModel extends GlbRoomModel {
         act.play();
         mixer.update(Math.random() * clip.duration);
         this.castMixers.push(mixer);
+        // The photographer shoots seated: a stool under his hips (he sat on thin air).
+        if (s.gltf === cast.photographer) {
+          root.updateMatrixWorld(true);
+          let hips: THREE.Object3D | undefined;
+          root.traverse((o) => {
+            if (!hips && /hips$/i.test(o.name)) hips = o;
+          });
+          const at = hips ? root.worldToLocal(hips.getWorldPosition(new THREE.Vector3())) : null;
+          if (at && at.y > 0.25 && at.y < 0.85) {
+            const st = photoStool(Math.max(0.3, at.y - 0.1));
+            st.position.set(at.x, 0, at.z - 0.05);
+            root.add(st);
+          }
+        }
       }
       this.matchdayCrowd.add(root);
     }
@@ -1264,4 +1294,20 @@ export class GroundsModel extends GlbRoomModel {
     this.matchdayCrowd.visible = isMatchday;
     this.teamBus.setMatchdayVisible(isMatchday);
   }
+}
+
+/** A plain three-legged stool, the seat top at `h` (the matchday photographer's). */
+function photoStool(h: number): THREE.Group {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: '#1d1e21', roughness: 0.6, metalness: 0.3 });
+  const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 14), mat);
+  seat.position.y = h - 0.02;
+  g.add(seat);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, h - 0.04, 6), mat);
+    l.position.set(Math.cos(a) * 0.12, (h - 0.04) / 2, Math.sin(a) * 0.12);
+    g.add(l);
+  }
+  return g;
 }

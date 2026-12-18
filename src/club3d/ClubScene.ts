@@ -274,6 +274,8 @@ export class ClubScene {
     approach?: THREE.Vector3;
     /** Walk round the near corner of the cushion and leave by that same side. */
     exit: THREE.Vector3 | null;
+    /** Waypoints first, round furniture in the way (the press top table: up the ramp and round its end). */
+    via?: THREE.Vector3[];
   } | null = null;
   private exitFrom: CameraPose | null = null;
   private exitLerp = 1;
@@ -1536,7 +1538,20 @@ export class ClubScene {
     if (spot) this.enterFocus(spot);
   }
 
+  /** In the trophy cabinet: pick out piece `i` and caption what it is. */
+  private cabinetPick(i: number) {
+    const cab = this.corridorModel()?.cabinet;
+    const it = cab?.select(i);
+    this.onStewardBanner?.(
+      it ? `${it.title} — ${it.detail}   [← / →] next   [Esc] close` : null,
+    );
+  }
+
   public exitFocus() {
+    if (this.focusHotspot?.id === 'trophy_cabinet') {
+      this.corridorModel()?.cabinet.setOpen(false);
+      this.onStewardBanner?.(null);
+    }
     // Off the training clipboard he is on the touchline by the week board, watching the session, not back at the
     // side door where a skipped walk left him (playtest 18 Dec, ref 05).
     if (this.isFocused && this.focusHotspot?.id === 'training_clipboard' && this.coachPerson) {
@@ -2049,9 +2064,17 @@ export class ClubScene {
     const indoor = INDOOR.has(this.currentRoomId);
     const corridor = this.corridorModel();
     this.stepDoorOp(dt, corridor);
+    // The reporters filing out open the press room door themselves and it stays open while they pass.
+    const pressOut = !!this.pressPeople?.nearDoor();
+    if (pressOut && corridor && !this.doorsOpen.has('press')) {
+      this.doorsOpen.add('press');
+      corridor.setDoorOpen('press', true, true);
+      void audioEngine.playSfx('door_open', { volume: 0.4 });
+    }
     for (const d of DOORWAYS) {
       if (d.arch) continue;
       const isOpen = this.doorsOpen.has(d.room);
+      if (pressOut && d.room === 'press') continue;
       // He walks up to it and into it: reach for the handle (stepDoorOp opens it once his hand is on it).
       if (
         !isOpen &&
@@ -2302,12 +2325,24 @@ export class ClubScene {
       yawTo: seat.sit.yaw,
       approach: path?.approach,
       exit: this.seatExit,
+      via: this.seatVia(seat),
     };
     this.coachVel.set(0, 0, 0);
     this.collisions.get(this.currentRoomId)?.parkCoach();
     this.peopleManager.playClip('coach', 'Idle'); // his legs follow the pace he really walks at (motion.ts)
     this.currentPrompt = this.seatedPrompt();
     this.onInteractionPromptChange?.(this.currentPrompt);
+  }
+
+  /** The way to a seat round what stands between: in front of the press top table, up its ramp and round the end. */
+  private seatVia(seat: Hotspot): THREE.Vector3[] | undefined {
+    if (seat.id !== 'seat_top_table') return undefined;
+    const p = this.coachPerson!.group.position;
+    if (p.z < -9.4) return undefined; // already behind the table
+    const out: THREE.Vector3[] = [];
+    if (p.z > -7.9) out.push(new THREE.Vector3(-4.6, 0, -7.55));
+    out.push(new THREE.Vector3(-2.95, 0.26, -8.85), new THREE.Vector3(-2.95, 0.26, -10.3));
+    return out;
   }
 
   /** Walk him toward `to` at an easy pace that settles over the last half metre; true once there. */
@@ -2361,6 +2396,12 @@ export class ClubScene {
       tw.t = 0;
     };
 
+    if (tw.phase === 'approach' && tw.via?.length) {
+      const w = tw.via[0]!;
+      if (Math.hypot(w.x - g.position.x, w.z - g.position.z) < 0.25) tw.via.shift();
+      else this.stepToward(w, dt);
+      return;
+    }
     if (tw.phase === 'approach' && tw.approach) {
       if (this.stepToward(tw.approach, dt)) {
         tw.yawFrom = g.rotation.y;
@@ -2440,6 +2481,23 @@ export class ClubScene {
     }
     // 'step': risen at a desk, he steps out to where there's room.
     if (!tw.exit || this.stepToward(tw.exit, dt) || tw.t > 3) this.sitTween = null;
+  }
+
+  /** True while a press-conference stand-up waits for his yes. */
+  private standConfirm = false;
+
+  /** Getting up the way he sat down (a key, not walking off); mid press conference he is asked first. */
+  private requestStand() {
+    if (!this.seated || this.sitTween) return;
+    const live = this.seated.id === 'seat_top_table' && !!this.pressPeople?.inConference;
+    if (live && !this.standConfirm) {
+      this.standConfirm = true;
+      this.currentPrompt = this.seatedPrompt();
+      this.onInteractionPromptChange?.(this.currentPrompt);
+      return;
+    }
+    this.standConfirm = false;
+    this.standUp();
   }
 
   private standUp() {
@@ -2776,6 +2834,17 @@ export class ClubScene {
         }
       }
 
+      // Looking into the trophy cabinet: left / right go along the pieces; nothing walks him off.
+      if (this.isFocused && this.focusHotspot?.id === 'trophy_cabinet') {
+        const cab = this.corridorModel()?.cabinet;
+        const step = key === 'arrowright' || key === 'd' ? 1 : key === 'arrowleft' || key === 'a' ? -1 : 0;
+        if (cab && step) {
+          e.preventDefault();
+          this.cabinetPick(cab.selectedIndex + step);
+        } else if (key === 'e') this.exitFocus();
+        return;
+      }
+
       const move = ClubScene.codeMove(e.code) ?? ClubScene.moveKey(key);
       if (move) {
         this.keysDown[move] = true;
@@ -2794,7 +2863,7 @@ export class ClubScene {
           this.useHotspot(station);
         } else if (key === 'f' || (!station && (key === 'e' || key === ' '))) {
           if (key === ' ') e.preventDefault();
-          this.standUp();
+          this.requestStand();
         }
         this.lookAroundController.onKeyDown(e);
         return;
@@ -2944,7 +3013,7 @@ export class ClubScene {
     const hips = this.coachBones.get('Hips');
     if (!hips) return;
     const base = hips.getWorldPosition(new THREE.Vector3());
-    const top = spot.touch.point[1] + 0.035;
+    const top = spot.touch.point[1] + 0.065;
     for (const sd of ['Left', 'Right'] as const) {
       const arm = this.coachBones.get(`${sd}Arm`);
       const fore = this.coachBones.get(`${sd}ForeArm`);
@@ -3023,11 +3092,21 @@ export class ClubScene {
   /** The prompt while seated: at a desk, use it or stand; in a plain chair, stand. */
   private seatedPrompt(): string {
     const station = this.seatStation();
-    return station ? `[E] · Use ${station.name} [F / WASD] · Stand up` : '[E / WASD] · Stand up';
+    if (this.standConfirm) return '[F] · Yes, leave the press conference [Esc] · Stay';
+    return station ? `[E] · Use ${station.name} [F] · Stand up` : '[E] · Stand up';
   }
 
   /** What [E] on a hotspot does: go through a door, open a screen, or look closer. */
   private useHotspot(hotspot: Hotspot) {
+    if (hotspot.id === 'trophy_cabinet') {
+      this.enterFocus(hotspot);
+      const cab = this.corridorModel()?.cabinet;
+      if (cab) {
+        cab.setOpen(true);
+        this.cabinetPick(0);
+      }
+      return;
+    }
     if (hotspot.opens?.action) {
       if (this.hotspotAvailable(hotspot)) this.onHotspotClick?.(hotspot.id, `action:${hotspot.opens.action}`);
       return;
@@ -3113,8 +3192,14 @@ export class ClubScene {
       this.exitFocus();
       return true;
     }
+    if (this.standConfirm) {
+      this.standConfirm = false;
+      this.currentPrompt = this.seatedPrompt();
+      this.onInteractionPromptChange?.(this.currentPrompt);
+      return true;
+    }
     if (this.seated && !this.sitTween && !this.seatStation()) {
-      this.standUp();
+      this.requestStand();
       return true;
     }
     return false;
@@ -3323,7 +3408,6 @@ export class ClubScene {
       if (isMoving && !this.seated && !this.sitTween) this.moveIntent.set(dx, 0, dz);
       // Reaching for a door handle: he stops to take it (his legs ease to a stand).
       if (this.holdingForDoor) isMoving = false;
-      if (isMoving && this.seated && !this.sitTween) this.standUp();
       // A movement key on the way to the chair: he changes his mind and walks off.
       if (isMoving && this.sitTween?.kind === 'down' && this.sitTween.phase !== 'sit') {
         this.sitTween = null;
@@ -3595,15 +3679,23 @@ export class ClubScene {
       // room's ring light, a white slab across the corner of the screen (playtest 18 Dec, ref 12).
       const ceiling = CAMERA_CEILING[this.currentRoomId];
       if (ceiling !== undefined) camTarget.y = Math.min(camTarget.y, ceiling);
+      // At the press top table: over his and the player's heads from the backdrop, onto the reporters' faces.
+      const pressSeat = this.seated?.id === 'seat_top_table' && !this.sitTween;
+      if (pressSeat) {
+        camTarget.set(coachPos.x + 0.62, 2.05, -10.72);
+        follow = 1 - Math.exp(-3 * dt);
+      }
       this.camera.position.lerp(camTarget, this.snapFollow ? 1 : follow);
       this.snapFollow = false;
       // Aim a little ahead of him along the look axis, keeping the shoulder offset.
       this.camera.lookAt(
-        coachPos
-          .clone()
-          .add(new THREE.Vector3(0, 1.5, 0))
-          .addScaledVector(lookFwd, 0.75)
-          .add(side),
+        pressSeat
+          ? new THREE.Vector3(coachPos.x + 0.55, 0.95, -5.2)
+          : coachPos
+              .clone()
+              .add(new THREE.Vector3(0, 1.5, 0))
+              .addScaledVector(lookFwd, 0.75)
+              .add(side),
       );
       if (this.exitFrom && this.exitLerp < 1) {
         // Leaving a focus shot: blend back to the follow camera over 0.42 s and reveal coach once clear of his head.
@@ -3639,10 +3731,26 @@ export class ClubScene {
     if (coachMotion) coachMotion.fidgets = ROOM_FIDGETS[this.currentRoomId] ?? DEFAULT_FIDGETS;
     this.peopleManager.update(dt, null, null);
     this.handsOnTable(dt);
+    {
+      const cab = this.corridorModel()?.cabinet;
+      const cp = this.coachPerson?.group.position;
+      if (cab && cp) {
+        cab.setNear(this.currentRoomId === 'corridor' && Math.hypot(cp.x + 15.9, cp.z - 0.85) < 2.4);
+        cab.update(dt);
+      }
+    }
     if (this.staff) {
       const shown = new Set<RoomId>([this.currentRoomId, ...this.shownRooms]);
       if (shown.has('exterior')) shown.add('training'); // the training pitch is in view from outside
       this.staff.setWanted('theo_training', !!this.groundsModel()?.hasDrill);
+      // The groundsman mows by day midweek; on matchday he's at the stadium, and nobody mows in the dark.
+      {
+        const b = this.timeOfDayController.getBeat();
+        this.staff.setWanted('groundsman', b === 'monday_morning' || b === 'wednesday_afternoon');
+        const md = b === 'matchday';
+        for (const id of ['steward_tunnel', 'official_corridor', 'ceo_corridor']) this.staff.setWanted(id, md);
+        this.staff.setWanted('ceo', !md);
+      }
       this.staff.update(dt, shown, this.coachPerson?.group.position ?? null);
     }
     if (this.squadPeople) {

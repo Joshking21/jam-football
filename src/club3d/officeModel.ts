@@ -190,6 +190,15 @@ export class OfficeModel {
       if (/^door(_handle|_panel_\d+)?$/.test(n)) mesh.visible = false;
     });
 
+    // The coat on the stand: the build's coat floated 0.85 m off the pole (playtest 18 Dec). It hangs from the hook
+    // now: collar at the hook, shoulders, a body to the hem, the sleeves down its sides (build_office.py: the pole at
+    // Blender (3.45, -3.45), hooks at 1.8 m; glTF local = (x, z, -y)).
+    const oldCoat = this.byName.get('static_CoatWool') as THREE.Mesh | undefined;
+    if (oldCoat?.isMesh) {
+      oldCoat.visible = false;
+      model.add(hungCoat(oldCoat.material as THREE.Material, new THREE.Vector3(3.45, 0, 3.45 - 0.11)));
+    }
+
     // Grounding AO contact shadows under movable chairs so Low mode (no dynamic shadows) still feels planted.
     for (const [name, obj] of this.byName) {
       if (/^(meshy_chair_[a-z0-9]+|live_chair_owner)$/.test(name)) {
@@ -860,4 +869,31 @@ class CatLife {
     }
     this.mixer.update(dt);
   }
+}
+
+/** A wool overcoat hanging from a coat stand's hook at `at` (floor point under the hook): width along x. */
+function hungCoat(mat: THREE.Material, at: THREE.Vector3): THREE.Group {
+  const g = new THREE.Group();
+  const prof = [
+    [0.0, 1.8], [0.05, 1.79], [0.09, 1.76], [0.19, 1.7], [0.21, 1.62], [0.205, 1.4],
+    [0.21, 1.15], [0.225, 0.92], [0.23, 0.86], [0.0, 0.86],
+  ].map(([r, y]) => new THREE.Vector2(r!, y!));
+  const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 24), mat);
+  body.scale.set(1, 1, 0.42);
+  g.add(body);
+  for (const side of [-1, 1]) {
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.058, 0.56, 10), mat);
+    sleeve.position.set(side * 0.205, 1.38, 0.0);
+    sleeve.rotation.z = side * 0.05;
+    sleeve.scale.z = 0.8;
+    g.add(sleeve);
+  }
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.025, 8, 16), mat);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 1.77;
+  collar.scale.set(1, 0.7, 1);
+  g.add(collar);
+  g.position.copy(at);
+  g.traverse((o) => ((o as THREE.Mesh).receiveShadow = true));
+  return g;
 }

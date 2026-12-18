@@ -118,6 +118,19 @@ export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
     },
     hotspots: [
       {
+        // trophyCabinet.ts: E opens it and looks in; left / right pick out each piece and say what it is.
+        id: 'trophy_cabinet',
+        name: 'Trophy Cabinet',
+        position: [-15.9, 1.0, 0.85],
+        radius: 1.5,
+        room: 'corridor',
+        focusView: {
+          position: [-15.9, 1.3, -0.55],
+          target: [-15.9, 1.0, 1.4],
+          fov: 48,
+        },
+      },
+      {
         id: 'door_office',
         name: 'Manager Office',
         position: [-12.0, 1.1, 1.4],

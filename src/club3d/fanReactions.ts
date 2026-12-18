@@ -30,7 +30,7 @@ interface Fan {
 
 const NOTICE = 7; // metres: the coach is seen
 const FORGET = 10; // metres: out of mind again
-const MAX_TURN = 1.25; // radians either way from where they stand facing
+const MAX_TURN = 1.7; // radians either way from where they stand facing
 
 function rand(i: number): number {
   const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
@@ -142,12 +142,13 @@ export class FanReactions {
             if (f.cooldown <= 0 && f.busy <= 0 && !f.pending) {
               // Keen after a win: most cheer or clap. After a loss: a few clap, the rest just watch him by.
               const r = rand(f.seed * 7 + Math.floor(performance.now() / 15000));
-              const keen = 0.35 + this.mood * 0.45;
+              // Matchday: nearly everyone greets him (playtest: the fans 'showed no reaction').
+              const keen = THREE.MathUtils.clamp(0.7 + this.mood * 0.3, 0.3, 0.95);
               if (r < keen) {
-                const clip: Clip = this.mood > 0.3 && r < keen * 0.45 ? 'Cheer' : 'Clap';
-                this.queue(f, clip, 0.15 + rand(f.seed * 11) * 0.9, 2.2 + rand(f.seed * 13) * 1.8);
+                const clip: Clip = this.mood > 0.1 && r < keen * 0.55 ? 'Cheer' : 'Clap';
+                this.queue(f, clip, 0.1 + rand(f.seed * 11) * 0.7, 3 + rand(f.seed * 13) * 2);
               }
-              f.cooldown = 14;
+              f.cooldown = 8;
             }
           }
         } else if (d > FORGET) f.noticed = false;

@@ -2,6 +2,7 @@
 // Reference: docs/design/tactics/README.md "v5 layout (build this)" & docs/design/tactics/index.html
 // Column 1 (Left): Dominant Whiteboard lying sideways (own goal left, attacking right), bench strip & injured corner under pitch, marker tray
 // Column 2 (Right): Tall Panel: Clipboard when nothing selected, Player File (with RadarChart, Orders & Profile tabs) when player selected
+import { getTacticsPhase, setTacticsPhase } from '../../club3d/surfaces/tacticsPhase';
 import { MatchPlanSheet } from './Tactics/MatchPlanSheet';
 import { SurfaceExitChip } from '../../club3d/SurfaceExitChip';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -361,7 +362,9 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
   const [boardTab, setBoardTab] = useState<'us' | 'opp'>('us');
 
   // Ball phase: 'withBall' vs 'withoutBall' (synced between board and orders)
-  const [phase, setPhase] = useState<'withBall' | 'withoutBall'>('withBall');
+  const [phase, setPhase] = useState<'withBall' | 'withoutBall'>(getTacticsPhase());
+  // The 3D tactics table in the office takes the same shape (tacticsPhase.ts).
+  useEffect(() => setTacticsPhase(phase), [phase]);
 
   // Right column active divider: 'buildup' | 'attack' | 'defend' | 'transition' | 'setpieces' | 'matchplan'
   const [activeDivider, setActiveDivider] = useState<

@@ -71,6 +71,31 @@ export const HubScreen: React.FC = () => {
       : nextFixture.homeId
     : (userClub.rivals[0] ?? 'c02');
   const oppClub = gameState.clubs[oppClubId] ?? Object.values(gameState.clubs)[0]!;
+  // Their likely XI for the report's board (keeper first), by their own team sheet, else by squad number.
+  const oppPlayers = (() => {
+    const all = Object.values(gameState.players).filter((p) => p.clubId === oppClub.id && !p.injury);
+    const sheet = (oppClub.tactics?.lineup ?? [])
+      .map((id) => (id ? gameState.players[id] : undefined))
+      .filter((p): p is NonNullable<typeof p> => !!p);
+    const xi = sheet.length >= 11 ? sheet.slice(0, 11) : all.sort((a, b) => (a.squadNumber ?? 99) - (b.squadNumber ?? 99)).slice(0, 11);
+    const gk = xi.find((p) => p.positions?.[0]?.pos === 'GK');
+    return gk ? [gk, ...xi.filter((p) => p !== gk)] : xi;
+  })();
+  const oppStyle = oppClub.style;
+  const threatText =
+    oppStyle.passing === 'Direct'
+      ? `Long balls early into the channels from a ${oppStyle.formation}. Win the first header and be there for the second ball.`
+      : oppStyle.passing === 'Short'
+        ? `Patient passing through the thirds in a ${oppStyle.formation}${oppStyle.width === 'Wide' ? ', stretching us wide' : ''}. Stay compact and don't chase.`
+        : `A mixed game from a ${oppStyle.formation}${oppStyle.width === 'Wide' ? ', with width from the full-backs' : oppStyle.width === 'Narrow' ? ', crowding the middle' : ''}. Track the runners from midfield.`;
+  const counterText =
+    oppStyle.pressing === 'High'
+      ? 'They press high: go long over the first line now and then, and the space is behind them.'
+      : oppStyle.line === 'Deep' || oppStyle.pressing === 'Low'
+        ? 'They sit deep and wait: move it quickly, use the full width and shoot from the edge.'
+        : oppStyle.line === 'High'
+          ? 'A high line: balls in behind for quick forwards will hurt them.'
+          : 'A mid-block: win it in midfield and break before they reset.';
 
   const homeClub = isHome ? userClub : oppClub;
   const awayClub = isHome ? oppClub : userClub;
@@ -897,7 +922,22 @@ export const HubScreen: React.FC = () => {
           isOpen={showOpponentReport}
           onClose={() => setShowOpponentReport(false)}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '720px' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '20px',
+              maxWidth: '720px',
+              maxHeight: 'min(68vh, 640px)',
+              overflowY: 'auto',
+              paddingRight: '6px',
+            }}
+          >
+            <div>
+              <Button variant="ghost" size="m" onClick={() => setShowOpponentReport(false)}>
+                ← Back
+              </Button>
+            </div>
             <div
               style={{
                 display: 'flex',
@@ -926,7 +966,7 @@ export const HubScreen: React.FC = () => {
             </div>
 
             {/* Telestrator diagram inside modal */}
-            <TelestratorPitch oppClub={oppClub} />
+            <TelestratorPitch oppClub={oppClub} oppPlayers={oppPlayers} />
 
             <div
               style={{
@@ -950,8 +990,7 @@ export const HubScreen: React.FC = () => {
                   IDENTIFIED THREAT
                 </div>
                 <div style={{ fontSize: '13px', color: 'var(--text)' }}>
-                  Swift forward deliveries exploiting the flanks. Backline must maintain disciplined
-                  communication on aerial crosses.
+                  {threatText}
                 </div>
               </div>
 
@@ -970,8 +1009,7 @@ export const HubScreen: React.FC = () => {
                   KEY COUNTER-TACTIC
                 </div>
                 <div style={{ fontSize: '13px', color: 'var(--text)' }}>
-                  Mid-block pressing to contest transitional second balls. Avoid over-committing the
-                  defensive line too high.
+                  {counterText}
                 </div>
               </div>
             </div>
