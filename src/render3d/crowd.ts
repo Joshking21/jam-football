@@ -30,7 +30,7 @@ export interface CrowdOptions {
 const VARIANTS = 8;
 
 /** The baked sheet (public/assets/images/crowd/people.png): one row per fan, one column per pose. */
-const FANS = 9;
+const FANS = 14;
 const POSES = 13;
 // Seated poses, then the standing ones (the end stands: tools/blender/build_crowd_sheet.py).
 const P = { knees: 0, folded: 1, lean: 2, appeal: 3, clapA: 4, clapB: 5, point: 6, head: 7, up: 8, sIdle: 9, sClapA: 10, sClapB: 11, sUp: 12 } as const;
@@ -336,7 +336,7 @@ export function createCrowd(
         totalEmissiveRadiance += diffuseColor.rgb * uFill;`,
       );
   };
-  mat.customProgramCacheKey = () => 'crowd-people-v3';
+  mat.customProgramCacheKey = () => 'crowd-people-v4';
 
   // The baked fans (tools/blender/build_crowd_sheet.py + tools/content/crowd_sheet.py) replace the drawn sheet when
   // they arrive; until then (or if they never do) the drawn crowd stands in.
@@ -380,13 +380,11 @@ export function createCrowd(
   const home2 = readableColor(new THREE.Color(homeClub.colors.secondary), 0.18);
   const away1 = readableColor(new THREE.Color(awayClub.colors.primary), 0.18);
   const away2 = readableColor(new THREE.Color(awayClub.colors.secondary), 0.18);
+  // What people wear to a game when it isn't the shirt: dark winter coats mostly, some colour, the odd pale one.
   const coats = [
-    new THREE.Color(0x2a2e36),
-    new THREE.Color(0x3b342e),
-    new THREE.Color(0x1e2533),
-    new THREE.Color(0x4a4a4a),
-    new THREE.Color(0x5b4a3a),
-  ];
+    0x1f2a3d, 0x1a1b1e, 0x33363b, 0x3d4230, 0x7a6248, 0x3c5170, 0x6b6d70, 0x4a2228, 0x1f3a2e, 0x8a6d4a, 0x2a2e36,
+    0x3b342e, 0x4a4a4a, 0xb9b2a2,
+  ].map((c) => new THREE.Color(c));
   const dummy = new THREE.Object3D();
   chosen.forEach((seat, i) => {
     dummy.position.copy(seat.pos);
@@ -399,17 +397,17 @@ export function createCrowd(
     let team = 1;
     let shirt: THREE.Color;
     let scarf: THREE.Color;
+    // About half in the shirt or a club coat, the rest in their own coats; a third without a scarf (the scarf area
+    // takes the coat's colour, a darker collar). The away block is more uniformly kitted out.
+    const coat = coats[Math.floor(hash01(i, 31, 7) * coats.length)]!;
+    const sRoll = hash01(i, 41, 3);
     if (seat.away) {
       team = 2;
-      shirt = roll < 0.7 ? away1 : roll < 0.85 ? away2 : coats[0]!;
-      scarf = roll < 0.5 ? away2 : away1;
-    } else if (roll < 0.78) {
-      shirt = roll < 0.55 ? home1 : home2;
-      scarf = roll < 0.4 ? home2 : home1;
+      shirt = roll < 0.55 ? away1 : roll < 0.7 ? away2 : coat;
+      scarf = sRoll < 0.55 ? away1 : sRoll < 0.75 ? away2 : shirt.clone().multiplyScalar(0.8);
     } else {
-      // In a coat, still a home fan: they jump too.
-      shirt = coats[Math.floor(roll * 997) % coats.length]!;
-      scarf = roll < 0.8 ? home1 : home2;
+      shirt = roll < 0.4 ? home1 : roll < 0.52 ? home2 : coat;
+      scarf = sRoll < 0.45 ? home1 : sRoll < 0.63 ? home2 : shirt.clone().multiplyScalar(0.8);
     }
     // No two shirts quite the same: washed, faded, new (a tenth either way).
     const k = 0.9 + hash01(i, 23, 9) * 0.2;
@@ -418,7 +416,7 @@ export function createCrowd(
     phases[i] = seat.phase;
     stands[i] = seat.stand ? 1 : 0;
     teams[i] = team;
-    vars[i] = Math.floor(hash01(i, 17, 4) * 72); // mod 8 (drawn) or mod 9 (baked) in the shader: 72 splits evenly both ways
+    vars[i] = Math.floor(hash01(i, 17, 4) * 120); // mod 8 (drawn) or mod 15 (baked) in the shader: 120 splits evenly both ways
   });
   geom.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phases, 1));
   geom.setAttribute('aStand', new THREE.InstancedBufferAttribute(stands, 1));
