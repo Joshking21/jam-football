@@ -703,3 +703,21 @@ REVIEW REQUESTED: M4 (third pass)
   - Live Edge GPU capture (`tools/.cache/title_check_clean/title-clean.jpg`, `1280x720`, 0 console/page errors): visually verified the clean plaza without the crouching photographer.
 - Notes:
   - Removed the `pitchside/photographer.glb` load and stationary `Shoot` pose beside the statue island in `titleLook.ts` (which read as an awkward mid-air squat from the title camera), keeping the walkers, welcome steward, and mascot intact.
+
+## 2026-12-18 · Claude session: touchline coach, sound, subs, crowd (where we stopped)
+- Commits on main (local, **not pushed**): 35a25cd (Low crowd fuller), 42c5b9b (new crowd artwork). Everything before them is pushed (up to dfc954f).
+- Done today:
+  - Walk-through doors + front lobby; squad in tracksuits off the bus, kit in the dressing room (folded tracksuits on the bench).
+  - ElevenLabs sound: 51 crowd/kick/whistle/footstep/door/room sounds, compressed by `tools/compress/audio_slim.py`, lazy loaded (2.9 MiB). Fixed: the engine had never found any sound file.
+  - Office + boardroom windows upright.
+  - Coach on the touchline: his own body in the technical area, touchline camera, shout yourself or send Theo (Tab), clipboard while the T panel is open, crowd mood (chip + loudness + a small focus effect), fourth official with the sub board. Encourage / Demand More now actually affect the engine.
+  - Subs seated in the dugouts in tracksuit jackets (`render3d/dugoutSubs.ts`).
+  - Crowd on Low: ~4,000 fans packed into the front rows instead of 2,000 spread thin.
+  - New crowd artwork: 5 Meshy reporters baked into the 13 crowd poses (sheet 9 -> 14 people; Femi dropped, his rig is broken at the legs), everyday coats, fewer scarves, no dark outlines. No Meshy credits spent.
+- Checks: tsc clean, 458 tests pass, Low fps unchanged within noise (~26-29 median on the HD 520).
+- Pictures in Downloads: `touchline-*.png`, `dugout-subs-tracksuits.png`, `crowd-low-*-closeup.png`, `crowd-new-artwork*.png`, `crowd-sheet-reporters.png`.
+- Next:
+  1. Push 35a25cd + 42c5b9b (ask the user first).
+  2. User to listen to the sounds in a match and in the club.
+  3. User to confirm the Friday "Head home for the night" car flow works.
+  4. Final `opengame check --build` (assets ~52 MiB, check whether the lazy audio counts toward the 50 MiB), then deploy and enter the jam with the user's approval. Entries close 18 Dec 23:59 PT.
