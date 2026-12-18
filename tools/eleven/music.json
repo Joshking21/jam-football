@@ -1,0 +1,15 @@
+{
+  "_note": "ElevenLabs Music prompts (SPEC §17.2). Paths are under public/assets/audio/. Made with tools/eleven/music.py, then slimmed by tools/compress/audio_slim.py (stereo, 96 kbps max). Instrumental only; nothing that imitates a real anthem, club song or TV theme.",
+  "music/title_theme.mp3": {
+    "seconds": 75,
+    "prompt": "Original orchestral theme for the title screen of a football management game. A floodlit British football ground on a cold winter night before kick-off. Warm brass band and strings, a hopeful rising melody, a gentle snare and timpani pulse, the feel of an old printed matchday programme and a local club with big dreams. Starts quiet and spacious, builds to a proud, heartfelt full statement around the middle, then settles back to a soft held ending. Instrumental only, no vocals, no choir chanting, no crowd. Not a national anthem, not a TV sports theme, not any existing club song."
+  },
+  "music/menu_loop.mp3": {
+    "seconds": 60,
+    "prompt": "Calm, unobtrusive instrumental background music for the menus of a football management game, meant to sit quietly under reading and clicking. Soft felt piano, light muted strings and a warm low brass pad, a slow steady pulse around 80 bpm, reflective and focused, a manager working late in a small club office. No big melody, no drums hits, no build, no vocals. Even level from start to end so it can loop seamlessly; the ending flows straight back into the beginning."
+  },
+  "music/season_end.mp3": {
+    "seconds": 45,
+    "prompt": "Warm, reflective instrumental piece for the end of a football season. A small British brass band with soft strings, a slow tender melody, gratitude and quiet pride, looking back over a long season under the floodlights. Gentle and unhurried, a modest swell in the middle, a soft resolved ending. Instrumental only, no vocals, no crowd, not any existing anthem or TV theme."
+  }
+}

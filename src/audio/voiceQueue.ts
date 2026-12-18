@@ -4,6 +4,17 @@ import { MatchEvent, Player } from '@/core/types';
 import { audioEngine, AudioEngine } from './engine';
 import { resolveCommentary, ResolvedCommentary } from '@/core/match/commentary';
 import { assetUrl } from '@/assets/registry';
+import {
+  voPath,
+  clubSpeakerGroup,
+  pressAnswerLineId,
+  playerReactionLineId,
+  VoGroup,
+} from './voPaths';
+
+/** The path if the manifest has the file, otherwise undefined (the caller then falls back to captions). */
+const ifPresent = (path: string | undefined): string | undefined =>
+  path && assetUrl(path) ? path : undefined;
 
 export interface VoiceTask {
   id: string;
@@ -341,19 +352,9 @@ export class VoiceQueue {
     const resolved = resolveCommentary(event, players, options);
     if (!resolved) return null;
 
-    const voiceAudioPath = assetUrl(`audio/vo/commentary/${resolved.id}.mp3`)
-      ? `audio/vo/commentary/${resolved.id}.mp3`
-      : undefined;
-
-    const nameAudioPath =
-      resolved.playerId && assetUrl(`audio/vo/names/${resolved.playerId}.mp3`)
-        ? `audio/vo/names/${resolved.playerId}.mp3`
-        : undefined;
-
-    const clubAudioPath =
-      resolved.clubId && assetUrl(`audio/vo/clubs/${resolved.clubId}.mp3`)
-        ? `audio/vo/clubs/${resolved.clubId}.mp3`
-        : undefined;
+    const voiceAudioPath = ifPresent(voPath('commentary', resolved.id));
+    const nameAudioPath = ifPresent(resolved.playerId ? voPath('names', resolved.playerId) : undefined);
+    const clubAudioPath = ifPresent(resolved.clubId ? voPath('clubs', resolved.clubId) : undefined);
 
     this.enqueue({
       id: resolved.id,
@@ -386,7 +387,7 @@ export class VoiceQueue {
       'Hang on, gaffer.',
     ];
     const text = stingerLines[idx - 1] ?? 'Boss!';
-    const path = `audio/vo/assistant/stinger_${idx}.mp3`;
+    const path = voPath('assistant', `stinger_${idx}`);
 
     this.enqueue({
       id: `assistant_stinger_${idx}`,
@@ -403,7 +404,7 @@ export class VoiceQueue {
    * Speaks a voiced question from a press reporter (§17.4)
    */
   public speakPressQuestion(questionId: string, voText: string, text: string): void {
-    const path = `audio/vo/press/${questionId}.mp3`;
+    const path = voPath('press', questionId);
     this.enqueue({
       id: `press_${questionId}`,
       text,
@@ -424,8 +425,8 @@ export class VoiceQueue {
     playerId?: string,
     nameSlot: 'start' | 'end' | 'none' = 'none',
   ): void {
-    const linePath = `audio/vo/coach/${lineId}.mp3`;
-    const namePath = playerId ? `audio/vo/coach_names/${playerId}.mp3` : undefined;
+    const linePath = voPath('coach', lineId);
+    const namePath = playerId ? voPath('coach_names', playerId) : undefined;
 
     this.enqueue({
       id: `coach_${lineId}`,
@@ -438,6 +439,60 @@ export class VoiceQueue {
       simTime: this.currentSimTime,
       speaker: 'Manager',
     });
+  }
+
+  /**
+   * Speaks any voiced content line: Theo's club lines and openers, the owner and directors, the physio,
+   * players (SPEC §17.4). Missing files fall back to the caption rhythm; captions always show.
+   */
+  public speakLine(opts: {
+    group: VoGroup;
+    lineId: string;
+    text: string;
+    voText?: string;
+    speaker?: string;
+    importance?: number;
+    /** Coach lines only: the player whose name is chained before/after the line. */
+    playerId?: string;
+    nameSlot?: 'start' | 'end' | 'none';
+  }): void {
+    const namePath =
+      opts.group === 'coach' && opts.playerId ? voPath('coach_names', opts.playerId) : undefined;
+    this.enqueue({
+      id: `${opts.group}_${opts.lineId}`,
+      text: opts.text,
+      voText: opts.voText ?? opts.text,
+      voiceAudioPath: ifPresent(voPath(opts.group, opts.lineId)),
+      nameAudioPath: ifPresent(namePath),
+      nameSlot: opts.nameSlot ?? 'none',
+      importance: opts.importance ?? 2,
+      simTime: this.currentSimTime,
+      speaker: opts.speaker,
+    });
+  }
+
+  /** A club.json line, whoever says it (directors use the owner's folder). */
+  public speakClubLine(
+    line: { id: string; speaker: 'coach' | 'assistant' | 'owner' | 'director' | 'physio' | 'player'; text: string; voText?: string },
+    speakerName?: string,
+  ): void {
+    this.speakLine({
+      group: clubSpeakerGroup(line.speaker),
+      lineId: line.id,
+      text: line.text,
+      voText: line.voText,
+      speaker: speakerName,
+    });
+  }
+
+  /** The coach's answer to a press question. */
+  public speakPressAnswer(questionId: string, answerId: string, text: string): void {
+    this.speakLine({ group: 'coach', lineId: pressAnswerLineId(questionId, answerId), text, speaker: 'Manager' });
+  }
+
+  /** A player's reaction to the coach's reply in a conversation. */
+  public speakPlayerReaction(replyId: string, text: string, speaker?: string): void {
+    this.speakLine({ group: 'players', lineId: playerReactionLineId(replyId), text, speaker });
   }
 
   /**

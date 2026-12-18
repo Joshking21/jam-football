@@ -8,18 +8,18 @@ Model cost: `eleven_multilingual_v2` = 1 credit per character; `eleven_flash_v2_
 | commentary | 307 | 15,657 |
 | names | 280 | 1,909 |
 | clubs | 10 | 96 |
-| coach | 408 | 12,825 |
+| coach | 417 | 13,422 |
 | coach_names | 280 | 1,909 |
 | assistant | 41 | 1,136 |
 | owner | 15 | 419 |
 | physio | 8 | 282 |
 | press_questions | 52 | 2,201 |
-| players | 76 | 2,283 |
-| **Total** | **1477** | **38,717** |
+| players | 88 | 2,874 |
+| **Total** | **1498** | **39,905** |
 
-- **With multilingual v2:** about **38,717 credits** for one clean take of everything.
-- **With flash v2.5:** about **19,358 credits**.
-- **Add about 30% for retakes** (bad reads, wrong emphasis): multilingual ≈ 50,332, flash ≈ 25,166.
+- **With multilingual v2:** about **39,905 credits** for one clean take of everything.
+- **With flash v2.5:** about **19,952 credits**.
+- **Add about 30% for retakes** (bad reads, wrong emphasis): multilingual ≈ 51,876, flash ≈ 25,938.
 - **The "must have" set** (commentary, names, club names, press questions, Theo's stingers): 20,999 characters.
 - Sound effects, room ambience and music are billed separately; see the SFX list in `tools/eleven/sfx.json`.
 

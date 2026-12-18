@@ -188,7 +188,7 @@ export const CreditsModal: React.FC = () => {
           >
             ElevenLabs
           </span>
-          <span style={{ fontSize: '13px', color: '#5E574E' }}>Sound (in progress)</span>
+          <span style={{ fontSize: '13px', color: '#5E574E' }}>Voices, music and sound effects</span>
 
           <b
             style={{

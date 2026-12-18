@@ -14,7 +14,35 @@
   "player2": "TODO: player voice B.",
   "player3": "TODO: player voice C.",
   "_settings": {
-    "PBP": { "stability": 0.35, "similarity_boost": 0.8, "style": 0.4 },
-    "coach": { "stability": 0.4, "similarity_boost": 0.8, "style": 0.3 }
+    "PBP": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.4
+    },
+    "coach": {
+      "stability": 0.4,
+      "similarity_boost": 0.8,
+      "style": 0.3
+    },
+    "COL": {
+      "stability": 0.5,
+      "similarity_boost": 0.8,
+      "style": 0.2
+    },
+    "assistant": {
+      "stability": 0.5,
+      "similarity_boost": 0.8,
+      "style": 0.2
+    },
+    "owner": {
+      "stability": 0.6,
+      "similarity_boost": 0.8,
+      "style": 0.1
+    },
+    "director": {
+      "stability": 0.75,
+      "similarity_boost": 0.7,
+      "style": 0.0
+    }
   }
 }

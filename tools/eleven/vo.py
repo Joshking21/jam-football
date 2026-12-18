@@ -122,14 +122,30 @@ Model cost: `eleven_multilingual_v2` = 1 credit per character; `eleven_flash_v2_
     return groups, total
 
 
-def generate(all_jobs, voices, key, model, only, limit):
+def credits_left(key):
+    """Credits left this month (ElevenLabs counts them as characters)."""
+    status, body = http("GET", "https://api.elevenlabs.io/v1/user/subscription", {"xi-api-key": key})
+    if status != 200:
+        return None
+    sub = json.loads(body)
+    return sub["character_limit"] - sub["character_count"]
+
+
+def generate(all_jobs, voices, key, model, only, limit, floor=1500):
     done = 0
+    rate = 0.5 if "flash" in model or "turbo" in model else 1.0
+    left = credits_left(key)
+    start = left
+    print(f"credits left before: {left}")
     for g, vkey, rel, text in all_jobs:
         if only and g not in only:
             continue
         dest = VO / rel
         if dest.exists():
             continue
+        if left is not None and left - len(text) * rate < floor:
+            print(f"stopping: {left} credits left, floor is {floor}")
+            break
         vid = voices.get(vkey, "")
         if not vid or vid.startswith("TODO"):
             raise SystemExit(f"No voice id for '{vkey}' in tools/eleven/voices.json")
@@ -141,9 +157,15 @@ def generate(all_jobs, voices, key, model, only, limit):
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(body)
         done += 1
+        if left is not None:
+            left -= int(len(text) * rate + 0.5)
+        if done % 50 == 0:
+            left = credits_left(key) or left
         print(f"  {rel}")
         if limit and done >= limit:
             break
+    end = credits_left(key)
+    print(f"credits left after: {end} (spent {start - end if start is not None and end is not None else '?'})")
     return done
 
 
@@ -153,6 +175,7 @@ if __name__ == "__main__":
     ap.add_argument("--only", nargs="*", help="groups to generate, e.g. commentary coach")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--model", default="eleven_multilingual_v2")
+    ap.add_argument("--floor", type=int, default=1500, help="stop before credits left would drop below this")
     a = ap.parse_args()
     all_jobs = list(jobs())
     groups, total = budget(all_jobs, ROOT / "docs" / "design" / "VOICE-BUDGET.md")
@@ -162,5 +185,5 @@ if __name__ == "__main__":
     if a.go:
         voices = json.loads((HERE / "voices.json").read_text(encoding="utf-8"))
         key = need_key(load_env(), "ELEVENLABS_API_KEY")
-        n = generate(all_jobs, voices, key, a.model, set(a.only or []), a.limit)
+        n = generate(all_jobs, voices, key, a.model, set(a.only or []), a.limit, a.floor)
         print(f"generated {n} files; manifest now {write_manifest()} files")
