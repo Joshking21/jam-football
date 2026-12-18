@@ -9,7 +9,8 @@ import { LightPool } from './lightPool';
 import { createContactShadow } from './rigUtil';
 import type { Club, Player } from '../core/types';
 import { resolveMatchKits } from '../core/match/kits';
-import { dressPlayer, loadSquadBodies, type DressedPlayer } from './squadBodies';
+import { dressPlayer, loadSquadBodies, tracksuitColours, type DressedPlayer } from './squadBodies';
+import { setTracksuit } from '../render3d/mocapRig';
 import type { BodyName } from '../render3d/playerBodies';
 
 const WHEEL_RADIUS = 0.52;
@@ -286,9 +287,12 @@ export class TeamBusController {
     if (!library || key !== this.menKey) return;
     const kits = resolveMatchKits(club, club);
     const used = new Set<BodyName>();
+    const suit = tracksuitColours(club);
     this.men = pick.map((p) => {
       const isGK = p.positions[0]?.pos === 'GK';
       const man = dressPlayer(library, p, isGK ? kits.homeGk : kits.homeOutfield, isGK, used);
+      // Off the bus in the club tracksuit, like a squad arriving on matchday; they change into kit inside.
+      setTracksuit(man.dressed, 'full', suit);
       man.group.visible = false;
       return man;
     });

@@ -66,7 +66,7 @@ export class RoomAmbienceManager {
     const path =
       room === 'office' && isRaining ? 'ambience/office_rain.mp3' : `ambience/${room}.mp3`;
 
-    const url = assetUrl(path);
+    const url = assetUrl(`audio/${path}`) ?? assetUrl(path);
 
     if (url) {
       fetch(url)

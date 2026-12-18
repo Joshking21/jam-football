@@ -1,11 +1,167 @@
 {
   "version": 1,
   "files": {
+    "audio/ambience/boardroom.mp3": {
+      "bytes": 200520
+    },
+    "audio/ambience/corridor.mp3": {
+      "bytes": 200520
+    },
+    "audio/ambience/dressing.mp3": {
+      "bytes": 200520
+    },
+    "audio/ambience/exterior.mp3": {
+      "bytes": 220680
+    },
+    "audio/ambience/office.mp3": {
+      "bytes": 200520
+    },
+    "audio/ambience/office_rain.mp3": {
+      "bytes": 200520
+    },
+    "audio/ambience/press.mp3": {
+      "bytes": 200520
+    },
+    "audio/ambience/training.mp3": {
+      "bytes": 220680
+    },
+    "audio/ambience/tunnel.mp3": {
+      "bytes": 200520
+    },
+    "audio/crowd/ambience_calm.mp3": {
+      "bytes": 220680
+    },
+    "audio/crowd/ambience_tense.mp3": {
+      "bytes": 220680
+    },
+    "audio/crowd/away_cheer.mp3": {
+      "bytes": 50400
+    },
+    "audio/crowd/boo_foul.mp3": {
+      "bytes": 30240
+    },
+    "audio/crowd/chant_1.mp3": {
+      "bytes": 77400
+    },
+    "audio/crowd/chant_2.mp3": {
+      "bytes": 80640
+    },
+    "audio/crowd/chant_3.mp3": {
+      "bytes": 69840
+    },
+    "audio/crowd/chant_4.mp3": {
+      "bytes": 67680
+    },
+    "audio/crowd/goal_roar.mp3": {
+      "bytes": 67680
+    },
+    "audio/crowd/groan_miss.mp3": {
+      "bytes": 34920
+    },
+    "audio/crowd/ooh_save.mp3": {
+      "bytes": 35280
+    },
+    "audio/sfx/camera_shutter.mp3": {
+      "bytes": 16300
+    },
+    "audio/sfx/car_door.mp3": {
+      "bytes": 3970
+    },
+    "audio/sfx/chair_creak.mp3": {
+      "bytes": 5433
+    },
+    "audio/sfx/cone_hit.mp3": {
+      "bytes": 4388
+    },
+    "audio/sfx/door_close.mp3": {
+      "bytes": 5433
+    },
+    "audio/sfx/door_knock.mp3": {
+      "bytes": 6896
+    },
+    "audio/sfx/door_open.mp3": {
+      "bytes": 6060
+    },
+    "audio/sfx/footstep_1.mp3": {
+      "bytes": 1880
+    },
+    "audio/sfx/footstep_2.mp3": {
+      "bytes": 2507
+    },
+    "audio/sfx/footstep_3.mp3": {
+      "bytes": 2298
+    },
+    "audio/sfx/footstep_4.mp3": {
+      "bytes": 1671
+    },
+    "audio/sfx/footstep_out_1.mp3": {
+      "bytes": 3134
+    },
+    "audio/sfx/footstep_out_2.mp3": {
+      "bytes": 1880
+    },
+    "audio/sfx/header.mp3": {
+      "bytes": 3134
+    },
+    "audio/sfx/kick_1.mp3": {
+      "bytes": 4179
+    },
+    "audio/sfx/kick_2.mp3": {
+      "bytes": 5015
+    },
+    "audio/sfx/kick_3.mp3": {
+      "bytes": 2716
+    },
+    "audio/sfx/kick_4.mp3": {
+      "bytes": 1253
+    },
+    "audio/sfx/locker_bang.mp3": {
+      "bytes": 8359
+    },
+    "audio/sfx/mic_tap.mp3": {
+      "bytes": 4179
+    },
+    "audio/sfx/net.mp3": {
+      "bytes": 7105
+    },
+    "audio/sfx/notification.mp3": {
+      "bytes": 5015
+    },
+    "audio/sfx/phone_ring.mp3": {
+      "bytes": 24241
+    },
+    "audio/sfx/post.mp3": {
+      "bytes": 5433
+    },
+    "audio/sfx/studs_concrete_1.mp3": {
+      "bytes": 8986
+    },
+    "audio/sfx/studs_concrete_2.mp3": {
+      "bytes": 16300
+    },
+    "audio/sfx/studs_concrete_3.mp3": {
+      "bytes": 5433
+    },
+    "audio/sfx/studs_tile_1.mp3": {
+      "bytes": 7105
+    },
+    "audio/sfx/studs_tile_2.mp3": {
+      "bytes": 11702
+    },
+    "audio/sfx/studs_tile_3.mp3": {
+      "bytes": 7732
+    },
+    "audio/sfx/whistle_long.mp3": {
+      "bytes": 13165
+    },
+    "audio/sfx/whistle_short.mp3": {
+      "bytes": 6687
+    },
     "bake/stadium_ao.bin": {
       "bytes": 172752
     },
     "bake/stadium_ao.json": {
-      "bytes": 4737
+      "bytes": 4417
     },
     "images/crowd/mask.png": {
       "bytes": 45303

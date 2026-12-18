@@ -16,7 +16,8 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { GameState, Kit, Player } from '../core/types';
 import { resolveMatchKits } from '../core/match/kits';
 import { loadModelAsset } from '../render3d/modelLoader';
-import { clipsForBody, dressBody, hipsHeight, type DressedBody } from '../render3d/mocapRig';
+import { clipsForBody, dressBody, hipsHeight, setTracksuit, type DressedBody, type TracksuitColours } from '../render3d/mocapRig';
+import { tracksuitColours } from './squadBodies';
 import {
   armsFor,
   bodyFor,
@@ -158,6 +159,8 @@ export class SquadPeople {
   private pending: GameState | null = null;
   /** Matchday: the XI and the bench in kit at their lockers, waiting for the team talk. */
   private matchdayXI = false;
+  /** The starters' folded tracksuits on matchday. */
+  private piles: THREE.InstancedMesh | null = null;
   /** The team talk going on: heads on the coach; then the squad's answer (+ fired up, - flat). */
   private talk_: { coach: THREE.Vector3; t: number; mood: number; reacted: boolean } | null = null;
 
@@ -266,6 +269,19 @@ export class SquadPeople {
       this.clear();
       const kits = resolveMatchKits(club, club);
       for (const [i, role] of xi) this.add(squad[i]!, i, role, kits.homeOutfield, kits.homeGk);
+      // They came off the bus in the club tracksuit and changed here: the starters' tracksuits lie folded on the bench
+      // beside them; the substitutes keep the jacket on over their kit, as a bench does.
+      const suit = tracksuitColours(club);
+      const bench = new Set(club.tactics.bench.filter((id): id is string => !!id));
+      const folded: Spot[] = [];
+      for (const m of this.men) {
+        if (bench.has(m.player.id)) setTracksuit(m.dressed, 'top', suit);
+        else {
+          const spot = lockerSpot(squad.indexOf(m.player));
+          if (spot) folded.push(spot);
+        }
+      }
+      this.foldTracksuits(folded, suit);
       return;
     }
 
@@ -814,7 +830,54 @@ export class SquadPeople {
     if (Math.abs(pitch) > 1e-4) rotateInCharFrame(m.head, m.group, X, pitch);
   }
 
+  /** A folded tracksuit (trousers, the jacket on top, its trim showing) on the bench at each of these lockers. */
+  private foldTracksuits(spots: Spot[], suit: TracksuitColours) {
+    if (!spots.length) return;
+    const geo = new THREE.BoxGeometry(1, 1, 1);
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0 });
+    // Per pile: trousers, jacket, the jacket's collar band.
+    const parts: { size: [number, number, number]; y: number; turn: number; off: [number, number]; trim: boolean }[] = [
+      { size: [0.3, 0.045, 0.24], y: 0.0225, turn: 0, off: [0, 0], trim: false },
+      { size: [0.32, 0.05, 0.25], y: 0.07, turn: 0.09, off: [0.01, -0.005], trim: false },
+      { size: [0.3, 0.012, 0.035], y: 0.1, turn: 0.09, off: [0.012, -0.11], trim: true },
+    ];
+    const mesh = new THREE.InstancedMesh(geo, mat, spots.length * parts.length);
+    mesh.name = 'folded_tracksuits';
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    const body = new THREE.Color(suit.body);
+    const trim = new THREE.Color(suit.trim);
+    const o = new THREE.Object3D();
+    let k = 0;
+    for (const sp of spots) {
+      // On the bench at his side, back toward the locker, so his thigh doesn't sit in it.
+      const base = sp.seat.clone().addScaledVector(sp.along, 0.27).addScaledVector(sp.fwd, -0.12);
+      const lean = (k % 5) * 0.07 - 0.12;
+      for (const pt of parts) {
+        o.position
+          .copy(base)
+          .addScaledVector(sp.along, pt.off[0])
+          .addScaledVector(sp.fwd, pt.off[1]);
+        o.position.y = BENCH_TOP + pt.y;
+        o.rotation.set(0, sp.yaw + lean + pt.turn, 0);
+        o.scale.set(...pt.size);
+        o.updateMatrix();
+        mesh.setMatrixAt(k, o.matrix);
+        mesh.setColorAt(k, pt.trim ? trim : body);
+        k++;
+      }
+    }
+    this.group.add(mesh);
+    this.piles = mesh;
+  }
+
   private clear() {
+    if (this.piles) {
+      this.piles.removeFromParent();
+      this.piles.geometry.dispose();
+      (this.piles.material as THREE.Material).dispose();
+      this.piles = null;
+    }
     for (const m of this.men) {
       m.mixer.stopAllAction();
       m.dressed.materials.forEach((x) => x.dispose());

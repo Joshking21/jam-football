@@ -204,7 +204,8 @@ export class AudioEngine {
       return this.bufferCache.get(path)!;
     }
 
-    const url = assetUrl(path);
+    // Sound paths are relative to assets/audio/ (the manifest lists them with that folder).
+    const url = assetUrl(path.startsWith('audio/') ? path : `audio/${path}`) ?? assetUrl(path);
     if (!url) return null;
 
     try {
@@ -227,11 +228,13 @@ export class AudioEngine {
     if (!ctx || !this.sfxGain) return;
 
     // Check if asset is available in manifest
-    const assetPath = this.resolveSfxAssetPath(id);
+    const assetPath = pickOne(this.resolveSfxAssetPath(id));
     if (assetPath) {
       const buffer = await this.loadBuffer(assetPath);
       if (buffer) {
-        this.playBuffer(buffer, this.sfxGain, options.pan ?? 0, options.volume ?? 1.0);
+        // A touch of pitch either way, so a run of the same sound never repeats exactly.
+        const rate = options.rate ?? 1 + (Math.random() - 0.5) * 0.08;
+        this.playBuffer(buffer, this.sfxGain, options.pan ?? 0, options.volume ?? 1.0, rate);
         return;
       }
     }
@@ -247,12 +250,13 @@ export class AudioEngine {
     const ctx = this.ensureContext();
     if (!ctx || !this.crowdGain) return;
 
-    const assetPath = this.resolveCrowdAssetPath(id);
+    const assetPath = pickOne(this.resolveCrowdAssetPath(id));
     if (assetPath) {
       const buffer = await this.loadBuffer(assetPath);
       if (buffer) {
         const mult = options.isHome === false ? dbToGain(BALANCE.audio.awayGoalDb) : 1.0;
-        this.playBuffer(buffer, this.crowdGain, 0, (options.volume ?? 1.0) * mult);
+        const rate = 1 + (Math.random() - 0.5) * 0.05;
+        this.playBuffer(buffer, this.crowdGain, 0, (options.volume ?? 1.0) * mult, rate);
         return;
       }
     }
@@ -283,12 +287,13 @@ export class AudioEngine {
   /**
    * Plays a decoded AudioBuffer through a destination node with optional panning
    */
-  private playBuffer(buffer: AudioBuffer, dest: AudioNode, pan = 0, volume = 1.0): void {
+  private playBuffer(buffer: AudioBuffer, dest: AudioNode, pan = 0, volume = 1.0, rate = 1): void {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
 
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
+    source.playbackRate.value = rate;
 
     const gainNode = this.ctx.createGain();
     gainNode.gain.setValueAtTime(volume, now);
@@ -342,7 +347,7 @@ export class AudioEngine {
   /**
    * Maps SFX ID to candidate asset path
    */
-  private resolveSfxAssetPath(id: SfxId): string | null {
+  private resolveSfxAssetPath(id: SfxId): string | string[] | null {
     switch (id) {
       case 'whistle_short':
         return 'sfx/whistle_short.mp3';
@@ -350,9 +355,37 @@ export class AudioEngine {
       case 'whistle_fulltime':
         return 'sfx/whistle_long.mp3';
       case 'kick_pass':
-        return 'sfx/kick_1.mp3';
+        return ['sfx/kick_1.mp3', 'sfx/kick_3.mp3'];
+      case 'kick_long':
+        return 'sfx/kick_4.mp3';
       case 'kick_shot':
         return 'sfx/kick_2.mp3';
+      case 'footstep':
+        return ['sfx/footstep_1.mp3', 'sfx/footstep_2.mp3', 'sfx/footstep_3.mp3', 'sfx/footstep_4.mp3'];
+      case 'footstep_out':
+        return ['sfx/footstep_out_1.mp3', 'sfx/footstep_out_2.mp3'];
+      case 'door_open':
+        return 'sfx/door_open.mp3';
+      case 'door_close':
+        return 'sfx/door_close.mp3';
+      case 'door_knock':
+        return 'sfx/door_knock.mp3';
+      case 'car_door':
+        return 'sfx/car_door.mp3';
+      case 'phone_ring':
+        return 'sfx/phone_ring.mp3';
+      case 'chair_creak':
+        return 'sfx/chair_creak.mp3';
+      case 'studs_tile':
+        return ['sfx/studs_tile_1.mp3', 'sfx/studs_tile_2.mp3', 'sfx/studs_tile_3.mp3'];
+      case 'studs_concrete':
+        return ['sfx/studs_concrete_1.mp3', 'sfx/studs_concrete_2.mp3', 'sfx/studs_concrete_3.mp3'];
+      case 'cone_hit':
+        return 'sfx/cone_hit.mp3';
+      case 'mic_tap':
+        return 'sfx/mic_tap.mp3';
+      case 'locker_bang':
+        return 'sfx/locker_bang.mp3';
       case 'post':
         return 'sfx/post.mp3';
       case 'net':
@@ -389,7 +422,7 @@ export class AudioEngine {
   /**
    * Maps Crowd ID to candidate asset path
    */
-  private resolveCrowdAssetPath(id: CrowdOneShotId): string | null {
+  private resolveCrowdAssetPath(id: CrowdOneShotId): string | string[] | null {
     switch (id) {
       case 'goal_roar':
         return 'crowd/goal_roar.mp3';
@@ -402,7 +435,7 @@ export class AudioEngine {
       case 'boo_foul':
         return 'crowd/boo_foul.mp3';
       case 'chant':
-        return 'crowd/chant_1.mp3';
+        return ['crowd/chant_1.mp3', 'crowd/chant_2.mp3', 'crowd/chant_3.mp3', 'crowd/chant_4.mp3'];
       default:
         return null;
     }
@@ -503,6 +536,8 @@ export class AudioEngine {
     if (!ctx || !this.crowdGain) return;
 
     this.isMatchAudioRunning = true;
+    // Decode the match's one-shots now, so the first kick, whistle and roar play on the beat, not a fetch later.
+    for (const p of MATCH_SOUNDS) void this.loadBuffer(p);
 
     // Check calm and tense crowd loops
     const calmBuf = await this.loadBuffer('crowd/ambience_calm.mp3');
@@ -677,6 +712,29 @@ export class AudioEngine {
     }
   }
 }
+
+/** One of several takes of a sound, at random. */
+function pickOne(p: string | string[] | null): string | null {
+  if (!p || typeof p === 'string') return p;
+  return p[Math.floor(Math.random() * p.length)] ?? null;
+}
+
+const MATCH_SOUNDS = [
+  'sfx/whistle_short.mp3',
+  'sfx/whistle_long.mp3',
+  'sfx/kick_1.mp3',
+  'sfx/kick_2.mp3',
+  'sfx/kick_3.mp3',
+  'sfx/kick_4.mp3',
+  'sfx/header.mp3',
+  'sfx/net.mp3',
+  'sfx/post.mp3',
+  'crowd/goal_roar.mp3',
+  'crowd/away_cheer.mp3',
+  'crowd/groan_miss.mp3',
+  'crowd/ooh_save.mp3',
+  'crowd/boo_foul.mp3',
+];
 
 // Global audio engine singleton
 export const audioEngine = new AudioEngine();

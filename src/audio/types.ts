@@ -9,6 +9,7 @@ export type SfxId =
   | 'whistle_fulltime'
   | 'kick_pass'
   | 'kick_shot'
+  | 'kick_long'
   | 'header'
   | 'net'
   | 'post'
@@ -28,6 +29,7 @@ export type SfxId =
   // Room Ambience One-shots (§17.5)
   | 'car_door'
   | 'footstep'
+  | 'footstep_out'
   | 'door_open'
   | 'door_close'
   | 'phone_ring'
@@ -66,6 +68,8 @@ export interface PlaySfxOptions {
   volume?: number;
   /** For kick events: shot is louder and has punchier drop */
   isShot?: boolean;
+  /** Playback rate (pitch); a slight random one when left out. */
+  rate?: number;
 }
 
 export interface PlayCrowdOptions {

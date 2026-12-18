@@ -751,11 +751,45 @@ export class ClubScene {
       const heading = intent.x * door.dir[0] + intent.z * door.dir[1];
       if (along > -1.4 && along < 0.2 && across < door.half && heading > 0.55) {
         this.doorPass = { id: spot.id, phase: 'out', t: 0 };
+        void audioEngine.playSfx('door_open', { volume: 0.7 });
         this.coachVel.set(0, 0, 0);
         this.setPrompt(null);
         if (document.pointerLockElement) document.exitPointerLock();
         return;
       }
+    }
+  }
+
+  /**
+   * His footsteps, one per stride from the distance he really covers (walks, runs, room walks, door passes): leather
+   * on the hard floors indoors, on paving outside. Longer, louder strides as he speeds up; none while seated.
+   */
+  private updateFootsteps(dt: number) {
+    const coach = this.coachPerson;
+    if (!coach || dt <= 0) return;
+    const p = coach.group.position;
+    const dx = p.x - this.stepFrom.x;
+    const dz = p.z - this.stepFrom.z;
+    this.stepFrom.copy(p);
+    const d = Math.hypot(dx, dz);
+    // A jump (a room load, a snap to a seat) is not walking.
+    if (d > 0.6 || this.seated || this.sitTween) {
+      this.stepAcc = 0;
+      return;
+    }
+    const speed = d / dt;
+    if (speed < 0.25) {
+      this.stepAcc = Math.min(this.stepAcc, 0.3);
+      return;
+    }
+    this.stepAcc += d;
+    const stride = 0.62 + Math.min(speed, 4) * 0.17;
+    if (this.stepAcc >= stride) {
+      this.stepAcc -= stride;
+      const outside = this.currentRoomId === 'exterior' || this.currentRoomId === 'training' || this.currentRoomId === 'tunnel';
+      void audioEngine.playSfx(outside ? 'footstep_out' : 'footstep', {
+        volume: 0.22 + Math.min(speed / 3.4, 1) * 0.2,
+      });
     }
   }
 
@@ -824,6 +858,7 @@ export class ClubScene {
       this.doorPass = null;
       this.veil(0);
       this.passCooldown = 1.2;
+      void audioEngine.playSfx('door_close', { volume: 0.5 });
       // Hand back still moving, so a held key carries straight on and a released one eases him to a stop.
       this.coachVel.set(Math.sin(door.yaw), 0, Math.cos(door.yaw)).multiplyScalar(0.8);
     }
@@ -1883,6 +1918,7 @@ export class ClubScene {
     if (op.t >= DOOR_REACH_S && !this.doorsOpen.has(op.room)) {
       this.doorsOpen.add(op.room);
       corridor?.setDoorOpen(op.room, true, op.side < 0);
+      void audioEngine.playSfx('door_open', { volume: 0.65 });
     }
     // Hand to the handle, riding it as the leaf starts to swing, then letting go.
     const weight =
@@ -1950,6 +1986,7 @@ export class ClubScene {
       if (!indoor || (!crossing && doorMayShut(d, p.x, p.z))) {
         this.doorsOpen.delete(d.room);
         corridor?.setDoorOpen(d.room, false);
+        void audioEngine.playSfx('door_close', { volume: 0.45 });
       }
     }
     this.attachDoors();
@@ -3015,6 +3052,9 @@ export class ClubScene {
   private blockedFrames = 0;
   /** Going through one of the WALK_DOORS (null when not). */
   private doorPass: { id: string; phase: 'out' | 'in'; t: number } | null = null;
+  /** Footsteps: where he was last frame and how far he has come since the last step. */
+  private stepFrom = new THREE.Vector3();
+  private stepAcc = 0;
   private passVeil: HTMLDivElement | null = null;
   /** Seconds before another pass can start (no bouncing straight back through the door just used). */
   private passCooldown = 0;
@@ -3316,6 +3356,7 @@ export class ClubScene {
 
     this.updateDoorPass(dt);
     this.updateBuilding(dt);
+    this.updateFootsteps(dt);
     this.updateTvRemote(dt);
     this.updatePhone(dt);
 

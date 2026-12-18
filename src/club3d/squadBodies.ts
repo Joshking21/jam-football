@@ -4,9 +4,9 @@
 // moves load once and are shared.
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { Kit, Player } from '../core/types';
+import type { Club, Kit, Player } from '../core/types';
 import { loadModelAsset } from '../render3d/modelLoader';
-import { clipsForBody, dressBody, hipsHeight, type DressedBody } from '../render3d/mocapRig';
+import { clipsForBody, dressBody, hipsHeight, type DressedBody, type TracksuitColours } from '../render3d/mocapRig';
 import { bodyFor, buildFor, loadPlayerBodies, type BodyName, type PlayerBody } from '../render3d/playerBodies';
 import { lookForPlayer } from '../render3d/playerLook';
 import type { RigKit } from '../render3d/playerRig';
@@ -123,4 +123,20 @@ export function dressPlayer(
     current = next;
   };
   return { group, dressed, mixer, actions, body: bodyName, play };
+}
+
+/**
+ * The club's travel tracksuit: a dark jacket and trousers in the club's colour (its primary taken down toward
+ * night-navy, or the secondary when that is the darker), trimmed in the other colour. Dark tracksuits on the road are
+ * the norm; a pale or bright primary still reads through as a tint.
+ */
+export function tracksuitColours(club: Club): TracksuitColours {
+  const p = new THREE.Color(club.colors.primary);
+  const s = new THREE.Color(club.colors.secondary);
+  const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  const [dark, light] = lum(p) <= lum(s) ? [p, s] : [s, p];
+  // Down to a deep tracksuit shade whatever the colour, keeping its hue.
+  const body = dark.clone().lerp(new THREE.Color('#0d1118'), lum(dark) > 0.06 ? 0.55 : 0.2);
+  const trim = lum(light) - lum(body) < 0.12 ? new THREE.Color('#e9ecef') : light;
+  return { body, trim };
 }

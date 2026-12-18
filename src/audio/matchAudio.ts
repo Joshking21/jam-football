@@ -108,9 +108,12 @@ export class MatchAudioController {
         this.engine.playSfx('whistle_short');
         break;
 
-      case 'PASS':
-        this.engine.playSfx('kick_pass', { pan, isShot: false });
+      case 'PASS': {
+        // A long ball (a goal kick, a switch) is a deeper, hollower thump than a short pass.
+        const long = ev.from && ev.to ? Math.hypot(ev.to.x - ev.from.x, ev.to.y - ev.from.y) > 28 : false;
+        this.engine.playSfx(long ? 'kick_long' : 'kick_pass', { pan, isShot: false, volume: long ? 1.1 : 0.85 + Math.random() * 0.25 });
         break;
+      }
 
       case 'CROSS':
         this.engine.playSfx('kick_pass', { pan, isShot: false, volume: 1.15 });
@@ -128,33 +131,40 @@ export class MatchAudioController {
         }
         break;
 
+      // The stands are the home side's: they roar their own goals and fall quiet at the other side's, when only the
+      // away end in its corner is heard.
       case 'GOAL': {
         this.engine.playSfx('net');
         this.engine.playSfx('whistle_long');
-        const isHome = ev.side === 'home';
-        this.engine.playCrowd('goal_roar', { isHome });
-        if (!isHome) {
-          this.engine.playCrowd('away_cheer', { isHome: false });
+        if (ev.side === 'home') {
+          this.engine.playCrowd('goal_roar', { isHome: true });
+        } else {
+          this.engine.playCrowd('away_cheer');
+          this.engine.playCrowd('groan_miss', { volume: 0.45 });
         }
         break;
       }
 
       case 'POST':
         this.engine.playSfx('post', { pan });
-        this.engine.playCrowd('groan_miss');
+        // Home fans groan at their own side's near miss; an away shot off the post is a gasp of relief.
+        if (ev.side === 'home') this.engine.playCrowd('groan_miss');
+        else this.engine.playCrowd('ooh_save', { volume: 0.6 });
         break;
 
       case 'SAVE':
-        this.engine.playCrowd('ooh_save');
+        // A home chance saved: the 'ooh'; their keeper saving from the visitors: relief and applause, quieter.
+        this.engine.playCrowd('ooh_save', { volume: ev.side === 'home' ? 1 : 0.55 });
         break;
 
       case 'MISS':
-        this.engine.playCrowd('groan_miss');
+        if (ev.side === 'home') this.engine.playCrowd('groan_miss');
         break;
 
       case 'FOUL':
         this.engine.playSfx('whistle_short');
-        this.engine.playCrowd('boo_foul');
+        // The fouler's side: home fans boo the visitors, and grumble (no boo) at a free kick given against their own.
+        if (ev.side !== 'home') this.engine.playCrowd('boo_foul');
         break;
 
       case 'OFFSIDE':

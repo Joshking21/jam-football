@@ -144,6 +144,30 @@ export interface DressedBody {
   printTex: THREE.Texture | null;
 }
 
+/** Club tracksuit colours: the jacket and trousers, and the trim (piping down the legs, the collar, the zip). */
+export interface TracksuitColours {
+  body: THREE.ColorRepresentation;
+  trim: THREE.ColorRepresentation;
+}
+
+/**
+ * Put a dressed man in the club tracksuit over his kit, in the shader: 'full' (jacket and trousers, travelling),
+ * 'top' (the jacket over his kit, a substitute), or 'off' (his kit). His head and hands stay; his boots stay.
+ */
+export function setTracksuit(d: DressedBody, mode: 'off' | 'full' | 'top', colours?: TracksuitColours) {
+  const m = mode === 'full' ? 1 : mode === 'top' ? 2 : 0;
+  for (const u of d.uniforms) {
+    if (!u.uTrack) continue;
+    u.uTrack.value = m;
+    if (colours) {
+      (u.uTrackBody!.value as THREE.Color).set(colours.body);
+      (u.uTrackTrim!.value as THREE.Color).set(colours.trim);
+    }
+    // No name and number on a tracksuit's back.
+    u.uPrintOn!.value = m === 0 && d.printTex ? 1 : 0;
+  }
+}
+
 /**
  * A copy of a Meshy body dressed as one man: his height and build, the head and hand corrections, the kit in his
  * club's colours with his skin tone, and his name and number on the back. Used by the match rig and the club's people.
@@ -1223,6 +1247,10 @@ function kitMaterial(
   const hpH = hips ? hips.dot(up) : lo + (hi - lo) * 0.55;
   const halfW = lSh && rSh ? lSh.distanceTo(rSh) * 0.34 : 0.13;
   const centre = lSh && rSh ? lSh.clone().add(rSh).multiplyScalar(0.5).dot(right) : 0;
+  // Tracksuit lines (bind-space heights): the collar halfway up the neck, the jacket's hem just over the hips.
+  const head = inBind('Head');
+  const torso = Math.max(1e-4, shH - hpH);
+  const collar = head ? shH + (head.dot(up) - shH) * 0.62 : shH + torso * 0.12;
   const u = {
     uShirt: { value: new THREE.Color(kit.shirt) },
     uShorts: { value: new THREE.Color(kit.shorts) },
@@ -1247,6 +1275,11 @@ function kitMaterial(
     uArmL: { value: wl.d },
     uArmR: { value: wr.d },
     uHands: { value: hands },
+    uTrack: { value: 0 },
+    uTrackBody: { value: new THREE.Color('#1b2230') },
+    uTrackTrim: { value: new THREE.Color('#ffffff') },
+    // x: collar, y: hem, z: torso length, w: centre across (bind space).
+    uTrackLines: { value: new THREE.Vector4(collar, hpH + torso * 0.1, torso, centre) },
   };
   if (!body.mask) return { mat: m, uniforms: u as Record<string, THREE.IUniform> };
   m.onBeforeCompile = (sh) => {
@@ -1262,6 +1295,7 @@ uniform vec3 uShirt; uniform vec3 uShorts; uniform vec3 uSocks; uniform vec3 uSk
 uniform vec3 uAxis; uniform vec3 uFwd; uniform vec3 uRight; uniform float uKnee;
 uniform sampler2D uKitMask; uniform sampler2D uPrint; uniform float uPrintOn; uniform vec4 uPrintBox; uniform float uMirror;
 uniform vec3 uWristL; uniform vec3 uWristR; uniform vec3 uArmL; uniform vec3 uArmR; uniform float uHands;
+uniform float uTrack; uniform vec3 uTrackBody; uniform vec3 uTrackTrim; uniform vec4 uTrackLines;
 varying vec3 vBP; varying vec3 vBN;`,
       )
       .replace(
@@ -1289,6 +1323,24 @@ varying vec3 vBP; varying vec3 vBN;`,
   c = mix(c, uSkin * clamp(lum / uSkinRef, 0.0, 1.8), km.b * 0.9);
   // The texture's palms are far paler than its arms: keep the hands' shading but squash it toward his tone.
   c = mix(c, uSkin * clamp(pow(lum / uSkinRef, 0.3), 0.75, 1.12), hand * 0.95);
+  if (uTrack > 0.5) {
+    // Everything the kit mask covers (shirt, shorts, socks, the arms' and neck's skin) under the collar, bar the hands.
+    float cloth = max(km.r, max(km.g, km.b)) * (1.0 - smoothstep(0.3, 0.6, hand)) * step(h, uTrackLines.x);
+    if (uTrack > 1.5) cloth *= step(uTrackLines.y, h);
+    // Light and shade from whatever was painted there, each against its own mid tone, eased (tracksuits are matt).
+    float wsum = km.r + km.g + km.b + 1e-3;
+    float sh = (km.r * lum / uKitRef.x + km.g * lum / uKitRef.y + km.b * lum / uSkinRef) / wsum;
+    sh = clamp(pow(sh, 0.7), 0.5, 1.35);
+    vec3 n = normalize(vBN);
+    float across = dot(vBP, uRight) - uTrackLines.w;
+    float T = uTrackLines.z;
+    // Piping down the outside of each leg, the collar band and the front zip, in the trim colour.
+    float piping = step(h, uTrackLines.y) * step(0.0, across * dot(n, uRight)) * smoothstep(0.95, 0.985, abs(dot(n, uRight)));
+    float band = step(uTrackLines.x - T * 0.035, h);
+    float zip = step(uTrackLines.y, h) * step(abs(across), T * 0.012) * step(0.55, dot(n, uFwd)) * 0.7;
+    vec3 suit = mix(uTrackBody, uTrackTrim, max(piping, max(band, zip)));
+    c = mix(c, suit * sh, cloth);
+  }
   if (uPrintOn > 0.5 && km.r > 0.5 && dot(normalize(vBN), uFwd) < -0.3) {
     float across = (dot(vBP, uRight) - uPrintBox.y) / uPrintBox.x;
     if (uMirror > 0.5) across = -across;
@@ -1302,6 +1354,6 @@ varying vec3 vBP; varying vec3 vBN;`,
 }`,
       );
   };
-  m.customProgramCacheKey = () => 'mocap-kit-7';
+  m.customProgramCacheKey = () => 'mocap-kit-8';
   return { mat: m, uniforms: u as Record<string, THREE.IUniform> };
 }

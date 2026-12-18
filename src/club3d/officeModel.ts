@@ -221,6 +221,7 @@ export class OfficeModel {
         const url = assetUrl(`images/office/window_${k}.jpg`);
         if (!url) continue;
         loader.load(url, (tex) => {
+          tex.flipY = false; // glTF UVs: the view showed upside down
           tex.colorSpace = THREE.SRGBColorSpace;
           this.windowTex[k] = tex;
           if (this.beat) this.applyBeat(this.beat, true);
