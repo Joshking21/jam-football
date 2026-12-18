@@ -102,6 +102,12 @@ export interface AppState {
   /** The club's day and time of day (club3d timeOfDay.ts), for the score bug and the training week. */
   clubBeat: 'monday_morning' | 'wednesday_afternoon' | 'friday_evening' | 'matchday' | null;
   setClubBeat: (beat: AppState['clubBeat']) => void;
+  /** On to the next day of the match week (Mon -> Wed -> Fri -> matchday). */
+  stepClubDay: () => void;
+  /** Make the week's day this one (the dev ?beat= URL, so the club and the HUD agree). */
+  setClubDay: (day: NonNullable<GameState['clubDay']>) => void;
+  /** The team talk was given in the dressing room: Continue walks out next. */
+  markTeamTalkGiven: () => void;
 
   // Actions
   setScreen: (screen: AppScreen) => void;
@@ -268,6 +274,28 @@ export const useStore = create<AppState>((set, get) => {
     toast: null,
     clubBeat: null,
     setClubBeat: (clubBeat) => set((st) => (st.clubBeat === clubBeat ? st : { clubBeat })),
+    stepClubDay: () => {
+      const state = get().gameState;
+      if (!state || state.phase !== 'PreMatch') return;
+      const order = ['monday_morning', 'wednesday_afternoon', 'friday_evening', 'matchday'] as const;
+      const i = order.indexOf(state.clubDay ?? 'monday_morning');
+      const day = order[Math.min(i + 1, order.length - 1)]!;
+      const next = { ...state, clubDay: day };
+      set({ gameState: next });
+      triggerDebouncedAutosave(next);
+    },
+    setClubDay: (day) => {
+      const state = get().gameState;
+      if (!state || state.clubDay === day) return;
+      set({ gameState: { ...state, clubDay: day } });
+    },
+    markTeamTalkGiven: () => {
+      const state = get().gameState;
+      if (!state) return;
+      const next = { ...state, teamTalkMd: state.matchday };
+      set({ gameState: next });
+      triggerDebouncedAutosave(next);
+    },
 
     setScreen: (screen: AppScreen) => set({ screen }),
 
@@ -423,7 +451,12 @@ export const useStore = create<AppState>((set, get) => {
             nextScreen = 'hub';
             break;
           case 'PreMatch':
-            nextScreen = 'preMatch';
+            // A new match week starts on Monday morning in the club (playtest 18 Dec): the pre-match screen
+            // (team talk, Kick Off) comes on matchday, from the dressing room.
+            if (current.phase !== 'PreMatch') {
+              next.clubDay = 'monday_morning';
+              nextScreen = 'hub';
+            } else nextScreen = 'preMatch';
             break;
           case 'Match':
             nextScreen = 'match';

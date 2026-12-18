@@ -30,6 +30,7 @@ import { GrassTrample, TrampleStamp } from '../physics/trample';
 import { loadStadiumAO } from './stadiumBake';
 import { TurfSpray } from './turfSpray';
 import { TrophyLift, type TrophyLiftOptions } from './trophyLift';
+import { CAMERA } from '../config/render3d';
 
 export class MatchScene {
   public renderer: THREE.WebGLRenderer;
@@ -58,6 +59,8 @@ export class MatchScene {
   private isPaused = false;
   /** The title won: the trophy lift after the last game's final whistle (trophyLift.ts), while it plays. */
   private lift: TrophyLift | null = null;
+  /** The broadcast intro before kick-off (startIntro): seconds in, while it plays. */
+  private intro: { t: number; dur: number } | null = null;
   private quality: QualityPreset;
 
   private currentPt = 0;
@@ -706,7 +709,8 @@ export class MatchScene {
     const carrierPos = carrierId
       ? this.choreographer.getPlayerState(carrierId)?.currentPos
       : undefined;
-    if (!this.lift) this.cameras.update(delta, ballPos, carrierPos, bVel);
+    if (this.intro) this.stepIntro(delta);
+    else if (!this.lift) this.cameras.update(delta, ballPos, carrierPos, bVel);
 
     // Render frame (via Post-processing composer or standard renderer)
     if (this.postPipeline) {
@@ -753,6 +757,57 @@ export class MatchScene {
   /** Replays use the behind-goal camera (§14.7). */
   public setReplay(on: boolean, attackingGoalX: number) {
     this.cameras.setReplay(on, attackingGoalX);
+  }
+
+  /**
+   * The broadcast intro before kick-off (playtest 18 Dec, brief §4.3), about 9 s, skippable (skipIntro): a high
+   * sweep across the packed far stand, a low tracking shot down the touchline past both teams lined up for the
+   * kick-off, then from behind the centre spot up and back into the broadcast camera, where play starts.
+   */
+  public startIntro() {
+    this.intro = { t: 0, dur: 9 };
+  }
+
+  public skipIntro() {
+    this.intro = null;
+  }
+
+  public get introPlaying(): boolean {
+    return !!this.intro;
+  }
+
+  private stepIntro(dt: number) {
+    const it = this.intro;
+    if (!it) return;
+    it.t += dt;
+    const cam = this.cameras.camera;
+    const ease = (x: number) => x * x * (3 - 2 * x);
+    const t = it.t;
+    if (t < 3.6) {
+      const u = ease(t / 3.6);
+      cam.position.set(THREE.MathUtils.lerp(-46, 30, u), THREE.MathUtils.lerp(30, 24, u), -22);
+      cam.lookAt(THREE.MathUtils.lerp(-18, 14, u), 7, 44);
+      cam.fov = 42;
+    } else if (t < 6.8) {
+      const u = ease((t - 3.6) / 3.2);
+      const x = THREE.MathUtils.lerp(-24, 8, u);
+      cam.position.set(x, 1.6, -35.4);
+      cam.lookAt(x + 16, 1.25, -12);
+      cam.fov = 36;
+    } else if (t < it.dur) {
+      const B = CAMERA.broadcast;
+      const u = ease(Math.min(1, (t - 6.8) / (it.dur - 6.8)));
+      cam.position.set(
+        THREE.MathUtils.lerp(-10, 0, u),
+        THREE.MathUtils.lerp(2.6, B.height, u),
+        THREE.MathUtils.lerp(-4, -B.distance, u),
+      );
+      cam.lookAt(THREE.MathUtils.lerp(0, 0, u), THREE.MathUtils.lerp(0.8, 0, u), 0);
+      cam.fov = THREE.MathUtils.lerp(44, B.fov, u);
+    } else {
+      this.intro = null;
+    }
+    cam.updateProjectionMatrix();
   }
 
   /** The champions lift the league cup (after the last game's final whistle). Skippable: stopTrophyLift. */

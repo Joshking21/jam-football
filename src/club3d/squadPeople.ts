@@ -88,7 +88,7 @@ const ERRANDS: { at: [number, number]; look: [number, number, number] }[] = [
   { at: [3.3, 3.6], look: [3.6, 0.1, 3.2] }, // the ball on the floor
 ];
 
-type Role = 'sitter' | 'talker' | 'wanderer';
+type Role = 'sitter' | 'talker' | 'wanderer' | 'matchday';
 type Pose = 'stand' | 'walk' | 'sitting' | 'seated' | 'rising';
 
 interface Man {
@@ -156,6 +156,10 @@ export class SquadPeople {
   private speaker = 0;
   private theoShouting = false;
   private pending: GameState | null = null;
+  /** Matchday: the XI and the bench in kit at their lockers, waiting for the team talk. */
+  private matchdayXI = false;
+  /** The team talk going on: heads on the coach; then the squad's answer (+ fired up, - flat). */
+  private talk_: { coach: THREE.Vector3; t: number; mood: number; reacted: boolean } | null = null;
 
   constructor() {
     this.group.name = 'SquadPeople';
@@ -236,6 +240,33 @@ export class SquadPeople {
       const us = home ? last.result.homeGoals : last.result.awayGoals;
       const them = home ? last.result.awayGoals : last.result.homeGoals;
       this.result = us > them ? 'W' : us === them ? 'D' : 'L';
+    }
+
+    // Matchday: the whole XI and the bench sit at their lockers in kit (playtest 18 Dec, brief §4.2).
+    this.matchdayXI = gs.clubDay === 'matchday' && gs.phase === 'PreMatch';
+    if (this.matchdayXI) {
+      const ids = [...club.tactics.lineup, ...club.tactics.bench].filter(
+        (id): id is string => !!id,
+      );
+      const taken: THREE.Vector3[] = [];
+      const xi: [number, Role][] = [];
+      for (const id of ids) {
+        if (xi.length >= 14) break;
+        const i = squad.findIndex((p) => p.id === id);
+        const spot = i >= 0 ? lockerSpot(i) : null;
+        // Two runs meet at the corners: a man whose seat would sit in another's lap is left out (a sub, usually).
+        if (!spot || taken.some((t) => t.distanceTo(spot.seat) < 0.85)) continue;
+        taken.push(spot.seat);
+        xi.push([i, 'matchday']);
+      }
+      const key = 'md:' + xi.map(([i]) => squad[i]!.id).join(',') + club.id;
+      for (const m of this.men) m.bow = this.bowFor(m.player);
+      if (key === this.key) return;
+      this.key = key;
+      this.clear();
+      const kits = resolveMatchKits(club, club);
+      for (const [i, role] of xi) this.add(squad[i]!, i, role, kits.homeOutfield, kits.homeGk);
+      return;
     }
 
     // Who is in today: a different few each week. A man in each run of lockers (the talkers side by side).
@@ -375,7 +406,12 @@ export class SquadPeople {
     // The sitter and the wanderer start on the bench; the wanderer gets up sooner.
     if (role !== 'talker') {
       this.seatNow(man);
-      man.timer = role === 'sitter' ? 25 + Math.random() * 30 : 6 + Math.random() * 10;
+      man.timer =
+        role === 'matchday'
+          ? 1e9
+          : role === 'sitter'
+            ? 25 + Math.random() * 30
+            : 6 + Math.random() * 10;
     } else {
       group.position.copy(man.home);
       group.rotation.y = man.yaw;
@@ -433,6 +469,37 @@ export class SquadPeople {
     m.t = 0;
   }
 
+  /** The team talk starts: every head on the coach. `mood` is the squad's answer (average morale change). */
+  startTeamTalk(coach: THREE.Vector3, mood: number) {
+    this.talk_ = { coach: coach.clone().setY(1.65), t: 0, mood, reacted: false };
+  }
+
+  endTeamTalk() {
+    this.talk_ = null;
+  }
+
+  /** During the talk: eyes on him; near the end of his speech, the answer (nods, chins up; heads down if flat). */
+  private listen(dt: number) {
+    const tk = this.talk_;
+    if (!tk) return;
+    tk.t += dt;
+    this.men.forEach((m, i) => {
+      m.attention = { at: tk.coach, t: 0.4 };
+      // A small lean in, chin up when it lands well; heads drop when it doesn't.
+      const want = tk.mood > 0.5 ? -4 * DEG : tk.mood < -0.5 ? 12 * DEG : 0;
+      if (tk.reacted) m.bow += (want - m.bow) * Math.min(1, dt * 2);
+      if (!tk.reacted && tk.t > 4.6) {
+        const delay = (i % 5) * 0.25;
+        window.setTimeout(() => {
+          if (!this.talk_) return;
+          // Seated, so no clap (the clip is a standing one): a nod each, staggered.
+          if (tk.mood >= -0.5) m.nod = 1.1;
+        }, delay * 1000);
+      }
+    });
+    if (tk.t > 4.6) tk.reacted = true;
+  }
+
   /** Where each man stands, for the coach's collisions (seated: his knees, in front of the bench). */
   footprints(): { x: number; z: number }[] {
     if (!this.group.visible) return [];
@@ -456,7 +523,8 @@ export class SquadPeople {
     coach: THREE.Vector3 | null,
     theo: { clip: string | null; at: THREE.Vector3 } | null,
   ) {
-    const on = shown.has('dressing') && beat !== 'matchday' && this.men.length > 0;
+    const on =
+      shown.has('dressing') && (beat !== 'matchday') !== this.matchdayXI && this.men.length > 0;
     this.group.visible = on;
     if (!on) {
       this.coachIn = false;
@@ -470,6 +538,7 @@ export class SquadPeople {
     }
     this.react(dt, coach, theo);
     this.talk(dt);
+    this.listen(dt);
     for (const m of this.men) {
       this.behave(m, dt, coach);
       m.motion.update(dt);

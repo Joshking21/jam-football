@@ -151,6 +151,30 @@ export const MatchScreen: React.FC = () => {
   const captureState =
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('state') : null;
 
+  // The broadcast intro is on (Space, Esc or a click skips it).
+  const [introOn, setIntroOnState] = useState(false);
+  const introOnRef = useRef(false);
+  const setIntroOn = (on: boolean) => {
+    introOnRef.current = on;
+    setIntroOnState(on);
+  };
+  useEffect(() => {
+    if (!introOn) return;
+    const skip = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== ' ' && e.key !== 'Escape' && e.key !== 'Enter')
+        return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      sceneRef.current?.skipIntro();
+    };
+    window.addEventListener('keydown', skip, true);
+    window.addEventListener('pointerdown', skip, true);
+    return () => {
+      window.removeEventListener('keydown', skip, true);
+      window.removeEventListener('pointerdown', skip, true);
+    };
+  }, [introOn]);
+
   // 1. Initialize Worker & Scene & Playback
   useEffect(() => {
     if (!containerRef.current) return;
@@ -338,6 +362,16 @@ export const MatchScreen: React.FC = () => {
       quality,
     });
     sceneRef.current = scene;
+    // The broadcast intro before kick-off (MatchScene.startIntro), the clock held until it ends. Not for capture
+    // states that jump into the match (half-time, full time, events); ?intro=0 turns it off.
+    {
+      const q = new URLSearchParams(window.location.search);
+      const cs = q.get('state');
+      if (q.get('intro') !== '0' && (!cs || /^md\d+$/.test(cs))) {
+        scene.startIntro();
+        setIntroOn(true);
+      }
+    }
     if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
       (window as unknown as { __matchScene?: MatchScene }).__matchScene = scene;
       (window as unknown as { __matchPlayback?: MatchPlayback }).__matchPlayback = playback;
@@ -539,7 +573,12 @@ export const MatchScreen: React.FC = () => {
       lastT = now;
 
       // Update Playback Clock
-      const state = playback.update(realDelta);
+      const holding = scene.introPlaying;
+      if (!holding && introOnRef.current) {
+        introOnRef.current = false;
+        setIntroOn(false);
+      }
+      const state = playback.update(holding ? 0 : realDelta);
       const uiKey = `${Math.floor(state.pt)}|${state.half}|${state.paused}|${state.mode}|${state.fullSpeed}|${state.isTimeLapse}|${state.isReplay}|${state.score.home}-${state.score.away}|${state.currentEvent?.seq ?? -1}`;
       if (uiKey !== lastUiKey || now - lastUiSyncMs >= 100) {
         lastUiKey = uiKey;
@@ -1180,8 +1219,85 @@ export const MatchScreen: React.FC = () => {
         }}
       />
 
+      {/* The broadcast intro's caption: the fixture, the ground, and how to skip it. */}
+      {introOn && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 48,
+            bottom: 64,
+            zIndex: 40,
+            pointerEvents: 'none',
+            animation: 'coach-in 600ms ease-out both',
+          }}
+        >
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'stretch',
+              boxShadow: '0 10px 30px rgba(0,0,0,0.45)',
+            }}
+          >
+            <div
+              style={{
+                background: brighterKit(homeClub.colors),
+                width: 8,
+              }}
+            />
+            <div
+              style={{
+                background: 'rgba(10,13,18,0.92)',
+                padding: '12px 20px 12px 16px',
+                fontFamily: 'Barlow Condensed, sans-serif',
+                textTransform: 'uppercase',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 13,
+                  letterSpacing: '0.18em',
+                  color: '#C9D2DC',
+                  fontWeight: 600,
+                }}
+              >
+                Meridian League · Matchday {fixture.matchday} · {homeClub.stadium.name}
+              </div>
+              <div
+                style={{
+                  fontSize: 30,
+                  fontWeight: 700,
+                  letterSpacing: '0.04em',
+                  color: '#FFFFFF',
+                  marginTop: 2,
+                }}
+              >
+                {homeClub.name} <span style={{ color: '#8C97A4', fontWeight: 600 }}>v</span>{' '}
+                {awayClub.name}
+              </div>
+            </div>
+            <div
+              style={{
+                background: brighterKit(awayClub.colors),
+                width: 8,
+              }}
+            />
+          </div>
+          <div
+            style={{
+              marginTop: 10,
+              fontSize: 12,
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
+              color: 'rgba(232,236,242,0.7)',
+            }}
+          >
+            Space · skip to kick-off
+          </div>
+        </div>
+      )}
+
       {/* Broadcast HUD Overlays */}
-      {hudVisible && (
+      {hudVisible && !introOn && (
         <>
           {/* Touchline shouts (§13.21): button, active chip, wheel; match-plan prompt (§13.22) */}
           <div
@@ -1511,3 +1627,13 @@ export const MatchScreen: React.FC = () => {
     </div>
   );
 };
+
+/** The lighter of a club's two colours: a navy-and-gold club shows gold on the dark caption, not navy. */
+function brighterKit(c: { primary: string; secondary: string }): string {
+  const lum = (hex: string) => {
+    const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
+    if (Number.isNaN(n)) return 0;
+    return 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255);
+  };
+  return lum(c.primary) >= 60 || lum(c.primary) >= lum(c.secondary) ? c.primary : c.secondary;
+}

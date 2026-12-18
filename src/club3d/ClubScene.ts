@@ -290,6 +290,15 @@ export class ClubScene {
   private exteriorNightActive = false;
   /** Matchday Team Bus Arrival sequence (docs/design/exterior/CONCEPT-FRONT-BACK.md §4.4). */
   private busArrival: { t: number; dur: number; startedBus: boolean } | null = null;
+  /** The pre-match team talk in the dressing room, played as a short scene (playTeamTalk). */
+  private teamTalk: {
+    t: number;
+    dur: number;
+    line: string;
+    mood: number;
+    gestureT: number;
+    done: (() => void) | null;
+  } | null = null;
   private onStewardBanner?: (msg: string | null) => void;
   private stewardMsgTimer = 0;
   private onLocationChange?: (loc: { room: RoomId; x: number; z: number; yaw: number }) => void;
@@ -444,6 +453,23 @@ export class ClubScene {
     });
   }
 
+  /**
+   * The day of the match week from the save (Continue steps it). Before the club is entered it becomes the title's
+   * day to come back to; on to matchday, the team bus brings the squad in (skippable); other days ease the light.
+   */
+  public setWeekDay(day: TimeOfDayBeat, animate: boolean) {
+    if (this.title) {
+      this.title.beat = day;
+      return;
+    }
+    if (day === this.timeOfDayController.getBeat()) return;
+    if (day === 'matchday' && animate) {
+      this.playMatchdayBusArrival();
+      return;
+    }
+    this.timeOfDayController.setBeat(day, !animate);
+  }
+
   /** Into the world: Matchday plays Team Bus arrival; saved games resume where saved; new midweek days start at Home. */
   public endTitle() {
     if (!this.title) return;
@@ -543,6 +569,84 @@ export class ClubScene {
     this.currentPrompt = null;
     this.stewardMsgTimer = 9.5;
     this.onStewardBanner?.('Matchday Team Bus Arrival · Press Space or Esc to skip');
+  }
+
+  /**
+   * The team talk (playtest 18 Dec, brief §4.1): the coach at the front of the dressing room, the XI and the bench
+   * seated at their lockers. Two shots: past the squad onto him as he speaks (the line as a caption), then over his
+   * shoulder onto them as it lands: heads up and nods when it goes well, heads down when it doesn't. Space/Esc skips.
+   */
+  public playTeamTalk(line: string, mood: number, done?: () => void) {
+    if (this.title || !this.coachPerson) {
+      done?.();
+      return;
+    }
+    if (this.busArrival) this.skipBusArrival();
+    if (this.isFocused) this.exitFocus();
+    this.exitFrom = null;
+    this.loadRoom('dressing', [3.7, 0, 4.5], 0.12);
+    this.peopleManager.playClip('coach', 'Idle');
+    this.coachPerson.group.visible = true;
+    if (document.pointerLockElement) document.exitPointerLock();
+    this.clearKeys();
+    this.teamTalk = { t: 0, dur: 9.5, line, mood, gestureT: 0, done: done ?? null };
+    this.squadPeople?.startTeamTalk(this.coachPerson.group.position, mood);
+    this.setPrompt(null);
+    this.stewardMsgTimer = 0;
+    this.onStewardBanner?.(line ? `“${line}”` : null);
+  }
+
+  public skipTeamTalk() {
+    if (!this.teamTalk) return;
+    this.teamTalk.t = this.teamTalk.dur;
+  }
+
+  private stepTeamTalk(dt: number) {
+    const tk = this.teamTalk;
+    const coach = this.coachPerson;
+    if (!tk || !coach) return;
+    tk.t += dt;
+    // He talks with his hands while the line runs.
+    tk.gestureT -= dt;
+    if (tk.t < 5 && tk.gestureT <= 0 && coach.motion?.playGesture('TalkOpen')) tk.gestureT = 3.2;
+    const c = coach.group.position;
+    if (tk.t < 5) {
+      // Past the squad onto him: from the back corner of the room, at a seated man's eye height, drifting in.
+      const u = easeInOut(Math.min(1, tk.t / 5));
+      this.camera.position.set(
+        THREE.MathUtils.lerp(6.3, 5.7, u),
+        1.42,
+        THREE.MathUtils.lerp(9.9, 9.1, u),
+      );
+      this.camera.lookAt(c.x, 1.42, c.z);
+      this.camera.fov = 44;
+    } else if (tk.t < tk.dur) {
+      // Over his shoulder onto them as it lands.
+      if (tk.t - dt < 5) this.onStewardBanner?.(this.talkAnswer(tk.mood));
+      const u = easeInOut(Math.min(1, (tk.t - 5) / (tk.dur - 5)));
+      this.camera.position.set(c.x - 0.55, 1.78, c.z - 1.05 - 0.25 * u);
+      this.camera.lookAt(THREE.MathUtils.lerp(3.6, 4.2, u), 0.95, 9.0);
+      this.camera.fov = 52;
+    } else {
+      this.teamTalk = null;
+      this.squadPeople?.endTeamTalk();
+      this.onStewardBanner?.(null);
+      this.camYaw = coach.group.rotation.y + Math.PI;
+      this.snapFollow = true;
+      this.camera.fov = ROOM_FOLLOW_FOV;
+      this.camera.updateProjectionMatrix();
+      tk.done?.();
+      return;
+    }
+    this.camera.updateProjectionMatrix();
+  }
+
+  /** How the squad takes it, in a few words for the caption. */
+  private talkAnswer(mood: number): string {
+    if (mood >= 3) return 'The room is up: nods all round.';
+    if (mood > 0.5) return 'Heads up. They’re with you.';
+    if (mood >= -0.5) return 'A few nods. Quiet focus.';
+    return 'Heads go down. It didn’t land.';
   }
 
   public skipBusArrival() {
@@ -883,6 +987,7 @@ export class ClubScene {
    * surface. Screens without a surface just go to their room.
    */
   public openScreen(screen: string, walksEnabled = true) {
+    if (this.teamTalk) return; // the talk scene owns the coach and the camera
     const target = SCREEN_SURFACES[screen];
     if (!target) {
       this.goToScreen(screen, walksEnabled);
@@ -2013,6 +2118,7 @@ export class ClubScene {
    * walks to the door, then steps outside.
    */
   public goToRoom(targetRoomId: RoomId, walksEnabled = true) {
+    if (this.teamTalk) return;
     this.walkController.cancel();
     if (this.currentRoomId === targetRoomId) {
       this.enterRoom(targetRoomId, true);
@@ -2182,6 +2288,13 @@ export class ClubScene {
         if (e.key === ' ') {
           e.preventDefault();
           this.skipBusArrival();
+        }
+        return;
+      }
+      if (this.teamTalk) {
+        if (e.key === ' ') {
+          e.preventDefault();
+          this.skipTeamTalk();
         }
         return;
       }
@@ -2493,6 +2606,10 @@ export class ClubScene {
       this.skipBusArrival();
       return true;
     }
+    if (this.teamTalk) {
+      this.skipTeamTalk();
+      return true;
+    }
     if (this.walkController.isWalking()) {
       this.skipWalk();
       return true;
@@ -2654,6 +2771,7 @@ export class ClubScene {
       this.coachPerson &&
       !this.title &&
       !this.busArrival &&
+      !this.teamTalk &&
       !this.walkController.isWalking() &&
       !this.isFocused
     ) {
@@ -2786,6 +2904,8 @@ export class ClubScene {
     if (this.title) {
       this.titleCamera(dt);
       this.titleLook?.update(dt);
+    } else if (this.teamTalk) {
+      this.stepTeamTalk(dt);
     } else if (this.busArrival) {
       this.stepBusArrival(dt);
       if (this.exteriorNightActive) this.titleLook?.update(dt);

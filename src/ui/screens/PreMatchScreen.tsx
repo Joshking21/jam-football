@@ -207,11 +207,36 @@ export const PreMatchScreen: React.FC = () => {
     }
   };
 
+  // The team talk is given live in the dressing room (playtest 18 Dec, brief §4.1): the tone is chosen here, then
+  // the club plays the speech with the squad reacting, and only then does Continue walk out. Never before matchday.
+  const clubDay = gameState.clubDay ?? 'monday_morning';
+  const isMatchday = clubDay === 'matchday';
+  const talkGiven = gameState.teamTalkMd === gameState.matchday;
+  const dayName =
+    clubDay === 'monday_morning'
+      ? 'Monday morning'
+      : clubDay === 'wednesday_afternoon'
+        ? 'Wednesday afternoon'
+        : 'Friday evening';
+  const notYet = `It's ${dayName}. The match is on Saturday: Continue through the week first.`;
   const handleKickOff = async () => {
-    if (selectedTone) {
-      performTeamTalk(preMatchContext, selectedTone);
+    if (!isMatchday) return;
+    if (talkGiven) {
+      await advanceGame();
+      return;
     }
-    await advanceGame();
+    const result = performTeamTalk(preMatchContext, selectedTone);
+    // The club leaves the board and plays the speech (ClubScene.playTeamTalk); it marks the talk given at the end,
+    // so Space during the speech skips it rather than walking out.
+    window.dispatchEvent(
+      new CustomEvent('club3d:team-talk', {
+        detail: {
+          line: result?.managerSpeech ?? '',
+          delta: result?.averageMoraleDelta ?? 0,
+          reaction: result?.squadReaction ?? '',
+        },
+      }),
+    );
   };
 
   const oppSetPieceThreat = (() => {
@@ -1226,13 +1251,28 @@ export const PreMatchScreen: React.FC = () => {
                   <Button variant="secondary" size="l" onClick={() => setCurrentStep(2)}>
                     Back to XI
                   </Button>
+                  {!isMatchday && (
+                    <span
+                      style={{
+                        flex: 1,
+                        margin: '0 18px',
+                        textAlign: 'right',
+                        fontSize: '13px',
+                        color: 'var(--text-2, #9aa5b1)',
+                      }}
+                    >
+                      {notYet}
+                    </span>
+                  )}
                   <Button
                     variant="primary"
                     size="l"
                     onClick={handleKickOff}
+                    disabled={!isMatchday}
+                    disabledReason={notYet}
                     style={{ minWidth: '200px' }}
                   >
-                    Kick Off
+                    {talkGiven ? 'Walk out' : 'Give the talk'}
                   </Button>
                 </div>
               </Panel>

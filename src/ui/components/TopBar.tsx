@@ -207,6 +207,29 @@ export const TopBar: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [tabs]);
 
+  // The match week in the club: Continue steps through the days, then the team talk, then the walk out.
+  const stepClubDay = useStore((state) => state.stepClubDay);
+  const setScreen = useStore((state) => state.setScreen);
+  const clubDay = gameState?.clubDay ?? 'monday_morning';
+  const talkGiven = !!gameState && gameState.teamTalkMd === gameState.matchday;
+  const weekStep: { label: string; go: () => void } =
+    clubDay === 'monday_morning'
+      ? { label: 'To Wednesday', go: stepClubDay }
+      : clubDay === 'wednesday_afternoon'
+        ? { label: 'To Friday', go: stepClubDay }
+        : clubDay === 'friday_evening'
+          ? { label: 'To matchday', go: stepClubDay }
+          : talkGiven
+            ? { label: 'Walk out', go: () => void advanceGame() }
+            : {
+                label: 'Team talk',
+                // Already the pre-match screen (left with Esc): back onto the dressing-room board.
+                go: () =>
+                  currentScreen === 'preMatch'
+                    ? window.dispatchEvent(new Event('club3d:reopen'))
+                    : setScreen('preMatch'),
+              };
+
   // Continue says what it will do (advance.ts): never "Go to Hub" when you are already there.
   const phase = gameState?.phase;
   const md = gameState?.matchday ?? 0;
@@ -216,7 +239,7 @@ export const TopBar: React.FC = () => {
       : phase === 'Preseason'
         ? 'To matchday 1'
         : phase === 'PreMatch'
-          ? 'Kick off'
+          ? weekStep.label
           : phase === 'Match'
             ? 'Back to the match'
             : phase === 'PostMatch'
@@ -416,7 +439,10 @@ export const TopBar: React.FC = () => {
       {/* Continue, bottom-right, where the eye ends up. */}
       {gameState && (
         <div style={{ position: 'fixed', right: 24, bottom: 22, zIndex: 70 }}>
-          <ContinueButton label={continueLabel} onClick={() => void advanceGame()} />
+          <ContinueButton
+            label={continueLabel}
+            onClick={() => (phase === 'PreMatch' ? weekStep.go() : void advanceGame())}
+          />
         </div>
       )}
     </div>

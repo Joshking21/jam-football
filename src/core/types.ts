@@ -833,6 +833,10 @@ export interface GameState {
   pendingWarmupScare?: WarmupScare | null;
   knocksSetting?: 'ask' | 'always_off' | 'play_on_if_late';
   weekDecisionsLog?: string[];
+  /** The day of the match week in the club (Continue steps Mon -> Wed -> Fri -> matchday; Kick Off only on matchday). */
+  clubDay?: 'monday_morning' | 'wednesday_afternoon' | 'friday_evening' | 'matchday';
+  /** The matchday whose pre-match team talk has been given in the dressing room (then Continue walks out). */
+  teamTalkMd?: number;
 }
 
 // --- 8.10 Press Conference Types (SPEC §12.6, §16.2) ---

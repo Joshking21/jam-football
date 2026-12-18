@@ -278,6 +278,18 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
     scene.applyGameState(gameState);
   }, [gameState]);
 
+  // The day of the match week (Continue steps it, store.stepClubDay): the club's light, people and drills follow.
+  // The first one after loading is set at once; later steps ease the light (matchday plays the team bus in).
+  const shownDayRef = useRef<string | null>(null);
+  const clubDay = gameState?.clubDay ?? null;
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene || !clubDay) return;
+    const first = shownDayRef.current === null;
+    shownDayRef.current = clubDay;
+    scene.setWeekDay(clubDay, !first && !useStore.getState().settings?.reduceMotion);
+  }, [clubDay]);
+
   useEffect(() => {
     const reopen = () => {
       const s = useStore.getState().screen;
@@ -293,11 +305,34 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
       const playerId = (e as CustomEvent<{ playerId?: string | null }>).detail?.playerId ?? null;
       sceneRef.current?.setSquadShowcasePlayer(playerId);
     };
+    // The team talk was chosen on the briefing board: the club plays it, then Continue walks out.
+    const onTeamTalk = (e: Event) => {
+      const d = (e as CustomEvent<{ line: string; delta: number; reaction: string }>).detail;
+      if (!d) return;
+      const scene = sceneRef.current;
+      if (!scene) {
+        useStore.getState().markTeamTalkGiven();
+        return;
+      }
+      scene.playTeamTalk(d.line, d.delta, () => {
+        useStore.getState().markTeamTalkGiven();
+        const pct = Math.round(d.delta * 10) / 10;
+        useStore
+          .getState()
+          .showToast(
+            `Team talk: squad morale ${pct >= 0 ? '+' : ''}${pct}. Continue to walk out.`,
+            pct >= 0 ? 'success' : 'warning',
+            7000,
+          );
+      });
+    };
+    window.addEventListener('club3d:team-talk', onTeamTalk);
     window.addEventListener('club3d:reopen', reopen);
     window.addEventListener('club3d:restore-location', restore);
     window.addEventListener('club3d:squad-select', onSquadSelect);
     return () => {
       window.removeEventListener('club3d:reopen', reopen);
+      window.removeEventListener('club3d:team-talk', onTeamTalk);
       window.removeEventListener('club3d:restore-location', restore);
       window.removeEventListener('club3d:squad-select', onSquadSelect);
     };
@@ -356,6 +391,7 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
           urlBeat === 'matchday'
         ) {
           sceneRef.current.timeOfDayController.setBeat(urlBeat, true);
+          useStore.getState().setClubDay(urlBeat);
         }
         if (urlArrival === 'bus') {
           sceneRef.current.playMatchdayBusArrival(!!settings?.reduceMotion);
