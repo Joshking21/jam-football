@@ -3,7 +3,7 @@
 // and slopes down to the mouth (z 26); the pitch's near touchline is at z 29.
 import * as THREE from 'three';
 import { GlbRoomModel } from './roomModel';
-import type { GameState } from '../core/types';
+import type { GameState, Player } from '../core/types';
 import type { Club } from '../core/types';
 import type { TimeOfDayBeat } from './types';
 import { BEAT_LIGHT } from './roomModel';
@@ -76,6 +76,10 @@ export class TunnelModel extends GlbRoomModel {
   private opponent: Club | null = null;
   /** Matchday: both teams lined up in the tunnel before kick-off. */
   private lineup: TunnelLineup | null = null;
+  /** The coach, in world space (ClubScene sets it each frame): the line-up's heads turn to him. */
+  public coachPos: THREE.Vector3 | null = null;
+  private coachLocal = new THREE.Vector3();
+  private squads: { home: Player[]; away: Player[] } = { home: [], away: [] };
   private sun: THREE.DirectionalLight | null = null;
   private coachZ = 2;
   private stewardMixer: THREE.AnimationMixer | null = null;
@@ -157,6 +161,15 @@ export class TunnelModel extends GlbRoomModel {
       (club && club.id !== this.club?.id) || (this.ground?.full && opp?.id !== this.opponent?.id);
     if (club) this.club = club;
     this.opponent = opp;
+    // Who lines up: each side's first eleven by squad number, fit men first (the line-up shows six of them).
+    const side = (id: string | null) =>
+      id
+        ? Object.values(gs.players)
+            .filter((p) => p.clubId === id && !p.injury)
+            .sort((a, b) => (a.squadNumber ?? 99) - (b.squadNumber ?? 99))
+            .slice(0, 11)
+        : [];
+    this.squads = { home: side(gs.userClubId), away: side(oppId) };
     this.paintCover();
     this.drawPlate();
     if (changed && this.model) this.buildGround();
@@ -278,7 +291,7 @@ export class TunnelModel extends GlbRoomModel {
     this.group.add(group);
     this.ground = { group, stadium, pitch, goals, crowd, dugouts, full };
     if (full) {
-      this.lineup = createTunnelLineup(club, this.opponent, (x, z) => this.floorAt(x, z));
+      this.lineup = createTunnelLineup(club, this.opponent, this.squads, (x, z) => this.floorAt(x, z));
       this.group.add(this.lineup.group);
     }
     this.groundVersion++;
@@ -302,7 +315,10 @@ export class TunnelModel extends GlbRoomModel {
     super.update(dt, beat);
     this.stewardMixer?.update(dt);
     this.ground?.crowd?.update(dt);
-    this.lineup?.update(dt);
+    if (this.lineup) {
+      const c = this.coachPos ? this.lineup.group.worldToLocal(this.coachLocal.copy(this.coachPos)) : null;
+      this.lineup.update(dt, c);
+    }
   }
 
   /** The tunnel floor's height at (x, z): it slopes down 0.6 m to the pitch. */

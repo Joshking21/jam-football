@@ -35,10 +35,7 @@ if (rootElement) {
       </ErrorBoundary>
     </React.StrictMode>,
   );
-  // The title lifts the splash once its 3D club is drawn (titleLink); any other first screen lifts it straight away.
-  const lift = () => {
-    if (useStore.getState().screen !== 'title') splashDone();
-  };
-  setTimeout(lift, 0);
-  useStore.subscribe(lift);
+  // The title lifts the splash once its 3D club is drawn (titleLink); a start straight into the club hands over to the
+  // club loader when it appears (ClubLoader). Any other first screen: a fallback so the page is never left covered.
+  if (useStore.getState().screen !== 'title') setTimeout(splashDone, 12000);
 }

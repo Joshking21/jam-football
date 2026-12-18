@@ -15,7 +15,7 @@ import { isSurfaceScreen } from './liveSurfaces';
 import { prefetchClub, onClubDownload } from './clubAssets';
 import { setClubLoading } from '../state/clubLoading';
 import { setTitleScene, setTitleReady } from './titleLink';
-import { splashStage } from '../ui/splash';
+import { splashStage, splashDone } from '../ui/splash';
 import type { TitleClub } from './titleLook';
 import { CLUBS_DATA } from '../core/world/clubs.data';
 import { resolveQuality } from '../render3d/quality';
@@ -140,7 +140,7 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
     const t = setTimeout(() => {
       if (import.meta.env.DEV) perfMark('loading:curtain-lifted');
       setLoadingGone(true);
-    }, 500);
+    }, 1400); // the last bank, a brief brightening and the 0.9 s fade (club-loading.is-done) play out first
     return () => clearTimeout(t);
   }, [ready]);
 
@@ -876,6 +876,32 @@ const ControlsHint: React.FC<{ mode: 'auto' | 'always' | 'minimal'; dragOnly: bo
  * The club's loading screen: a broadcast-style card over floodlight beams and a faint half-pitch, the club's crest,
  * the wordmark, one bar and the stage in words. Drawn in CSS/SVG only (no downloads); still under reduced motion.
  */
+/** One floodlight pylon of the loader: mast, a 5 x 3 lamp head, its halo and the beam onto the pitch. */
+const CL_BANKS: { x: number; y: number; s: number; rot: number; beam: string }[] = [
+  { x: 250, y: 760, s: 1, rot: -6, beam: '-60,-560 60,-560 520,180 -260,180' },
+  { x: 690, y: 720, s: 0.82, rot: -3, beam: '-50,-470 50,-470 360,220 -220,220' },
+  { x: 1230, y: 720, s: 0.82, rot: 3, beam: '-50,-470 50,-470 220,220 -360,220' },
+  { x: 1670, y: 760, s: 1, rot: 6, beam: '-60,-560 60,-560 260,180 -520,180' },
+];
+const CL_ORDER = [0, 3, 1, 2]; // the corner pylons first, as in the splash
+const CL_LAMPS = Array.from({ length: 15 }, (_, i) => ({ x: -40 + (i % 5) * 16.5, y: -16 + Math.floor(i / 5) * 14.5 }));
+const CL_STRIPES = [
+  'M100 888 L315 888 L240 1080 L0 1080 Z',
+  'M315 888 L530 888 L480 1080 L240 1080 Z',
+  'M530 888 L745 888 L720 1080 L480 1080 Z',
+  'M745 888 L960 888 L960 1080 L720 1080 Z',
+  'M960 888 L1175 888 L1200 1080 L960 1080 Z',
+  'M1175 888 L1390 888 L1440 1080 L1200 1080 Z',
+  'M1390 888 L1605 888 L1680 1080 L1440 1080 Z',
+  'M1605 888 L1820 888 L1920 1080 L1680 1080 Z',
+];
+
+/**
+ * The club's warm-up (every room's textures, collisions and shaders) as the first-frame splash's night ground, now
+ * the user's own: the stadium name on the fascia, the crest in the sky, seats in the club colour, and one bank of
+ * floodlights on per quarter of real progress (the next one warming amber). Ready lights the last bank, a brief
+ * brightening, and the club fades in underneath.
+ */
 function ClubLoader({
   ready,
   progress,
@@ -889,15 +915,23 @@ function ClubLoader({
   warmth: number;
   gameState: ReturnType<typeof useStore.getState>['gameState'];
 }) {
+  // A start straight into the club: the first-frame splash hands over to this one (same ground, now the club's).
+  useEffect(() => splashDone(), []);
   const club = gameState ? gameState.clubs[gameState.userClubId] : undefined;
-  const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100);
+  const p = Math.min(1, Math.max(0, progress));
+  const pct = Math.round(p * 100);
+  const lit = ready ? 4 : Math.min(3, 1 + Math.floor(p * 3));
   const stage = ready
-    ? 'Ready for the touchline'
+    ? 'Kick-off'
     : download < 0.999
-      ? 'Opening the stadium gates…'
+      ? 'Opening the stadium gates'
       : warmth < 0.55
-        ? 'Preparing the dressing room…'
-        : 'Checking the pitch & floodlights…';
+        ? 'Preparing the dressing room'
+        : 'Checking the pitch & floodlights';
+  const primary = club?.colors.primary ?? '#13203a';
+  const accent = club?.colors.secondary ?? '#f2c14e';
+  const name = (club?.name ?? '').toUpperCase();
+  const stadium = (club?.stadium?.name ?? 'Matchday').toUpperCase();
   return (
     <div
       className={`club-loading${ready ? ' is-done' : ''}`}
@@ -907,62 +941,149 @@ function ClubLoader({
       aria-valuemax={100}
       aria-valuenow={pct}
       aria-valuetext={`${pct}% · ${stage}`}
-      style={
-        club
-          ? ({
-              '--ld-accent': club.colors.secondary,
-              '--ld-primary': club.colors.primary,
-            } as React.CSSProperties)
-          : undefined
-      }
+      style={{ '--cl-accent': accent } as React.CSSProperties}
     >
-      <div className="club-loading__beams" aria-hidden>
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
-      <svg className="club-loading__pitch" viewBox="0 0 680 420" aria-hidden>
-        <g fill="none" stroke="currentColor" strokeWidth="2">
-          <rect x="20" y="20" width="640" height="380" />
-          <line x1="340" y1="20" x2="340" y2="400" />
-          <circle cx="340" cy="210" r="62" />
-          <circle cx="340" cy="210" r="3" fill="currentColor" />
-          <rect x="20" y="110" width="104" height="200" />
-          <rect x="20" y="160" width="36" height="100" />
-          <path d="M124 170 A 56 56 0 0 1 124 250" />
-          <rect x="556" y="110" width="104" height="200" />
-          <rect x="624" y="160" width="36" height="100" />
-          <path d="M556 170 A 56 56 0 0 0 556 250" />
+      <svg className="cl-scene" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden>
+        <defs>
+          <linearGradient id="cl-beam" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#fff3d4" stopOpacity=".2" />
+            <stop offset="1" stopColor="#fff3d4" stopOpacity="0" />
+          </linearGradient>
+          <radialGradient id="cl-halo">
+            <stop offset="0" stopColor="#fff3d4" stopOpacity=".5" />
+            <stop offset=".35" stopColor="#ffd98a" stopOpacity=".1" />
+            <stop offset="1" stopColor="#ffd98a" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="cl-dim" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#000" stopOpacity="0" />
+            <stop offset="1" stopColor="#000" stopOpacity=".55" />
+          </linearGradient>
+          <pattern id="cl-seats" width="14" height="9" patternUnits="userSpaceOnUse">
+            <rect width="14" height="9" fill="#0d121c" />
+            <rect x="2" y="2" width="9" height="3" fill="#121a27" />
+          </pattern>
+          <clipPath id="cl-pitch">
+            <path d="M100 888 L1820 888 L1920 1080 L0 1080 Z" />
+          </clipPath>
+        </defs>
+
+        <rect width="1920" height="1080" fill="#080c15" />
+        <rect y="560" width="1920" height="200" fill="#0d1320" opacity=".8" />
+        <rect y="640" width="1920" height="120" fill="#121a28" opacity=".7" />
+
+        {CL_BANKS.map((b, i) => {
+          const k = CL_ORDER.indexOf(i);
+          return (
+            <g
+              key={i}
+              className={`cl-bank${k < lit ? ' is-on' : ''}${k === lit ? ' is-warm' : ''}`}
+              transform={`translate(${b.x} ${b.y})`}
+            >
+              <polygon className="cl-beam" points={b.beam} fill="url(#cl-beam)" />
+              <g transform={`scale(${b.s})`}>
+                <path d="M-9 0 L-3 -520 L3 -520 L9 0 Z" fill="#0a0f18" />
+                <path
+                  d="M-8 -20 L6 -70 L-7 -120 L5 -170 L-6 -220 L5 -270 L-5 -320 L4 -370 L-4 -420 L3 -470"
+                  stroke="#151c29"
+                  strokeWidth="2"
+                  fill="none"
+                />
+              </g>
+              <g transform={`translate(0 ${-548 * b.s}) rotate(${b.rot}) scale(${b.s})`}>
+                <circle className="cl-halo" r="190" fill="url(#cl-halo)" />
+                <rect x="-46" y="-22" width="92" height="50" fill="#0a0f18" />
+                {CL_LAMPS.map((l, j) => (
+                  <rect key={j} className="cl-lamp" x={l.x} y={l.y} width="13" height="11" rx="1.5" />
+                ))}
+              </g>
+            </g>
+          );
+        })}
+
+        {/* The stand: seats washed in the club colour, its name on the roof fascia over a strip of the second colour. */}
+        <path d="M120 640 L1800 640 L1800 668 L120 668 Z" fill="#0c111b" />
+        <path d="M140 668 L1780 668 L1820 880 L100 880 Z" fill="url(#cl-seats)" />
+        <path d="M140 668 L1780 668 L1820 880 L100 880 Z" fill={primary} opacity=".22" />
+        <path d="M100 640 L1820 640 L1840 610 L80 610 Z" fill="#0f1521" />
+        <rect x="80" y="604" width="1760" height="6" fill="#161e2d" />
+        <rect className="cl-fade" x="120" y="640" width="1680" height="3" fill={accent} opacity={lit ? 0.55 : 0.15} />
+        <text
+          className="cl-text cl-fade"
+          x="960"
+          y="634"
+          textAnchor="middle"
+          fontSize="21"
+          fontWeight="600"
+          letterSpacing="14"
+          fill={lit ? '#7c8597' : '#2b3446'}
+        >
+          {stadium}
+        </text>
+        <rect x="936" y="842" width="48" height="38" fill="#1a2232" />
+        <rect className="cl-fade" x="944" y="850" width="32" height="30" fill={lit >= 2 ? '#d8b56a' : '#2a2416'} />
+        <path d="M100 880 L1820 880 L1820 888 L100 888 Z" fill="#0a0e16" />
+        <g clipPath="url(#cl-pitch)">
+          <rect y="888" width="1920" height="192" fill="#0f1d14" />
+          <g className="cl-fade" opacity={(lit / 4) * 0.9}>
+            {CL_STRIPES.map((d, i) => (
+              <path key={i} d={d} fill={i % 2 ? '#3a6a3e' : '#2f5a34'} />
+            ))}
+          </g>
+          <g
+            className="cl-fade"
+            opacity={lit >= 3 ? 1 : 0}
+            stroke="#e9eee4"
+            strokeOpacity=".7"
+            fill="none"
+            strokeWidth="2.4"
+          >
+            <path d="M150 902 L1770 902" />
+            <path d="M960 902 L960 1080" />
+            <ellipse cx="960" cy="1040" rx="250" ry="70" />
+          </g>
+          <rect y="888" width="1920" height="192" fill="url(#cl-dim)" />
         </g>
-      </svg>
-      <div className="club-loading__card">
+
+        {/* Crest, the club, and the loading line. */}
         {club && (
-          <div className="club-loading__crest">
-            <Crest
-              clubId={club.id}
-              code={club.code}
-              primaryColor={club.colors.primary}
-              secondaryColor={club.colors.secondary}
-              size={64}
-            />
-          </div>
+          <foreignObject className="cl-in" x="900" y="196" width="120" height="120">
+            <div style={{ width: 120, height: 120, display: 'grid', placeItems: 'center' }}>
+              <Crest
+                clubId={club.id}
+                code={club.code}
+                primaryColor={club.colors.primary}
+                secondaryColor={club.colors.secondary}
+                size={104}
+              />
+            </div>
+          </foreignObject>
         )}
-        <div className="club-loading__kicker">A season in the dugout</div>
-        <div className="club-loading__logo">FLOODLIT</div>
-        <div className="club-loading__rule" aria-hidden />
-        <div className="club-loading__track">
-          <div className="club-loading__bar" style={{ transform: `scaleX(${progress})` }} />
-          <div className="club-loading__shine" aria-hidden />
-        </div>
-        <div className="club-loading__status">
-          <span className="club-loading__stage">{stage}</span>
-          <span className="club-loading__pct">{pct}%</span>
-        </div>
-        <div className="club-loading__club">
-          {club ? `${club.name}${club.stadium?.name ? ` · ${club.stadium.name}` : ''}` : ''}
-        </div>
-      </div>
+        <g className="cl-in cl-text" style={{ animationDelay: '120ms' }}>
+          <text x="960" y="360" textAnchor="middle" fontSize="20" fontWeight="600" letterSpacing="10" fill="rgba(236,230,216,.55)">
+            FLOODLIT · A SEASON IN THE DUGOUT
+          </text>
+          <text
+            x="960"
+            y="468"
+            textAnchor="middle"
+            fontSize="118"
+            fontWeight="700"
+            letterSpacing="10"
+            fill="#ece6d8"
+            {...(name.length > 18 ? { textLength: 1240, lengthAdjust: 'spacingAndGlyphs' } : {})}
+          >
+            {name}
+          </text>
+          {[0, 1, 2, 3].map((i) => (
+            <rect key={i} className={`cl-pip${i < lit ? ' is-on' : ''}`} x={912 + i * 22} y="508" width="18" height="3" />
+          ))}
+          <text x="960" y="540" textAnchor="middle" fontSize="15" fontWeight="600" letterSpacing="5" fill="rgba(236,230,216,.62)">
+            {stage.toUpperCase()} · {pct}%
+          </text>
+        </g>
+
+        <rect className="cl-flash" width="1920" height="1080" fill="#fff3d4" />
+      </svg>
     </div>
   );
 }

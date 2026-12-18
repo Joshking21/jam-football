@@ -7,7 +7,10 @@ import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
 import { generateCrestSvg, CLUB_EMBLEMS } from '../assets/procedural/crest';
 import { LightPool } from './lightPool';
 import { createContactShadow } from './rigUtil';
-import type { Club } from '../core/types';
+import type { Club, Player } from '../core/types';
+import { resolveMatchKits } from '../core/match/kits';
+import { dressPlayer, loadSquadBodies, type DressedPlayer } from './squadBodies';
+import type { BodyName } from '../render3d/playerBodies';
 
 const WHEEL_RADIUS = 0.52;
 const WHEEL_RE = /^live_wheel_/;
@@ -29,6 +32,9 @@ const ARRIVAL_POINTS = [
 interface DisembarkPlayer {
   root: THREE.Object3D;
   mixer: THREE.AnimationMixer;
+  man: DressedPlayer;
+  /** Sideways offset off the walk line, so the men don't walk inside each other. */
+  side: number;
   delay: number;
   t: number;
   done: boolean;
@@ -57,7 +63,9 @@ export class TeamBusController {
   private lastPos = new THREE.Vector3();
   private club: Club | null = null;
   private squad: DisembarkPlayer[] = [];
-  private playerGltf: Awaited<ReturnType<typeof loadModelAsset>> = null;
+  /** The real squad off the bus: the first six of the club's fit squad, dressed as themselves (squadBodies.ts). */
+  private men: DressedPlayer[] = [];
+  private menKey = '';
 
   constructor() {
     this.group.name = 'live_team_bus';
@@ -65,8 +73,7 @@ export class TeamBusController {
     this.curveLen = this.curve.getLength();
   }
 
-  public async load(playerGltf?: Awaited<ReturnType<typeof loadModelAsset>>) {
-    this.playerGltf = playerGltf ?? null;
+  public async load() {
     const gltf = await loadModelAsset('models/grounds/team_bus.glb');
     if (!gltf) return;
     const root = cloneModelScene(gltf);
@@ -269,40 +276,46 @@ export class TeamBusController {
     this.door.position.set(this.doorHome.x + out, this.doorHome.y, this.doorHome.z + slide);
   }
 
+  /** Who gets off the bus: built ahead of the arrival (the bodies load once, then dressing is quick). */
+  public async setSquad(players: Player[], club: Club) {
+    const pick = players.slice(0, 6);
+    const key = `${club.id}|${pick.map((p) => p.id).join(',')}`;
+    if (key === this.menKey) return;
+    this.menKey = key;
+    const library = await loadSquadBodies();
+    if (!library || key !== this.menKey) return;
+    const kits = resolveMatchKits(club, club);
+    const used = new Set<BodyName>();
+    this.men = pick.map((p) => {
+      const isGK = p.positions[0]?.pos === 'GK';
+      const man = dressPlayer(library, p, isGK ? kits.homeGk : kits.homeOutfield, isGK, used);
+      man.group.visible = false;
+      return man;
+    });
+  }
+
   private spawnDisembarkSquad() {
     this.clearSquad();
-    if (!this.playerGltf) return;
-    const walk = this.playerGltf.animations.find((a) => a.name === 'Walk');
-    const clubCol = this.club
-      ? new THREE.Color(this.club.colors.primary).multiplyScalar(0.55)
-      : new THREE.Color('#182438');
-    for (let i = 0; i < 4; i++) {
-      const root = cloneModelScene(this.playerGltf);
-      root.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh) return;
-        m.castShadow = true;
-        const mat = (m.material as THREE.MeshStandardMaterial)?.clone?.();
-        if (mat) {
-          if (/Shirt|Shorts|Track/i.test(mat.name)) mat.color.copy(clubCol);
-          m.material = mat;
-        }
+    this.men.forEach((man, i) => {
+      man.group.visible = false;
+      man.play('Walk', 0);
+      this.group.add(man.group);
+      this.squad.push({
+        root: man.group,
+        mixer: man.mixer,
+        man,
+        side: ((i % 3) - 1) * 0.32,
+        delay: 0.4 + i * 0.85,
+        t: 0,
+        done: false,
       });
-      root.visible = false;
-      const mixer = new THREE.AnimationMixer(root);
-      if (walk) {
-        const a = mixer.clipAction(walk);
-        a.play();
-        a.time = (i * 0.41) % walk.duration;
-      }
-      this.group.add(root);
-      this.squad.push({ root, mixer, delay: 0.4 + i * 0.75, t: 0, done: false });
-    }
+    });
   }
 
   private clearSquad() {
     for (const p of this.squad) {
       p.mixer.stopAllAction();
+      p.root.visible = false;
       this.group.remove(p.root);
     }
     this.squad = [];
@@ -354,15 +367,17 @@ export class TeamBusController {
       const start = new THREE.Vector3(28.5, 0, -3.5);
       const end = new THREE.Vector3(18.7, 0, -0.75);
       const walkYaw = Math.atan2(end.x - start.x, end.z - start.z);
+      const sideDir = new THREE.Vector3(Math.cos(walkYaw), 0, -Math.sin(walkYaw));
       for (const p of this.squad) {
         if (p.done) continue;
         p.t += dt;
         if (p.t < p.delay) continue;
         p.root.visible = true;
-        const u = Math.min(1, (p.t - p.delay) / 6.2);
-        p.root.position.lerpVectors(start, end, u);
+        // ~1.4 m/s, a matchday walk in; they close up to single file at the door.
+        const u = Math.min(1, (p.t - p.delay) / 7.4);
+        p.root.position.lerpVectors(start, end, u).addScaledVector(sideDir, p.side * (1 - u * u));
         p.root.rotation.y = walkYaw;
-        p.mixer.update(dt * 1.05);
+        p.mixer.update(dt);
         if (u >= 1) {
           p.done = true;
           p.root.visible = false;

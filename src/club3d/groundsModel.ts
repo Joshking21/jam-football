@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { GlbRoomModel, BEAT_LIGHT, clubColors } from './roomModel';
 import { addWind } from './wind';
 import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
+import { FanReactions, moodFromResults } from './fanReactions';
 import { rotateInCharFrame } from './motion';
 import { TrainingDrill, drillForBeat, type DrillKind } from './trainingDrill';
 import { loadPlayerBodies, type BodyName, type PlayerBody } from '../render3d/playerBodies';
@@ -100,6 +101,10 @@ export class GroundsModel extends GlbRoomModel {
   private beaconT = 0;
   private gableCrest: THREE.Mesh | null = null;
   private castMixers: THREE.AnimationMixer[] = [];
+  /** The matchday fans (plaza, autograph rope): they turn to the coach and clap or cheer, cheer the bus in. */
+  private fanReactions = new FanReactions();
+  private busWasDriving = false;
+  private busTmp = new THREE.Vector3();
   private flags: { group: THREE.Group; update: (t: number) => void }[] = [];
 
   constructor(group: THREE.Group) {
@@ -178,6 +183,50 @@ export class GroundsModel extends GlbRoomModel {
    * The Players & Staff Entrance: grounds.glb has one 1.92 m slab pivoting at its middle (it spun like a revolving
    * divider). Hide it and hang two 0.95 m leaves on the jambs (z -1.71 and +0.21), with a dark vestibule behind.
    */
+  /**
+   * Behind the front doors: the reception lobby glimpsed when they open (the model has solid brick there). A warm,
+   * dim interior painted on a plane just inside the frame: a lit floor, a desk's edge, light falling from above.
+   */
+  private buildFrontLobby() {
+    const door = this.byName.get('door_front_l');
+    const parent = door?.parent;
+    if (!door || !parent) return;
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const g = c.getContext('2d')!;
+    const wall = g.createLinearGradient(0, 0, 0, 256);
+    wall.addColorStop(0, '#120e0a');
+    wall.addColorStop(0.62, '#2a2016');
+    wall.addColorStop(1, '#3b2c1c');
+    g.fillStyle = wall;
+    g.fillRect(0, 0, 256, 256);
+    // Light from the reception's ceiling, pooling on the floor.
+    const pool = g.createRadialGradient(128, 250, 6, 128, 250, 150);
+    pool.addColorStop(0, 'rgba(255, 214, 150, 0.55)');
+    pool.addColorStop(1, 'rgba(255, 214, 150, 0)');
+    g.fillStyle = pool;
+    g.fillRect(0, 0, 256, 256);
+    // The reception desk's front, low across the middle distance, and its lit top edge.
+    g.fillStyle = '#1b140d';
+    g.fillRect(40, 176, 176, 38);
+    g.fillStyle = 'rgba(255, 220, 170, 0.5)';
+    g.fillRect(40, 174, 176, 3);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const lobby = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6, 2.7),
+      new THREE.MeshBasicMaterial({ map: tex }),
+    );
+    lobby.name = 'door_front_lobby';
+    // Just inside the door line (the facade at z -11.6, the building to +z), facing out to the plaza.
+    const world = new THREE.Vector3(-16.0, 1.35, -11.25);
+    parent.updateMatrixWorld(true);
+    lobby.position.copy(parent.worldToLocal(world));
+    lobby.rotation.y = Math.PI;
+    parent.add(lobby);
+  }
+
   private buildBackDoors() {
     const old = this.byName.get('door_back_staff');
     if (!old) return;
@@ -240,6 +289,7 @@ export class GroundsModel extends GlbRoomModel {
     apron.receiveShadow = true;
     this.group.add(apron);
     this.buildBackDoors();
+    this.buildFrontLobby();
 
     this.sun = new THREE.DirectionalLight('#ffe2c0', 2.5);
     this.sun.userData.noPresence = true;
@@ -357,7 +407,7 @@ export class GroundsModel extends GlbRoomModel {
     ]);
 
     // 1. Load Matchday Team Bus (team_bus.glb)
-    await this.teamBus.load(playerGltf);
+    await this.teamBus.load();
     if (this.club) this.teamBus.applyClub(this.club);
 
     // 2. Training drill (the squad on their match bodies) + Bronze Statue from player.glb
@@ -631,6 +681,24 @@ export class GroundsModel extends GlbRoomModel {
       // Further out, heading in.
       [-11.6, -25.0, 0.2, 'Wait'],
       [-21.0, -26.4, -0.3, 'Wait'],
+      // Matchday welcome for the team bus: a loose double row along the plaza kerb, facing the road it drives in on
+      // (they watch it go past and cheer it in: fanReactions).
+      [-5.66, -24.35, 2.93, 'Wait'],
+      [-4.18, -23.55, 3.21, 'Clap'],
+      [-2.70, -24.35, 3.00, 'Wait'],
+      [-1.62, -23.55, 3.28, 'Cheer'],
+      [-0.14, -24.35, 3.07, 'Wait'],
+      [0.94, -23.55, 3.35, 'Clap'],
+      [2.42, -24.35, 3.14, 'Wait'],
+      [3.90, -23.55, 2.93, 'Cheer'],
+      [4.98, -24.35, 3.21, 'Wait'],
+      [6.46, -23.55, 3.00, 'Clap'],
+      [7.54, -24.35, 3.28, 'Wait'],
+      [9.02, -23.55, 3.07, 'Cheer'],
+      [10.50, -24.35, 3.35, 'Wait'],
+      [11.58, -23.55, 3.14, 'Clap'],
+      [13.06, -24.35, 2.93, 'Wait'],
+      [14.14, -23.55, 3.21, 'Cheer'],
     ];
     // Their red jackets and hats in the club's colours (most in the main colour, every third in the second), one
     // tinted material per model and colour.
@@ -661,15 +729,13 @@ export class GroundsModel extends GlbRoomModel {
         m.receiveShadow = true;
       });
       root.add(createContactShadow(0.45, 0.45, 0.44, 0.018));
-      const clip = pickNativeClip(gltf.animations, [clipName, 'Wait', 'Idle']);
-      if (clip) {
-        const mixer = new THREE.AnimationMixer(root);
-        const act = mixer.clipAction(clip);
-        act.timeScale = 0.9 + ((i * 13) % 7) * 0.03;
-        act.play();
-        mixer.update(((i * 1.7) % 1) * clip.duration);
-        this.castMixers.push(mixer);
-      }
+      // Turns to the coach, claps or cheers him, cheers the bus in (fanReactions.ts).
+      this.fanReactions.add(
+        root,
+        gltf.animations,
+        clipName === 'Clap' || clipName === 'Cheer' ? clipName : 'Wait',
+        0.9 + ((i * 13) % 7) * 0.03,
+      );
       this.matchdayCrowd.add(root);
     });
   }
@@ -706,6 +772,17 @@ export class GroundsModel extends GlbRoomModel {
         m.receiveShadow = true;
       });
       root.add(createContactShadow(0.45, 0.45, 0.44, 0.018));
+      const isFan = ['Wait', 'Clap', 'Cheer'].every((n) => s.gltf!.animations.some((c) => c.name === n));
+      if (isFan) {
+        const base = s.preferred.find((n) => n === 'Wait' || n === 'Clap' || n === 'Cheer') as
+          | 'Wait'
+          | 'Clap'
+          | 'Cheer'
+          | undefined;
+        this.fanReactions.add(root, s.gltf.animations, base === 'Cheer' ? 'Clap' : (base ?? 'Wait'));
+        this.matchdayCrowd.add(root);
+        continue;
+      }
       const clip = pickNativeClip(s.gltf.animations, s.preferred);
       if (clip) {
         const mixer = new THREE.AnimationMixer(root);
@@ -986,6 +1063,12 @@ export class GroundsModel extends GlbRoomModel {
     // Blink harbour crane red aviation warning beacons at ~0.6 Hz & animate rigged cast + flags
     this.beaconT += dt;
     for (const mx of this.castMixers) mx.update(dt);
+    // Fans: watch the team bus drive in, cheer it as it stops; otherwise the coach as he passes.
+    const busDriving = this.teamBus.isDriving();
+    const busAt = busDriving ? this.teamBus.getPosition(this.busTmp) : null;
+    if (this.busWasDriving && !busDriving) this.fanReactions.burst(this.teamBus.getPosition(this.busTmp), 18);
+    this.busWasDriving = busDriving;
+    this.fanReactions.update(dt, this.matchdayCrowd.visible ? this.coachPos : null, busAt);
     for (const f of this.flags) f.update(this.beaconT);
     if (this.beaconMat) {
       this.beaconMat.emissiveIntensity = night
@@ -1110,11 +1193,30 @@ export class GroundsModel extends GlbRoomModel {
     }
     // Show floral wreaths at statue after finishing 1st or completing a trophy-worthy season
     this.trophyWon = gs.phase === 'SeasonEnd';
+    // How keen the fans are: the last league result, and the run it is part of.
+    const played = gs.fixtures
+      .filter((f) => f.result && (f.homeId === gs.userClubId || f.awayId === gs.userClubId))
+      .sort((a, b) => b.matchday - a.matchday);
+    const res = (f: (typeof played)[number]) => {
+      const mine = f.homeId === gs.userClubId ? f.result!.homeGoals : f.result!.awayGoals;
+      const theirs = f.homeId === gs.userClubId ? f.result!.awayGoals : f.result!.homeGoals;
+      return mine > theirs ? 'W' : mine < theirs ? 'L' : 'D';
+    };
+    const last = played[0] ? res(played[0]) : null;
+    let streak = 0;
+    for (const f of played) {
+      if (res(f) !== last) break;
+      streak += last === 'W' ? 1 : last === 'L' ? -1 : 0;
+    }
+    this.fanReactions.setMood(moodFromResults(last, streak));
     this.squadFit = Object.values(gs.players)
       .filter((p) => p.clubId === gs.userClubId && !p.injury)
       .sort((a, b) => (a.squadNumber ?? 99) - (b.squadNumber ?? 99));
     this.refreshDrill();
-    if (this.club) this.teamBus.applyClub(this.club);
+    if (this.club) {
+      this.teamBus.applyClub(this.club);
+      void this.teamBus.setSquad(this.squadFit, this.club);
+    }
     this.drawAllSigns();
     this.applyLivePieces();
   }

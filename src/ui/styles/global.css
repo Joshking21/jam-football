@@ -680,157 +680,122 @@ a {
 }
 
 /* Getting the club ready (club3d/ClubSpacesCanvas.tsx): the boot splash's look, with a real progress bar. */
+/* Club loader (ClubSpacesCanvas ClubLoader): the same night ground as the first-frame splash (index.html), now the
+   user's club: its stadium on the fascia, its crest in the sky, a bank of floodlights per quarter of the warm-up. */
 .club-loading {
-  --ld-accent: #f2b705;
-  --ld-primary: #13203a;
   position: fixed;
   inset: 0;
   z-index: 2000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse 80% 60% at 50% 115%, rgba(40, 92, 58, 0.34) 0%, transparent 70%),
-    radial-gradient(circle at 50% 38%, #16213a 0%, #070c18 78%);
-  color: #f3f6fb;
-  transition: opacity 450ms ease;
+  background: #080c15;
+  color: #ece6d8;
+  transition: opacity 900ms ease;
+  cursor: progress;
 }
 .club-loading.is-done {
   opacity: 0;
   pointer-events: none;
+  transition-delay: 380ms;
 }
-/* Four floodlight beams from the top corners, slowly breathing. */
-.club-loading__beams i {
-  position: absolute;
-  top: -20vh;
-  width: 34vw;
-  height: 130vh;
-  background: linear-gradient(180deg, rgba(255, 246, 222, 0.11) 0%, rgba(255, 246, 222, 0.03) 45%, transparent 75%);
-  filter: blur(6px);
-  transform-origin: 50% 0;
-  animation: ld-beam 7s ease-in-out infinite alternate;
-  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
-}
-.club-loading__beams i:nth-child(1) { left: -12vw; transform: rotate(-24deg); }
-.club-loading__beams i:nth-child(2) { left: 4vw; transform: rotate(-12deg); animation-delay: -2.5s; opacity: 0.7; }
-.club-loading__beams i:nth-child(3) { right: 4vw; transform: rotate(12deg); animation-delay: -4s; opacity: 0.7; }
-.club-loading__beams i:nth-child(4) { right: -12vw; transform: rotate(24deg); animation-delay: -1.2s; }
-@keyframes ld-beam {
-  from { opacity: 0.55; }
-  to { opacity: 1; }
-}
-.club-loading__pitch {
-  position: absolute;
-  left: 50%;
-  bottom: -12vh;
-  width: min(1100px, 120vw);
-  transform: translateX(-50%) perspective(900px) rotateX(58deg);
-  transform-origin: 50% 100%;
-  color: rgba(214, 234, 220, 0.07);
-  pointer-events: none;
-}
-.club-loading__card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  user-select: none;
-}
-.club-loading__crest {
-  display: grid;
-  place-items: center;
-  width: 92px;
-  height: 92px;
-  margin-bottom: 18px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.06), transparent 70%);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--ld-accent) 55%, transparent),
-    0 0 0 6px rgba(7, 12, 24, 0.6),
-    0 0 0 7px color-mix(in srgb, var(--ld-accent) 22%, transparent),
-    0 10px 40px rgba(0, 0, 0, 0.45);
-}
-.club-loading__kicker {
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.34em;
-  text-transform: uppercase;
-  color: #9aa7c2;
-}
-.club-loading__logo {
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 76px;
-  line-height: 0.95;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  margin: 4px 0 0 0.08em;
-}
-.club-loading__rule {
-  width: 120px;
-  height: 2px;
-  margin: 12px 0 26px;
-  background: linear-gradient(90deg, transparent, #f2b705 18%, #f2b705 82%, transparent);
-}
-.club-loading__track {
-  position: relative;
-  width: 320px;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.09);
-  border-radius: 2px;
-  overflow: hidden;
-}
-.club-loading__bar {
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, #00b874, #00e58f 70%, #8dffd0);
-  transform-origin: left center;
-  transition: transform 300ms ease-out;
-}
-.club-loading__shine {
+.club-loading svg.cl-scene {
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
-  background-size: 200% 100%;
-  animation: ld-shine 1.8s linear infinite;
-  mix-blend-mode: overlay;
+  width: 100%;
+  height: 100%;
 }
-@keyframes ld-shine {
-  from { background-position: 150% 0; }
-  to { background-position: -50% 0; }
+.cl-text {
+  font-family: 'Barlow Condensed', Bahnschrift, 'Arial Narrow', sans-serif;
 }
-.club-loading__status {
-  display: flex;
-  justify-content: space-between;
-  width: 320px;
-  margin-top: 10px;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 14px;
-  letter-spacing: 0.06em;
-  color: #c3cde0;
+.cl-lamp {
+  fill: #1a212e;
+  transition: fill 0.35s;
 }
-.club-loading__pct {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  color: #f3f6fb;
+.cl-beam,
+.cl-halo {
+  opacity: 0;
+  transition: opacity 1.1s ease-out;
 }
-.club-loading__club {
-  margin-top: 22px;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 13px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: #6f7d99;
-  min-height: 1em;
+.cl-bank.is-warm .cl-lamp {
+  animation: cl-warm 1.6s ease-in-out infinite alternate;
+}
+.cl-bank.is-on .cl-lamp {
+  fill: #fff3d4;
+  animation: cl-flick 0.55s steps(1, end);
+}
+.cl-bank.is-on .cl-beam,
+.cl-bank.is-on .cl-halo {
+  opacity: 1;
+}
+.cl-fade {
+  transition: opacity 1.2s ease, fill 0.8s ease;
+}
+.cl-pip {
+  fill: rgba(236, 230, 216, 0.16);
+  transition: fill 0.4s;
+}
+.cl-pip.is-on {
+  fill: var(--cl-accent, #f2c14e);
+}
+.cl-flash {
+  opacity: 0;
+  pointer-events: none;
+}
+.club-loading.is-done .cl-flash {
+  animation: cl-flash 0.7s ease-out;
+}
+.cl-in {
+  animation: cl-in 0.7s ease-out both;
+}
+@keyframes cl-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cl-warm {
+  from {
+    fill: #2a2218;
+  }
+  to {
+    fill: #7a5a2e;
+  }
+}
+@keyframes cl-flick {
+  0% {
+    fill: #fff3d4;
+  }
+  18% {
+    fill: #3a2f1f;
+  }
+  30% {
+    fill: #fff3d4;
+  }
+  44% {
+    fill: #5a4a30;
+  }
+  56% {
+    fill: #fff3d4;
+  }
+}
+@keyframes cl-flash {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.16;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .club-loading__beams i,
-  .club-loading__shine {
-    animation: none;
-  }
-  .club-loading__bar {
-    transition: none;
+  .club-loading *,
+  .club-loading {
+    animation: none !important;
   }
 }
 

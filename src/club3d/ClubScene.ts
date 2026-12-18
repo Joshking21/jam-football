@@ -101,6 +101,79 @@ const CAMERA_CEILING: Partial<Record<RoomId, number>> = {
 };
 /** Free-walk paces (m/s), matched to his clips (walk.ts): a brisk walk, and a jog with Shift. */
 const FREE_WALK = WALK_PACE;
+
+/**
+ * The doors between outside and the corridor (playtest 18 Dec): no [E]. Walk into one and he goes through it, the
+ * screen dipping to black inside the frame, and comes out on the far side still walking (the two sides are separate
+ * scenes, so the cut hides in the doorway). `at`: the door's middle on the floor; `dir`: the way through;
+ * `half`: half its width; then where he comes out, facing which way, the camera behind him, and a caption.
+ */
+const WALK_DOORS: Record<
+  string,
+  {
+    at: [number, number];
+    dir: [number, number];
+    half: number;
+    to: RoomId;
+    spawn: [number, number, number];
+    yaw: number;
+    camYaw: number;
+    caption: string;
+  }
+> = {
+  front_doors: {
+    at: [-16.0, -11.6],
+    dir: [0, 1],
+    half: 1.1,
+    to: 'corridor',
+    spawn: [-15.9, 0, -0.75],
+    yaw: Math.PI / 2,
+    camYaw: -Math.PI / 2,
+    caption: 'Inside · Reception and the main corridor',
+  },
+  back_staff_door: {
+    at: [18.3, -0.75],
+    dir: [-1, 0],
+    half: 1.0,
+    to: 'corridor',
+    spawn: [14.4, 0, -0.75],
+    yaw: -Math.PI / 2,
+    camYaw: Math.PI / 2,
+    caption: 'Inside · The players’ corridor',
+  },
+  training_side_door: {
+    at: [18.3, -0.75],
+    dir: [-1, 0],
+    half: 1.0,
+    to: 'corridor',
+    spawn: [14.4, 0, -0.75],
+    yaw: -Math.PI / 2,
+    camYaw: Math.PI / 2,
+    caption: 'Inside · The players’ corridor',
+  },
+  door_front: {
+    at: [-16.8, -0.75],
+    dir: [-1, 0],
+    half: 1.0,
+    to: 'exterior',
+    spawn: [-16.0, 0, -14.5],
+    yaw: Math.PI,
+    camYaw: 0,
+    caption: 'Outside · The front plaza',
+  },
+  door_training: {
+    at: [14.9, -0.75],
+    dir: [1, 0],
+    half: 1.0,
+    to: 'exterior',
+    spawn: [19.6, 0, -0.75],
+    yaw: Math.PI / 2,
+    camYaw: -Math.PI / 2,
+    caption: 'Outside · The players’ entrance',
+  },
+};
+const DOOR_PASS_OUT = 0.8; // seconds walking into the doorway (the dip to black in its last 0.35 s)
+const DOOR_PASS_IN = 0.75; // seconds walking out the other side (back from black in the first 0.4 s)
 /** What the coach does with himself while he stands in a room (motion.ts gestures, one now and then). */
 const ROOM_FIDGETS: Partial<Record<RoomId, string[]>> = {
   dressing: ['TalkOpen', 'HandOnHip', 'RubHands', 'Agree', 'LookAround'],
@@ -658,6 +731,102 @@ export class ClubScene {
     this.busArrival = null;
     this.groundsModel()?.teamBus.snapParked();
     this.finishBusArrivalHandover();
+  }
+
+  /** Start a door pass when he walks into one of the WALK_DOORS (heading through it, near its middle). */
+  private checkDoorPass() {
+    if (this.passCooldown > 0) return;
+    if (!this.coachPerson || this.doorPass || this.title || this.busArrival || this.teamTalk) return;
+    if (this.seated || this.sitTween || this.isFocused || this.walkController.isWalking()) return;
+    if (this.moveIntent.lengthSq() < 0.01) return;
+    const def = ROOM_DEFINITIONS[this.currentRoomId];
+    if (!def) return;
+    const pos = this.coachPerson.group.position;
+    const intent = this.moveIntent.clone().normalize();
+    for (const spot of def.hotspots) {
+      const door = WALK_DOORS[spot.id];
+      if (!door) continue;
+      const along = (pos.x - door.at[0]) * door.dir[0] + (pos.z - door.at[1]) * door.dir[1];
+      const across = Math.abs((pos.x - door.at[0]) * door.dir[1] - (pos.z - door.at[1]) * door.dir[0]);
+      const heading = intent.x * door.dir[0] + intent.z * door.dir[1];
+      if (along > -1.4 && along < 0.2 && across < door.half && heading > 0.55) {
+        this.doorPass = { id: spot.id, phase: 'out', t: 0 };
+        this.coachVel.set(0, 0, 0);
+        this.setPrompt(null);
+        if (document.pointerLockElement) document.exitPointerLock();
+        return;
+      }
+    }
+  }
+
+  private veil(opacity: number) {
+    if (!this.passVeil) {
+      const v = document.createElement('div');
+      v.style.cssText = 'position:fixed;inset:0;background:#05070b;pointer-events:none;opacity:0;z-index:55';
+      this.container.appendChild(v);
+      this.passVeil = v;
+    }
+    this.passVeil.style.opacity = String(opacity);
+  }
+
+  private updateDoorPass(dt: number) {
+    if (!this.doorPass) {
+      this.passCooldown = Math.max(0, this.passCooldown - dt);
+      this.checkDoorPass();
+      return;
+    }
+    const pass = this.doorPass;
+    const door = WALK_DOORS[pass.id]!;
+    const coach = this.coachPerson;
+    if (!coach) {
+      this.doorPass = null;
+      this.veil(0);
+      return;
+    }
+    pass.t += dt;
+    const ease = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b);
+    if (pass.phase === 'out') {
+      // Square up to the door and walk through it at an easy pace (it has swung open for him: groundsModel).
+      const yaw = Math.atan2(door.dir[0], door.dir[1]);
+      let d = yaw - coach.group.rotation.y;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      coach.group.rotation.y += d * (1 - Math.exp(-10 * dt));
+      const speed = 1.35;
+      coach.group.position.x += door.dir[0] * speed * dt;
+      coach.group.position.z += door.dir[1] * speed * dt;
+      // Drift to the door's middle line so he goes through the opening, not the frame.
+      const across = (coach.group.position.x - door.at[0]) * door.dir[1] - (coach.group.position.z - door.at[1]) * door.dir[0];
+      const k = 1 - Math.exp(-6 * dt);
+      coach.group.position.x -= door.dir[1] * across * k;
+      coach.group.position.z += door.dir[0] * across * k;
+      if (coach.currentClip !== 'Walk') this.peopleManager.playClip('coach', 'Walk');
+      this.veil(ease(DOOR_PASS_OUT - 0.35, DOOR_PASS_OUT, pass.t));
+      if (pass.t >= DOOR_PASS_OUT) {
+        this.loadRoom(door.to, door.spawn, door.yaw);
+        this.camYaw = door.camYaw;
+        this.camPitch = 0.14;
+        this.snapFollow = true;
+        this.peopleManager.playClip('coach', 'Walk');
+        this.stewardMsgTimer = 2.4;
+        this.onStewardBanner?.(door.caption);
+        this.doorPass = { id: pass.id, phase: 'in', t: 0 };
+      }
+      return;
+    }
+    // Out the other side, still walking, as the picture comes back.
+    const f = new THREE.Vector3(Math.sin(door.yaw), 0, Math.cos(door.yaw));
+    const step = f.multiplyScalar(1.3 * (1 - ease(0.45, DOOR_PASS_IN, pass.t) * 0.6) * dt);
+    const col = this.collisions.get(this.currentRoomId);
+    const pos = coach.group.position;
+    pos.copy(col ? col.move(pos, step) : pos.add(step));
+    this.veil(1 - ease(0.05, 0.45, pass.t));
+    if (pass.t >= DOOR_PASS_IN) {
+      this.doorPass = null;
+      this.veil(0);
+      this.passCooldown = 1.2;
+      // Hand back still moving, so a held key carries straight on and a released one eases him to a stop.
+      this.coachVel.set(Math.sin(door.yaw), 0, Math.cos(door.yaw)).multiplyScalar(0.8);
+    }
   }
 
   private finishBusArrivalHandover() {
@@ -2844,6 +3013,11 @@ export class ClubScene {
 
   private shiftCodes = new Set<string>();
   private blockedFrames = 0;
+  /** Going through one of the WALK_DOORS (null when not). */
+  private doorPass: { id: string; phase: 'out' | 'in'; t: number } | null = null;
+  private passVeil: HTMLDivElement | null = null;
+  /** Seconds before another pass can start (no bouncing straight back through the door just used). */
+  private passCooldown = 0;
 
   private onVisibility = () => {
     if (document.hidden) this.clearKeys();
@@ -2973,6 +3147,8 @@ export class ClubScene {
       this.currentRoomId === 'exterior' ||
       this.currentRoomId === 'training';
     this.grass.mesh.visible = onGrass && !!this.coachPerson && !this.title;
+    const tunnelModel = this.loadedRooms.get('tunnel')?.userData.model as TunnelModel | undefined;
+    if (tunnelModel) tunnelModel.coachPos = this.coachPerson && !this.title ? this.coachPerson.group.position : null;
     if (this.grass.mesh.visible) {
       this.grass.update(dt, this.coachPerson!.group.position);
       const tunnel = this.loadedRooms.get('tunnel')?.userData.model as TunnelModel | undefined;
@@ -3003,7 +3179,8 @@ export class ClubScene {
       !this.busArrival &&
       !this.teamTalk &&
       !this.walkController.isWalking() &&
-      !this.isFocused
+      !this.isFocused &&
+      !this.doorPass
     ) {
       // Move relative to where the camera faces
       const fwd = (this.keysDown.w ? 1 : 0) - (this.keysDown.s ? 1 : 0);
@@ -3098,6 +3275,8 @@ export class ClubScene {
         let minDist = 2.0;
 
         for (const spot of def.hotspots) {
+          // The doors to outside: walk into them (WALK_DOORS), no [E].
+          if (spot.id in WALK_DOORS) continue;
           // Doors you walk through (they open by themselves) need no [E].
           if (spot.opens?.room && INDOOR.has(spot.opens.room) && INDOOR.has(this.currentRoomId))
             continue;
@@ -3135,6 +3314,7 @@ export class ClubScene {
       }
     }
 
+    this.updateDoorPass(dt);
     this.updateBuilding(dt);
     this.updateTvRemote(dt);
     this.updatePhone(dt);
@@ -3366,6 +3546,7 @@ export class ClubScene {
 
   public dispose() {
     this.isDisposed = true;
+    this.passVeil?.remove();
     if (this.animFrameId) {
       cancelAnimationFrame(this.animFrameId);
     }

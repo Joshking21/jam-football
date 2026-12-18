@@ -15,6 +15,7 @@ import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
 import { generateCrestSvg, CLUB_EMBLEMS } from '../assets/procedural/crest';
 import { createContactShadow, pickNativeClip } from './rigUtil';
 import { tintMaterial } from '../render3d/pitchside';
+import { FanReactions } from './fanReactions';
 
 /** Objects the puddles mirror (the reflection camera sees only this layer). */
 const REFLECT = 5;
@@ -276,6 +277,9 @@ export class TitleLook {
   private undo: (() => void)[] = [];
   private fans: Fan[] = [];
   private staff: PlazaStaff[] = [];
+  /** The turnstile queue: chants, and heads turn to whoever walks past (fanReactions.ts). */
+  private queue = new FanReactions();
+  private watchTmp = new THREE.Vector3();
   private gulls: Gull[] = [];
   private gullWait = 3;
   private enabled = false;
@@ -416,6 +420,8 @@ export class TitleLook {
     this.fans = [];
     this.staff.forEach((s) => s.mixer.stopAllAction());
     this.staff = [];
+    this.queue.dispose();
+    this.queue = new FanReactions();
     this.gulls = [];
   }
 
@@ -446,6 +452,18 @@ export class TitleLook {
     );
     this.updateFans(dt);
     for (const s of this.staff) s.mixer.update(dt);
+    // The queue watches the nearest passer-by within a few metres.
+    let watch: THREE.Vector3 | null = null;
+    let best = 6;
+    for (const f of this.fans) {
+      if (!f.root.visible) continue;
+      const d = Math.hypot(f.root.position.x + 32.6, f.root.position.z + 14.9);
+      if (d < best) {
+        best = d;
+        watch = this.watchTmp.copy(f.root.position);
+      }
+    }
+    this.queue.update(dt, null, watch);
     this.updateGulls(dt);
   }
 
@@ -890,6 +908,12 @@ export class TitleLook {
       root.position.set(...s.pos);
       root.rotation.y = s.yaw;
       root.updateMatrixWorld(true);
+      if (s.tint !== undefined) {
+        // A supporter: the queue's reactions drive them (no fixed loop).
+        this.queue.add(root, s.gltf.animations, s.clipNames[0] === 'Clap' ? 'Clap' : 'Wait');
+        this.root.add(root);
+        return;
+      }
       const mixer = new THREE.AnimationMixer(root);
       const clip =
         pickNativeClip(s.gltf.animations, [...s.clipNames, 'Wait', 'Idle']) ?? s.gltf.animations[0];
