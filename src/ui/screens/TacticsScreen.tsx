@@ -779,6 +779,9 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
           height: '100%',
           minWidth: 0,
           pointerEvents: table?.mode3D ? 'none' : 'auto',
+          // Off the table the board's width is capped by this column's height (cqh), so it keeps 1050:790 and the
+          // magnets stay on the drawn pitch when the column is short (pre-match, playtest 18 Dec, ref 13).
+          ...(!table && { containerType: 'size' as const }),
           // On the table the board is smaller and centred, so the bezel, table and floor frame it
           ...(table && {
             justifyContent: table.mode3D ? 'space-between' : 'center',
@@ -1049,7 +1052,11 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
                     transition: 'opacity 220ms ease',
                   }
               : {
-                  flex: 1,
+                  flex: 'none',
+                  width: 'min(100%, calc((100cqh - 44px) * 1050 / 790))',
+                  alignSelf: 'center',
+                  boxSizing: 'content-box' as const,
+                  maxWidth: 'calc(100% - 20px)',
                   borderRadius: '6px',
                   border: '10px solid #9AA1A8',
                   boxShadow: '0 1px 0 rgba(0,0,0,0.25), 0 10px 24px rgba(0,0,0,0.5)',

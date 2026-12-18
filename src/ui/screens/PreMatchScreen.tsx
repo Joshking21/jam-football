@@ -1120,7 +1120,11 @@ export const PreMatchScreen: React.FC = () => {
           {currentStep === 2 && (
             <div>
               {swapNotice}
-              <TacticsScreen />
+              {/* A fixed height: in the flowing panel the board's grid row grew with the player file, so picking
+                  a player pushed the pitch down under a blank band (playtest 18 Dec, ref 13). */}
+              <div style={{ height: 'max(360px, calc(100vh - 335px))' }}>
+                <TacticsScreen />
+              </div>
               <div
                 style={{
                   display: 'flex',
