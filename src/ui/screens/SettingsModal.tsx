@@ -118,7 +118,7 @@ export const SettingsModal: React.FC = () => {
     try {
       await executeImport(file);
     } catch (err: any) {
-      showToast(err?.message || "That file isn't a Touchline save.", 'error');
+      showToast(err?.message || "That file isn't a Floodlit save.", 'error');
     }
   };
 

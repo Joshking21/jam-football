@@ -98,7 +98,7 @@ export function migrateSave(raw: unknown): GameState {
   const version = typeof obj.version === 'number' ? obj.version : 0;
 
   if (version > SAVE_VERSION) {
-    throw new Error('This save is from a newer version of TOUCHLINE.');
+    throw new Error('This save is from a newer version of Floodlit.');
   }
 
   switch (version) {

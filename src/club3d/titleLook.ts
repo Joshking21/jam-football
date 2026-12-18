@@ -13,7 +13,8 @@ import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { loadModelAsset, cloneModelScene } from '../render3d/modelLoader';
 import { generateCrestSvg, CLUB_EMBLEMS } from '../assets/procedural/crest';
-import { createContactShadow } from './rigUtil';
+import { createContactShadow, pickNativeClip } from './rigUtil';
+import { tintMaterial } from '../render3d/pitchside';
 
 /** Objects the puddles mirror (the reflection camera sees only this layer). */
 const REFLECT = 5;
@@ -672,7 +673,7 @@ export class TitleLook {
    * Meshy characters (supporters in varied coats with untouched skin, stewards, groundsman, coaches, ballboy,
    * photographer, and club mascot) on obstacle-free paths that follow the road-to-plaza curb height cleanly.
    */
-  private async buildFans(_club: TitleClub) {
+  private async buildFans(club: TitleClub) {
     const [
       coachGltf,
       stewardGltf,
@@ -681,8 +682,9 @@ export class TitleLook {
       pitchMgrGltf,
       ballboyGltf,
       mascotGltf,
-      slimGltf,
-      stockyGltf,
+      fanLadGltf,
+      fanDadGltf,
+      fanWomanGltf,
     ] = await Promise.all([
       loadModelAsset('models/coach.glb'),
       loadModelAsset('models/pitchside/steward.glb'),
@@ -691,8 +693,9 @@ export class TitleLook {
       loadModelAsset('models/pitchside/manager.glb'),
       loadModelAsset('models/pitchside/ballboy.glb'),
       loadModelAsset('models/pitchside/mascot.glb'),
-      loadModelAsset('models/pitchside/player_slim.glb'),
-      loadModelAsset('models/pitchside/player_stocky.glb'),
+      loadModelAsset('models/grounds/fan_lad.glb').catch(() => null),
+      loadModelAsset('models/grounds/fan_dad.glb').catch(() => null),
+      loadModelAsset('models/grounds/fan_woman30.glb').catch(() => null),
     ]);
     if (!this.enabled) return;
 
@@ -844,6 +847,7 @@ export class TitleLook {
       clipNames: string[];
       pos: [number, number, number];
       yaw: number;
+      tint?: number;
     }> = [
       {
         // Steward standing welcome duty beside the Main Entrance (well separated from the patrolling steward)
@@ -852,11 +856,11 @@ export class TitleLook {
         pos: [-13.4, 0.1, -14.2],
         yaw: -2.65,
       },
-      // Supporters queuing and chatting at the turnstiles (replica shirts), facing the gates.
-      { gltf: slimGltf, clipNames: ['Wait'], pos: [-34.2, 0.1, -14.3], yaw: 0 },
-      { gltf: stockyGltf, clipNames: ['Clap', 'Wait'], pos: [-34.0, 0.1, -15.3], yaw: 0.12 },
-      { gltf: stockyGltf, clipNames: ['Wait'], pos: [-31.8, 0.1, -14.5], yaw: -0.35 },
-      { gltf: slimGltf, clipNames: ['Clap', 'Wait'], pos: [-31.0, 0.1, -15.5], yaw: -0.6 },
+      // Supporters (not players) queuing and chatting at the turnstiles, facing the gates; jackets in club colours.
+      { gltf: fanLadGltf, clipNames: ['Wait'], pos: [-34.2, 0.1, -14.3], yaw: 0, tint: 0 },
+      { gltf: fanDadGltf, clipNames: ['Clap', 'Wait'], pos: [-34.0, 0.1, -15.3], yaw: 0.12, tint: 0 },
+      { gltf: fanWomanGltf, clipNames: ['Wait'], pos: [-31.8, 0.1, -14.5], yaw: -0.35, tint: 1 },
+      { gltf: fanLadGltf, clipNames: ['Clap', 'Wait'], pos: [-31.0, 0.1, -15.5], yaw: -0.6, tint: 0 },
       {
         // Club mascot waving warmly to arriving supporters beside the statue
         gltf: mascotGltf,
@@ -866,9 +870,21 @@ export class TitleLook {
       },
     ];
 
+    const tinted = new Map<string, THREE.Material>();
     stationarySpecs.forEach((s, i) => {
       if (!s.gltf) return;
       const root = cloneModelScene(s.gltf);
+      if (s.tint !== undefined) {
+        const col = new THREE.Color(s.tint ? club.secondary : club.primary);
+        root.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          const src = mesh.material as THREE.Material;
+          const key = `${src.uuid}:${s.tint}`;
+          if (!tinted.has(key)) tinted.set(key, tintMaterial(src, col, null));
+          mesh.material = tinted.get(key)!;
+        });
+      }
       prepMesh(root);
       root.add(createContactShadow(0.45, 0.45, 0.46, 0.018));
       root.position.set(...s.pos);
@@ -876,8 +892,7 @@ export class TitleLook {
       root.updateMatrixWorld(true);
       const mixer = new THREE.AnimationMixer(root);
       const clip =
-        s.clipNames.map((n) => s.gltf!.animations.find((a) => a.name === n)).find(Boolean) ??
-        s.gltf.animations[0];
+        pickNativeClip(s.gltf.animations, [...s.clipNames, 'Wait', 'Idle']) ?? s.gltf.animations[0];
       if (clip) {
         const act = mixer.clipAction(clip);
         act.play();

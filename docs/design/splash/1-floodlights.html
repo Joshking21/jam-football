@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Splash 1 · Floodlights coming on</title>
+<style>
+  /* First-frame splash mock-up: system fonts and inline SVG only (no fetch). ?p=0..1 pins the progress. */
+  html, body { margin: 0; height: 100%; background: #070b13; overflow: hidden; }
+  .splash { position: fixed; inset: 0; color: #ece6d8;
+    font-family: Bahnschrift, 'DIN Alternate', 'Arial Narrow', sans-serif; }
+  svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lamp { fill: #1b2230; transition: fill .5s, filter .5s; }
+  .bank.on .lamp { fill: #fff3d4; }
+  .beam { opacity: 0; transition: opacity 1.2s ease-out; }
+  .bank.on .beam { opacity: 1; }
+  .halo { opacity: 0; transition: opacity .8s; }
+  .bank.on .halo { opacity: 1; }
+  .meta { position: absolute; left: 50%; top: 52.5%; transform: translateX(-50%);
+    display: flex; gap: 28px; align-items: center; font-size: 12px; letter-spacing: .32em;
+    text-transform: uppercase; color: rgba(236,230,216,.55); font-stretch: condensed; white-space: nowrap; }
+  .meta b { color: #ece6d8; font-weight: 600; }
+  .pips { display: flex; gap: 6px; }
+  .pips i { width: 18px; height: 3px; background: rgba(236,230,216,.18); }
+  .pips i.on { background: #f2c14e; }
+</style>
+</head>
+<body>
+<div class="splash">
+<svg class="scene" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0"/>
+    </filter>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3d4" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#fff3d4" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop offset="0" stop-color="#fff3d4" stop-opacity=".55"/>
+      <stop offset=".35" stop-color="#ffd98a" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pitchLight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000" stop-opacity=".0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".55"/>
+    </linearGradient>
+    <pattern id="seats" width="14" height="9" patternUnits="userSpaceOnUse">
+      <rect width="14" height="9" fill="#0d121c"/>
+      <rect x="2" y="2" width="9" height="3" fill="#121a27"/>
+    </pattern>
+    <!-- One pylon: lattice mast and a 5x3 lamp head; drawn at x=0, head at top. -->
+    <g id="mast">
+      <path d="M-9 0 L-3 -520 L3 -520 L9 0 Z" fill="#0a0f18"/>
+      <path d="M-8 -20 L6 -70 M6 -70 L-7 -120 M-7 -120 L5 -170 M5 -170 L-6 -220 M-6 -220 L5 -270 M5 -270 L-5 -320 M-5 -320 L4 -370 M4 -370 L-4 -420 M-4 -420 L3 -470"
+            stroke="#151c29" stroke-width="2" fill="none"/>
+    </g>
+  </defs>
+
+  <!-- Sky: flat ink, a low haze band where the town glows beyond the stand. -->
+  <rect width="1920" height="1080" fill="#080c15"/>
+  <rect y="560" width="1920" height="200" fill="#0d1320" opacity=".8"/>
+  <rect y="640" width="1920" height="120" fill="#121a28" opacity=".7"/>
+
+  <!-- Banks: each a pylon with its head, a halo and a beam falling onto the pitch. -->
+  <g id="banks">
+    <g class="bank" data-i="0" transform="translate(250 760)">
+      <polygon class="beam" points="-60,-560 60,-560 520,180 -260,180" fill="url(#beam)"/>
+      <use href="#mast"/>
+      <g transform="translate(0 -548) rotate(-6)">
+        <circle class="halo" r="190" fill="url(#halo)"/>
+        <rect x="-46" y="-22" width="92" height="50" fill="#0a0f18"/>
+        <g class="lamps"></g>
+      </g>
+    </g>
+    <g class="bank" data-i="1" transform="translate(690 720)">
+      <polygon class="beam" points="-50,-470 50,-470 360,220 -220,220" fill="url(#beam)"/>
+      <use href="#mast" transform="scale(.82)"/>
+      <g transform="translate(0 -452) rotate(-3) scale(.82)">
+        <circle class="halo" r="190" fill="url(#halo)"/>
+        <rect x="-46" y="-22" width="92" height="50" fill="#0a0f18"/>
+        <g class="lamps"></g>
+      </g>
+    </g>
+    <g class="bank" data-i="2" transform="translate(1230 720)">
+      <polygon class="beam" points="-50,-470 50,-470 220,220 -360,220" fill="url(#beam)"/>
+      <use href="#mast" transform="scale(.82)"/>
+      <g transform="translate(0 -452) rotate(3) scale(.82)">
+        <circle class="halo" r="190" fill="url(#halo)"/>
+        <rect x="-46" y="-22" width="92" height="50" fill="#0a0f18"/>
+        <g class="lamps"></g>
+      </g>
+    </g>
+    <g class="bank" data-i="3" transform="translate(1670 760)">
+      <polygon class="beam" points="-60,-560 60,-560 260,180 -520,180" fill="url(#beam)"/>
+      <use href="#mast"/>
+      <g transform="translate(0 -548) rotate(6)">
+        <circle class="halo" r="190" fill="url(#halo)"/>
+        <rect x="-46" y="-22" width="92" height="50" fill="#0a0f18"/>
+        <g class="lamps"></g>
+      </g>
+    </g>
+  </g>
+
+  <!-- The far stand: cantilever roof with a fascia, seat rows under it, a lit tunnel slot. -->
+  <g>
+    <path d="M120 640 L1800 640 L1800 668 L120 668 Z" fill="#0c111b"/>
+    <path d="M140 668 L1780 668 L1820 880 L100 880 Z" fill="url(#seats)"/>
+    <path d="M100 640 L1820 640 L1840 610 L80 610 Z" fill="#0f1521"/>
+    <rect x="80" y="604" width="1760" height="6" fill="#161e2d"/>
+    <!-- fascia letters live on the roof edge -->
+    <text id="fascia" x="960" y="634" text-anchor="middle" font-family="Bahnschrift, 'Arial Narrow', sans-serif"
+          font-size="20" font-weight="600" letter-spacing="14" fill="#2b3446" style="font-stretch: condensed">PORT CALLOWAY · EST. 1891</text>
+    <rect x="936" y="842" width="48" height="38" fill="#1a2232"/>
+    <rect id="tunnel" x="944" y="850" width="32" height="30" fill="#2a2416"/>
+    <path d="M100 880 L1820 880 L1820 888 L100 888 Z" fill="#0a0e16"/>
+  </g>
+
+  <!-- The pitch, in perspective, with mower stripes; lit by however many banks are on. -->
+  <g id="pitch">
+    <clipPath id="pitchClip"><path d="M100 888 L1820 888 L1920 1080 L0 1080 Z"/></clipPath>
+    <g clip-path="url(#pitchClip)">
+      <rect y="888" width="1920" height="192" fill="#0f1d14"/>
+      <g id="stripes" opacity=".0">
+        <path d="M100 888 L315 888 L240 1080 L0 1080 Z" fill="#2f5a34"/>
+        <path d="M315 888 L530 888 L480 1080 L240 1080 Z" fill="#3a6a3e"/>
+        <path d="M530 888 L745 888 L720 1080 L480 1080 Z" fill="#2f5a34"/>
+        <path d="M745 888 L960 888 L960 1080 L720 1080 Z" fill="#3a6a3e"/>
+        <path d="M960 888 L1175 888 L1200 1080 L960 1080 Z" fill="#2f5a34"/>
+        <path d="M1175 888 L1390 888 L1440 1080 L1200 1080 Z" fill="#3a6a3e"/>
+        <path d="M1390 888 L1605 888 L1680 1080 L1440 1080 Z" fill="#2f5a34"/>
+        <path d="M1605 888 L1820 888 L1920 1080 L1680 1080 Z" fill="#3a6a3e"/>
+      </g>
+      <g id="lines" opacity="0" stroke="#e9eee4" stroke-opacity=".7" fill="none" stroke-width="2.4">
+        <path d="M150 902 L1770 902"/>
+        <path d="M960 902 L960 1080"/>
+        <ellipse cx="960" cy="1040" rx="250" ry="70"/>
+      </g>
+      <rect y="888" width="1920" height="192" fill="url(#pitchLight)"/>
+    </g>
+  </g>
+
+  <!-- Wordmark: hung in the night above the stand, lit up as the banks come on. -->
+  <g id="word" opacity=".18">
+    <text x="960" y="520" text-anchor="middle" font-family="Bahnschrift, 'Arial Narrow', sans-serif"
+          font-size="168" font-weight="700" letter-spacing="26" fill="#ece6d8" style="font-stretch: condensed">TOUCHLINE</text>
+  </g>
+
+  <rect width="1920" height="1080" filter="url(#grain)"/>
+</svg>
+
+<div class="meta">
+  <span>Matchday</span>
+  <span class="pips"><i></i><i></i><i></i><i></i></span>
+  <span id="stage"><b>Floodlights</b> warming up</span>
+</div>
+</div>
+
+<script>
+  // Lamp grids: 5 x 3 per head.
+  document.querySelectorAll('.lamps').forEach((g) => {
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) {
+      const l = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      l.setAttribute('class', 'lamp'); l.setAttribute('x', -40 + c * 16.5); l.setAttribute('y', -16 + r * 14.5);
+      l.setAttribute('width', 13); l.setAttribute('height', 11); l.setAttribute('rx', 1.5); g.appendChild(l);
+    }
+  });
+  const order = [0, 3, 1, 2]; // the corner pylons first, as a real ground warms up
+  const stages = ['<b>Floodlights</b> warming up', '<b>Gates</b> opening', '<b>Pitch</b> marked', '<b>Teams</b> in the tunnel', '<b>Kick-off</b>'];
+  function set(p) {
+    const n = Math.min(4, Math.floor(p * 4.0001));
+    document.querySelectorAll('.bank').forEach((b) => b.classList.toggle('on', order.indexOf(+b.dataset.i) < n));
+    document.querySelectorAll('.pips i').forEach((i, k) => i.classList.toggle('on', k < n));
+    document.getElementById('stripes').setAttribute('opacity', (n / 4) * 0.9);
+    document.getElementById('lines').setAttribute('opacity', n >= 3 ? 1 : 0);
+    document.getElementById('word').setAttribute('opacity', 0.18 + (n / 4) * 0.82);
+    document.getElementById('fascia').setAttribute('fill', n ? '#5b6577' : '#2b3446');
+    document.getElementById('tunnel').setAttribute('fill', n >= 2 ? '#d8b56a' : '#2a2416');
+    document.getElementById('stage').innerHTML = stages[n];
+  }
+  const q = new URLSearchParams(location.search).get('p');
+  if (q !== null) set(+q);
+  else { let t = 0; set(0); setInterval(() => { t = (t + 0.25) % 1.25; set(t); }, 1100); }
+</script>
+</body>
+</html>

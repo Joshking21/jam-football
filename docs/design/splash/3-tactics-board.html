@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Splash 3 · Tactics board</title>
+<style>
+  /* First-frame splash mock-up: system fonts and inline SVG only (no fetch). ?p=0..1 pins the progress. */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #14201a; }
+  svg { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .chalk { fill: none; stroke: #e8ece4; stroke-linecap: round; stroke-linejoin: round; filter: url(#rough); }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <!-- Chalk: a broken, grainy edge from turbulence displacement plus speckle knocked out of the stroke. -->
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="2.4" numOctaves="1" seed="9" result="s"/>
+      <feColorMatrix in="s" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.35" result="sm"/>
+      <feComposite in="d" in2="sm" operator="in"/>
+    </filter>
+    <filter id="roughText" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="5" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="1" seed="7" result="s"/>
+      <feColorMatrix in="s" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.4 1.5" result="sm"/>
+      <feComposite in="d" in2="sm" operator="in"/>
+    </filter>
+    <!-- Old rubbings left on the board: big soft smears. -->
+    <filter id="smear" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".0025 .009" numOctaves="3" seed="12"/>
+      <feColorMatrix values="0 0 0 0 .9  0 0 0 0 .95  0 0 0 0 .9  0 0 0 .28 -.09"/>
+    </filter>
+    <filter id="grit" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="2"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0"/>
+    </filter>
+    <marker id="head" viewBox="0 0 20 20" refX="10" refY="10" markerWidth="18" markerHeight="18" orient="auto-start-reverse">
+      <path d="M2 3 L14 10 L2 17" class="chalk" stroke-width="2.6"/>
+    </marker>
+  </defs>
+
+  <!-- Board surface + frame. -->
+  <rect width="1920" height="1080" fill="#1c2e25"/>
+  <rect width="1920" height="1080" filter="url(#smear)"/>
+  <rect width="1920" height="1080" filter="url(#grit)"/>
+  <rect x="0" y="0" width="1920" height="1080" fill="none" stroke="#3b2a1c" stroke-width="44"/>
+  <rect x="22" y="22" width="1876" height="1036" fill="none" stroke="#0e1712" stroke-width="3"/>
+  <!-- chalk ledge with a stub of chalk and a duster -->
+  <rect x="0" y="1046" width="1920" height="34" fill="#4a3624"/>
+  <rect x="1460" y="1034" width="58" height="13" rx="5" fill="#ecefe6"/>
+  <rect x="1560" y="1018" width="150" height="30" rx="4" fill="#5b4632"/>
+  <rect x="1560" y="1040" width="150" height="8" fill="#c9cfc4"/>
+
+  <!-- Wordmark, chalked large, with a heavier underline that is the progress. -->
+  <text x="150" y="300" font-family="Bahnschrift, 'Arial Narrow', sans-serif" font-weight="700" font-size="190"
+        letter-spacing="14" fill="#e8ece4" filter="url(#roughText)" style="font-stretch: condensed">TOUCHLINE</text>
+  <path class="chalk" d="M156 342 L1140 336" stroke-width="3" opacity=".28"/>
+  <path id="progress" class="chalk" d="M156 342 L1140 336" stroke-width="9"/>
+  <text id="stage" x="156" y="398" font-family="Bahnschrift, 'Arial Narrow', sans-serif" font-size="30" letter-spacing="7"
+        fill="#e8ece4" opacity=".72" filter="url(#rough)" style="font-stretch: condensed">SETTING UP THE SHAPE…</text>
+
+  <!-- Half a pitch, chalked from the right edge: lines draw in as loading goes on (stroke-dashoffset). -->
+  <g id="pitch" transform="translate(1210 120)">
+    <path class="chalk draw" stroke-width="4" d="M0 0 L560 0 L560 820 L0 820 Z"/>
+    <path class="chalk draw" stroke-width="4" d="M0 300 A110 110 0 0 1 0 520"/>
+    <path class="chalk draw" stroke-width="4" d="M560 205 L400 205 L400 615 L560 615"/>
+    <path class="chalk draw" stroke-width="4" d="M560 320 L505 320 L505 500 L560 500"/>
+    <path class="chalk draw" stroke-width="4" d="M400 345 a80 80 0 0 0 0 130"/>
+  </g>
+
+  <!-- Players: Xs (us) and Os (them), and the move we are drawing up. -->
+  <g id="marks" style="font-family: Bahnschrift, sans-serif">
+    <g class="mk" transform="translate(1330 230)"><path class="chalk" stroke-width="5" d="M-16 -16 L16 16 M16 -16 L-16 16"/></g>
+    <g class="mk" transform="translate(1300 560)"><path class="chalk" stroke-width="5" d="M-16 -16 L16 16 M16 -16 L-16 16"/></g>
+    <g class="mk" transform="translate(1460 390)"><path class="chalk" stroke-width="5" d="M-16 -16 L16 16 M16 -16 L-16 16"/></g>
+    <g class="mk" transform="translate(1540 690)"><path class="chalk" stroke-width="5" d="M-16 -16 L16 16 M16 -16 L-16 16"/></g>
+    <g class="mk" transform="translate(1700 270)"><circle class="chalk" stroke-width="4.5" r="17"/></g>
+    <g class="mk" transform="translate(1690 500)"><circle class="chalk" stroke-width="4.5" r="17"/></g>
+    <g class="mk" transform="translate(1630 620)"><circle class="chalk" stroke-width="4.5" r="17"/></g>
+    <path class="chalk draw arrow" stroke-width="4" d="M1300 540 C1340 420 1420 360 1600 410" marker-end="url(#head)"/>
+    <path class="chalk draw arrow" stroke-width="3" stroke-dasharray="10 12" d="M1475 400 L1610 450"/>
+  </g>
+
+  <!-- Coach's notes, top right of the left half, small. -->
+  <g font-family="Bahnschrift, 'Arial Narrow', sans-serif" fill="#e8ece4" filter="url(#rough)" style="font-stretch: condensed">
+    <text x="156" y="640" font-size="34" letter-spacing="3" opacity=".8">1. WIN IT BACK HIGH</text>
+    <text x="156" y="694" font-size="34" letter-spacing="3" opacity=".8">2. SWITCH IT EARLY</text>
+    <text x="156" y="748" font-size="34" letter-spacing="3" opacity=".8">3. ATTACK THE BACK POST</text>
+    <path class="chalk" stroke-width="3" d="M156 768 L560 762" opacity=".6"/>
+  </g>
+</svg>
+<script>
+  const draws = [...document.querySelectorAll('.draw')];
+  draws.forEach((p) => { const L = p.getTotalLength(); p.dataset.l = L; p.style.strokeDasharray = p.classList.contains('arrow') && p.getAttribute('stroke-dasharray') ? null : L; });
+  const prog = document.getElementById('progress'); const PL = prog.getTotalLength(); prog.style.strokeDasharray = PL;
+  const marks = [...document.querySelectorAll('.mk')];
+  const stages = ['CLEANING THE BOARD…', 'MARKING OUT THE PITCH…', 'SETTING UP THE SHAPE…', 'DRAWING THE MOVE…', 'TEAM TALK'];
+  function set(p) {
+    prog.style.strokeDashoffset = PL * (1 - p);
+    draws.forEach((d, i) => { // each line draws across its own slice of the load
+      const a = i / draws.length * 0.8, k = Math.max(0, Math.min(1, (p - a) / 0.25));
+      if (d.getAttribute('stroke-dasharray') && d.classList.contains('arrow')) d.style.opacity = k; else d.style.strokeDashoffset = d.dataset.l * (1 - k);
+    });
+    marks.forEach((m, i) => m.style.opacity = p > 0.35 + i * 0.06 ? 1 : 0);
+    document.getElementById('stage').textContent = stages[Math.min(4, Math.floor(p * 4.0001))];
+  }
+  const q = new URLSearchParams(location.search).get('p');
+  if (q !== null) set(+q); else { let t = 0; setInterval(() => { t = (t + 0.006) % 1.1; set(Math.min(1, t)); }, 40); }
+</script>
+</body>
+</html>

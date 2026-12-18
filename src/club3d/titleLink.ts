@@ -2,6 +2,8 @@
 // The menu loads with the first frame; the club and three.js come later in their own chunk, so this file imports
 // neither: the canvas registers itself, the menu asks.
 
+import { splashDone } from '../ui/splash';
+
 export interface TitleScene {
   /** The camera glides up to the front doors; resolves on arrival. */
   flyIn(): Promise<void>;
@@ -22,6 +24,7 @@ export function setTitleScene(s: TitleScene | null) {
 export function setTitleReady(r: boolean) {
   if (r === ready) return;
   ready = r;
+  if (r) splashDone();
   readyListeners.forEach((l) => l(r));
 }
 

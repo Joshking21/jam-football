@@ -15,6 +15,7 @@ import { isSurfaceScreen } from './liveSurfaces';
 import { prefetchClub, onClubDownload } from './clubAssets';
 import { setClubLoading } from '../state/clubLoading';
 import { setTitleScene, setTitleReady } from './titleLink';
+import { splashStage } from '../ui/splash';
 import type { TitleClub } from './titleLook';
 import { CLUBS_DATA } from '../core/world/clubs.data';
 import { resolveQuality } from '../render3d/quality';
@@ -245,6 +246,7 @@ export const ClubSpacesCanvas: React.FC<{ mode?: ClubWorldMode }> = ({ mode = 'c
     if (!scene) return;
     if (mode === 'title' && !scene.isTitle()) {
       setTitleScene({ flyIn: () => scene.titleFlyIn(), enter: () => scene.endTitle() });
+      splashStage(3);
       void scene
         .startTitle(!!useStore.getState().settings?.reduceMotion, titleClub())
         .then((ok) => {
@@ -947,7 +949,7 @@ function ClubLoader({
           </div>
         )}
         <div className="club-loading__kicker">A season in the dugout</div>
-        <div className="club-loading__logo">TOUCHLINE</div>
+        <div className="club-loading__logo">FLOODLIT</div>
         <div className="club-loading__rule" aria-hidden />
         <div className="club-loading__track">
           <div className="club-loading__bar" style={{ transform: `scaleX(${progress})` }} />

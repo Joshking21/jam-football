@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Splash 2 · Matchday programme</title>
+<style>
+  /* First-frame splash mock-up: system fonts and inline SVG only (no fetch). ?p=0..1 pins the progress. */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2a2622; }
+  .desk { position: fixed; inset: 0; display: grid; place-items: center;
+    background: #1d1b18; }
+  /* The programme: an A5-ish cover, slightly turned, lying on a dark surface. */
+  .cover { position: relative; height: 86vh; aspect-ratio: 0.72; background: #ede3cc;
+    transform: rotate(-1.6deg); box-shadow: 0 30px 60px rgba(0,0,0,.55), 0 2px 0 rgba(255,255,255,.04) inset;
+    color: #15130f; font-family: Rockwell, 'Roboto Slab', Georgia, serif; overflow: hidden; }
+  .cover svg.grain { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; pointer-events: none; }
+  .pad { position: absolute; inset: 4.2% 5.5%; display: flex; flex-direction: column; }
+  .topline { display: flex; justify-content: space-between; font-family: Bahnschrift, 'Arial Narrow', sans-serif;
+    font-stretch: condensed; font-size: 1.45vh; letter-spacing: .22em; text-transform: uppercase; font-weight: 600;
+    border-top: .35vh solid #15130f; border-bottom: .12vh solid #15130f; padding: .7vh 0; }
+  .mast { font-family: Rockwell, Georgia, serif; font-weight: 800; font-size: 11.2vh; line-height: .86;
+    letter-spacing: -.01em; margin: 1.6vh 0 .2vh; }
+  .sub { font-family: Georgia, serif; font-style: italic; font-size: 2.1vh; display: flex; justify-content: space-between;
+    align-items: baseline; }
+  .sub b { font-family: Bahnschrift, 'Arial Narrow', sans-serif; font-style: normal; font-stretch: condensed;
+    letter-spacing: .2em; font-size: 1.4vh; text-transform: uppercase; }
+  /* The cover picture: one spot colour (red) plus black, as a cheap two-colour print run. */
+  .plate { position: relative; flex: 1; margin: 2vh 0 1.8vh; background: #c8402e; overflow: hidden; }
+  .plate svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .issue { position: absolute; top: 1.6vh; left: 1.6vh; width: 9vh; height: 9vh; border-radius: 50%; background: #ede3cc;
+    display: grid; place-items: center; text-align: center; font-family: Bahnschrift, sans-serif; font-stretch: condensed;
+    transform: rotate(-8deg); }
+  .issue small { display: block; font-size: 1.1vh; letter-spacing: .18em; font-weight: 600; }
+  .issue strong { display: block; font-family: Rockwell, Georgia, serif; font-size: 3.6vh; line-height: .9; }
+  .foot { display: grid; grid-template-columns: 1fr auto; gap: 2vh; align-items: end; }
+  .fixture { font-family: Bahnschrift, 'Arial Narrow', sans-serif; font-stretch: condensed; text-transform: uppercase; }
+  .fixture .k { font-size: 1.3vh; letter-spacing: .28em; font-weight: 600; color: #c8402e; }
+  .fixture .t { font-size: 3vh; font-weight: 700; letter-spacing: .04em; line-height: 1.05; margin-top: .4vh; }
+  .fixture .t i { font-family: Georgia, serif; font-weight: 400; text-transform: none; font-size: 2.4vh; padding: 0 .4em; }
+  /* The ticket stub: progress is the perforation being torn off. */
+  .stub { width: 17vh; border: .12vh solid #15130f; padding: 1vh 1.2vh; font-family: Bahnschrift, sans-serif;
+    font-stretch: condensed; text-transform: uppercase; position: relative; }
+  .stub .k { font-size: 1.1vh; letter-spacing: .24em; font-weight: 600; }
+  .stub .v { font-family: Rockwell, Georgia, serif; font-size: 4vh; font-weight: 800; line-height: 1; margin: .3vh 0; }
+  .stub .bar { height: .8vh; border: .12vh solid #15130f; position: relative; }
+  .stub .bar span { position: absolute; inset: 0 auto 0 0; background: #15130f; }
+  .stub .s { font-size: 1.1vh; letter-spacing: .14em; margin-top: .6vh; font-weight: 600; }
+  .stub::before { content: ''; position: absolute; left: -1vh; top: -.12vh; bottom: -.12vh; border-left: .25vh dotted #15130f; }
+  .price { position: absolute; right: 5.5%; top: 15.5%; font-family: Bahnschrift, sans-serif; font-stretch: condensed;
+    font-weight: 700; font-size: 1.6vh; letter-spacing: .12em; background: #15130f; color: #ede3cc; padding: .5vh .9vh;
+    transform: rotate(4deg); }
+</style>
+</head>
+<body>
+<div class="desk">
+  <div class="cover">
+    <div class="pad">
+      <div class="topline"><span>Official matchday programme</span><span>Season 2026/27</span></div>
+      <div class="mast">TOUCH<br>LINE</div>
+      <div class="sub"><span>A season in the dugout</span><b>Vol. I</b></div>
+
+      <div class="plate">
+        <svg viewBox="0 0 600 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <!-- Halftone: black dots that grow toward the bottom, printed over the spot red. -->
+            <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <circle cx="4.5" cy="4.5" r="2.1" fill="#15130f"/>
+            </pattern>
+            <pattern id="dotsFine" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <circle cx="3.5" cy="3.5" r="1.1" fill="#15130f"/>
+            </pattern>
+            <pattern id="dotsCream" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <circle cx="4.5" cy="4.5" r="2.6" fill="#ede3cc"/>
+            </pattern>
+            <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="1"/>
+            </linearGradient>
+            <mask id="lower"><rect width="600" height="640" fill="url(#fade)"/></mask>
+          </defs>
+          <!-- Sky dots fading up, a floodlight pylon and the stand, a lone figure on the touchline. -->
+          <rect width="600" height="640" fill="url(#dotsFine)" mask="url(#lower)" opacity=".6"/>
+          <!-- pylon -->
+          <path d="M452 470 L466 120 L474 120 L488 470 Z" fill="#15130f"/>
+          <rect x="420" y="70" width="100" height="60" fill="#15130f"/>
+          <g fill="url(#dotsCream)"><rect x="426" y="76" width="88" height="48"/></g>
+          <polygon points="420,130 520,130 600,420 330,420" fill="url(#dotsCream)" opacity=".55"/>
+          <!-- stand roof + seats -->
+          <path d="M0 360 L600 330 L600 352 L0 384 Z" fill="#15130f"/>
+          <path d="M0 384 L600 352 L600 470 L0 470 Z" fill="url(#dots)"/>
+          <!-- pitch -->
+          <path d="M0 470 L600 470 L600 640 L0 640 Z" fill="#15130f"/>
+          <path d="M0 500 L600 488" stroke="#ede3cc" stroke-width="3"/>
+          <!-- the manager on the touchline, seen from behind: long coat, broad shoulders, hands in pockets -->
+          <g transform="translate(190 330)">
+            <path d="M-62 310 L-58 150 Q-60 98 -30 86 L-12 80 L12 80 L30 86 Q60 98 58 150 L62 310 Z" fill="#ede3cc"/>
+            <path d="M-58 150 L-66 250 L-52 252 M58 150 L66 250 L52 252" stroke="#ede3cc" stroke-width="18" stroke-linecap="round" fill="none"/>
+            <path d="M0 92 L0 310" stroke="#15130f" stroke-width="3" opacity=".55"/>
+            <path d="M-20 82 Q0 96 20 82 L16 70 L-16 70 Z" fill="#15130f"/>
+            <ellipse cx="0" cy="44" rx="25" ry="29" fill="#ede3cc"/>
+            <path d="M-25 40 Q0 14 25 40 L25 30 Q0 4 -25 30 Z" fill="#15130f" opacity=".85"/>
+            <path d="M-62 310 L-58 150 Q-60 98 -30 86 L-12 80 L12 80 L30 86 Q60 98 58 150 L62 310 Z" fill="url(#dotsFine)" opacity=".35"/>
+          </g>
+        </svg>
+        <div class="issue"><div><small>Issue</small><strong>01</strong></div></div>
+      </div>
+
+      <div class="foot">
+        <div class="fixture">
+          <div class="k">Tonight · Kick-off 19:45</div>
+          <div class="t">Your club<i>v</i>the league</div>
+        </div>
+        <div class="stub">
+          <div class="k">Gates open</div>
+          <div class="v" id="pct">64%</div>
+          <div class="bar"><span id="bar" style="width:64%"></span></div>
+          <div class="s" id="stage">Printing the team sheet</div>
+        </div>
+      </div>
+    </div>
+    <div class="price">50p</div>
+    <svg class="grain" aria-hidden="true">
+      <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" seed="4"/>
+        <feColorMatrix values="0 0 0 0 .55  0 0 0 0 .5  0 0 0 0 .42  0 0 0 .22 0"/></filter>
+      <rect width="100%" height="100%" filter="url(#paper)"/>
+    </svg>
+  </div>
+</div>
+<script>
+  const stages = ['Opening the turnstiles', 'Rolling the presses', 'Printing the team sheet', 'Selling the last copies', 'Kick-off'];
+  function set(p) {
+    const v = Math.round(p * 100);
+    document.getElementById('pct').textContent = v + '%';
+    document.getElementById('bar').style.width = v + '%';
+    document.getElementById('stage').textContent = stages[Math.min(4, Math.floor(p * 4.0001))];
+  }
+  const q = new URLSearchParams(location.search).get('p');
+  if (q !== null) set(+q); else { let t = 0; setInterval(() => { t = (t + 0.01) % 1.01; set(t); }, 60); }
+</script>
+</body>
+</html>

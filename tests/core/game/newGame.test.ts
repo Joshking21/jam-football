@@ -41,7 +41,7 @@ describe('New Game and Save Migrations (SPEC §20)', () => {
     };
 
     expect(() => migrateSave(futureSave)).toThrow(
-      'This save is from a newer version of TOUCHLINE.',
+      'This save is from a newer version of Floodlit.',
     );
   });
 });

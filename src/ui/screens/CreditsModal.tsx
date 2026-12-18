@@ -385,7 +385,7 @@ export const CreditsModal: React.FC = () => {
             textAlign: 'center',
           }}
         >
-          Every club, player, newspaper and town in Touchline is fictional. Any resemblance to real
+          Every club, player, newspaper and town in Floodlit is fictional. Any resemblance to real
           persons or entities is purely coincidental.
         </p>
       </div>

@@ -12,6 +12,11 @@ import '@/ui/styles/global.css';
 import { App } from './App';
 import { ErrorBoundary } from './ui/components/ErrorBoundary';
 import { initAssetRegistry } from './assets/registry';
+import { splashStage, splashDone } from './ui/splash';
+import { useStore } from './state/store';
+
+// The code is in: the second floodlight bank comes on.
+splashStage(2);
 
 // Initialize asset registry immediately
 initAssetRegistry();
@@ -30,4 +35,10 @@ if (rootElement) {
       </ErrorBoundary>
     </React.StrictMode>,
   );
+  // The title lifts the splash once its 3D club is drawn (titleLink); any other first screen lifts it straight away.
+  const lift = () => {
+    if (useStore.getState().screen !== 'title') splashDone();
+  };
+  setTimeout(lift, 0);
+  useStore.subscribe(lift);
 }

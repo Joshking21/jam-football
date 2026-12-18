@@ -1,4 +1,4 @@
-# Touchline (working title): jam page text
+# Floodlit: A season in the dugout (jam page text)
 
 Copy for the OpenGame Game Jam #1 entry page. Track: Simulation & management.
 

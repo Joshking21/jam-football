@@ -3,87 +3,395 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TOUCHLINE — Football Management</title>
+    <title>FLOODLIT — A season in the dugout</title>
     <style>
-      /* Instant HTML/CSS splash painting < 300 ms (SPEC §11.1) */
+      /* First frame (SPEC §11.1): a night ground whose floodlights come on as the game loads. Inline CSS + SVG and
+         system fonts only, so it paints with no fetch. Driven by window.__splash (stage / done), see src/ui/splash.ts. */
       html,
       body {
         margin: 0;
         padding: 0;
         width: 100%;
         height: 100%;
-        background-color: #070c18;
-        color: #f3f6fb;
-        font-family:
-          'Barlow Condensed',
-          -apple-system,
-          BlinkMacSystemFont,
-          'Segoe UI',
-          Roboto,
-          sans-serif;
+        background: #080c15;
+        color: #ece6d8;
         overflow: hidden;
       }
-      #splash {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        width: 100vw;
-        height: 100vh;
-        background: radial-gradient(circle at 50% 40%, #16213a 0%, #070c18 80%);
+      .sp {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: #080c15;
+        transition: opacity 0.9s ease;
+        font-family: Bahnschrift, 'Avenir Next Condensed', 'Arial Narrow', sans-serif;
+        cursor: progress;
       }
-      .splash-logo {
-        font-size: 72px;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: #f3f6fb;
-        margin-bottom: 24px;
-        user-select: none;
+      .sp.is-out {
+        opacity: 0;
+        pointer-events: none;
       }
-      .splash-progress-track {
-        width: 240px;
-        height: 3px;
-        background: #1d2b4a;
-        border-radius: 2px;
-        overflow: hidden;
-        position: relative;
-      }
-      .splash-progress-bar {
+      .sp svg {
         position: absolute;
-        top: 0;
-        left: 0;
+        inset: 0;
+        width: 100%;
         height: 100%;
-        width: 40%;
-        background: #00e58f;
-        border-radius: 2px;
-        animation: splash-indeterminate 1.4s infinite ease-in-out;
       }
-      @keyframes splash-indeterminate {
-        0% {
-          left: -40%;
-          width: 30%;
+      .sp-sky {
+        animation: sp-fade 0.8s ease-out both;
+      }
+      .sp-stand {
+        animation: sp-rise 1s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      }
+      .sp-pylons {
+        animation: sp-fade 0.9s 0.25s ease-out both;
+      }
+      .sp-lamp {
+        fill: #1a212e;
+        transition: fill 0.35s;
+      }
+      .sp-beam,
+      .sp-halo {
+        opacity: 0;
+        transition: opacity 1.1s ease-out;
+      }
+      /* The next bank to come on: lamps warm through amber, as metal-halide lamps do. */
+      .sp-bank.is-warm .sp-lamp {
+        animation: sp-warm 1.6s ease-in-out infinite alternate;
+      }
+      .sp-bank.is-on .sp-lamp {
+        fill: #fff3d4;
+        animation: sp-flick 0.55s steps(1, end);
+      }
+      .sp-bank.is-on .sp-beam,
+      .sp-bank.is-on .sp-halo {
+        opacity: 1;
+      }
+      .sp-stripes,
+      .sp-lines {
+        transition: opacity 1.2s ease;
+      }
+      .sp-word tspan {
+        fill: #1b2230;
+        animation: sp-letter 0.5s ease-out forwards;
+      }
+      .sp-tag,
+      .sp-meta {
+        opacity: 0;
+        animation: sp-fade 0.8s 1.75s ease-out forwards;
+      }
+      .sp-pip {
+        fill: rgba(236, 230, 216, 0.16);
+        transition: fill 0.4s;
+      }
+      .sp-pip.is-on {
+        fill: #f2c14e;
+      }
+      .sp-flash {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .sp.is-done .sp-flash {
+        animation: sp-flash 0.7s ease-out;
+      }
+      @keyframes sp-fade {
+        from {
+          opacity: 0;
         }
-        50% {
-          left: 40%;
-          width: 50%;
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes sp-rise {
+        from {
+          opacity: 0;
+          transform: translateY(70px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes sp-warm {
+        from {
+          fill: #2a2218;
+        }
+        to {
+          fill: #7a5a2e;
+        }
+      }
+      @keyframes sp-flick {
+        0% {
+          fill: #fff3d4;
+        }
+        18% {
+          fill: #3a2f1f;
+        }
+        30% {
+          fill: #fff3d4;
+        }
+        44% {
+          fill: #5a4a30;
+        }
+        56% {
+          fill: #fff3d4;
+        }
+      }
+      @keyframes sp-letter {
+        0% {
+          fill: #1b2230;
+        }
+        35% {
+          fill: #fffaf0;
+        }
+        55% {
+          fill: #8d877b;
         }
         100% {
-          left: 100%;
-          width: 30%;
+          fill: #ece6d8;
         }
+      }
+      @keyframes sp-flash {
+        0% {
+          opacity: 0;
+        }
+        25% {
+          opacity: 0.16;
+        }
+        100% {
+          opacity: 0;
+        }
+      }
+      /* Reduced motion: no rise, flicker or letter sweep; the lights still come on (a plain cross-fade). */
+      .sp.is-calm *,
+      .sp.is-calm {
+        animation: none !important;
+      }
+      .sp.is-calm .sp-word tspan {
+        fill: #ece6d8;
+      }
+      .sp.is-calm .sp-tag,
+      .sp.is-calm .sp-meta {
+        opacity: 1;
       }
     </style>
   </head>
   <body>
-    <div id="root">
-      <div id="splash">
-        <div class="splash-logo">TOUCHLINE</div>
-        <div class="splash-progress-track">
-          <div class="splash-progress-bar"></div>
-        </div>
-      </div>
+    <div class="sp" id="sp" role="progressbar" aria-label="Loading Floodlit" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0">
+      <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="sp-beam" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff3d4" stop-opacity=".2" />
+            <stop offset="1" stop-color="#fff3d4" stop-opacity="0" />
+          </linearGradient>
+          <radialGradient id="sp-halo">
+            <stop offset="0" stop-color="#fff3d4" stop-opacity=".5" />
+            <stop offset=".35" stop-color="#ffd98a" stop-opacity=".1" />
+            <stop offset="1" stop-color="#ffd98a" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="sp-dim" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#000" stop-opacity="0" />
+            <stop offset="1" stop-color="#000" stop-opacity=".55" />
+          </linearGradient>
+          <pattern id="sp-seats" width="14" height="9" patternUnits="userSpaceOnUse">
+            <rect width="14" height="9" fill="#0d121c" />
+            <rect x="2" y="2" width="9" height="3" fill="#121a27" />
+          </pattern>
+          <g id="sp-mast">
+            <path d="M-9 0 L-3 -520 L3 -520 L9 0 Z" fill="#0a0f18" />
+            <path
+              d="M-8 -20 L6 -70 L-7 -120 L5 -170 L-6 -220 L5 -270 L-5 -320 L4 -370 L-4 -420 L3 -470"
+              stroke="#151c29"
+              stroke-width="2"
+              fill="none"
+            />
+          </g>
+          <clipPath id="sp-pitch"><path d="M100 888 L1820 888 L1920 1080 L0 1080 Z" /></clipPath>
+        </defs>
+
+        <g class="sp-sky">
+          <rect width="1920" height="1080" fill="#080c15" />
+          <rect y="560" width="1920" height="200" fill="#0d1320" opacity=".8" />
+          <rect y="640" width="1920" height="120" fill="#121a28" opacity=".7" />
+        </g>
+
+        <!-- Four banks: mast, head (lamps filled in below), halo, and a beam onto the pitch. -->
+        <g class="sp-pylons">
+          <g class="sp-bank" transform="translate(250 760)">
+            <polygon class="sp-beam" points="-60,-560 60,-560 520,180 -260,180" fill="url(#sp-beam)" />
+            <use href="#sp-mast" />
+            <g transform="translate(0 -548) rotate(-6)">
+              <circle class="sp-halo" r="190" fill="url(#sp-halo)" />
+              <rect x="-46" y="-22" width="92" height="50" fill="#0a0f18" />
+              <g class="sp-lamps"></g>
+            </g>
+          </g>
+          <g class="sp-bank" transform="translate(690 720)">
+            <polygon class="sp-beam" points="-50,-470 50,-470 360,220 -220,220" fill="url(#sp-beam)" />
+            <use href="#sp-mast" transform="scale(.82)" />
+            <g transform="translate(0 -452) rotate(-3) scale(.82)">
+              <circle class="sp-halo" r="190" fill="url(#sp-halo)" />
+              <rect x="-46" y="-22" width="92" height="50" fill="#0a0f18" />
+              <g class="sp-lamps"></g>
+            </g>
+          </g>
+          <g class="sp-bank" transform="translate(1230 720)">
+            <polygon class="sp-beam" points="-50,-470 50,-470 220,220 -360,220" fill="url(#sp-beam)" />
+            <use href="#sp-mast" transform="scale(.82)" />
+            <g transform="translate(0 -452) rotate(3) scale(.82)">
+              <circle class="sp-halo" r="190" fill="url(#sp-halo)" />
+              <rect x="-46" y="-22" width="92" height="50" fill="#0a0f18" />
+              <g class="sp-lamps"></g>
+            </g>
+          </g>
+          <g class="sp-bank" transform="translate(1670 760)">
+            <polygon class="sp-beam" points="-60,-560 60,-560 260,180 -520,180" fill="url(#sp-beam)" />
+            <use href="#sp-mast" />
+            <g transform="translate(0 -548) rotate(6)">
+              <circle class="sp-halo" r="190" fill="url(#sp-halo)" />
+              <rect x="-46" y="-22" width="92" height="50" fill="#0a0f18" />
+              <g class="sp-lamps"></g>
+            </g>
+          </g>
+        </g>
+
+        <!-- The far stand and the pitch in front of it. -->
+        <g class="sp-stand">
+          <path d="M120 640 L1800 640 L1800 668 L120 668 Z" fill="#0c111b" />
+          <path d="M140 668 L1780 668 L1820 880 L100 880 Z" fill="url(#sp-seats)" />
+          <path d="M100 640 L1820 640 L1840 610 L80 610 Z" fill="#0f1521" />
+          <rect x="80" y="604" width="1760" height="6" fill="#161e2d" />
+          <text id="sp-fascia" x="960" y="634" text-anchor="middle" font-size="20" font-weight="600" letter-spacing="14" fill="#2b3446">
+            MERIDIAN LEAGUE · MATCHDAY
+          </text>
+          <rect x="936" y="842" width="48" height="38" fill="#1a2232" />
+          <rect id="sp-tunnel" x="944" y="850" width="32" height="30" fill="#2a2416" style="transition: fill 0.8s" />
+          <path d="M100 880 L1820 880 L1820 888 L100 888 Z" fill="#0a0e16" />
+          <g clip-path="url(#sp-pitch)">
+            <rect y="888" width="1920" height="192" fill="#0f1d14" />
+            <g class="sp-stripes" id="sp-stripes" opacity="0">
+              <path d="M100 888 L315 888 L240 1080 L0 1080 Z" fill="#2f5a34" />
+              <path d="M315 888 L530 888 L480 1080 L240 1080 Z" fill="#3a6a3e" />
+              <path d="M530 888 L745 888 L720 1080 L480 1080 Z" fill="#2f5a34" />
+              <path d="M745 888 L960 888 L960 1080 L720 1080 Z" fill="#3a6a3e" />
+              <path d="M960 888 L1175 888 L1200 1080 L960 1080 Z" fill="#2f5a34" />
+              <path d="M1175 888 L1390 888 L1440 1080 L1200 1080 Z" fill="#3a6a3e" />
+              <path d="M1390 888 L1605 888 L1680 1080 L1440 1080 Z" fill="#2f5a34" />
+              <path d="M1605 888 L1820 888 L1920 1080 L1680 1080 Z" fill="#3a6a3e" />
+            </g>
+            <g class="sp-lines" id="sp-lines" opacity="0" stroke="#e9eee4" stroke-opacity=".7" fill="none" stroke-width="2.4">
+              <path d="M150 902 L1770 902" />
+              <path d="M960 902 L960 1080" />
+              <ellipse cx="960" cy="1040" rx="250" ry="70" />
+            </g>
+            <rect y="888" width="1920" height="192" fill="url(#sp-dim)" />
+          </g>
+        </g>
+
+        <!-- Name, letters lit one at a time like a stadium sign; tagline and the loading line under it. -->
+        <text class="sp-word" x="960" y="458" text-anchor="middle" font-size="176" font-weight="700" letter-spacing="30">
+          <tspan style="animation-delay: 1.0s">F</tspan><tspan style="animation-delay: 1.07s">L</tspan><tspan style="animation-delay: 1.14s">O</tspan><tspan style="animation-delay: 1.21s">O</tspan><tspan style="animation-delay: 1.28s">D</tspan><tspan style="animation-delay: 1.35s">L</tspan><tspan style="animation-delay: 1.42s">I</tspan><tspan style="animation-delay: 1.49s">T</tspan>
+        </text>
+        <text class="sp-tag" x="960" y="508" text-anchor="middle" font-size="22" font-weight="600" letter-spacing="11" fill="rgba(236,230,216,.6)">
+          A SEASON IN THE DUGOUT
+        </text>
+        <g class="sp-meta" font-size="13" font-weight="600" letter-spacing="4.5">
+          <rect class="sp-pip" x="912" y="540" width="18" height="3" />
+          <rect class="sp-pip" x="934" y="540" width="18" height="3" />
+          <rect class="sp-pip" x="956" y="540" width="18" height="3" />
+          <rect class="sp-pip" x="978" y="540" width="18" height="3" />
+          <text id="sp-stage" x="960" y="568" text-anchor="middle" fill="rgba(236,230,216,.5)">FLOODLIGHTS WARMING UP</text>
+        </g>
+
+        <rect class="sp-flash" width="1920" height="1080" fill="#fff3d4" />
+      </svg>
     </div>
+    <div id="root"></div>
+    <script>
+      (function () {
+        var sp = document.getElementById('sp');
+        var NS = 'http://www.w3.org/2000/svg';
+        var heads = sp.querySelectorAll('.sp-lamps');
+        for (var h = 0; h < heads.length; h++)
+          for (var r = 0; r < 3; r++)
+            for (var c = 0; c < 5; c++) {
+              var l = document.createElementNS(NS, 'rect');
+              l.setAttribute('class', 'sp-lamp');
+              l.setAttribute('x', -40 + c * 16.5);
+              l.setAttribute('y', -16 + r * 14.5);
+              l.setAttribute('width', 13);
+              l.setAttribute('height', 11);
+              l.setAttribute('rx', 1.5);
+              heads[h].appendChild(l);
+            }
+        var calm = false;
+        try {
+          var s = JSON.parse(localStorage.getItem('touchline.settings') || 'null');
+          calm = s && typeof s.reduceMotion === 'boolean' ? s.reduceMotion : matchMedia('(prefers-reduced-motion: reduce)').matches;
+        } catch (e) {}
+        if (calm) sp.classList.add('is-calm');
+
+        var banks = sp.querySelectorAll('.sp-bank');
+        var order = [0, 3, 1, 2]; // the corner pylons first
+        var pips = sp.querySelectorAll('.sp-pip');
+        var lines = ['FLOODLIGHTS WARMING UP', 'GATES OPENING', 'MARKING THE PITCH', 'TEAMS IN THE TUNNEL', 'KICK-OFF'];
+        var INTRO = calm ? 300 : 1900; // the name has lit before progress shows
+        var t0 = performance.now();
+        var want = 1, shown = 0, finished = false, gone = false;
+
+        function paint(n) {
+          shown = n;
+          for (var i = 0; i < 4; i++) {
+            var b = banks[order[i]];
+            b.classList.toggle('is-on', i < n);
+            b.classList.toggle('is-warm', i === n);
+            pips[i].classList.toggle('is-on', i < n);
+          }
+          sp.setAttribute('aria-valuenow', n);
+          document.getElementById('sp-stripes').setAttribute('opacity', (n / 4) * 0.9);
+          document.getElementById('sp-lines').setAttribute('opacity', n >= 3 ? 1 : 0);
+          document.getElementById('sp-fascia').setAttribute('fill', n ? '#5b6577' : '#2b3446');
+          document.getElementById('sp-tunnel').setAttribute('fill', n >= 2 ? '#d8b56a' : '#2a2416');
+          document.getElementById('sp-stage').textContent = lines[n];
+        }
+        // One bank at a time, at least 450 ms apart, so a fast load still reads as lights coming on.
+        var next = 0;
+        function tick() {
+          if (gone) return;
+          var now = performance.now();
+          var target = finished ? 4 : Math.min(3, want);
+          if (now - t0 >= (calm ? 0 : 900) && shown < target && now >= next) {
+            paint(shown + 1);
+            next = now + (calm ? 120 : 450);
+          }
+          if (finished && shown === 4 && now - t0 >= INTRO && now >= next) {
+            gone = true;
+            sp.classList.add('is-done');
+            setTimeout(function () {
+              sp.classList.add('is-out');
+            }, calm ? 0 : 380);
+            setTimeout(function () {
+              sp.remove();
+            }, 1500);
+            return;
+          }
+          requestAnimationFrame(tick);
+        }
+        paint(0);
+        requestAnimationFrame(tick);
+        window.__splash = {
+          stage: function (n) {
+            if (n > want) want = n;
+          },
+          done: function () {
+            finished = true;
+          },
+        };
+        // Never leave the page covered if the game fails to start.
+        setTimeout(function () {
+          finished = true;
+        }, 45000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

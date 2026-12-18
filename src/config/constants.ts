@@ -1,6 +1,6 @@
 // Implements SPEC §5, §11.2, §11.23 constants
 
-export const GAME_TITLE = 'TOUCHLINE';
+export const GAME_TITLE = 'FLOODLIT';
 export const GAME_SUBTITLE = 'OpenGame Game Jam Edition';
 export const GAME_VERSION = '1.0.0';
 export const SAVE_VERSION = 1;

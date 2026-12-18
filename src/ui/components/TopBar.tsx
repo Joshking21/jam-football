@@ -378,7 +378,7 @@ export const TopBar: React.FC = () => {
           </>
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', padding: '0 14px', fontWeight: 700, color: '#FFF' }}>
-            TOUCHLINE
+            FLOODLIT
           </div>
         )}
       </div>

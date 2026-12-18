@@ -161,7 +161,7 @@ export const SeasonEndScreen: React.FC = () => {
     // Header Title
     ctx.fillStyle = '#F3F6FB';
     ctx.font = '700 36px "Barlow Condensed", sans-serif';
-    ctx.fillText('TOUCHLINE · MERIDIAN LEAGUE 2026/27', 60, 90);
+    ctx.fillText('FLOODLIT · MERIDIAN LEAGUE 2026/27', 60, 90);
 
     // Club Name & Manager
     ctx.fillStyle = '#00E58F';
@@ -251,7 +251,7 @@ export const SeasonEndScreen: React.FC = () => {
     ctx.fillStyle = '#56667A';
     ctx.font = '500 16px Inter, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('OpenGame Game Jam #1  ·  Touchline Football Management Game', 60, 595);
+    ctx.fillText('OpenGame Game Jam #1  ·  Floodlit · A season in the dugout', 60, 595);
   };
 
   useEffect(() => {

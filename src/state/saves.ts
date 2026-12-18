@@ -60,7 +60,7 @@ export interface SavePayload {
 
 export type SaveSlotKey = 'slot-1' | 'slot-2' | 'slot-3' | 'autosave';
 
-export const INVALID_SAVE_FILE_MESSAGE = "That file isn't a Touchline save.";
+export const INVALID_SAVE_FILE_MESSAGE = "That file isn't a Floodlit save.";
 
 export const SAVE_SLOT_LABELS: Record<SaveSlotKey, string> = {
   autosave: 'Autosave',
