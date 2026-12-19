@@ -721,3 +721,60 @@ REVIEW REQUESTED: M4 (third pass)
   2. User to listen to the sounds in a match and in the club.
   3. User to confirm the Friday "Head home for the night" car flow works.
   4. Final `opengame check --build` (assets ~52 MiB, check whether the lazy audio counts toward the 50 MiB), then deploy and enter the jam with the user's approval. Entries close 18 Dec 23:59 PT.
+
+## 2026-12-19 · Playtest round 2, voices and music, sounds wired, opposition orders fixed, pre-deploy checks (Claude)
+- Commits on main: ae63db7 … 1bf8f86 (playtest round 2 was pushed at 3d5c998; the 7 commits after it are not pushed yet).
+- Changed (main areas): src/club3d/ (ClubScene, pressPeople, squadPeople, staffPeople, trophyCabinet, groundsModel, fanReactions, officeModel, matchdayHum, tunnelModel, titleLook, surfaces/tacticsPhase), src/audio/ (voiceAccent, voPaths, voiceQueue, engine), src/core/match/engine.ts, src/ui/screens/ (MatchScreen, Match/OrderCourier, TacticsScreen, SquadScreen, HubScreen, WeekSummaryScreen, ConversationModal, BoardMeetingScreen, SackedScreen, SeasonEndScreen, ClubScreen), src/state/store.ts, src/ui/components/ (ScreenTransition, BoardSummonsModal), tools/eleven/ (vo.py, voices.json, music.py, music.json, cue.py, commentary_v3.py), tools/compress/audio_slim.py, public/assets/audio/, public/asset-manifest.json, tests (orderCourier, voiceAccent, voPaths, oppTargets).
+- Ran:
+  - `tsc --noEmit` PASS
+  - `vitest run`: 483 tests PASS
+  - `vite build` PASS (run it from the `C:\` path: the lowercase `c:` path breaks Vite's HTML proxy on Windows)
+  - `opengame check dist`: ok, no blockers (size warning, 57 missing-file warnings that are false: sounds are found through the asset manifest)
+  - `npm run calibrate`: baseline all PASS; 4 tactics checks just outside their bands (see below)
+
+### Playtest round 2 (all fixed)
+- Press room: questions only on Friday evening and only once he is seated; the camera sits between the coach's and the player's heads facing the reporters; he walks round the top table (no more walking through it), hands rest on the table; standing up is by key (E or F, not WASD) with a confirm while a conference is live; reporters open the door and leave down the corridor; photographers hold real cameras.
+- Outside: the plaza photographer has a stool; fans turn, clap and cheer the coach; 14 more matchday fans; turnstiles open and lit with gate numbers; "PLAYERS' ENTRANCE" sign.
+- Corridor on matchday: steward, an official and the CEO walking (CEO leaves the boardroom).
+- Tunnel line-up only after the team talk; the matchday dressing room comes alive (stand, clap, loosen up) and empties after the talk.
+- Dressing room: all 8 bottles moved off the squad board (three.js strips the dot from node names, so `live_bottle.001` is `live_bottle001`).
+- Office coat hung on its stand; groundsman on Monday and Wednesday only.
+- Opponent report scrolls and has a Back button, with real names and notes from the opponent's style.
+- 3D tactics table follows the with/without-ball tab (`surfaces/tacticsPhase.ts`).
+- Trophy cabinet: glows when he is near, E opens the doors, ← / → pick each piece with a caption of what was won.
+- Club menu at the top edge, also on the desk tablet (the dock is gone).
+- Week summary on the office TV: "Stars of the matchday" with the best player walking up to the screen.
+- Squad screen: the room's other players are hidden while it is open (no one seen twice); ← / → step through the squad; the wandering player no longer walks up to the coach (his errands were by the squad board).
+
+### Match
+- Order courier (`Match/OrderCourier.tsx`): a tactics change shows a card on the right edge, filling over the 30 match seconds it takes to reach the players, then "The players have it".
+- **Opposition orders never worked before.** The board saved targets as `opp_<slot>`, the engine compared real player ids, so nothing matched. The engine now resolves them at kick-off and on change (`resolveOppTargets`, test `oppTargets.test.ts`). The board tags now sit on the right player and stack when he has several orders.
+
+### Voices and music (ElevenLabs)
+- 1,938 voice lines in all. Commentary on `eleven_v3` with emotion tags by event and intensity (`tools/eleven/cue.py`: shouting goals, gasps at misses, excited dribbles and tackles); everything else on `eleven_flash_v2_5`.
+- Voices: Nathaniel as Callum (commentary), Alice as Nadia (co-commentary), Mike (coach, Northern English), Sean as Theo (Scottish), Michelle C as the owner, Chris (physio), Lily / George / Daniel as the three reporters.
+- Player lines are recorded once per accent group and picked by nationality (`src/audio/voiceAccent.ts`): English (Ali), Scottish/Irish (Jamie), West African (Chinedu), Brazilian/Iberian (Gustavo), French (Nicolas), Dutch/German/Danish (Domi).
+- Music: `title_theme` (75 s), `menu_loop` (60 s), `season_end` (45 s). Nine UI sounds made.
+- Slimmed (`audio_slim.py`): voice mono 24 kHz 48 kbps at one loudness (commentary keeps its loud and quiet lines), music stereo 96 kbps. Audio is 30 MB and loads only when played.
+- Credits: 25,691 of 40,000 used (resets 2026-12-30). The first, flat commentary set is kept in the user's Downloads.
+
+### Sounds wired
+- Already wired: commentary with player and club names, coach team-talk lines, music.
+- Added: player lines in their accent (conversations); reporters ask and the coach answers in the press room; Theo's "Gaffer!" when advice pops up (40 s gap), his half-time and full-time openers, and a greeting when the coach first walks into the office each day; the owner at the job interview, budget asks, summons, season verdict and sacking (`voiceQueue.speakClubSet`); UI sounds on toasts and screen changes; club sounds (shutters, mic tap, chair creaks, lockers, car door, phone buzz, knock, matchday crowd hum).
+- Code taken from Duet's `duet/voice-music` branch: `voPaths.ts`, the voice queue's line helpers, conversation voices, credits wording, the manifest path test. Its edits to the audio tools and voice map were not taken; the branch is superseded.
+- Not wired (no screen shows these lines yet): physio lines, most of Theo's other club lines, training one-to-ones.
+- Nobody has listened to the wired sounds in the game yet.
+
+### Engine check
+- Baseline over 500 matches: 2.46 goals a game; home 43% / draw 28% / away 29%; shots, passes, fouls, cards, penalties, offsides and injuries in range; strength gaps win by the right amounts; 12 ms per match.
+- Tactics checks pass except four just outside their bands: two "no dominant choice" checks (6.8 and 7.4 points vs 6), pressing roles' ball wins (+29% vs +30%), stepping-out centre-backs' through balls conceded (+62.5% vs +60%). Left as is before the deploy.
+- Factors the engine ignores or barely uses: derby (flag passed, never read), morale (shooting only), weather (rain only touches passing).
+
+### Size
+- Build 84 MB in all; about 33 MB has loaded by the time the title is up and the club rooms are in (measured on the built game). Match models load at the match, audio when played. The 50 MB figure is the target before the first playable frame; the hard limit is 4 GiB.
+
+### Open
+- Push the 7 commits, deploy to OpenGame and enter the jam (each needs the user's approval). Entries close 08:59 WAT, 19 Dec.
+- Not seen on screen (captures hang on `?state=md8`): the squad view changes, the opposition tags, the order courier.
+- Loaders during onboarding pauses: waiting on the user to say which moment.
+- 3D desk (phone, hub and scouting on the desk) was planned last; not started.
