@@ -1,20 +1,37 @@
 {
-  "_note": "ElevenLabs voice ids. Audition in the ElevenLabs voice library, then paste ids. British/Irish/coastal accents; nothing that sounds like a real broadcaster.",
-  "PBP": "TODO: Callum, play-by-play. Warm, quick, rises on goals.",
-  "COL": "TODO: Nadia, co-commentator. Measured, analytical.",
-  "coach": "TODO: the manager. Thirties to forties, firm, northern or coastal English.",
-  "assistant": "TODO: Theo Vance. Fifties, dry, kind, West Country or Scottish.",
-  "owner": "TODO: Margaret Holloway. Sixties, composed, cut-glass but not posh.",
-  "director": "TODO: a board director (or reuse owner with a different setting).",
-  "physio": "TODO: the physio. Practical, calm.",
-  "journalist1": "TODO: Priya Natarajan, Meridian Sport.",
-  "journalist2": "TODO: Joe Kettering, The Saltmere Echo.",
-  "journalist3": "TODO: Femi Adebayo-Clarke, Coastline Radio.",
-  "player1": "TODO: young player voice A.",
-  "player2": "TODO: player voice B.",
-  "player3": "TODO: player voice C.",
+  "_note": "ElevenLabs voice ids. Library voices (added to the account) + premade voices. Nothing that sounds like a real broadcaster. Player lines are made once per accent group; the game picks the folder by the speaking player's nationality (_accents, also in src/audio/voiceAccent.ts).",
+  "PBP": "9rR45HW0vcBmpCbkc4m9",
+  "COL": "Xb7hH8MSUJpSbSDYk0k2",
+  "coach": "S1GxattMxHrXozy2QM7J",
+  "assistant": "ztnpYzQJyWffPj1VC5Uw",
+  "owner": "kjru4e3T9JvEN2MRfe3n",
+  "director": "kjru4e3T9JvEN2MRfe3n",
+  "physio": "iP95p4xoKVk53GoZ742B",
+  "journalist1": "pFZP5JQG7iQjIQuC4Bku",
+  "journalist2": "JBFqnCBsd6RMkjVDRZzb",
+  "journalist3": "onwK4e9ZLuTAKqWW03F9",
+  "player_eng": "jBXMV2OJNGejI4UpxV1d",
+  "player_celt": "4CYjTRGWz7CuLeT8ERKF",
+  "player_waf": "ISjv2mzgCoIx4LSNR6pr",
+  "player_lat": "ipWzWzQuaE4k5sFUbbBB",
+  "player_fra": "ukUwdbHMYybjBQCOxbZ6",
+  "player_neu": "lyTOgB1FqvGzaVGX1tuF",
+  "_names": {
+    "PBP": "Nathaniel (library) as Callum", "COL": "Alice (premade) as Nadia", "coach": "Mike, Northern English (library)",
+    "assistant": "Sean, Scottish (library) as Theo", "owner": "Michelle C (library) as Margaret Holloway", "physio": "Chris (premade)",
+    "journalist1": "Lily (premade) as Priya", "journalist2": "George (premade) as Joe Kettering", "journalist3": "Daniel (premade) as Femi",
+    "player_eng": "Ali, London", "player_celt": "Jamie, Scottish", "player_waf": "Chinedu, Nigerian", "player_lat": "Gustavo, Brazilian",
+    "player_fra": "Nicolas, French", "player_neu": "Domi, German"
+  },
+  "_accents": {
+    "ENG": "eng", "SCO": "celt", "IRL": "celt", "NGA": "waf", "GHA": "waf", "SEN": "waf",
+    "BRA": "lat", "POR": "lat", "ESP": "lat", "ARG": "lat", "FRA": "fra", "NED": "neu", "GER": "neu", "DEN": "neu"
+  },
   "_settings": {
-    "PBP": { "stability": 0.35, "similarity_boost": 0.8, "style": 0.4 },
-    "coach": { "stability": 0.4, "similarity_boost": 0.8, "style": 0.3 }
+    "PBP": { "stability": 0.32, "similarity_boost": 0.8, "style": 0.45 },
+    "COL": { "stability": 0.55, "similarity_boost": 0.8, "style": 0.15 },
+    "coach": { "stability": 0.42, "similarity_boost": 0.8, "style": 0.3 },
+    "assistant": { "stability": 0.5, "similarity_boost": 0.8, "style": 0.2 },
+    "owner": { "stability": 0.6, "similarity_boost": 0.8, "style": 0.1 }
   }
 }

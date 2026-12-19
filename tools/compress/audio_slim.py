@@ -27,18 +27,19 @@ def main(prefixes):
         rel = f.relative_to(AUDIO).as_posix()
         if prefixes and not any(rel.startswith(p) for p in prefixes):
             continue
-        if rel.startswith(("vo/", "music/")):
-            continue
+        voice, music = rel.startswith("vo/"), rel.startswith("music/")
         src = CACHE / rel
+        if (voice or music) and src.exists():
+            continue  # already slimmed (voice/music are done once, when made)
         if not src.exists():
             src.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, src)
-        stereo = rel.startswith(("crowd/", "ambience/"))
+        stereo = rel.startswith(("crowd/", "ambience/", "music/"))
         ch = 2 if stereo else 1
-        rate = 44100
+        rate = 24000 if voice else 44100
         dec = miniaudio.decode_file(str(src), output_format=miniaudio.SampleFormat.SIGNED16, nchannels=ch, sample_rate=rate)
         s = array.array("h", dec.samples)
-        loop = rel.startswith(LOOPS)
+        loop = rel.startswith(LOOPS) or music
         if not loop:
             # Trim silence (below -50 dBFS) at both ends, keeping 10 ms of lead-in.
             thr = 32768 * 10 ** (-50 / 20)
@@ -61,10 +62,14 @@ def main(prefixes):
             # one to full scale would make its hiss a roar.
             r0 = math.sqrt(sum(x * x for x in s) / max(1, len(s))) / 32768
             g = min(g, 10 ** (-30 / 20) / max(r0, 1e-6))
+        if voice:
+            # Every line at the same speaking loudness (-19 dBFS RMS), never past the -1 dB peak.
+            r0 = math.sqrt(sum(x * x for x in s) / max(1, len(s))) / 32768
+            g = min(g, 10 ** (-19 / 20) / max(r0, 1e-6))
         s = array.array("h", (max(-32768, min(32767, int(x * g))) for x in s))
         rms = math.sqrt(sum(x * x for x in s) / max(1, len(s))) / 32768
         enc = lameenc.Encoder()
-        enc.set_bit_rate(80 if stereo else 64)
+        enc.set_bit_rate(96 if music else 80 if stereo else 48 if voice else 64)
         enc.set_in_sample_rate(rate)
         enc.set_channels(ch)
         enc.set_quality(2)

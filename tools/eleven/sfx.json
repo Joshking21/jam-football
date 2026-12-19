@@ -92,7 +92,7 @@
   },
   "sfx/ui_click.mp3": {
     "prompt": "subtle UI click, wooden, short",
-    "seconds": 0.3
+    "seconds": 0.5
   },
   "sfx/ui_confirm.mp3": {
     "prompt": "subtle UI confirm, two rising tones, warm",
@@ -100,7 +100,7 @@
   },
   "sfx/ui_error.mp3": {
     "prompt": "subtle UI error, low soft thud",
-    "seconds": 0.4
+    "seconds": 0.5
   },
   "sfx/ui_whoosh.mp3": {
     "prompt": "quick broadcast graphics whoosh",
@@ -108,15 +108,15 @@
   },
   "sfx/ui_cut.mp3": {
     "prompt": "short broadcast cut transition sound, tight",
-    "seconds": 0.4
+    "seconds": 0.5
   },
   "sfx/ui_tick.mp3": {
     "prompt": "tiny counter tick, mechanical",
-    "seconds": 0.2
+    "seconds": 0.5
   },
   "sfx/ui_clack.mp3": {
     "prompt": "magnet snapping onto a whiteboard, clack",
-    "seconds": 0.3
+    "seconds": 0.5
   },
   "sfx/ui_paper.mp3": {
     "prompt": "sheet of paper slid onto a wooden desk",

@@ -30,6 +30,15 @@ def j(name):
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
 
+ACCENTS = ("eng", "celt", "waf", "lat", "fra", "neu")
+
+
+def player_jobs(rel_id: str, text: str):
+    """A player line is said by whoever the player is: one file per accent group (players/<acc>/<id>.mp3)."""
+    for acc in ACCENTS:
+        yield "players", f"player_{acc}", f"players/{acc}/{rel_id}.mp3", text
+
+
 def pick(key: str, n: int) -> int:
     return int(hashlib.md5(key.encode()).hexdigest(), 16) % n + 1
 
@@ -66,24 +75,28 @@ def jobs():
     if cv:
         for kind in cv.values():
             for o in kind.get("openings", []):
-                yield "players", f"player{pick(o['id'], 3)}", f"players/{o['id']}.mp3", o.get("voText") or o["text"]
+                yield from player_jobs(o["id"], o.get("voText") or o["text"])
                 for r in o.get("replies", []):
                     yield "coach", "coach", f"coach/{r['id']}.mp3", r.get("voText") or r["text"]
                     if r.get("playerReaction"):
-                        yield "players", f"player{pick(o['id'], 3)}", f"players/{r['id']}_reaction.mp3", r["playerReaction"]
+                        yield from player_jobs(f"{r['id']}_reaction", r["playerReaction"])
     for fname, key in (("club.json", "lines"),):
         cl = j(fname)
         if cl:
             for l in cl[key]:
                 sp = l["speaker"]
-                folder = {"coach": "coach", "assistant": "assistant", "owner": "owner", "director": "owner", "physio": "physio", "player": "players"}[sp]
-                voice = f"player{pick(l['id'], 3)}" if sp == "player" else sp
-                yield ("players" if sp == "player" else sp if sp != "director" else "owner"), voice, f"{folder}/{l['id']}.mp3", l["voText"]
+                if sp == "player":
+                    yield from player_jobs(l["id"], l["voText"])
+                    continue
+                folder = {"coach": "coach", "assistant": "assistant", "owner": "owner", "director": "owner", "physio": "physio"}[sp]
+                yield (sp if sp != "director" else "owner"), sp, f"{folder}/{l['id']}.mp3", l["voText"]
     tr = j("training.json")
     if tr:
         for l in tr["oneToOne"]:
-            sp = l["speaker"]
-            yield ("coach" if sp == "coach" else "players"), ("coach" if sp == "coach" else f"player{pick(l['id'], 3)}"), f"{'coach' if sp == 'coach' else 'players'}/{l['id']}.mp3", l["voText"]
+            if l["speaker"] == "coach":
+                yield "coach", "coach", f"coach/{l['id']}.mp3", l["voText"]
+            else:
+                yield from player_jobs(l["id"], l["voText"])
     a = j("assistant.json")
     if a:
         for k in ("stingers", "greetings", "halfTimeOpeners", "postMatchOpeners"):
@@ -123,27 +136,41 @@ Model cost: `eleven_multilingual_v2` = 1 credit per character; `eleven_flash_v2_
 
 
 def generate(all_jobs, voices, key, model, only, limit):
-    done = 0
+    from concurrent.futures import ThreadPoolExecutor
+    todo = []
     for g, vkey, rel, text in all_jobs:
         if only and g not in only:
             continue
-        dest = VO / rel
-        if dest.exists():
+        if (VO / rel).exists():
             continue
         vid = voices.get(vkey, "")
         if not vid or vid.startswith("TODO"):
             raise SystemExit(f"No voice id for '{vkey}' in tools/eleven/voices.json")
+        todo.append((vkey, vid, rel, text))
+    if limit:
+        todo = todo[:limit]
+
+    def one(job):
+        vkey, vid, rel, text = job
         status, body = http("POST", f"https://api.elevenlabs.io/v1/text-to-speech/{vid}?output_format=mp3_44100_96",
                             {"xi-api-key": key, "Accept": "audio/mpeg"},
                             {"text": text, "model_id": model, "voice_settings": voices.get("_settings", {}).get(vkey, {"stability": 0.45, "similarity_boost": 0.8})})
         if status != 200:
-            raise SystemExit(f"ElevenLabs error {status} on {rel}: {body[:200]!r}")
+            return f"ERROR {status} {rel}: {body[:160]!r}"
+        dest = VO / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(body)
-        done += 1
-        print(f"  {rel}")
-        if limit and done >= limit:
-            break
+        return None
+
+    done = 0
+    with ThreadPoolExecutor(3) as ex:
+        for err in ex.map(one, todo):
+            if err:
+                print(err, flush=True)
+            else:
+                done += 1
+                if done % 25 == 0:
+                    print(f"  {done}/{len(todo)}", flush=True)
     return done
 
 

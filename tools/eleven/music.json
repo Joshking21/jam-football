@@ -1,0 +1,6 @@
+{
+  "_note": "ElevenLabs Music prompts (SPEC 17.2). Instrumental only; no imitation of any real anthem, club song or TV theme.",
+  "title_theme": { "ms": 75000, "prompt": "Instrumental orchestral theme for a football management game set under floodlights on a cold winter night. Opens quietly with a lone brass melody over soft strings and distant timpani, builds steadily into a hopeful, proud full-orchestra swell with warm horns and a steady marching snare, then settles back to a calm close. British, nostalgic, heartfelt, like the start of a long season. No vocals, no choir, no electronic drops." },
+  "menu_loop": { "ms": 60000, "prompt": "Calm instrumental loop for a manager's office at a football club late in the evening. Soft piano, muted brass, gentle pizzicato strings and a light brushed drum groove, mid tempo, thoughtful and warm, steady with no big build, sits quietly under speech and menus, ends where it began so it loops cleanly. No vocals." },
+  "season_end": { "ms": 45000, "prompt": "Warm reflective instrumental for the end of a football season. Slow strings and a solo horn, gentle piano, a sense of pride and quiet fatigue after a long year, swelling once softly then fading out. British, cinematic, heartfelt. No vocals, no choir." }
+}

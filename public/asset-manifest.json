@@ -61,6 +61,15 @@
     "audio/crowd/ooh_save.mp3": {
       "bytes": 35280
     },
+    "audio/music/menu_loop.mp3": {
+      "bytes": 721440
+    },
+    "audio/music/season_end.mp3": {
+      "bytes": 540864
+    },
+    "audio/music/title_theme.mp3": {
+      "bytes": 901152
+    },
     "audio/sfx/camera_shutter.mp3": {
       "bytes": 16300
     },
@@ -151,11 +160,5852 @@
     "audio/sfx/studs_tile_3.mp3": {
       "bytes": 7732
     },
+    "audio/sfx/ui_clack.mp3": {
+      "bytes": 3134
+    },
+    "audio/sfx/ui_click.mp3": {
+      "bytes": 1671
+    },
+    "audio/sfx/ui_confirm.mp3": {
+      "bytes": 4179
+    },
+    "audio/sfx/ui_cut.mp3": {
+      "bytes": 4179
+    },
+    "audio/sfx/ui_error.mp3": {
+      "bytes": 3343
+    },
+    "audio/sfx/ui_paper.mp3": {
+      "bytes": 4179
+    },
+    "audio/sfx/ui_stamp.mp3": {
+      "bytes": 1462
+    },
+    "audio/sfx/ui_tick.mp3": {
+      "bytes": 4179
+    },
+    "audio/sfx/ui_whoosh.mp3": {
+      "bytes": 4179
+    },
     "audio/sfx/whistle_long.mp3": {
       "bytes": 13165
     },
     "audio/sfx/whistle_short.mp3": {
       "bytes": 6687
+    },
+    "audio/vo/assistant/assistant_incident_advice_bustup_01.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/assistant/assistant_incident_advice_late_01.mp3": {
+      "bytes": 11808
+    },
+    "audio/vo/assistant/assistant_incident_advice_press_01.mp3": {
+      "bytes": 14832
+    },
+    "audio/vo/assistant/assistant_incident_advice_sent_off_01.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/assistant/assistant_incident_open_bustup_01.mp3": {
+      "bytes": 11808
+    },
+    "audio/vo/assistant/assistant_incident_open_late_01.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/assistant/assistant_incident_open_press_01.mp3": {
+      "bytes": 16272
+    },
+    "audio/vo/assistant/assistant_incident_open_sent_off_01.mp3": {
+      "bytes": 19440
+    },
+    "audio/vo/assistant/assistant_knock_enter_01.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/assistant/assistant_knock_enter_02.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/assistant/assistant_talk_opener_ft_01.mp3": {
+      "bytes": 6624
+    },
+    "audio/vo/assistant/assistant_talk_opener_ft_02.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/assistant/assistant_talk_opener_ht_01.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/assistant/assistant_talk_opener_ht_02.mp3": {
+      "bytes": 14256
+    },
+    "audio/vo/assistant/assistant_talk_opener_pre_01.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/assistant/assistant_talk_opener_pre_02.mp3": {
+      "bytes": 10656
+    },
+    "audio/vo/assistant/assistant_touchline_whisper_01.mp3": {
+      "bytes": 10656
+    },
+    "audio/vo/assistant/assistant_touchline_whisper_02.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/assistant/assistant_touchline_whisper_03.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/assistant/assistant_welcome_after_job_01.mp3": {
+      "bytes": 28512
+    },
+    "audio/vo/assistant/assistant_whiteboard_01.mp3": {
+      "bytes": 20016
+    },
+    "audio/vo/assistant/assistant_whiteboard_02.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/assistant/assistant_whiteboard_03.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/assistant/greet_1.mp3": {
+      "bytes": 6768
+    },
+    "audio/vo/assistant/greet_2.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/assistant/greet_3.mp3": {
+      "bytes": 10800
+    },
+    "audio/vo/assistant/greet_4.mp3": {
+      "bytes": 13104
+    },
+    "audio/vo/assistant/ht_open_1.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/assistant/ht_open_2.mp3": {
+      "bytes": 7344
+    },
+    "audio/vo/assistant/ht_open_3.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/assistant/ht_open_4.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/assistant/pm_open_1.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/assistant/pm_open_2.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/assistant/pm_open_3.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/assistant/pm_open_4.mp3": {
+      "bytes": 7344
+    },
+    "audio/vo/assistant/stinger_1.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/assistant/stinger_2.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/assistant/stinger_3.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/assistant/stinger_4.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/assistant/stinger_5.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/assistant/stinger_6.mp3": {
+      "bytes": 6768
+    },
+    "audio/vo/clubs/c01.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/clubs/c02.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/clubs/c03.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/clubs/c04.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/clubs/c05.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/clubs/c06.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/clubs/c07.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/clubs/c08.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/clubs/c09.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/clubs/c10.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach/coach_accept_job_01.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach/coach_briefing_key_battle_01.mp3": {
+      "bytes": 12384
+    },
+    "audio/vo/coach/coach_briefing_key_battle_02.mp3": {
+      "bytes": 10512
+    },
+    "audio/vo/coach/coach_briefing_mentality_01.mp3": {
+      "bytes": 14256
+    },
+    "audio/vo/coach/coach_briefing_mentality_02.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/coach/coach_briefing_press_01.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/coach/coach_briefing_press_02.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/coach/coach_briefing_set_pieces_01.mp3": {
+      "bytes": 23328
+    },
+    "audio/vo/coach/coach_briefing_set_pieces_02.mp3": {
+      "bytes": 16416
+    },
+    "audio/vo/coach/coach_briefing_width_01.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/coach/coach_briefing_width_02.mp3": {
+      "bytes": 13104
+    },
+    "audio/vo/coach/coach_discipline_answer_public_01.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/coach/coach_discipline_drop_01.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/coach/coach_discipline_fine_01.mp3": {
+      "bytes": 13968
+    },
+    "audio/vo/coach/coach_discipline_let_go_01.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/coach/coach_discipline_side_senior_01.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/coach/coach_discipline_talk_private_01.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/coach/coach_discipline_team_meeting_01.mp3": {
+      "bytes": 14544
+    },
+    "audio/vo/coach/coach_discipline_warn_01.mp3": {
+      "bytes": 11376
+    },
+    "audio/vo/coach/coach_injury_carry_on_01.mp3": {
+      "bytes": 6192
+    },
+    "audio/vo/coach/coach_injury_rush_wait_01.mp3": {
+      "bytes": 10944
+    },
+    "audio/vo/coach/coach_injury_rush_yes_01.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach/coach_injury_take_off_01.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/coach/coach_oto_confidence_01.mp3": {
+      "bytes": 14112
+    },
+    "audio/vo/coach/coach_oto_confidence_02.mp3": {
+      "bytes": 14832
+    },
+    "audio/vo/coach/coach_oto_confidence_03.mp3": {
+      "bytes": 16560
+    },
+    "audio/vo/coach/coach_oto_fitness_01.mp3": {
+      "bytes": 19584
+    },
+    "audio/vo/coach/coach_oto_fitness_02.mp3": {
+      "bytes": 14832
+    },
+    "audio/vo/coach/coach_oto_fitness_03.mp3": {
+      "bytes": 7776
+    },
+    "audio/vo/coach/coach_oto_technique_01.mp3": {
+      "bytes": 18144
+    },
+    "audio/vo/coach/coach_oto_technique_02.mp3": {
+      "bytes": 21744
+    },
+    "audio/vo/coach/coach_oto_technique_03.mp3": {
+      "bytes": 13536
+    },
+    "audio/vo/coach/coach_oto_video_01.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/coach/coach_oto_video_02.mp3": {
+      "bytes": 14832
+    },
+    "audio/vo/coach/coach_oto_video_03.mp3": {
+      "bytes": 14256
+    },
+    "audio/vo/coach/coach_shout_calmDown_01.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/coach/coach_shout_calmDown_02.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/coach/coach_shout_concentrate_01.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/coach/coach_shout_concentrate_02.mp3": {
+      "bytes": 9648
+    },
+    "audio/vo/coach/coach_shout_demandMore_01.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/coach/coach_shout_demandMore_02.mp3": {
+      "bytes": 6768
+    },
+    "audio/vo/coach/coach_shout_encourage_01.mp3": {
+      "bytes": 8208
+    },
+    "audio/vo/coach/coach_shout_encourage_02.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/coach/coach_shout_getStuckIn_01.mp3": {
+      "bytes": 6048
+    },
+    "audio/vo/coach/coach_shout_getStuckIn_02.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/coach/coach_shout_keepTight_01.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/coach/coach_shout_keepTight_02.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/coach/coach_shout_pushForward_01.mp3": {
+      "bytes": 8064
+    },
+    "audio/vo/coach/coach_shout_pushForward_02.mp3": {
+      "bytes": 6480
+    },
+    "audio/vo/coach/coach_walk_in_01.mp3": {
+      "bytes": 6768
+    },
+    "audio/vo/coach/coach_walk_in_02.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/coach/coach_walk_in_03.mp3": {
+      "bytes": 5760
+    },
+    "audio/vo/coach/coach_warmup_leave_out_01.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/coach/coach_warmup_start_01.mp3": {
+      "bytes": 9360
+    },
+    "audio/vo/coach/conv_contract_rep_01_a.mp3": {
+      "bytes": 14112
+    },
+    "audio/vo/coach/conv_contract_rep_01_b.mp3": {
+      "bytes": 16704
+    },
+    "audio/vo/coach/conv_contract_rep_01_c.mp3": {
+      "bytes": 15552
+    },
+    "audio/vo/coach/conv_contract_rep_02_a.mp3": {
+      "bytes": 13968
+    },
+    "audio/vo/coach/conv_contract_rep_02_b.mp3": {
+      "bytes": 10944
+    },
+    "audio/vo/coach/conv_contract_rep_02_c.mp3": {
+      "bytes": 15552
+    },
+    "audio/vo/coach/conv_contract_rep_03_a.mp3": {
+      "bytes": 18432
+    },
+    "audio/vo/coach/conv_contract_rep_03_b.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/coach/conv_contract_rep_03_c.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/coach/conv_playtime_rep_01_a.mp3": {
+      "bytes": 10656
+    },
+    "audio/vo/coach/conv_playtime_rep_01_b.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/coach/conv_playtime_rep_01_c.mp3": {
+      "bytes": 14400
+    },
+    "audio/vo/coach/conv_playtime_rep_02_a.mp3": {
+      "bytes": 16416
+    },
+    "audio/vo/coach/conv_playtime_rep_02_b.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/coach/conv_playtime_rep_02_c.mp3": {
+      "bytes": 18000
+    },
+    "audio/vo/coach/conv_playtime_rep_03_a.mp3": {
+      "bytes": 15408
+    },
+    "audio/vo/coach/conv_playtime_rep_03_b.mp3": {
+      "bytes": 18432
+    },
+    "audio/vo/coach/conv_playtime_rep_03_c.mp3": {
+      "bytes": 15408
+    },
+    "audio/vo/coach/conv_praise_rep_01_a.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/coach/conv_praise_rep_01_b.mp3": {
+      "bytes": 12960
+    },
+    "audio/vo/coach/conv_praise_rep_01_c.mp3": {
+      "bytes": 12960
+    },
+    "audio/vo/coach/conv_praise_rep_02_a.mp3": {
+      "bytes": 14256
+    },
+    "audio/vo/coach/conv_praise_rep_02_b.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/coach/conv_praise_rep_02_c.mp3": {
+      "bytes": 17712
+    },
+    "audio/vo/coach/conv_praise_rep_03_a.mp3": {
+      "bytes": 18720
+    },
+    "audio/vo/coach/conv_praise_rep_03_b.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/coach/conv_praise_rep_03_c.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/coach/conv_trainwell_rep_01_a.mp3": {
+      "bytes": 20448
+    },
+    "audio/vo/coach/conv_trainwell_rep_01_b.mp3": {
+      "bytes": 22032
+    },
+    "audio/vo/coach/conv_trainwell_rep_01_c.mp3": {
+      "bytes": 29520
+    },
+    "audio/vo/coach/conv_trainwell_rep_02_a.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/coach/conv_trainwell_rep_02_b.mp3": {
+      "bytes": 29952
+    },
+    "audio/vo/coach/conv_trainwell_rep_02_c.mp3": {
+      "bytes": 27216
+    },
+    "audio/vo/coach/conv_trainwell_rep_03_a.mp3": {
+      "bytes": 19872
+    },
+    "audio/vo/coach/conv_trainwell_rep_03_b.mp3": {
+      "bytes": 24768
+    },
+    "audio/vo/coach/conv_trainwell_rep_03_c.mp3": {
+      "bytes": 29376
+    },
+    "audio/vo/coach/conv_unhappy_rep_01_a.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/coach/conv_unhappy_rep_01_b.mp3": {
+      "bytes": 13104
+    },
+    "audio/vo/coach/conv_unhappy_rep_01_c.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/coach/conv_unhappy_rep_02_a.mp3": {
+      "bytes": 13968
+    },
+    "audio/vo/coach/conv_unhappy_rep_02_b.mp3": {
+      "bytes": 12960
+    },
+    "audio/vo/coach/conv_unhappy_rep_02_c.mp3": {
+      "bytes": 16272
+    },
+    "audio/vo/coach/conv_unhappy_rep_03_a.mp3": {
+      "bytes": 14112
+    },
+    "audio/vo/coach/conv_unhappy_rep_03_b.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/coach/conv_unhappy_rep_03_c.mp3": {
+      "bytes": 18432
+    },
+    "audio/vo/coach/ft_draw_calm_01.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/coach/ft_draw_calm_02.mp3": {
+      "bytes": 10944
+    },
+    "audio/vo/coach/ft_draw_calm_03.mp3": {
+      "bytes": 5760
+    },
+    "audio/vo/coach/ft_draw_demand_01.mp3": {
+      "bytes": 18000
+    },
+    "audio/vo/coach/ft_draw_demand_02.mp3": {
+      "bytes": 6912
+    },
+    "audio/vo/coach/ft_draw_demand_03.mp3": {
+      "bytes": 9360
+    },
+    "audio/vo/coach/ft_draw_disappoint_01.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/coach/ft_draw_disappoint_02.mp3": {
+      "bytes": 7920
+    },
+    "audio/vo/coach/ft_draw_disappoint_03.mp3": {
+      "bytes": 7344
+    },
+    "audio/vo/coach/ft_draw_focus_01.mp3": {
+      "bytes": 13968
+    },
+    "audio/vo/coach/ft_draw_focus_02.mp3": {
+      "bytes": 9072
+    },
+    "audio/vo/coach/ft_draw_focus_03.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/coach/ft_draw_motivate_01.mp3": {
+      "bytes": 14400
+    },
+    "audio/vo/coach/ft_draw_motivate_02.mp3": {
+      "bytes": 14400
+    },
+    "audio/vo/coach/ft_draw_motivate_03.mp3": {
+      "bytes": 7200
+    },
+    "audio/vo/coach/ft_draw_praise_01.mp3": {
+      "bytes": 13968
+    },
+    "audio/vo/coach/ft_draw_praise_02.mp3": {
+      "bytes": 10944
+    },
+    "audio/vo/coach/ft_draw_praise_03.mp3": {
+      "bytes": 7920
+    },
+    "audio/vo/coach/ft_lose_calm_01.mp3": {
+      "bytes": 11376
+    },
+    "audio/vo/coach/ft_lose_calm_02.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/coach/ft_lose_calm_03.mp3": {
+      "bytes": 7488
+    },
+    "audio/vo/coach/ft_lose_demand_01.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/coach/ft_lose_demand_02.mp3": {
+      "bytes": 14832
+    },
+    "audio/vo/coach/ft_lose_demand_03.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/coach/ft_lose_disappoint_01.mp3": {
+      "bytes": 18144
+    },
+    "audio/vo/coach/ft_lose_disappoint_02.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/coach/ft_lose_disappoint_03.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/coach/ft_lose_focus_01.mp3": {
+      "bytes": 13536
+    },
+    "audio/vo/coach/ft_lose_focus_02.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/coach/ft_lose_focus_03.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/coach/ft_lose_motivate_01.mp3": {
+      "bytes": 32832
+    },
+    "audio/vo/coach/ft_lose_motivate_02.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/coach/ft_lose_motivate_03.mp3": {
+      "bytes": 6048
+    },
+    "audio/vo/coach/ft_lose_praise_01.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/coach/ft_lose_praise_02.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/coach/ft_lose_praise_03.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/coach/ft_win_calm_01.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/coach/ft_win_calm_02.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/coach/ft_win_calm_03.mp3": {
+      "bytes": 8496
+    },
+    "audio/vo/coach/ft_win_demand_01.mp3": {
+      "bytes": 14256
+    },
+    "audio/vo/coach/ft_win_demand_02.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/coach/ft_win_demand_03.mp3": {
+      "bytes": 10656
+    },
+    "audio/vo/coach/ft_win_disappoint_01.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/coach/ft_win_disappoint_02.mp3": {
+      "bytes": 11808
+    },
+    "audio/vo/coach/ft_win_disappoint_03.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/coach/ft_win_focus_01.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/coach/ft_win_focus_02.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/coach/ft_win_focus_03.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/coach/ft_win_motivate_01.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/coach/ft_win_motivate_02.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/coach/ft_win_motivate_03.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/coach/ft_win_praise_01.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/coach/ft_win_praise_02.mp3": {
+      "bytes": 9072
+    },
+    "audio/vo/coach/ft_win_praise_03.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/coach/ht_draw_calm_01.mp3": {
+      "bytes": 15840
+    },
+    "audio/vo/coach/ht_draw_calm_02.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/coach/ht_draw_calm_03.mp3": {
+      "bytes": 7344
+    },
+    "audio/vo/coach/ht_draw_demand_01.mp3": {
+      "bytes": 11088
+    },
+    "audio/vo/coach/ht_draw_demand_02.mp3": {
+      "bytes": 10224
+    },
+    "audio/vo/coach/ht_draw_demand_03.mp3": {
+      "bytes": 7920
+    },
+    "audio/vo/coach/ht_draw_disappoint_01.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/coach/ht_draw_disappoint_02.mp3": {
+      "bytes": 11232
+    },
+    "audio/vo/coach/ht_draw_disappoint_03.mp3": {
+      "bytes": 6624
+    },
+    "audio/vo/coach/ht_draw_focus_01.mp3": {
+      "bytes": 16992
+    },
+    "audio/vo/coach/ht_draw_focus_02.mp3": {
+      "bytes": 13824
+    },
+    "audio/vo/coach/ht_draw_focus_03.mp3": {
+      "bytes": 6480
+    },
+    "audio/vo/coach/ht_draw_motivate_01.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/coach/ht_draw_motivate_02.mp3": {
+      "bytes": 15120
+    },
+    "audio/vo/coach/ht_draw_motivate_03.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/coach/ht_draw_praise_01.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/coach/ht_draw_praise_02.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/coach/ht_draw_praise_03.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/coach/ht_lose_calm_01.mp3": {
+      "bytes": 14688
+    },
+    "audio/vo/coach/ht_lose_calm_02.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/coach/ht_lose_calm_03.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/coach/ht_lose_demand_01.mp3": {
+      "bytes": 14976
+    },
+    "audio/vo/coach/ht_lose_demand_02.mp3": {
+      "bytes": 17280
+    },
+    "audio/vo/coach/ht_lose_demand_03.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/coach/ht_lose_disappoint_01.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/coach/ht_lose_disappoint_02.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/coach/ht_lose_disappoint_03.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/coach/ht_lose_focus_01.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/coach/ht_lose_focus_02.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/coach/ht_lose_focus_03.mp3": {
+      "bytes": 6480
+    },
+    "audio/vo/coach/ht_lose_motivate_01.mp3": {
+      "bytes": 13104
+    },
+    "audio/vo/coach/ht_lose_motivate_02.mp3": {
+      "bytes": 14832
+    },
+    "audio/vo/coach/ht_lose_motivate_03.mp3": {
+      "bytes": 7488
+    },
+    "audio/vo/coach/ht_lose_praise_01.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/coach/ht_lose_praise_02.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/coach/ht_lose_praise_03.mp3": {
+      "bytes": 6768
+    },
+    "audio/vo/coach/ht_win_calm_01.mp3": {
+      "bytes": 9648
+    },
+    "audio/vo/coach/ht_win_calm_02.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/coach/ht_win_calm_03.mp3": {
+      "bytes": 9360
+    },
+    "audio/vo/coach/ht_win_demand_01.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/coach/ht_win_demand_02.mp3": {
+      "bytes": 10512
+    },
+    "audio/vo/coach/ht_win_demand_03.mp3": {
+      "bytes": 7920
+    },
+    "audio/vo/coach/ht_win_disappoint_01.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/coach/ht_win_disappoint_02.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/coach/ht_win_disappoint_03.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/coach/ht_win_focus_01.mp3": {
+      "bytes": 13248
+    },
+    "audio/vo/coach/ht_win_focus_02.mp3": {
+      "bytes": 11232
+    },
+    "audio/vo/coach/ht_win_focus_03.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/coach/ht_win_motivate_01.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/coach/ht_win_motivate_02.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/coach/ht_win_motivate_03.mp3": {
+      "bytes": 7200
+    },
+    "audio/vo/coach/ht_win_praise_01.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/coach/ht_win_praise_02.mp3": {
+      "bytes": 11376
+    },
+    "audio/vo/coach/ht_win_praise_03.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach/pre_dog_calm_01.mp3": {
+      "bytes": 16560
+    },
+    "audio/vo/coach/pre_dog_calm_02.mp3": {
+      "bytes": 13248
+    },
+    "audio/vo/coach/pre_dog_calm_03.mp3": {
+      "bytes": 8784
+    },
+    "audio/vo/coach/pre_dog_demand_01.mp3": {
+      "bytes": 15552
+    },
+    "audio/vo/coach/pre_dog_demand_02.mp3": {
+      "bytes": 13248
+    },
+    "audio/vo/coach/pre_dog_demand_03.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/coach/pre_dog_disappoint_01.mp3": {
+      "bytes": 15984
+    },
+    "audio/vo/coach/pre_dog_disappoint_02.mp3": {
+      "bytes": 14544
+    },
+    "audio/vo/coach/pre_dog_disappoint_03.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/coach/pre_dog_focus_01.mp3": {
+      "bytes": 17856
+    },
+    "audio/vo/coach/pre_dog_focus_02.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/coach/pre_dog_focus_03.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/coach/pre_dog_motivate_01.mp3": {
+      "bytes": 17712
+    },
+    "audio/vo/coach/pre_dog_motivate_02.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/coach/pre_dog_motivate_03.mp3": {
+      "bytes": 7200
+    },
+    "audio/vo/coach/pre_dog_praise_01.mp3": {
+      "bytes": 14112
+    },
+    "audio/vo/coach/pre_dog_praise_02.mp3": {
+      "bytes": 14976
+    },
+    "audio/vo/coach/pre_dog_praise_03.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/coach/pre_even_calm_01.mp3": {
+      "bytes": 16560
+    },
+    "audio/vo/coach/pre_even_calm_02.mp3": {
+      "bytes": 10224
+    },
+    "audio/vo/coach/pre_even_calm_03.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/coach/pre_even_demand_01.mp3": {
+      "bytes": 17280
+    },
+    "audio/vo/coach/pre_even_demand_02.mp3": {
+      "bytes": 11808
+    },
+    "audio/vo/coach/pre_even_demand_03.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/coach/pre_even_disappoint_01.mp3": {
+      "bytes": 18720
+    },
+    "audio/vo/coach/pre_even_disappoint_02.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/coach/pre_even_disappoint_03.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/coach/pre_even_focus_01.mp3": {
+      "bytes": 14688
+    },
+    "audio/vo/coach/pre_even_focus_02.mp3": {
+      "bytes": 14832
+    },
+    "audio/vo/coach/pre_even_focus_03.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/coach/pre_even_motivate_01.mp3": {
+      "bytes": 14544
+    },
+    "audio/vo/coach/pre_even_motivate_02.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/coach/pre_even_motivate_03.mp3": {
+      "bytes": 11088
+    },
+    "audio/vo/coach/pre_even_praise_01.mp3": {
+      "bytes": 12960
+    },
+    "audio/vo/coach/pre_even_praise_02.mp3": {
+      "bytes": 16416
+    },
+    "audio/vo/coach/pre_even_praise_03.mp3": {
+      "bytes": 10512
+    },
+    "audio/vo/coach/pre_fav_calm_01.mp3": {
+      "bytes": 17568
+    },
+    "audio/vo/coach/pre_fav_calm_02.mp3": {
+      "bytes": 11232
+    },
+    "audio/vo/coach/pre_fav_calm_03.mp3": {
+      "bytes": 14976
+    },
+    "audio/vo/coach/pre_fav_demand_01.mp3": {
+      "bytes": 16992
+    },
+    "audio/vo/coach/pre_fav_demand_02.mp3": {
+      "bytes": 20592
+    },
+    "audio/vo/coach/pre_fav_demand_03.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/coach/pre_fav_disappoint_01.mp3": {
+      "bytes": 16128
+    },
+    "audio/vo/coach/pre_fav_disappoint_02.mp3": {
+      "bytes": 20304
+    },
+    "audio/vo/coach/pre_fav_disappoint_03.mp3": {
+      "bytes": 14400
+    },
+    "audio/vo/coach/pre_fav_focus_01.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/coach/pre_fav_focus_02.mp3": {
+      "bytes": 10944
+    },
+    "audio/vo/coach/pre_fav_focus_03.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/coach/pre_fav_motivate_01.mp3": {
+      "bytes": 18432
+    },
+    "audio/vo/coach/pre_fav_motivate_02.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/coach/pre_fav_motivate_03.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/coach/pre_fav_praise_01.mp3": {
+      "bytes": 18720
+    },
+    "audio/vo/coach/pre_fav_praise_02.mp3": {
+      "bytes": 20448
+    },
+    "audio/vo/coach/pre_fav_praise_03.mp3": {
+      "bytes": 8784
+    },
+    "audio/vo/coach/press_opening_day_01_a.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/coach/press_opening_day_01_b.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/coach/press_opening_day_01_c.mp3": {
+      "bytes": 6768
+    },
+    "audio/vo/coach/press_opening_day_02_a.mp3": {
+      "bytes": 6192
+    },
+    "audio/vo/coach/press_opening_day_02_b.mp3": {
+      "bytes": 12384
+    },
+    "audio/vo/coach/press_opening_day_02_c.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/coach/press_opening_day_03_a.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/coach/press_opening_day_03_b.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/coach/press_opening_day_03_c.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/coach/press_opening_day_04_a.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/coach/press_opening_day_04_b.mp3": {
+      "bytes": 14256
+    },
+    "audio/vo/coach/press_opening_day_04_c.mp3": {
+      "bytes": 8064
+    },
+    "audio/vo/coach/press_player_criticism_01_a.mp3": {
+      "bytes": 13104
+    },
+    "audio/vo/coach/press_player_criticism_01_b.mp3": {
+      "bytes": 16416
+    },
+    "audio/vo/coach/press_player_criticism_01_c.mp3": {
+      "bytes": 15552
+    },
+    "audio/vo/coach/press_player_criticism_02_a.mp3": {
+      "bytes": 15264
+    },
+    "audio/vo/coach/press_player_criticism_02_b.mp3": {
+      "bytes": 9648
+    },
+    "audio/vo/coach/press_player_criticism_02_c.mp3": {
+      "bytes": 6912
+    },
+    "audio/vo/coach/press_player_criticism_03_a.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/coach/press_player_criticism_03_b.mp3": {
+      "bytes": 8496
+    },
+    "audio/vo/coach/press_player_criticism_03_c.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/coach/press_player_criticism_04_a.mp3": {
+      "bytes": 7200
+    },
+    "audio/vo/coach/press_player_criticism_04_b.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/coach/press_player_criticism_04_c.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/coach/press_player_praise_01_a.mp3": {
+      "bytes": 10944
+    },
+    "audio/vo/coach/press_player_praise_01_b.mp3": {
+      "bytes": 15408
+    },
+    "audio/vo/coach/press_player_praise_01_c.mp3": {
+      "bytes": 13680
+    },
+    "audio/vo/coach/press_player_praise_02_a.mp3": {
+      "bytes": 3312
+    },
+    "audio/vo/coach/press_player_praise_02_b.mp3": {
+      "bytes": 14400
+    },
+    "audio/vo/coach/press_player_praise_02_c.mp3": {
+      "bytes": 14544
+    },
+    "audio/vo/coach/press_player_praise_03_a.mp3": {
+      "bytes": 12384
+    },
+    "audio/vo/coach/press_player_praise_03_b.mp3": {
+      "bytes": 14112
+    },
+    "audio/vo/coach/press_player_praise_03_c.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/coach/press_player_praise_04_a.mp3": {
+      "bytes": 14256
+    },
+    "audio/vo/coach/press_player_praise_04_b.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/coach/press_player_praise_04_c.mp3": {
+      "bytes": 13248
+    },
+    "audio/vo/coach/press_post_big_loss_01_a.mp3": {
+      "bytes": 12384
+    },
+    "audio/vo/coach/press_post_big_loss_01_b.mp3": {
+      "bytes": 15984
+    },
+    "audio/vo/coach/press_post_big_loss_01_c.mp3": {
+      "bytes": 20880
+    },
+    "audio/vo/coach/press_post_big_loss_02_a.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/coach/press_post_big_loss_02_b.mp3": {
+      "bytes": 10656
+    },
+    "audio/vo/coach/press_post_big_loss_02_c.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach/press_post_big_loss_03_a.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/coach/press_post_big_loss_03_b.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/coach/press_post_big_loss_03_c.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/coach/press_post_big_loss_04_a.mp3": {
+      "bytes": 7488
+    },
+    "audio/vo/coach/press_post_big_loss_04_b.mp3": {
+      "bytes": 8064
+    },
+    "audio/vo/coach/press_post_big_loss_04_c.mp3": {
+      "bytes": 11664
+    },
+    "audio/vo/coach/press_post_big_win_01_a.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/coach/press_post_big_win_01_b.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/coach/press_post_big_win_01_c.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/coach/press_post_big_win_02_a.mp3": {
+      "bytes": 17280
+    },
+    "audio/vo/coach/press_post_big_win_02_b.mp3": {
+      "bytes": 15120
+    },
+    "audio/vo/coach/press_post_big_win_02_c.mp3": {
+      "bytes": 14832
+    },
+    "audio/vo/coach/press_post_big_win_03_a.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/coach/press_post_big_win_03_b.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/coach/press_post_big_win_03_c.mp3": {
+      "bytes": 10800
+    },
+    "audio/vo/coach/press_post_big_win_04_a.mp3": {
+      "bytes": 14112
+    },
+    "audio/vo/coach/press_post_big_win_04_b.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/coach/press_post_big_win_04_c.mp3": {
+      "bytes": 20592
+    },
+    "audio/vo/coach/press_post_draw_01_a.mp3": {
+      "bytes": 11664
+    },
+    "audio/vo/coach/press_post_draw_01_b.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/coach/press_post_draw_01_c.mp3": {
+      "bytes": 10512
+    },
+    "audio/vo/coach/press_post_draw_02_a.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/coach/press_post_draw_02_b.mp3": {
+      "bytes": 10656
+    },
+    "audio/vo/coach/press_post_draw_02_c.mp3": {
+      "bytes": 16848
+    },
+    "audio/vo/coach/press_post_draw_03_a.mp3": {
+      "bytes": 9648
+    },
+    "audio/vo/coach/press_post_draw_03_b.mp3": {
+      "bytes": 6624
+    },
+    "audio/vo/coach/press_post_draw_03_c.mp3": {
+      "bytes": 18432
+    },
+    "audio/vo/coach/press_post_draw_04_a.mp3": {
+      "bytes": 8496
+    },
+    "audio/vo/coach/press_post_draw_04_b.mp3": {
+      "bytes": 7200
+    },
+    "audio/vo/coach/press_post_draw_04_c.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/coach/press_post_loss_01_a.mp3": {
+      "bytes": 8496
+    },
+    "audio/vo/coach/press_post_loss_01_b.mp3": {
+      "bytes": 9936
+    },
+    "audio/vo/coach/press_post_loss_01_c.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/coach/press_post_loss_02_a.mp3": {
+      "bytes": 10224
+    },
+    "audio/vo/coach/press_post_loss_02_b.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/coach/press_post_loss_02_c.mp3": {
+      "bytes": 16704
+    },
+    "audio/vo/coach/press_post_loss_03_a.mp3": {
+      "bytes": 11088
+    },
+    "audio/vo/coach/press_post_loss_03_b.mp3": {
+      "bytes": 15840
+    },
+    "audio/vo/coach/press_post_loss_03_c.mp3": {
+      "bytes": 16272
+    },
+    "audio/vo/coach/press_post_loss_04_a.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/coach/press_post_loss_04_b.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/coach/press_post_loss_04_c.mp3": {
+      "bytes": 10512
+    },
+    "audio/vo/coach/press_post_upset_win_01_a.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/coach/press_post_upset_win_01_b.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/coach/press_post_upset_win_01_c.mp3": {
+      "bytes": 13968
+    },
+    "audio/vo/coach/press_post_upset_win_02_a.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/coach/press_post_upset_win_02_b.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/coach/press_post_upset_win_02_c.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/coach/press_post_upset_win_03_a.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/coach/press_post_upset_win_03_b.mp3": {
+      "bytes": 15840
+    },
+    "audio/vo/coach/press_post_upset_win_03_c.mp3": {
+      "bytes": 14400
+    },
+    "audio/vo/coach/press_post_upset_win_04_a.mp3": {
+      "bytes": 15408
+    },
+    "audio/vo/coach/press_post_upset_win_04_b.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/coach/press_post_upset_win_04_c.mp3": {
+      "bytes": 14112
+    },
+    "audio/vo/coach/press_post_win_01_a.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/coach/press_post_win_01_b.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/coach/press_post_win_01_c.mp3": {
+      "bytes": 13536
+    },
+    "audio/vo/coach/press_post_win_02_a.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/coach/press_post_win_02_b.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/coach/press_post_win_02_c.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/coach/press_post_win_03_a.mp3": {
+      "bytes": 13824
+    },
+    "audio/vo/coach/press_post_win_03_b.mp3": {
+      "bytes": 16992
+    },
+    "audio/vo/coach/press_post_win_03_c.mp3": {
+      "bytes": 15408
+    },
+    "audio/vo/coach/press_post_win_04_a.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/coach/press_post_win_04_b.mp3": {
+      "bytes": 12960
+    },
+    "audio/vo/coach/press_post_win_04_c.mp3": {
+      "bytes": 16992
+    },
+    "audio/vo/coach/press_pre_derby_01_a.mp3": {
+      "bytes": 16128
+    },
+    "audio/vo/coach/press_pre_derby_01_b.mp3": {
+      "bytes": 21168
+    },
+    "audio/vo/coach/press_pre_derby_01_c.mp3": {
+      "bytes": 19584
+    },
+    "audio/vo/coach/press_pre_derby_02_a.mp3": {
+      "bytes": 21312
+    },
+    "audio/vo/coach/press_pre_derby_02_b.mp3": {
+      "bytes": 17424
+    },
+    "audio/vo/coach/press_pre_derby_02_c.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/coach/press_pre_derby_03_a.mp3": {
+      "bytes": 14832
+    },
+    "audio/vo/coach/press_pre_derby_03_b.mp3": {
+      "bytes": 16560
+    },
+    "audio/vo/coach/press_pre_derby_03_c.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/coach/press_pre_derby_04_a.mp3": {
+      "bytes": 7488
+    },
+    "audio/vo/coach/press_pre_derby_04_b.mp3": {
+      "bytes": 17280
+    },
+    "audio/vo/coach/press_pre_derby_04_c.mp3": {
+      "bytes": 17280
+    },
+    "audio/vo/coach/press_streak_loss_01_a.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/coach/press_streak_loss_01_b.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/coach/press_streak_loss_01_c.mp3": {
+      "bytes": 16128
+    },
+    "audio/vo/coach/press_streak_loss_02_a.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/coach/press_streak_loss_02_b.mp3": {
+      "bytes": 11376
+    },
+    "audio/vo/coach/press_streak_loss_02_c.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/coach/press_streak_loss_03_a.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/coach/press_streak_loss_03_b.mp3": {
+      "bytes": 11088
+    },
+    "audio/vo/coach/press_streak_loss_03_c.mp3": {
+      "bytes": 11088
+    },
+    "audio/vo/coach/press_streak_loss_04_a.mp3": {
+      "bytes": 6480
+    },
+    "audio/vo/coach/press_streak_loss_04_b.mp3": {
+      "bytes": 17280
+    },
+    "audio/vo/coach/press_streak_loss_04_c.mp3": {
+      "bytes": 9072
+    },
+    "audio/vo/coach/press_streak_win_01_a.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/coach/press_streak_win_01_b.mp3": {
+      "bytes": 9648
+    },
+    "audio/vo/coach/press_streak_win_01_c.mp3": {
+      "bytes": 13968
+    },
+    "audio/vo/coach/press_streak_win_02_a.mp3": {
+      "bytes": 14976
+    },
+    "audio/vo/coach/press_streak_win_02_b.mp3": {
+      "bytes": 10656
+    },
+    "audio/vo/coach/press_streak_win_02_c.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach/press_streak_win_03_a.mp3": {
+      "bytes": 14688
+    },
+    "audio/vo/coach/press_streak_win_03_b.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/coach/press_streak_win_03_c.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/coach/press_streak_win_04_a.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/coach/press_streak_win_04_b.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/coach/press_streak_win_04_c.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/coach/press_transfer_rumour_01_a.mp3": {
+      "bytes": 6768
+    },
+    "audio/vo/coach/press_transfer_rumour_01_b.mp3": {
+      "bytes": 16704
+    },
+    "audio/vo/coach/press_transfer_rumour_01_c.mp3": {
+      "bytes": 7200
+    },
+    "audio/vo/coach/press_transfer_rumour_02_a.mp3": {
+      "bytes": 6624
+    },
+    "audio/vo/coach/press_transfer_rumour_02_b.mp3": {
+      "bytes": 7344
+    },
+    "audio/vo/coach/press_transfer_rumour_02_c.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/coach/press_transfer_rumour_03_a.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/coach/press_transfer_rumour_03_b.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/coach/press_transfer_rumour_03_c.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/coach/press_transfer_rumour_04_a.mp3": {
+      "bytes": 5760
+    },
+    "audio/vo/coach/press_transfer_rumour_04_b.mp3": {
+      "bytes": 11664
+    },
+    "audio/vo/coach/press_transfer_rumour_04_c.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/coach_names/p0001.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/coach_names/p0002.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/coach_names/p0003.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0004.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0005.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0006.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/coach_names/p0007.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0008.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/coach_names/p0009.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0010.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/coach_names/p0011.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/coach_names/p0012.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach_names/p0013.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach_names/p0014.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/coach_names/p0015.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0016.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0017.mp3": {
+      "bytes": 7200
+    },
+    "audio/vo/coach_names/p0018.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0019.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/coach_names/p0020.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0021.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0022.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/coach_names/p0023.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/coach_names/p0024.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach_names/p0025.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0026.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/coach_names/p0027.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach_names/p0028.mp3": {
+      "bytes": 2736
+    },
+    "audio/vo/coach_names/p0029.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0030.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0031.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0032.mp3": {
+      "bytes": 3024
+    },
+    "audio/vo/coach_names/p0033.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/coach_names/p0034.mp3": {
+      "bytes": 3168
+    },
+    "audio/vo/coach_names/p0035.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach_names/p0036.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0037.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0038.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0039.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/coach_names/p0040.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0041.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0042.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/coach_names/p0043.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0044.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0045.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0046.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0047.mp3": {
+      "bytes": 3312
+    },
+    "audio/vo/coach_names/p0048.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0049.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/coach_names/p0050.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach_names/p0051.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach_names/p0052.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0053.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0054.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/coach_names/p0055.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach_names/p0056.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0057.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach_names/p0058.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0059.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0060.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/coach_names/p0061.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach_names/p0062.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/coach_names/p0063.mp3": {
+      "bytes": 6768
+    },
+    "audio/vo/coach_names/p0064.mp3": {
+      "bytes": 6192
+    },
+    "audio/vo/coach_names/p0065.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0066.mp3": {
+      "bytes": 6048
+    },
+    "audio/vo/coach_names/p0067.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/coach_names/p0068.mp3": {
+      "bytes": 6192
+    },
+    "audio/vo/coach_names/p0069.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0070.mp3": {
+      "bytes": 3024
+    },
+    "audio/vo/coach_names/p0071.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/coach_names/p0072.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach_names/p0073.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0074.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0075.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/coach_names/p0076.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0077.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0078.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/coach_names/p0079.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/coach_names/p0080.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0081.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0082.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0083.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0084.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach_names/p0085.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0086.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0087.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach_names/p0088.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach_names/p0089.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/coach_names/p0090.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0091.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach_names/p0092.mp3": {
+      "bytes": 6192
+    },
+    "audio/vo/coach_names/p0093.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0094.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0095.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0096.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0097.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0098.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/coach_names/p0099.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0100.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0101.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0102.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/coach_names/p0103.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0104.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0105.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0106.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0107.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0108.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0109.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/coach_names/p0110.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/coach_names/p0111.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0112.mp3": {
+      "bytes": 6192
+    },
+    "audio/vo/coach_names/p0113.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach_names/p0114.mp3": {
+      "bytes": 6048
+    },
+    "audio/vo/coach_names/p0115.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0116.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0117.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0118.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/coach_names/p0119.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0120.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0121.mp3": {
+      "bytes": 6336
+    },
+    "audio/vo/coach_names/p0122.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/coach_names/p0123.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach_names/p0124.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/coach_names/p0125.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach_names/p0126.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0127.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0128.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0129.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/coach_names/p0130.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0131.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach_names/p0132.mp3": {
+      "bytes": 3168
+    },
+    "audio/vo/coach_names/p0133.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/coach_names/p0134.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/coach_names/p0135.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach_names/p0136.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0137.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0138.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/coach_names/p0139.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/coach_names/p0140.mp3": {
+      "bytes": 5760
+    },
+    "audio/vo/coach_names/p0141.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/coach_names/p0142.mp3": {
+      "bytes": 6480
+    },
+    "audio/vo/coach_names/p0143.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/coach_names/p0144.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/coach_names/p0145.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/coach_names/p0146.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0147.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0148.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0149.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0150.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0151.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/coach_names/p0152.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/coach_names/p0153.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0154.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/coach_names/p0155.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach_names/p0156.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/coach_names/p0157.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0158.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0159.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0160.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/coach_names/p0161.mp3": {
+      "bytes": 5760
+    },
+    "audio/vo/coach_names/p0162.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/coach_names/p0163.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/coach_names/p0164.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/coach_names/p0165.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/coach_names/p0166.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach_names/p0167.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/coach_names/p0168.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0169.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0170.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0171.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/coach_names/p0172.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0173.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0174.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/coach_names/p0175.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/coach_names/p0176.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach_names/p0177.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/coach_names/p0178.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0179.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0180.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0181.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach_names/p0182.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0183.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/coach_names/p0184.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/coach_names/p0185.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0186.mp3": {
+      "bytes": 2880
+    },
+    "audio/vo/coach_names/p0187.mp3": {
+      "bytes": 6336
+    },
+    "audio/vo/coach_names/p0188.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0189.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/coach_names/p0190.mp3": {
+      "bytes": 3168
+    },
+    "audio/vo/coach_names/p0191.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0192.mp3": {
+      "bytes": 3312
+    },
+    "audio/vo/coach_names/p0193.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/coach_names/p0194.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0195.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0196.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/coach_names/p0197.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0198.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0199.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0200.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/coach_names/p0201.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0202.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/coach_names/p0203.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0204.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0205.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/coach_names/p0206.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/coach_names/p0207.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/coach_names/p0208.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0209.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/coach_names/p0210.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0211.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach_names/p0212.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0213.mp3": {
+      "bytes": 6048
+    },
+    "audio/vo/coach_names/p0214.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0215.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0216.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0217.mp3": {
+      "bytes": 3312
+    },
+    "audio/vo/coach_names/p0218.mp3": {
+      "bytes": 3312
+    },
+    "audio/vo/coach_names/p0219.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0220.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0221.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0222.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0223.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0224.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0225.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/coach_names/p0226.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/coach_names/p0227.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach_names/p0228.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/coach_names/p0229.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0230.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0231.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0232.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/coach_names/p0233.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0234.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach_names/p0235.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0236.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/coach_names/p0237.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0238.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0239.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0240.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0241.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0242.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/coach_names/p0243.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/coach_names/p0244.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/coach_names/p0245.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/coach_names/p0246.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach_names/p0247.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0248.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0249.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/coach_names/p0250.mp3": {
+      "bytes": 5760
+    },
+    "audio/vo/coach_names/p0251.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0252.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0253.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0254.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0255.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/coach_names/p0256.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/coach_names/p0257.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach_names/p0258.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0259.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/coach_names/p0260.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/coach_names/p0261.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/coach_names/p0262.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/coach_names/p0263.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0264.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/coach_names/p0265.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/coach_names/p0266.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/coach_names/p0267.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/coach_names/p0268.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0269.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/coach_names/p0270.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0271.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/coach_names/p0272.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0273.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/coach_names/p0274.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0275.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/coach_names/p0276.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/coach_names/p0277.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/coach_names/p0278.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/coach_names/p0279.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/coach_names/p0280.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/commentary/added_time_01.mp3": {
+      "bytes": 20016
+    },
+    "audio/vo/commentary/added_time_02.mp3": {
+      "bytes": 18432
+    },
+    "audio/vo/commentary/added_time_03.mp3": {
+      "bytes": 16272
+    },
+    "audio/vo/commentary/analysis_01.mp3": {
+      "bytes": 28944
+    },
+    "audio/vo/commentary/analysis_02.mp3": {
+      "bytes": 32400
+    },
+    "audio/vo/commentary/analysis_03.mp3": {
+      "bytes": 27504
+    },
+    "audio/vo/commentary/analysis_04.mp3": {
+      "bytes": 18000
+    },
+    "audio/vo/commentary/analysis_05.mp3": {
+      "bytes": 24912
+    },
+    "audio/vo/commentary/analysis_06.mp3": {
+      "bytes": 28944
+    },
+    "audio/vo/commentary/analysis_07.mp3": {
+      "bytes": 28224
+    },
+    "audio/vo/commentary/analysis_08.mp3": {
+      "bytes": 24912
+    },
+    "audio/vo/commentary/analysis_09.mp3": {
+      "bytes": 21312
+    },
+    "audio/vo/commentary/analysis_10.mp3": {
+      "bytes": 20304
+    },
+    "audio/vo/commentary/analysis_11.mp3": {
+      "bytes": 35712
+    },
+    "audio/vo/commentary/analysis_12.mp3": {
+      "bytes": 22176
+    },
+    "audio/vo/commentary/analysis_13.mp3": {
+      "bytes": 20736
+    },
+    "audio/vo/commentary/analysis_14.mp3": {
+      "bytes": 16992
+    },
+    "audio/vo/commentary/analysis_15.mp3": {
+      "bytes": 19728
+    },
+    "audio/vo/commentary/analysis_16.mp3": {
+      "bytes": 33408
+    },
+    "audio/vo/commentary/analysis_17.mp3": {
+      "bytes": 30672
+    },
+    "audio/vo/commentary/analysis_18.mp3": {
+      "bytes": 22032
+    },
+    "audio/vo/commentary/analysis_19.mp3": {
+      "bytes": 26496
+    },
+    "audio/vo/commentary/analysis_20.mp3": {
+      "bytes": 21456
+    },
+    "audio/vo/commentary/analysis_21.mp3": {
+      "bytes": 23616
+    },
+    "audio/vo/commentary/analysis_22.mp3": {
+      "bytes": 19584
+    },
+    "audio/vo/commentary/analysis_23.mp3": {
+      "bytes": 19440
+    },
+    "audio/vo/commentary/analysis_24.mp3": {
+      "bytes": 28368
+    },
+    "audio/vo/commentary/analysis_25.mp3": {
+      "bytes": 23184
+    },
+    "audio/vo/commentary/analysis_26.mp3": {
+      "bytes": 31248
+    },
+    "audio/vo/commentary/analysis_27.mp3": {
+      "bytes": 29520
+    },
+    "audio/vo/commentary/analysis_28.mp3": {
+      "bytes": 22752
+    },
+    "audio/vo/commentary/analysis_29.mp3": {
+      "bytes": 18144
+    },
+    "audio/vo/commentary/analysis_30.mp3": {
+      "bytes": 21600
+    },
+    "audio/vo/commentary/analysis_31.mp3": {
+      "bytes": 24768
+    },
+    "audio/vo/commentary/analysis_32.mp3": {
+      "bytes": 22896
+    },
+    "audio/vo/commentary/analysis_33.mp3": {
+      "bytes": 17424
+    },
+    "audio/vo/commentary/atmosphere_01.mp3": {
+      "bytes": 22032
+    },
+    "audio/vo/commentary/atmosphere_02.mp3": {
+      "bytes": 25920
+    },
+    "audio/vo/commentary/atmosphere_03.mp3": {
+      "bytes": 16416
+    },
+    "audio/vo/commentary/atmosphere_04.mp3": {
+      "bytes": 23328
+    },
+    "audio/vo/commentary/atmosphere_05.mp3": {
+      "bytes": 18432
+    },
+    "audio/vo/commentary/atmosphere_06.mp3": {
+      "bytes": 17424
+    },
+    "audio/vo/commentary/atmosphere_07.mp3": {
+      "bytes": 23472
+    },
+    "audio/vo/commentary/atmosphere_08.mp3": {
+      "bytes": 13824
+    },
+    "audio/vo/commentary/atmosphere_09.mp3": {
+      "bytes": 26928
+    },
+    "audio/vo/commentary/atmosphere_10.mp3": {
+      "bytes": 28944
+    },
+    "audio/vo/commentary/big_chance_miss_01.mp3": {
+      "bytes": 17136
+    },
+    "audio/vo/commentary/big_chance_miss_02.mp3": {
+      "bytes": 13968
+    },
+    "audio/vo/commentary/big_chance_miss_03.mp3": {
+      "bytes": 9360
+    },
+    "audio/vo/commentary/big_chance_miss_04.mp3": {
+      "bytes": 13536
+    },
+    "audio/vo/commentary/big_chance_miss_05.mp3": {
+      "bytes": 13824
+    },
+    "audio/vo/commentary/big_chance_miss_06.mp3": {
+      "bytes": 14400
+    },
+    "audio/vo/commentary/big_chance_miss_07.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/commentary/big_chance_miss_08.mp3": {
+      "bytes": 15120
+    },
+    "audio/vo/commentary/corner_01.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/commentary/corner_02.mp3": {
+      "bytes": 16560
+    },
+    "audio/vo/commentary/corner_03.mp3": {
+      "bytes": 7776
+    },
+    "audio/vo/commentary/corner_04.mp3": {
+      "bytes": 18720
+    },
+    "audio/vo/commentary/cross_01.mp3": {
+      "bytes": 11088
+    },
+    "audio/vo/commentary/cross_02.mp3": {
+      "bytes": 13248
+    },
+    "audio/vo/commentary/cross_03.mp3": {
+      "bytes": 11232
+    },
+    "audio/vo/commentary/cross_04.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/commentary/cross_05.mp3": {
+      "bytes": 11088
+    },
+    "audio/vo/commentary/cross_06.mp3": {
+      "bytes": 19440
+    },
+    "audio/vo/commentary/derby_intro_01.mp3": {
+      "bytes": 18720
+    },
+    "audio/vo/commentary/derby_intro_02.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/commentary/derby_intro_03.mp3": {
+      "bytes": 20016
+    },
+    "audio/vo/commentary/derby_intro_04.mp3": {
+      "bytes": 25056
+    },
+    "audio/vo/commentary/dribble_01.mp3": {
+      "bytes": 13824
+    },
+    "audio/vo/commentary/dribble_02.mp3": {
+      "bytes": 11808
+    },
+    "audio/vo/commentary/dribble_03.mp3": {
+      "bytes": 15984
+    },
+    "audio/vo/commentary/dribble_04.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/commentary/dribble_05.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/commentary/dribble_06.mp3": {
+      "bytes": 13536
+    },
+    "audio/vo/commentary/foul_01.mp3": {
+      "bytes": 13680
+    },
+    "audio/vo/commentary/foul_02.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/commentary/foul_03.mp3": {
+      "bytes": 7920
+    },
+    "audio/vo/commentary/foul_04.mp3": {
+      "bytes": 8208
+    },
+    "audio/vo/commentary/free_kick_01.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/commentary/free_kick_02.mp3": {
+      "bytes": 15408
+    },
+    "audio/vo/commentary/free_kick_03.mp3": {
+      "bytes": 14544
+    },
+    "audio/vo/commentary/free_kick_04.mp3": {
+      "bytes": 17424
+    },
+    "audio/vo/commentary/full_time_draw_01.mp3": {
+      "bytes": 18432
+    },
+    "audio/vo/commentary/full_time_draw_02.mp3": {
+      "bytes": 20592
+    },
+    "audio/vo/commentary/full_time_draw_03.mp3": {
+      "bytes": 21312
+    },
+    "audio/vo/commentary/full_time_draw_04.mp3": {
+      "bytes": 21024
+    },
+    "audio/vo/commentary/full_time_win_away_01.mp3": {
+      "bytes": 15264
+    },
+    "audio/vo/commentary/full_time_win_away_02.mp3": {
+      "bytes": 20304
+    },
+    "audio/vo/commentary/full_time_win_away_03.mp3": {
+      "bytes": 25056
+    },
+    "audio/vo/commentary/full_time_win_away_04.mp3": {
+      "bytes": 17712
+    },
+    "audio/vo/commentary/full_time_win_home_01.mp3": {
+      "bytes": 25776
+    },
+    "audio/vo/commentary/full_time_win_home_02.mp3": {
+      "bytes": 19008
+    },
+    "audio/vo/commentary/full_time_win_home_03.mp3": {
+      "bytes": 19584
+    },
+    "audio/vo/commentary/full_time_win_home_04.mp3": {
+      "bytes": 15552
+    },
+    "audio/vo/commentary/goal_01.mp3": {
+      "bytes": 17856
+    },
+    "audio/vo/commentary/goal_02.mp3": {
+      "bytes": 28944
+    },
+    "audio/vo/commentary/goal_03.mp3": {
+      "bytes": 21600
+    },
+    "audio/vo/commentary/goal_04.mp3": {
+      "bytes": 21600
+    },
+    "audio/vo/commentary/goal_05.mp3": {
+      "bytes": 20304
+    },
+    "audio/vo/commentary/goal_06.mp3": {
+      "bytes": 23904
+    },
+    "audio/vo/commentary/goal_07.mp3": {
+      "bytes": 18864
+    },
+    "audio/vo/commentary/goal_08.mp3": {
+      "bytes": 17712
+    },
+    "audio/vo/commentary/goal_09.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/commentary/goal_10.mp3": {
+      "bytes": 19728
+    },
+    "audio/vo/commentary/goal_11.mp3": {
+      "bytes": 18432
+    },
+    "audio/vo/commentary/goal_12.mp3": {
+      "bytes": 22896
+    },
+    "audio/vo/commentary/goal_13.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/commentary/goal_14.mp3": {
+      "bytes": 12384
+    },
+    "audio/vo/commentary/goal_15.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/commentary/goal_16.mp3": {
+      "bytes": 17568
+    },
+    "audio/vo/commentary/goal_17.mp3": {
+      "bytes": 15984
+    },
+    "audio/vo/commentary/goal_18.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/commentary/goal_19.mp3": {
+      "bytes": 15984
+    },
+    "audio/vo/commentary/goal_20.mp3": {
+      "bytes": 30240
+    },
+    "audio/vo/commentary/goal_21.mp3": {
+      "bytes": 21168
+    },
+    "audio/vo/commentary/goal_22.mp3": {
+      "bytes": 20448
+    },
+    "audio/vo/commentary/goal_23.mp3": {
+      "bytes": 20016
+    },
+    "audio/vo/commentary/goal_24.mp3": {
+      "bytes": 28224
+    },
+    "audio/vo/commentary/goal_25.mp3": {
+      "bytes": 16416
+    },
+    "audio/vo/commentary/goal_26.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/commentary/goal_27.mp3": {
+      "bytes": 13104
+    },
+    "audio/vo/commentary/goal_28.mp3": {
+      "bytes": 13824
+    },
+    "audio/vo/commentary/goal_29.mp3": {
+      "bytes": 13536
+    },
+    "audio/vo/commentary/goal_30.mp3": {
+      "bytes": 14400
+    },
+    "audio/vo/commentary/goal_31.mp3": {
+      "bytes": 18000
+    },
+    "audio/vo/commentary/goal_32.mp3": {
+      "bytes": 14976
+    },
+    "audio/vo/commentary/goal_33.mp3": {
+      "bytes": 14256
+    },
+    "audio/vo/commentary/goal_34.mp3": {
+      "bytes": 22320
+    },
+    "audio/vo/commentary/goal_35.mp3": {
+      "bytes": 16992
+    },
+    "audio/vo/commentary/goal_36.mp3": {
+      "bytes": 16704
+    },
+    "audio/vo/commentary/goal_37.mp3": {
+      "bytes": 11664
+    },
+    "audio/vo/commentary/goal_38.mp3": {
+      "bytes": 17136
+    },
+    "audio/vo/commentary/goal_header_01.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/commentary/goal_header_02.mp3": {
+      "bytes": 11232
+    },
+    "audio/vo/commentary/goal_header_03.mp3": {
+      "bytes": 9936
+    },
+    "audio/vo/commentary/goal_header_04.mp3": {
+      "bytes": 13104
+    },
+    "audio/vo/commentary/goal_long_range_01.mp3": {
+      "bytes": 14976
+    },
+    "audio/vo/commentary/goal_long_range_02.mp3": {
+      "bytes": 13248
+    },
+    "audio/vo/commentary/goal_long_range_03.mp3": {
+      "bytes": 17856
+    },
+    "audio/vo/commentary/goal_long_range_04.mp3": {
+      "bytes": 11808
+    },
+    "audio/vo/commentary/goal_penalty_01.mp3": {
+      "bytes": 18864
+    },
+    "audio/vo/commentary/goal_penalty_02.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/commentary/goal_penalty_03.mp3": {
+      "bytes": 8784
+    },
+    "audio/vo/commentary/goal_penalty_04.mp3": {
+      "bytes": 17136
+    },
+    "audio/vo/commentary/goal_reaction_01.mp3": {
+      "bytes": 24192
+    },
+    "audio/vo/commentary/goal_reaction_02.mp3": {
+      "bytes": 28944
+    },
+    "audio/vo/commentary/goal_reaction_03.mp3": {
+      "bytes": 14256
+    },
+    "audio/vo/commentary/goal_reaction_04.mp3": {
+      "bytes": 24048
+    },
+    "audio/vo/commentary/goal_reaction_05.mp3": {
+      "bytes": 20448
+    },
+    "audio/vo/commentary/goal_reaction_06.mp3": {
+      "bytes": 23760
+    },
+    "audio/vo/commentary/goal_reaction_07.mp3": {
+      "bytes": 24624
+    },
+    "audio/vo/commentary/goal_reaction_08.mp3": {
+      "bytes": 24624
+    },
+    "audio/vo/commentary/goal_reaction_09.mp3": {
+      "bytes": 21168
+    },
+    "audio/vo/commentary/goal_reaction_10.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/commentary/goal_reaction_11.mp3": {
+      "bytes": 26064
+    },
+    "audio/vo/commentary/goal_reaction_12.mp3": {
+      "bytes": 32688
+    },
+    "audio/vo/commentary/goal_reaction_13.mp3": {
+      "bytes": 17280
+    },
+    "audio/vo/commentary/half_time_01.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/commentary/half_time_02.mp3": {
+      "bytes": 14832
+    },
+    "audio/vo/commentary/half_time_03.mp3": {
+      "bytes": 17856
+    },
+    "audio/vo/commentary/half_time_04.mp3": {
+      "bytes": 13248
+    },
+    "audio/vo/commentary/half_time_05.mp3": {
+      "bytes": 13248
+    },
+    "audio/vo/commentary/half_time_06.mp3": {
+      "bytes": 10944
+    },
+    "audio/vo/commentary/header_01.mp3": {
+      "bytes": 10944
+    },
+    "audio/vo/commentary/header_02.mp3": {
+      "bytes": 13968
+    },
+    "audio/vo/commentary/header_03.mp3": {
+      "bytes": 8208
+    },
+    "audio/vo/commentary/header_04.mp3": {
+      "bytes": 14544
+    },
+    "audio/vo/commentary/injury_01.mp3": {
+      "bytes": 21312
+    },
+    "audio/vo/commentary/injury_02.mp3": {
+      "bytes": 10512
+    },
+    "audio/vo/commentary/injury_03.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/commentary/injury_04.mp3": {
+      "bytes": 14688
+    },
+    "audio/vo/commentary/interception_01.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/commentary/interception_02.mp3": {
+      "bytes": 14688
+    },
+    "audio/vo/commentary/interception_03.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/commentary/interception_04.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/commentary/kickoff_01.mp3": {
+      "bytes": 19440
+    },
+    "audio/vo/commentary/kickoff_02.mp3": {
+      "bytes": 14400
+    },
+    "audio/vo/commentary/kickoff_03.mp3": {
+      "bytes": 17280
+    },
+    "audio/vo/commentary/kickoff_04.mp3": {
+      "bytes": 18144
+    },
+    "audio/vo/commentary/kickoff_05.mp3": {
+      "bytes": 26064
+    },
+    "audio/vo/commentary/kickoff_06.mp3": {
+      "bytes": 21168
+    },
+    "audio/vo/commentary/kickoff_07.mp3": {
+      "bytes": 20880
+    },
+    "audio/vo/commentary/kickoff_08.mp3": {
+      "bytes": 19728
+    },
+    "audio/vo/commentary/kickoff_09.mp3": {
+      "bytes": 26064
+    },
+    "audio/vo/commentary/kickoff_10.mp3": {
+      "bytes": 22896
+    },
+    "audio/vo/commentary/kickoff_11.mp3": {
+      "bytes": 21600
+    },
+    "audio/vo/commentary/kickoff_12.mp3": {
+      "bytes": 19152
+    },
+    "audio/vo/commentary/knock_01.mp3": {
+      "bytes": 16128
+    },
+    "audio/vo/commentary/knock_02.mp3": {
+      "bytes": 13248
+    },
+    "audio/vo/commentary/late_drama_01.mp3": {
+      "bytes": 6912
+    },
+    "audio/vo/commentary/late_drama_02.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/commentary/late_drama_03.mp3": {
+      "bytes": 13968
+    },
+    "audio/vo/commentary/late_drama_04.mp3": {
+      "bytes": 8784
+    },
+    "audio/vo/commentary/late_drama_05.mp3": {
+      "bytes": 17712
+    },
+    "audio/vo/commentary/late_drama_06.mp3": {
+      "bytes": 16848
+    },
+    "audio/vo/commentary/long_ball_01.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/commentary/long_ball_02.mp3": {
+      "bytes": 15552
+    },
+    "audio/vo/commentary/long_ball_03.mp3": {
+      "bytes": 9936
+    },
+    "audio/vo/commentary/long_ball_04.mp3": {
+      "bytes": 13680
+    },
+    "audio/vo/commentary/miss_reaction_01.mp3": {
+      "bytes": 24912
+    },
+    "audio/vo/commentary/miss_reaction_02.mp3": {
+      "bytes": 24048
+    },
+    "audio/vo/commentary/miss_reaction_03.mp3": {
+      "bytes": 22464
+    },
+    "audio/vo/commentary/miss_reaction_04.mp3": {
+      "bytes": 23472
+    },
+    "audio/vo/commentary/miss_reaction_05.mp3": {
+      "bytes": 26496
+    },
+    "audio/vo/commentary/miss_reaction_06.mp3": {
+      "bytes": 29232
+    },
+    "audio/vo/commentary/miss_reaction_07.mp3": {
+      "bytes": 18576
+    },
+    "audio/vo/commentary/offside_01.mp3": {
+      "bytes": 12960
+    },
+    "audio/vo/commentary/offside_02.mp3": {
+      "bytes": 13824
+    },
+    "audio/vo/commentary/offside_03.mp3": {
+      "bytes": 14832
+    },
+    "audio/vo/commentary/offside_04.mp3": {
+      "bytes": 11088
+    },
+    "audio/vo/commentary/other_goal_01.mp3": {
+      "bytes": 10800
+    },
+    "audio/vo/commentary/other_goal_02.mp3": {
+      "bytes": 8784
+    },
+    "audio/vo/commentary/other_goal_03.mp3": {
+      "bytes": 18432
+    },
+    "audio/vo/commentary/other_goal_04.mp3": {
+      "bytes": 17856
+    },
+    "audio/vo/commentary/other_goal_05.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/commentary/other_goal_06.mp3": {
+      "bytes": 11808
+    },
+    "audio/vo/commentary/pass_run_01.mp3": {
+      "bytes": 11664
+    },
+    "audio/vo/commentary/pass_run_02.mp3": {
+      "bytes": 11232
+    },
+    "audio/vo/commentary/pass_run_03.mp3": {
+      "bytes": 12960
+    },
+    "audio/vo/commentary/pass_run_04.mp3": {
+      "bytes": 18144
+    },
+    "audio/vo/commentary/pass_run_05.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/commentary/pass_run_06.mp3": {
+      "bytes": 16416
+    },
+    "audio/vo/commentary/pass_run_07.mp3": {
+      "bytes": 13104
+    },
+    "audio/vo/commentary/pass_run_08.mp3": {
+      "bytes": 17712
+    },
+    "audio/vo/commentary/pass_run_09.mp3": {
+      "bytes": 14400
+    },
+    "audio/vo/commentary/pass_run_10.mp3": {
+      "bytes": 11232
+    },
+    "audio/vo/commentary/pass_run_11.mp3": {
+      "bytes": 11088
+    },
+    "audio/vo/commentary/pass_run_12.mp3": {
+      "bytes": 20448
+    },
+    "audio/vo/commentary/penalty_awarded_01.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/commentary/penalty_awarded_02.mp3": {
+      "bytes": 14832
+    },
+    "audio/vo/commentary/penalty_awarded_03.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/commentary/penalty_awarded_04.mp3": {
+      "bytes": 15264
+    },
+    "audio/vo/commentary/penalty_saved_01.mp3": {
+      "bytes": 28512
+    },
+    "audio/vo/commentary/penalty_saved_02.mp3": {
+      "bytes": 19152
+    },
+    "audio/vo/commentary/penalty_saved_03.mp3": {
+      "bytes": 13824
+    },
+    "audio/vo/commentary/penalty_saved_04.mp3": {
+      "bytes": 8208
+    },
+    "audio/vo/commentary/penalty_saved_05.mp3": {
+      "bytes": 20016
+    },
+    "audio/vo/commentary/player_story_01.mp3": {
+      "bytes": 23328
+    },
+    "audio/vo/commentary/player_story_02.mp3": {
+      "bytes": 20736
+    },
+    "audio/vo/commentary/player_story_03.mp3": {
+      "bytes": 19872
+    },
+    "audio/vo/commentary/player_story_04.mp3": {
+      "bytes": 21888
+    },
+    "audio/vo/commentary/player_story_05.mp3": {
+      "bytes": 20592
+    },
+    "audio/vo/commentary/player_story_06.mp3": {
+      "bytes": 22320
+    },
+    "audio/vo/commentary/player_story_07.mp3": {
+      "bytes": 16416
+    },
+    "audio/vo/commentary/player_story_08.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/commentary/player_story_09.mp3": {
+      "bytes": 18720
+    },
+    "audio/vo/commentary/player_story_10.mp3": {
+      "bytes": 21600
+    },
+    "audio/vo/commentary/player_story_11.mp3": {
+      "bytes": 23760
+    },
+    "audio/vo/commentary/player_story_12.mp3": {
+      "bytes": 13104
+    },
+    "audio/vo/commentary/player_story_13.mp3": {
+      "bytes": 8784
+    },
+    "audio/vo/commentary/post_01.mp3": {
+      "bytes": 27792
+    },
+    "audio/vo/commentary/post_02.mp3": {
+      "bytes": 14688
+    },
+    "audio/vo/commentary/post_03.mp3": {
+      "bytes": 15984
+    },
+    "audio/vo/commentary/post_04.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/commentary/post_05.mp3": {
+      "bytes": 11088
+    },
+    "audio/vo/commentary/red_01.mp3": {
+      "bytes": 16128
+    },
+    "audio/vo/commentary/red_02.mp3": {
+      "bytes": 14256
+    },
+    "audio/vo/commentary/red_03.mp3": {
+      "bytes": 20592
+    },
+    "audio/vo/commentary/red_04.mp3": {
+      "bytes": 18144
+    },
+    "audio/vo/commentary/red_05.mp3": {
+      "bytes": 17424
+    },
+    "audio/vo/commentary/red_06.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/commentary/shot_block_01.mp3": {
+      "bytes": 11376
+    },
+    "audio/vo/commentary/shot_block_02.mp3": {
+      "bytes": 14976
+    },
+    "audio/vo/commentary/shot_block_03.mp3": {
+      "bytes": 7776
+    },
+    "audio/vo/commentary/shot_block_04.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/commentary/shot_miss_01.mp3": {
+      "bytes": 14544
+    },
+    "audio/vo/commentary/shot_miss_02.mp3": {
+      "bytes": 17856
+    },
+    "audio/vo/commentary/shot_miss_03.mp3": {
+      "bytes": 18000
+    },
+    "audio/vo/commentary/shot_miss_04.mp3": {
+      "bytes": 21888
+    },
+    "audio/vo/commentary/shot_miss_05.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/commentary/shot_miss_06.mp3": {
+      "bytes": 19728
+    },
+    "audio/vo/commentary/shot_miss_07.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/commentary/shot_miss_08.mp3": {
+      "bytes": 12384
+    },
+    "audio/vo/commentary/shot_miss_09.mp3": {
+      "bytes": 18000
+    },
+    "audio/vo/commentary/shot_miss_10.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/commentary/shot_miss_11.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/commentary/shot_save_01.mp3": {
+      "bytes": 23328
+    },
+    "audio/vo/commentary/shot_save_02.mp3": {
+      "bytes": 16848
+    },
+    "audio/vo/commentary/shot_save_03.mp3": {
+      "bytes": 12960
+    },
+    "audio/vo/commentary/shot_save_04.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/commentary/shot_save_05.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/commentary/shot_save_06.mp3": {
+      "bytes": 17424
+    },
+    "audio/vo/commentary/shot_save_07.mp3": {
+      "bytes": 12960
+    },
+    "audio/vo/commentary/shot_save_08.mp3": {
+      "bytes": 9360
+    },
+    "audio/vo/commentary/shot_save_09.mp3": {
+      "bytes": 22464
+    },
+    "audio/vo/commentary/shot_save_10.mp3": {
+      "bytes": 15264
+    },
+    "audio/vo/commentary/sub_01.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/commentary/sub_02.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/commentary/sub_03.mp3": {
+      "bytes": 11232
+    },
+    "audio/vo/commentary/sub_04.mp3": {
+      "bytes": 16704
+    },
+    "audio/vo/commentary/sub_05.mp3": {
+      "bytes": 13104
+    },
+    "audio/vo/commentary/sub_06.mp3": {
+      "bytes": 15120
+    },
+    "audio/vo/commentary/tackle_01.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/commentary/tackle_02.mp3": {
+      "bytes": 15984
+    },
+    "audio/vo/commentary/tackle_03.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/commentary/tackle_04.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/commentary/tackle_05.mp3": {
+      "bytes": 17280
+    },
+    "audio/vo/commentary/tackle_06.mp3": {
+      "bytes": 15840
+    },
+    "audio/vo/commentary/through_ball_01.mp3": {
+      "bytes": 9648
+    },
+    "audio/vo/commentary/through_ball_02.mp3": {
+      "bytes": 11088
+    },
+    "audio/vo/commentary/through_ball_03.mp3": {
+      "bytes": 9936
+    },
+    "audio/vo/commentary/through_ball_04.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/commentary/through_ball_05.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/commentary/yellow_01.mp3": {
+      "bytes": 11088
+    },
+    "audio/vo/commentary/yellow_02.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/commentary/yellow_03.mp3": {
+      "bytes": 13680
+    },
+    "audio/vo/commentary/yellow_04.mp3": {
+      "bytes": 20160
+    },
+    "audio/vo/names/p0001.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0002.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0003.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0004.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/names/p0005.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0006.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0007.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0008.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0009.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/names/p0010.mp3": {
+      "bytes": 3168
+    },
+    "audio/vo/names/p0011.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0012.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/names/p0013.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/names/p0014.mp3": {
+      "bytes": 3024
+    },
+    "audio/vo/names/p0015.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/names/p0016.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/names/p0017.mp3": {
+      "bytes": 5760
+    },
+    "audio/vo/names/p0018.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/names/p0019.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0020.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0021.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0022.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0023.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/names/p0024.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/names/p0025.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0026.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/names/p0027.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/names/p0028.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/names/p0029.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/names/p0030.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/names/p0031.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0032.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0033.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0034.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0035.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/names/p0036.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0037.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0038.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/names/p0039.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0040.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0041.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0042.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0043.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0044.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0045.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/names/p0046.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0047.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0048.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0049.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0050.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0051.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/names/p0052.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0053.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0054.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0055.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0056.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0057.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0058.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/names/p0059.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0060.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0061.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/names/p0062.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/names/p0063.mp3": {
+      "bytes": 5760
+    },
+    "audio/vo/names/p0064.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0065.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/names/p0066.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/names/p0067.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0068.mp3": {
+      "bytes": 6048
+    },
+    "audio/vo/names/p0069.mp3": {
+      "bytes": 3024
+    },
+    "audio/vo/names/p0070.mp3": {
+      "bytes": 2880
+    },
+    "audio/vo/names/p0071.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0072.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0073.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0074.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/names/p0075.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0076.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/names/p0077.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0078.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/names/p0079.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/names/p0080.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0081.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0082.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/names/p0083.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/names/p0084.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0085.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/names/p0086.mp3": {
+      "bytes": 3168
+    },
+    "audio/vo/names/p0087.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/names/p0088.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/names/p0089.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0090.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0091.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0092.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/names/p0093.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/names/p0094.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/names/p0095.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0096.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/names/p0097.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0098.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/names/p0099.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0100.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/names/p0101.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0102.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0103.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0104.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0105.mp3": {
+      "bytes": 3312
+    },
+    "audio/vo/names/p0106.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/names/p0107.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/names/p0108.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0109.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/names/p0110.mp3": {
+      "bytes": 3024
+    },
+    "audio/vo/names/p0111.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0112.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/names/p0113.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0114.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/names/p0115.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0116.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/names/p0117.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/names/p0118.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/names/p0119.mp3": {
+      "bytes": 3168
+    },
+    "audio/vo/names/p0120.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0121.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/names/p0122.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0123.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/names/p0124.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0125.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0126.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0127.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0128.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/names/p0129.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/names/p0130.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0131.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0132.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0133.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0134.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0135.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0136.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/names/p0137.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0138.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/names/p0139.mp3": {
+      "bytes": 6048
+    },
+    "audio/vo/names/p0140.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0141.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0142.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/names/p0143.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0144.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0145.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0146.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0147.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/names/p0148.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0149.mp3": {
+      "bytes": 3312
+    },
+    "audio/vo/names/p0150.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0151.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0152.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0153.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0154.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0155.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/names/p0156.mp3": {
+      "bytes": 3024
+    },
+    "audio/vo/names/p0157.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0158.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/names/p0159.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/names/p0160.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0161.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0162.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/names/p0163.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/names/p0164.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0165.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/names/p0166.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0167.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/names/p0168.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0169.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/names/p0170.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0171.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0172.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0173.mp3": {
+      "bytes": 3312
+    },
+    "audio/vo/names/p0174.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0175.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0176.mp3": {
+      "bytes": 5760
+    },
+    "audio/vo/names/p0177.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/names/p0178.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0179.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0180.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/names/p0181.mp3": {
+      "bytes": 6480
+    },
+    "audio/vo/names/p0182.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0183.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/names/p0184.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/names/p0185.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/names/p0186.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0187.mp3": {
+      "bytes": 5760
+    },
+    "audio/vo/names/p0188.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0189.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0190.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/names/p0191.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/names/p0192.mp3": {
+      "bytes": 3168
+    },
+    "audio/vo/names/p0193.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/names/p0194.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0195.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0196.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0197.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0198.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/names/p0199.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0200.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/names/p0201.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0202.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0203.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/names/p0204.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/names/p0205.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0206.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/names/p0207.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0208.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0209.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0210.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/names/p0211.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/names/p0212.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0213.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/names/p0214.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0215.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/names/p0216.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/names/p0217.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/names/p0218.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0219.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/names/p0220.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0221.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0222.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0223.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/names/p0224.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0225.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0226.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/names/p0227.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0228.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0229.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/names/p0230.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0231.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/names/p0232.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0233.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0234.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0235.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0236.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/names/p0237.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0238.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0239.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/names/p0240.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0241.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0242.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/names/p0243.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0244.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0245.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0246.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/names/p0247.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0248.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0249.mp3": {
+      "bytes": 3168
+    },
+    "audio/vo/names/p0250.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/names/p0251.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0252.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0253.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/names/p0254.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/names/p0255.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/names/p0256.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/names/p0257.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0258.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0259.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/names/p0260.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/names/p0261.mp3": {
+      "bytes": 3456
+    },
+    "audio/vo/names/p0262.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0263.mp3": {
+      "bytes": 3312
+    },
+    "audio/vo/names/p0264.mp3": {
+      "bytes": 3168
+    },
+    "audio/vo/names/p0265.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0266.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0267.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/names/p0268.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/names/p0269.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0270.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0271.mp3": {
+      "bytes": 4176
+    },
+    "audio/vo/names/p0272.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0273.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0274.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/names/p0275.mp3": {
+      "bytes": 3888
+    },
+    "audio/vo/names/p0276.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0277.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/names/p0278.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/names/p0279.mp3": {
+      "bytes": 3600
+    },
+    "audio/vo/names/p0280.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/owner/owner_budget_granted_01.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/owner/owner_budget_refused_01.mp3": {
+      "bytes": 7488
+    },
+    "audio/vo/owner/owner_offer_close_01.mp3": {
+      "bytes": 12384
+    },
+    "audio/vo/owner/owner_review_happy_01.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/owner/owner_review_happy_02.mp3": {
+      "bytes": 10224
+    },
+    "audio/vo/owner/owner_review_neutral_01.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/owner/owner_review_neutral_02.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/owner/owner_review_worried_01.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/owner/owner_review_worried_02.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/owner/owner_sacking_01.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/owner/owner_sacking_02.mp3": {
+      "bytes": 15120
+    },
+    "audio/vo/owner/owner_verdict_great_01.mp3": {
+      "bytes": 11088
+    },
+    "audio/vo/owner/owner_verdict_ok_01.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/owner/owner_verdict_poor_01.mp3": {
+      "bytes": 7488
+    },
+    "audio/vo/owner/owner_welcome_01.mp3": {
+      "bytes": 8784
+    },
+    "audio/vo/physio/physio_knock_read_01.mp3": {
+      "bytes": 10944
+    },
+    "audio/vo/physio/physio_knock_read_02.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/physio/physio_outcome_bad_01.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/physio/physio_outcome_good_01.mp3": {
+      "bytes": 7776
+    },
+    "audio/vo/physio/physio_rush_offer_01.mp3": {
+      "bytes": 19296
+    },
+    "audio/vo/physio/physio_rush_offer_02.mp3": {
+      "bytes": 13248
+    },
+    "audio/vo/physio/physio_warmup_scare_01.mp3": {
+      "bytes": 9648
+    },
+    "audio/vo/physio/physio_warmup_scare_02.mp3": {
+      "bytes": 7344
+    },
+    "audio/vo/players/celt/conv_contract_open_01.mp3": {
+      "bytes": 16992
+    },
+    "audio/vo/players/celt/conv_contract_open_02.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/players/celt/conv_contract_open_03.mp3": {
+      "bytes": 20448
+    },
+    "audio/vo/players/celt/conv_contract_rep_01_a_reaction.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/players/celt/conv_contract_rep_01_b_reaction.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/players/celt/conv_contract_rep_01_c_reaction.mp3": {
+      "bytes": 7920
+    },
+    "audio/vo/players/celt/conv_contract_rep_02_a_reaction.mp3": {
+      "bytes": 12960
+    },
+    "audio/vo/players/celt/conv_contract_rep_02_b_reaction.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/players/celt/conv_contract_rep_02_c_reaction.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/players/celt/conv_contract_rep_03_a_reaction.mp3": {
+      "bytes": 10656
+    },
+    "audio/vo/players/celt/conv_contract_rep_03_b_reaction.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/players/celt/conv_contract_rep_03_c_reaction.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/celt/conv_playtime_open_01.mp3": {
+      "bytes": 18144
+    },
+    "audio/vo/players/celt/conv_playtime_open_02.mp3": {
+      "bytes": 13680
+    },
+    "audio/vo/players/celt/conv_playtime_open_03.mp3": {
+      "bytes": 16848
+    },
+    "audio/vo/players/celt/conv_playtime_rep_01_a_reaction.mp3": {
+      "bytes": 13104
+    },
+    "audio/vo/players/celt/conv_playtime_rep_01_b_reaction.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/players/celt/conv_playtime_rep_01_c_reaction.mp3": {
+      "bytes": 10944
+    },
+    "audio/vo/players/celt/conv_playtime_rep_02_a_reaction.mp3": {
+      "bytes": 13680
+    },
+    "audio/vo/players/celt/conv_playtime_rep_02_b_reaction.mp3": {
+      "bytes": 15408
+    },
+    "audio/vo/players/celt/conv_playtime_rep_02_c_reaction.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/players/celt/conv_playtime_rep_03_a_reaction.mp3": {
+      "bytes": 8208
+    },
+    "audio/vo/players/celt/conv_playtime_rep_03_b_reaction.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/players/celt/conv_playtime_rep_03_c_reaction.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/players/celt/conv_praise_open_01.mp3": {
+      "bytes": 7920
+    },
+    "audio/vo/players/celt/conv_praise_open_02.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/players/celt/conv_praise_open_03.mp3": {
+      "bytes": 8208
+    },
+    "audio/vo/players/celt/conv_praise_rep_01_a_reaction.mp3": {
+      "bytes": 12384
+    },
+    "audio/vo/players/celt/conv_praise_rep_01_b_reaction.mp3": {
+      "bytes": 13968
+    },
+    "audio/vo/players/celt/conv_praise_rep_01_c_reaction.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/players/celt/conv_praise_rep_02_a_reaction.mp3": {
+      "bytes": 13248
+    },
+    "audio/vo/players/celt/conv_praise_rep_02_b_reaction.mp3": {
+      "bytes": 11808
+    },
+    "audio/vo/players/celt/conv_praise_rep_02_c_reaction.mp3": {
+      "bytes": 8496
+    },
+    "audio/vo/players/celt/conv_praise_rep_03_a_reaction.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/players/celt/conv_praise_rep_03_b_reaction.mp3": {
+      "bytes": 6480
+    },
+    "audio/vo/players/celt/conv_praise_rep_03_c_reaction.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/players/celt/conv_trainwell_open_01.mp3": {
+      "bytes": 25488
+    },
+    "audio/vo/players/celt/conv_trainwell_open_02.mp3": {
+      "bytes": 38880
+    },
+    "audio/vo/players/celt/conv_trainwell_open_03.mp3": {
+      "bytes": 25488
+    },
+    "audio/vo/players/celt/conv_trainwell_rep_01_a_reaction.mp3": {
+      "bytes": 12384
+    },
+    "audio/vo/players/celt/conv_trainwell_rep_01_b_reaction.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/players/celt/conv_trainwell_rep_01_c_reaction.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/players/celt/conv_trainwell_rep_02_a_reaction.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/players/celt/conv_trainwell_rep_02_b_reaction.mp3": {
+      "bytes": 13104
+    },
+    "audio/vo/players/celt/conv_trainwell_rep_02_c_reaction.mp3": {
+      "bytes": 10656
+    },
+    "audio/vo/players/celt/conv_trainwell_rep_03_a_reaction.mp3": {
+      "bytes": 13968
+    },
+    "audio/vo/players/celt/conv_trainwell_rep_03_b_reaction.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/players/celt/conv_trainwell_rep_03_c_reaction.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/celt/conv_unhappy_open_01.mp3": {
+      "bytes": 16560
+    },
+    "audio/vo/players/celt/conv_unhappy_open_02.mp3": {
+      "bytes": 12960
+    },
+    "audio/vo/players/celt/conv_unhappy_open_03.mp3": {
+      "bytes": 15840
+    },
+    "audio/vo/players/celt/conv_unhappy_rep_01_a_reaction.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/players/celt/conv_unhappy_rep_01_b_reaction.mp3": {
+      "bytes": 8496
+    },
+    "audio/vo/players/celt/conv_unhappy_rep_01_c_reaction.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/players/celt/conv_unhappy_rep_02_a_reaction.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/players/celt/conv_unhappy_rep_02_b_reaction.mp3": {
+      "bytes": 6192
+    },
+    "audio/vo/players/celt/conv_unhappy_rep_02_c_reaction.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/players/celt/conv_unhappy_rep_03_a_reaction.mp3": {
+      "bytes": 8496
+    },
+    "audio/vo/players/celt/conv_unhappy_rep_03_b_reaction.mp3": {
+      "bytes": 10944
+    },
+    "audio/vo/players/celt/conv_unhappy_rep_03_c_reaction.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/players/celt/player_oto_reply_confidence_01.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/players/celt/player_oto_reply_confidence_02.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/celt/player_oto_reply_confidence_03.mp3": {
+      "bytes": 13104
+    },
+    "audio/vo/players/celt/player_oto_reply_fitness_01.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/players/celt/player_oto_reply_fitness_02.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/players/celt/player_oto_reply_fitness_03.mp3": {
+      "bytes": 11232
+    },
+    "audio/vo/players/celt/player_oto_reply_technique_01.mp3": {
+      "bytes": 14544
+    },
+    "audio/vo/players/celt/player_oto_reply_technique_02.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/players/celt/player_oto_reply_technique_03.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/players/celt/player_oto_reply_video_01.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/players/celt/player_oto_reply_video_02.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/players/celt/player_oto_reply_video_03.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/players/celt/player_reply_answer_public_calm_01.mp3": {
+      "bytes": 6768
+    },
+    "audio/vo/players/celt/player_reply_answer_public_hot_01.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/players/celt/player_reply_drop_calm_01.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/celt/player_reply_drop_hot_01.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/players/celt/player_reply_fine_calm_01.mp3": {
+      "bytes": 11808
+    },
+    "audio/vo/players/celt/player_reply_fine_hot_01.mp3": {
+      "bytes": 11232
+    },
+    "audio/vo/players/celt/player_reply_let_go_calm_01.mp3": {
+      "bytes": 6192
+    },
+    "audio/vo/players/celt/player_reply_let_go_hot_01.mp3": {
+      "bytes": 8208
+    },
+    "audio/vo/players/celt/player_reply_side_senior_calm_01.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/players/celt/player_reply_side_senior_hot_01.mp3": {
+      "bytes": 7344
+    },
+    "audio/vo/players/celt/player_reply_talk_private_calm_01.mp3": {
+      "bytes": 7920
+    },
+    "audio/vo/players/celt/player_reply_talk_private_hot_01.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/players/celt/player_reply_team_meeting_calm_01.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/players/celt/player_reply_team_meeting_hot_01.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/players/celt/player_reply_warn_calm_01.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/players/celt/player_reply_warn_hot_01.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/players/eng/conv_contract_open_01.mp3": {
+      "bytes": 18000
+    },
+    "audio/vo/players/eng/conv_contract_open_02.mp3": {
+      "bytes": 11664
+    },
+    "audio/vo/players/eng/conv_contract_open_03.mp3": {
+      "bytes": 22176
+    },
+    "audio/vo/players/eng/conv_contract_rep_01_a_reaction.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/players/eng/conv_contract_rep_01_b_reaction.mp3": {
+      "bytes": 7344
+    },
+    "audio/vo/players/eng/conv_contract_rep_01_c_reaction.mp3": {
+      "bytes": 6048
+    },
+    "audio/vo/players/eng/conv_contract_rep_02_a_reaction.mp3": {
+      "bytes": 8064
+    },
+    "audio/vo/players/eng/conv_contract_rep_02_b_reaction.mp3": {
+      "bytes": 11376
+    },
+    "audio/vo/players/eng/conv_contract_rep_02_c_reaction.mp3": {
+      "bytes": 12384
+    },
+    "audio/vo/players/eng/conv_contract_rep_03_a_reaction.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/players/eng/conv_contract_rep_03_b_reaction.mp3": {
+      "bytes": 10800
+    },
+    "audio/vo/players/eng/conv_contract_rep_03_c_reaction.mp3": {
+      "bytes": 6336
+    },
+    "audio/vo/players/eng/conv_playtime_open_01.mp3": {
+      "bytes": 17856
+    },
+    "audio/vo/players/eng/conv_playtime_open_02.mp3": {
+      "bytes": 16848
+    },
+    "audio/vo/players/eng/conv_playtime_open_03.mp3": {
+      "bytes": 16128
+    },
+    "audio/vo/players/eng/conv_playtime_rep_01_a_reaction.mp3": {
+      "bytes": 9360
+    },
+    "audio/vo/players/eng/conv_playtime_rep_01_b_reaction.mp3": {
+      "bytes": 7344
+    },
+    "audio/vo/players/eng/conv_playtime_rep_01_c_reaction.mp3": {
+      "bytes": 9648
+    },
+    "audio/vo/players/eng/conv_playtime_rep_02_a_reaction.mp3": {
+      "bytes": 13680
+    },
+    "audio/vo/players/eng/conv_playtime_rep_02_b_reaction.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/players/eng/conv_playtime_rep_02_c_reaction.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/players/eng/conv_playtime_rep_03_a_reaction.mp3": {
+      "bytes": 6336
+    },
+    "audio/vo/players/eng/conv_playtime_rep_03_b_reaction.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/players/eng/conv_playtime_rep_03_c_reaction.mp3": {
+      "bytes": 13248
+    },
+    "audio/vo/players/eng/conv_praise_open_01.mp3": {
+      "bytes": 5760
+    },
+    "audio/vo/players/eng/conv_praise_open_02.mp3": {
+      "bytes": 11088
+    },
+    "audio/vo/players/eng/conv_praise_open_03.mp3": {
+      "bytes": 6624
+    },
+    "audio/vo/players/eng/conv_praise_rep_01_a_reaction.mp3": {
+      "bytes": 10944
+    },
+    "audio/vo/players/eng/conv_praise_rep_01_b_reaction.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/players/eng/conv_praise_rep_01_c_reaction.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/players/eng/conv_praise_rep_02_a_reaction.mp3": {
+      "bytes": 10224
+    },
+    "audio/vo/players/eng/conv_praise_rep_02_b_reaction.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/players/eng/conv_praise_rep_02_c_reaction.mp3": {
+      "bytes": 6048
+    },
+    "audio/vo/players/eng/conv_praise_rep_03_a_reaction.mp3": {
+      "bytes": 7200
+    },
+    "audio/vo/players/eng/conv_praise_rep_03_b_reaction.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/players/eng/conv_praise_rep_03_c_reaction.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/players/eng/conv_trainwell_open_01.mp3": {
+      "bytes": 27792
+    },
+    "audio/vo/players/eng/conv_trainwell_open_02.mp3": {
+      "bytes": 30816
+    },
+    "audio/vo/players/eng/conv_trainwell_open_03.mp3": {
+      "bytes": 22320
+    },
+    "audio/vo/players/eng/conv_trainwell_rep_01_a_reaction.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/players/eng/conv_trainwell_rep_01_b_reaction.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/players/eng/conv_trainwell_rep_01_c_reaction.mp3": {
+      "bytes": 8208
+    },
+    "audio/vo/players/eng/conv_trainwell_rep_02_a_reaction.mp3": {
+      "bytes": 7200
+    },
+    "audio/vo/players/eng/conv_trainwell_rep_02_b_reaction.mp3": {
+      "bytes": 17136
+    },
+    "audio/vo/players/eng/conv_trainwell_rep_02_c_reaction.mp3": {
+      "bytes": 8784
+    },
+    "audio/vo/players/eng/conv_trainwell_rep_03_a_reaction.mp3": {
+      "bytes": 11088
+    },
+    "audio/vo/players/eng/conv_trainwell_rep_03_b_reaction.mp3": {
+      "bytes": 9072
+    },
+    "audio/vo/players/eng/conv_trainwell_rep_03_c_reaction.mp3": {
+      "bytes": 8784
+    },
+    "audio/vo/players/eng/conv_unhappy_open_01.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/players/eng/conv_unhappy_open_02.mp3": {
+      "bytes": 11232
+    },
+    "audio/vo/players/eng/conv_unhappy_open_03.mp3": {
+      "bytes": 16128
+    },
+    "audio/vo/players/eng/conv_unhappy_rep_01_a_reaction.mp3": {
+      "bytes": 8208
+    },
+    "audio/vo/players/eng/conv_unhappy_rep_01_b_reaction.mp3": {
+      "bytes": 7200
+    },
+    "audio/vo/players/eng/conv_unhappy_rep_01_c_reaction.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/players/eng/conv_unhappy_rep_02_a_reaction.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/eng/conv_unhappy_rep_02_b_reaction.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/players/eng/conv_unhappy_rep_02_c_reaction.mp3": {
+      "bytes": 11808
+    },
+    "audio/vo/players/eng/conv_unhappy_rep_03_a_reaction.mp3": {
+      "bytes": 5760
+    },
+    "audio/vo/players/eng/conv_unhappy_rep_03_b_reaction.mp3": {
+      "bytes": 9936
+    },
+    "audio/vo/players/eng/conv_unhappy_rep_03_c_reaction.mp3": {
+      "bytes": 6048
+    },
+    "audio/vo/players/eng/player_oto_reply_confidence_01.mp3": {
+      "bytes": 6912
+    },
+    "audio/vo/players/eng/player_oto_reply_confidence_02.mp3": {
+      "bytes": 8208
+    },
+    "audio/vo/players/eng/player_oto_reply_confidence_03.mp3": {
+      "bytes": 14112
+    },
+    "audio/vo/players/eng/player_oto_reply_fitness_01.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/players/eng/player_oto_reply_fitness_02.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/players/eng/player_oto_reply_fitness_03.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/players/eng/player_oto_reply_technique_01.mp3": {
+      "bytes": 12384
+    },
+    "audio/vo/players/eng/player_oto_reply_technique_02.mp3": {
+      "bytes": 6192
+    },
+    "audio/vo/players/eng/player_oto_reply_technique_03.mp3": {
+      "bytes": 9648
+    },
+    "audio/vo/players/eng/player_oto_reply_video_01.mp3": {
+      "bytes": 11232
+    },
+    "audio/vo/players/eng/player_oto_reply_video_02.mp3": {
+      "bytes": 9360
+    },
+    "audio/vo/players/eng/player_oto_reply_video_03.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/players/eng/player_reply_answer_public_calm_01.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/players/eng/player_reply_answer_public_hot_01.mp3": {
+      "bytes": 7344
+    },
+    "audio/vo/players/eng/player_reply_drop_calm_01.mp3": {
+      "bytes": 9936
+    },
+    "audio/vo/players/eng/player_reply_drop_hot_01.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/players/eng/player_reply_fine_calm_01.mp3": {
+      "bytes": 9648
+    },
+    "audio/vo/players/eng/player_reply_fine_hot_01.mp3": {
+      "bytes": 7920
+    },
+    "audio/vo/players/eng/player_reply_let_go_calm_01.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/players/eng/player_reply_let_go_hot_01.mp3": {
+      "bytes": 7488
+    },
+    "audio/vo/players/eng/player_reply_side_senior_calm_01.mp3": {
+      "bytes": 6336
+    },
+    "audio/vo/players/eng/player_reply_side_senior_hot_01.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/players/eng/player_reply_talk_private_calm_01.mp3": {
+      "bytes": 6192
+    },
+    "audio/vo/players/eng/player_reply_talk_private_hot_01.mp3": {
+      "bytes": 3744
+    },
+    "audio/vo/players/eng/player_reply_team_meeting_calm_01.mp3": {
+      "bytes": 4320
+    },
+    "audio/vo/players/eng/player_reply_team_meeting_hot_01.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/players/eng/player_reply_warn_calm_01.mp3": {
+      "bytes": 4896
+    },
+    "audio/vo/players/eng/player_reply_warn_hot_01.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/players/fra/conv_contract_open_01.mp3": {
+      "bytes": 14976
+    },
+    "audio/vo/players/fra/conv_contract_open_02.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/players/fra/conv_contract_open_03.mp3": {
+      "bytes": 18288
+    },
+    "audio/vo/players/fra/conv_contract_rep_01_a_reaction.mp3": {
+      "bytes": 6768
+    },
+    "audio/vo/players/fra/conv_contract_rep_01_b_reaction.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/players/fra/conv_contract_rep_01_c_reaction.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/players/fra/conv_contract_rep_02_a_reaction.mp3": {
+      "bytes": 6912
+    },
+    "audio/vo/players/fra/conv_contract_rep_02_b_reaction.mp3": {
+      "bytes": 10512
+    },
+    "audio/vo/players/fra/conv_contract_rep_02_c_reaction.mp3": {
+      "bytes": 10800
+    },
+    "audio/vo/players/fra/conv_contract_rep_03_a_reaction.mp3": {
+      "bytes": 9072
+    },
+    "audio/vo/players/fra/conv_contract_rep_03_b_reaction.mp3": {
+      "bytes": 9360
+    },
+    "audio/vo/players/fra/conv_contract_rep_03_c_reaction.mp3": {
+      "bytes": 7200
+    },
+    "audio/vo/players/fra/conv_playtime_open_01.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/players/fra/conv_playtime_open_02.mp3": {
+      "bytes": 14112
+    },
+    "audio/vo/players/fra/conv_playtime_open_03.mp3": {
+      "bytes": 13536
+    },
+    "audio/vo/players/fra/conv_playtime_rep_01_a_reaction.mp3": {
+      "bytes": 10944
+    },
+    "audio/vo/players/fra/conv_playtime_rep_01_b_reaction.mp3": {
+      "bytes": 6624
+    },
+    "audio/vo/players/fra/conv_playtime_rep_01_c_reaction.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/fra/conv_playtime_rep_02_a_reaction.mp3": {
+      "bytes": 11808
+    },
+    "audio/vo/players/fra/conv_playtime_rep_02_b_reaction.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/players/fra/conv_playtime_rep_02_c_reaction.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/players/fra/conv_playtime_rep_03_a_reaction.mp3": {
+      "bytes": 5760
+    },
+    "audio/vo/players/fra/conv_playtime_rep_03_b_reaction.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/fra/conv_playtime_rep_03_c_reaction.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/players/fra/conv_praise_open_01.mp3": {
+      "bytes": 6336
+    },
+    "audio/vo/players/fra/conv_praise_open_02.mp3": {
+      "bytes": 9072
+    },
+    "audio/vo/players/fra/conv_praise_open_03.mp3": {
+      "bytes": 6480
+    },
+    "audio/vo/players/fra/conv_praise_rep_01_a_reaction.mp3": {
+      "bytes": 9648
+    },
+    "audio/vo/players/fra/conv_praise_rep_01_b_reaction.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/players/fra/conv_praise_rep_01_c_reaction.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/players/fra/conv_praise_rep_02_a_reaction.mp3": {
+      "bytes": 8208
+    },
+    "audio/vo/players/fra/conv_praise_rep_02_b_reaction.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/players/fra/conv_praise_rep_02_c_reaction.mp3": {
+      "bytes": 6480
+    },
+    "audio/vo/players/fra/conv_praise_rep_03_a_reaction.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/players/fra/conv_praise_rep_03_b_reaction.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/players/fra/conv_praise_rep_03_c_reaction.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/players/fra/conv_trainwell_open_01.mp3": {
+      "bytes": 23616
+    },
+    "audio/vo/players/fra/conv_trainwell_open_02.mp3": {
+      "bytes": 30816
+    },
+    "audio/vo/players/fra/conv_trainwell_open_03.mp3": {
+      "bytes": 23184
+    },
+    "audio/vo/players/fra/conv_trainwell_rep_01_a_reaction.mp3": {
+      "bytes": 9936
+    },
+    "audio/vo/players/fra/conv_trainwell_rep_01_b_reaction.mp3": {
+      "bytes": 6768
+    },
+    "audio/vo/players/fra/conv_trainwell_rep_01_c_reaction.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/players/fra/conv_trainwell_rep_02_a_reaction.mp3": {
+      "bytes": 6624
+    },
+    "audio/vo/players/fra/conv_trainwell_rep_02_b_reaction.mp3": {
+      "bytes": 13536
+    },
+    "audio/vo/players/fra/conv_trainwell_rep_02_c_reaction.mp3": {
+      "bytes": 8784
+    },
+    "audio/vo/players/fra/conv_trainwell_rep_03_a_reaction.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/players/fra/conv_trainwell_rep_03_b_reaction.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/players/fra/conv_trainwell_rep_03_c_reaction.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/players/fra/conv_unhappy_open_01.mp3": {
+      "bytes": 16128
+    },
+    "audio/vo/players/fra/conv_unhappy_open_02.mp3": {
+      "bytes": 10656
+    },
+    "audio/vo/players/fra/conv_unhappy_open_03.mp3": {
+      "bytes": 16272
+    },
+    "audio/vo/players/fra/conv_unhappy_rep_01_a_reaction.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/players/fra/conv_unhappy_rep_01_b_reaction.mp3": {
+      "bytes": 7344
+    },
+    "audio/vo/players/fra/conv_unhappy_rep_01_c_reaction.mp3": {
+      "bytes": 7920
+    },
+    "audio/vo/players/fra/conv_unhappy_rep_02_a_reaction.mp3": {
+      "bytes": 10512
+    },
+    "audio/vo/players/fra/conv_unhappy_rep_02_b_reaction.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/players/fra/conv_unhappy_rep_02_c_reaction.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/players/fra/conv_unhappy_rep_03_a_reaction.mp3": {
+      "bytes": 7920
+    },
+    "audio/vo/players/fra/conv_unhappy_rep_03_b_reaction.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/players/fra/conv_unhappy_rep_03_c_reaction.mp3": {
+      "bytes": 6912
+    },
+    "audio/vo/players/fra/player_oto_reply_confidence_01.mp3": {
+      "bytes": 7200
+    },
+    "audio/vo/players/fra/player_oto_reply_confidence_02.mp3": {
+      "bytes": 7920
+    },
+    "audio/vo/players/fra/player_oto_reply_confidence_03.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/players/fra/player_oto_reply_fitness_01.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/players/fra/player_oto_reply_fitness_02.mp3": {
+      "bytes": 5040
+    },
+    "audio/vo/players/fra/player_oto_reply_fitness_03.mp3": {
+      "bytes": 9936
+    },
+    "audio/vo/players/fra/player_oto_reply_technique_01.mp3": {
+      "bytes": 13680
+    },
+    "audio/vo/players/fra/player_oto_reply_technique_02.mp3": {
+      "bytes": 4608
+    },
+    "audio/vo/players/fra/player_oto_reply_technique_03.mp3": {
+      "bytes": 9360
+    },
+    "audio/vo/players/fra/player_oto_reply_video_01.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/players/fra/player_oto_reply_video_02.mp3": {
+      "bytes": 7344
+    },
+    "audio/vo/players/fra/player_oto_reply_video_03.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/players/fra/player_reply_answer_public_calm_01.mp3": {
+      "bytes": 6048
+    },
+    "audio/vo/players/fra/player_reply_answer_public_hot_01.mp3": {
+      "bytes": 7344
+    },
+    "audio/vo/players/fra/player_reply_drop_calm_01.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/players/fra/player_reply_drop_hot_01.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/players/fra/player_reply_fine_calm_01.mp3": {
+      "bytes": 9936
+    },
+    "audio/vo/players/fra/player_reply_fine_hot_01.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/players/fra/player_reply_let_go_calm_01.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/players/fra/player_reply_let_go_hot_01.mp3": {
+      "bytes": 6624
+    },
+    "audio/vo/players/fra/player_reply_side_senior_calm_01.mp3": {
+      "bytes": 7200
+    },
+    "audio/vo/players/fra/player_reply_side_senior_hot_01.mp3": {
+      "bytes": 6336
+    },
+    "audio/vo/players/fra/player_reply_talk_private_calm_01.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/players/fra/player_reply_talk_private_hot_01.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/players/fra/player_reply_team_meeting_calm_01.mp3": {
+      "bytes": 5760
+    },
+    "audio/vo/players/fra/player_reply_team_meeting_hot_01.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/players/fra/player_reply_warn_calm_01.mp3": {
+      "bytes": 4464
+    },
+    "audio/vo/players/fra/player_reply_warn_hot_01.mp3": {
+      "bytes": 4032
+    },
+    "audio/vo/players/lat/conv_contract_open_01.mp3": {
+      "bytes": 22896
+    },
+    "audio/vo/players/lat/conv_contract_open_02.mp3": {
+      "bytes": 16704
+    },
+    "audio/vo/players/lat/conv_contract_open_03.mp3": {
+      "bytes": 26352
+    },
+    "audio/vo/players/lat/conv_contract_rep_01_a_reaction.mp3": {
+      "bytes": 11664
+    },
+    "audio/vo/players/lat/conv_contract_rep_01_b_reaction.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/players/lat/conv_contract_rep_01_c_reaction.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/players/lat/conv_contract_rep_02_a_reaction.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/players/lat/conv_contract_rep_02_b_reaction.mp3": {
+      "bytes": 15552
+    },
+    "audio/vo/players/lat/conv_contract_rep_02_c_reaction.mp3": {
+      "bytes": 15408
+    },
+    "audio/vo/players/lat/conv_contract_rep_03_a_reaction.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/players/lat/conv_contract_rep_03_b_reaction.mp3": {
+      "bytes": 16704
+    },
+    "audio/vo/players/lat/conv_contract_rep_03_c_reaction.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/players/lat/conv_playtime_open_01.mp3": {
+      "bytes": 24336
+    },
+    "audio/vo/players/lat/conv_playtime_open_02.mp3": {
+      "bytes": 18720
+    },
+    "audio/vo/players/lat/conv_playtime_open_03.mp3": {
+      "bytes": 21456
+    },
+    "audio/vo/players/lat/conv_playtime_rep_01_a_reaction.mp3": {
+      "bytes": 13104
+    },
+    "audio/vo/players/lat/conv_playtime_rep_01_b_reaction.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/lat/conv_playtime_rep_01_c_reaction.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/players/lat/conv_playtime_rep_02_a_reaction.mp3": {
+      "bytes": 21456
+    },
+    "audio/vo/players/lat/conv_playtime_rep_02_b_reaction.mp3": {
+      "bytes": 18432
+    },
+    "audio/vo/players/lat/conv_playtime_rep_02_c_reaction.mp3": {
+      "bytes": 15120
+    },
+    "audio/vo/players/lat/conv_playtime_rep_03_a_reaction.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/lat/conv_playtime_rep_03_b_reaction.mp3": {
+      "bytes": 16272
+    },
+    "audio/vo/players/lat/conv_playtime_rep_03_c_reaction.mp3": {
+      "bytes": 15552
+    },
+    "audio/vo/players/lat/conv_praise_open_01.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/lat/conv_praise_open_02.mp3": {
+      "bytes": 11664
+    },
+    "audio/vo/players/lat/conv_praise_open_03.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/players/lat/conv_praise_rep_01_a_reaction.mp3": {
+      "bytes": 14256
+    },
+    "audio/vo/players/lat/conv_praise_rep_01_b_reaction.mp3": {
+      "bytes": 18864
+    },
+    "audio/vo/players/lat/conv_praise_rep_01_c_reaction.mp3": {
+      "bytes": 7776
+    },
+    "audio/vo/players/lat/conv_praise_rep_02_a_reaction.mp3": {
+      "bytes": 14544
+    },
+    "audio/vo/players/lat/conv_praise_rep_02_b_reaction.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/players/lat/conv_praise_rep_02_c_reaction.mp3": {
+      "bytes": 8496
+    },
+    "audio/vo/players/lat/conv_praise_rep_03_a_reaction.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/lat/conv_praise_rep_03_b_reaction.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/players/lat/conv_praise_rep_03_c_reaction.mp3": {
+      "bytes": 6768
+    },
+    "audio/vo/players/lat/conv_trainwell_open_01.mp3": {
+      "bytes": 31536
+    },
+    "audio/vo/players/lat/conv_trainwell_open_02.mp3": {
+      "bytes": 44352
+    },
+    "audio/vo/players/lat/conv_trainwell_open_03.mp3": {
+      "bytes": 35136
+    },
+    "audio/vo/players/lat/conv_trainwell_rep_01_a_reaction.mp3": {
+      "bytes": 12384
+    },
+    "audio/vo/players/lat/conv_trainwell_rep_01_b_reaction.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/players/lat/conv_trainwell_rep_01_c_reaction.mp3": {
+      "bytes": 15120
+    },
+    "audio/vo/players/lat/conv_trainwell_rep_02_a_reaction.mp3": {
+      "bytes": 11376
+    },
+    "audio/vo/players/lat/conv_trainwell_rep_02_b_reaction.mp3": {
+      "bytes": 23760
+    },
+    "audio/vo/players/lat/conv_trainwell_rep_02_c_reaction.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/players/lat/conv_trainwell_rep_03_a_reaction.mp3": {
+      "bytes": 16992
+    },
+    "audio/vo/players/lat/conv_trainwell_rep_03_b_reaction.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/players/lat/conv_trainwell_rep_03_c_reaction.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/players/lat/conv_unhappy_open_01.mp3": {
+      "bytes": 21744
+    },
+    "audio/vo/players/lat/conv_unhappy_open_02.mp3": {
+      "bytes": 13968
+    },
+    "audio/vo/players/lat/conv_unhappy_open_03.mp3": {
+      "bytes": 22608
+    },
+    "audio/vo/players/lat/conv_unhappy_rep_01_a_reaction.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/lat/conv_unhappy_rep_01_b_reaction.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/players/lat/conv_unhappy_rep_01_c_reaction.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/players/lat/conv_unhappy_rep_02_a_reaction.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/players/lat/conv_unhappy_rep_02_b_reaction.mp3": {
+      "bytes": 7776
+    },
+    "audio/vo/players/lat/conv_unhappy_rep_02_c_reaction.mp3": {
+      "bytes": 15840
+    },
+    "audio/vo/players/lat/conv_unhappy_rep_03_a_reaction.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/players/lat/conv_unhappy_rep_03_b_reaction.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/players/lat/conv_unhappy_rep_03_c_reaction.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/players/lat/player_oto_reply_confidence_01.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/players/lat/player_oto_reply_confidence_02.mp3": {
+      "bytes": 11376
+    },
+    "audio/vo/players/lat/player_oto_reply_confidence_03.mp3": {
+      "bytes": 14256
+    },
+    "audio/vo/players/lat/player_oto_reply_fitness_01.mp3": {
+      "bytes": 14976
+    },
+    "audio/vo/players/lat/player_oto_reply_fitness_02.mp3": {
+      "bytes": 5328
+    },
+    "audio/vo/players/lat/player_oto_reply_fitness_03.mp3": {
+      "bytes": 12960
+    },
+    "audio/vo/players/lat/player_oto_reply_technique_01.mp3": {
+      "bytes": 17280
+    },
+    "audio/vo/players/lat/player_oto_reply_technique_02.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/players/lat/player_oto_reply_technique_03.mp3": {
+      "bytes": 15120
+    },
+    "audio/vo/players/lat/player_oto_reply_video_01.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/players/lat/player_oto_reply_video_02.mp3": {
+      "bytes": 12384
+    },
+    "audio/vo/players/lat/player_oto_reply_video_03.mp3": {
+      "bytes": 14544
+    },
+    "audio/vo/players/lat/player_reply_answer_public_calm_01.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/players/lat/player_reply_answer_public_hot_01.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/players/lat/player_reply_drop_calm_01.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/players/lat/player_reply_drop_hot_01.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/players/lat/player_reply_fine_calm_01.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/players/lat/player_reply_fine_hot_01.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/players/lat/player_reply_let_go_calm_01.mp3": {
+      "bytes": 6624
+    },
+    "audio/vo/players/lat/player_reply_let_go_hot_01.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/players/lat/player_reply_side_senior_calm_01.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/players/lat/player_reply_side_senior_hot_01.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/players/lat/player_reply_talk_private_calm_01.mp3": {
+      "bytes": 10944
+    },
+    "audio/vo/players/lat/player_reply_talk_private_hot_01.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/players/lat/player_reply_team_meeting_calm_01.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/players/lat/player_reply_team_meeting_hot_01.mp3": {
+      "bytes": 7200
+    },
+    "audio/vo/players/lat/player_reply_warn_calm_01.mp3": {
+      "bytes": 6912
+    },
+    "audio/vo/players/lat/player_reply_warn_hot_01.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/players/neu/conv_contract_open_01.mp3": {
+      "bytes": 16416
+    },
+    "audio/vo/players/neu/conv_contract_open_02.mp3": {
+      "bytes": 16992
+    },
+    "audio/vo/players/neu/conv_contract_open_03.mp3": {
+      "bytes": 24480
+    },
+    "audio/vo/players/neu/conv_contract_rep_01_a_reaction.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/players/neu/conv_contract_rep_01_b_reaction.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/neu/conv_contract_rep_01_c_reaction.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/players/neu/conv_contract_rep_02_a_reaction.mp3": {
+      "bytes": 16560
+    },
+    "audio/vo/players/neu/conv_contract_rep_02_b_reaction.mp3": {
+      "bytes": 16128
+    },
+    "audio/vo/players/neu/conv_contract_rep_02_c_reaction.mp3": {
+      "bytes": 16128
+    },
+    "audio/vo/players/neu/conv_contract_rep_03_a_reaction.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/players/neu/conv_contract_rep_03_b_reaction.mp3": {
+      "bytes": 14256
+    },
+    "audio/vo/players/neu/conv_contract_rep_03_c_reaction.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/neu/conv_playtime_open_01.mp3": {
+      "bytes": 22608
+    },
+    "audio/vo/players/neu/conv_playtime_open_02.mp3": {
+      "bytes": 22320
+    },
+    "audio/vo/players/neu/conv_playtime_open_03.mp3": {
+      "bytes": 21600
+    },
+    "audio/vo/players/neu/conv_playtime_rep_01_a_reaction.mp3": {
+      "bytes": 16128
+    },
+    "audio/vo/players/neu/conv_playtime_rep_01_b_reaction.mp3": {
+      "bytes": 11376
+    },
+    "audio/vo/players/neu/conv_playtime_rep_01_c_reaction.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/players/neu/conv_playtime_rep_02_a_reaction.mp3": {
+      "bytes": 16560
+    },
+    "audio/vo/players/neu/conv_playtime_rep_02_b_reaction.mp3": {
+      "bytes": 14688
+    },
+    "audio/vo/players/neu/conv_playtime_rep_02_c_reaction.mp3": {
+      "bytes": 14688
+    },
+    "audio/vo/players/neu/conv_playtime_rep_03_a_reaction.mp3": {
+      "bytes": 7776
+    },
+    "audio/vo/players/neu/conv_playtime_rep_03_b_reaction.mp3": {
+      "bytes": 21456
+    },
+    "audio/vo/players/neu/conv_playtime_rep_03_c_reaction.mp3": {
+      "bytes": 13536
+    },
+    "audio/vo/players/neu/conv_praise_open_01.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/players/neu/conv_praise_open_02.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/players/neu/conv_praise_open_03.mp3": {
+      "bytes": 8784
+    },
+    "audio/vo/players/neu/conv_praise_rep_01_a_reaction.mp3": {
+      "bytes": 11376
+    },
+    "audio/vo/players/neu/conv_praise_rep_01_b_reaction.mp3": {
+      "bytes": 11376
+    },
+    "audio/vo/players/neu/conv_praise_rep_01_c_reaction.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/players/neu/conv_praise_rep_02_a_reaction.mp3": {
+      "bytes": 19008
+    },
+    "audio/vo/players/neu/conv_praise_rep_02_b_reaction.mp3": {
+      "bytes": 11952
+    },
+    "audio/vo/players/neu/conv_praise_rep_02_c_reaction.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/players/neu/conv_praise_rep_03_a_reaction.mp3": {
+      "bytes": 11088
+    },
+    "audio/vo/players/neu/conv_praise_rep_03_b_reaction.mp3": {
+      "bytes": 6624
+    },
+    "audio/vo/players/neu/conv_praise_rep_03_c_reaction.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/players/neu/conv_trainwell_open_01.mp3": {
+      "bytes": 23616
+    },
+    "audio/vo/players/neu/conv_trainwell_open_02.mp3": {
+      "bytes": 32976
+    },
+    "audio/vo/players/neu/conv_trainwell_open_03.mp3": {
+      "bytes": 30672
+    },
+    "audio/vo/players/neu/conv_trainwell_rep_01_a_reaction.mp3": {
+      "bytes": 10656
+    },
+    "audio/vo/players/neu/conv_trainwell_rep_01_b_reaction.mp3": {
+      "bytes": 17712
+    },
+    "audio/vo/players/neu/conv_trainwell_rep_01_c_reaction.mp3": {
+      "bytes": 17712
+    },
+    "audio/vo/players/neu/conv_trainwell_rep_02_a_reaction.mp3": {
+      "bytes": 8208
+    },
+    "audio/vo/players/neu/conv_trainwell_rep_02_b_reaction.mp3": {
+      "bytes": 18000
+    },
+    "audio/vo/players/neu/conv_trainwell_rep_02_c_reaction.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/players/neu/conv_trainwell_rep_03_a_reaction.mp3": {
+      "bytes": 14688
+    },
+    "audio/vo/players/neu/conv_trainwell_rep_03_b_reaction.mp3": {
+      "bytes": 10800
+    },
+    "audio/vo/players/neu/conv_trainwell_rep_03_c_reaction.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/players/neu/conv_unhappy_open_01.mp3": {
+      "bytes": 24768
+    },
+    "audio/vo/players/neu/conv_unhappy_open_02.mp3": {
+      "bytes": 14544
+    },
+    "audio/vo/players/neu/conv_unhappy_open_03.mp3": {
+      "bytes": 19296
+    },
+    "audio/vo/players/neu/conv_unhappy_rep_01_a_reaction.mp3": {
+      "bytes": 9360
+    },
+    "audio/vo/players/neu/conv_unhappy_rep_01_b_reaction.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/players/neu/conv_unhappy_rep_01_c_reaction.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/players/neu/conv_unhappy_rep_02_a_reaction.mp3": {
+      "bytes": 14112
+    },
+    "audio/vo/players/neu/conv_unhappy_rep_02_b_reaction.mp3": {
+      "bytes": 5760
+    },
+    "audio/vo/players/neu/conv_unhappy_rep_02_c_reaction.mp3": {
+      "bytes": 13536
+    },
+    "audio/vo/players/neu/conv_unhappy_rep_03_a_reaction.mp3": {
+      "bytes": 7488
+    },
+    "audio/vo/players/neu/conv_unhappy_rep_03_b_reaction.mp3": {
+      "bytes": 12384
+    },
+    "audio/vo/players/neu/conv_unhappy_rep_03_c_reaction.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/players/neu/player_oto_reply_confidence_01.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/players/neu/player_oto_reply_confidence_02.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/players/neu/player_oto_reply_confidence_03.mp3": {
+      "bytes": 14976
+    },
+    "audio/vo/players/neu/player_oto_reply_fitness_01.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/players/neu/player_oto_reply_fitness_02.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/players/neu/player_oto_reply_fitness_03.mp3": {
+      "bytes": 12960
+    },
+    "audio/vo/players/neu/player_oto_reply_technique_01.mp3": {
+      "bytes": 17280
+    },
+    "audio/vo/players/neu/player_oto_reply_technique_02.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/players/neu/player_oto_reply_technique_03.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/players/neu/player_oto_reply_video_01.mp3": {
+      "bytes": 14688
+    },
+    "audio/vo/players/neu/player_oto_reply_video_02.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/players/neu/player_oto_reply_video_03.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/players/neu/player_reply_answer_public_calm_01.mp3": {
+      "bytes": 8496
+    },
+    "audio/vo/players/neu/player_reply_answer_public_hot_01.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/neu/player_reply_drop_calm_01.mp3": {
+      "bytes": 14112
+    },
+    "audio/vo/players/neu/player_reply_drop_hot_01.mp3": {
+      "bytes": 6768
+    },
+    "audio/vo/players/neu/player_reply_fine_calm_01.mp3": {
+      "bytes": 12960
+    },
+    "audio/vo/players/neu/player_reply_fine_hot_01.mp3": {
+      "bytes": 18576
+    },
+    "audio/vo/players/neu/player_reply_let_go_calm_01.mp3": {
+      "bytes": 5616
+    },
+    "audio/vo/players/neu/player_reply_let_go_hot_01.mp3": {
+      "bytes": 9360
+    },
+    "audio/vo/players/neu/player_reply_side_senior_calm_01.mp3": {
+      "bytes": 8064
+    },
+    "audio/vo/players/neu/player_reply_side_senior_hot_01.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/players/neu/player_reply_talk_private_calm_01.mp3": {
+      "bytes": 6912
+    },
+    "audio/vo/players/neu/player_reply_talk_private_hot_01.mp3": {
+      "bytes": 6048
+    },
+    "audio/vo/players/neu/player_reply_team_meeting_calm_01.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/players/neu/player_reply_team_meeting_hot_01.mp3": {
+      "bytes": 7200
+    },
+    "audio/vo/players/neu/player_reply_warn_calm_01.mp3": {
+      "bytes": 5760
+    },
+    "audio/vo/players/neu/player_reply_warn_hot_01.mp3": {
+      "bytes": 5184
+    },
+    "audio/vo/players/waf/conv_contract_open_01.mp3": {
+      "bytes": 22608
+    },
+    "audio/vo/players/waf/conv_contract_open_02.mp3": {
+      "bytes": 15120
+    },
+    "audio/vo/players/waf/conv_contract_open_03.mp3": {
+      "bytes": 26352
+    },
+    "audio/vo/players/waf/conv_contract_rep_01_a_reaction.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/players/waf/conv_contract_rep_01_b_reaction.mp3": {
+      "bytes": 9792
+    },
+    "audio/vo/players/waf/conv_contract_rep_01_c_reaction.mp3": {
+      "bytes": 8640
+    },
+    "audio/vo/players/waf/conv_contract_rep_02_a_reaction.mp3": {
+      "bytes": 14688
+    },
+    "audio/vo/players/waf/conv_contract_rep_02_b_reaction.mp3": {
+      "bytes": 16992
+    },
+    "audio/vo/players/waf/conv_contract_rep_02_c_reaction.mp3": {
+      "bytes": 15264
+    },
+    "audio/vo/players/waf/conv_contract_rep_03_a_reaction.mp3": {
+      "bytes": 15840
+    },
+    "audio/vo/players/waf/conv_contract_rep_03_b_reaction.mp3": {
+      "bytes": 14256
+    },
+    "audio/vo/players/waf/conv_contract_rep_03_c_reaction.mp3": {
+      "bytes": 11808
+    },
+    "audio/vo/players/waf/conv_playtime_open_01.mp3": {
+      "bytes": 24336
+    },
+    "audio/vo/players/waf/conv_playtime_open_02.mp3": {
+      "bytes": 19008
+    },
+    "audio/vo/players/waf/conv_playtime_open_03.mp3": {
+      "bytes": 17424
+    },
+    "audio/vo/players/waf/conv_playtime_rep_01_a_reaction.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/players/waf/conv_playtime_rep_01_b_reaction.mp3": {
+      "bytes": 10800
+    },
+    "audio/vo/players/waf/conv_playtime_rep_01_c_reaction.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/players/waf/conv_playtime_rep_02_a_reaction.mp3": {
+      "bytes": 22320
+    },
+    "audio/vo/players/waf/conv_playtime_rep_02_b_reaction.mp3": {
+      "bytes": 14832
+    },
+    "audio/vo/players/waf/conv_playtime_rep_02_c_reaction.mp3": {
+      "bytes": 15408
+    },
+    "audio/vo/players/waf/conv_playtime_rep_03_a_reaction.mp3": {
+      "bytes": 9360
+    },
+    "audio/vo/players/waf/conv_playtime_rep_03_b_reaction.mp3": {
+      "bytes": 15840
+    },
+    "audio/vo/players/waf/conv_playtime_rep_03_c_reaction.mp3": {
+      "bytes": 15120
+    },
+    "audio/vo/players/waf/conv_praise_open_01.mp3": {
+      "bytes": 9360
+    },
+    "audio/vo/players/waf/conv_praise_open_02.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/players/waf/conv_praise_open_03.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/players/waf/conv_praise_rep_01_a_reaction.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/players/waf/conv_praise_rep_01_b_reaction.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/players/waf/conv_praise_rep_01_c_reaction.mp3": {
+      "bytes": 7920
+    },
+    "audio/vo/players/waf/conv_praise_rep_02_a_reaction.mp3": {
+      "bytes": 13968
+    },
+    "audio/vo/players/waf/conv_praise_rep_02_b_reaction.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/players/waf/conv_praise_rep_02_c_reaction.mp3": {
+      "bytes": 7920
+    },
+    "audio/vo/players/waf/conv_praise_rep_03_a_reaction.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/players/waf/conv_praise_rep_03_b_reaction.mp3": {
+      "bytes": 6624
+    },
+    "audio/vo/players/waf/conv_praise_rep_03_c_reaction.mp3": {
+      "bytes": 6480
+    },
+    "audio/vo/players/waf/conv_trainwell_open_01.mp3": {
+      "bytes": 37584
+    },
+    "audio/vo/players/waf/conv_trainwell_open_02.mp3": {
+      "bytes": 39888
+    },
+    "audio/vo/players/waf/conv_trainwell_open_03.mp3": {
+      "bytes": 30240
+    },
+    "audio/vo/players/waf/conv_trainwell_rep_01_a_reaction.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/players/waf/conv_trainwell_rep_01_b_reaction.mp3": {
+      "bytes": 12240
+    },
+    "audio/vo/players/waf/conv_trainwell_rep_01_c_reaction.mp3": {
+      "bytes": 10368
+    },
+    "audio/vo/players/waf/conv_trainwell_rep_02_a_reaction.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/waf/conv_trainwell_rep_02_b_reaction.mp3": {
+      "bytes": 18720
+    },
+    "audio/vo/players/waf/conv_trainwell_rep_02_c_reaction.mp3": {
+      "bytes": 10944
+    },
+    "audio/vo/players/waf/conv_trainwell_rep_03_a_reaction.mp3": {
+      "bytes": 18144
+    },
+    "audio/vo/players/waf/conv_trainwell_rep_03_b_reaction.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/players/waf/conv_trainwell_rep_03_c_reaction.mp3": {
+      "bytes": 10944
+    },
+    "audio/vo/players/waf/conv_unhappy_open_01.mp3": {
+      "bytes": 22320
+    },
+    "audio/vo/players/waf/conv_unhappy_open_02.mp3": {
+      "bytes": 16848
+    },
+    "audio/vo/players/waf/conv_unhappy_open_03.mp3": {
+      "bytes": 21312
+    },
+    "audio/vo/players/waf/conv_unhappy_rep_01_a_reaction.mp3": {
+      "bytes": 11232
+    },
+    "audio/vo/players/waf/conv_unhappy_rep_01_b_reaction.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/players/waf/conv_unhappy_rep_01_c_reaction.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/players/waf/conv_unhappy_rep_02_a_reaction.mp3": {
+      "bytes": 12672
+    },
+    "audio/vo/players/waf/conv_unhappy_rep_02_b_reaction.mp3": {
+      "bytes": 5904
+    },
+    "audio/vo/players/waf/conv_unhappy_rep_02_c_reaction.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/players/waf/conv_unhappy_rep_03_a_reaction.mp3": {
+      "bytes": 9504
+    },
+    "audio/vo/players/waf/conv_unhappy_rep_03_b_reaction.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/players/waf/conv_unhappy_rep_03_c_reaction.mp3": {
+      "bytes": 9648
+    },
+    "audio/vo/players/waf/player_oto_reply_confidence_01.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/players/waf/player_oto_reply_confidence_02.mp3": {
+      "bytes": 10656
+    },
+    "audio/vo/players/waf/player_oto_reply_confidence_03.mp3": {
+      "bytes": 14832
+    },
+    "audio/vo/players/waf/player_oto_reply_fitness_01.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/players/waf/player_oto_reply_fitness_02.mp3": {
+      "bytes": 5472
+    },
+    "audio/vo/players/waf/player_oto_reply_fitness_03.mp3": {
+      "bytes": 13248
+    },
+    "audio/vo/players/waf/player_oto_reply_technique_01.mp3": {
+      "bytes": 18720
+    },
+    "audio/vo/players/waf/player_oto_reply_technique_02.mp3": {
+      "bytes": 8496
+    },
+    "audio/vo/players/waf/player_oto_reply_technique_03.mp3": {
+      "bytes": 13248
+    },
+    "audio/vo/players/waf/player_oto_reply_video_01.mp3": {
+      "bytes": 11808
+    },
+    "audio/vo/players/waf/player_oto_reply_video_02.mp3": {
+      "bytes": 10512
+    },
+    "audio/vo/players/waf/player_oto_reply_video_03.mp3": {
+      "bytes": 10224
+    },
+    "audio/vo/players/waf/player_reply_answer_public_calm_01.mp3": {
+      "bytes": 8496
+    },
+    "audio/vo/players/waf/player_reply_answer_public_hot_01.mp3": {
+      "bytes": 10080
+    },
+    "audio/vo/players/waf/player_reply_drop_calm_01.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/players/waf/player_reply_drop_hot_01.mp3": {
+      "bytes": 6480
+    },
+    "audio/vo/players/waf/player_reply_fine_calm_01.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/players/waf/player_reply_fine_hot_01.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/players/waf/player_reply_let_go_calm_01.mp3": {
+      "bytes": 6048
+    },
+    "audio/vo/players/waf/player_reply_let_go_hot_01.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/players/waf/player_reply_side_senior_calm_01.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/players/waf/player_reply_side_senior_hot_01.mp3": {
+      "bytes": 8352
+    },
+    "audio/vo/players/waf/player_reply_talk_private_calm_01.mp3": {
+      "bytes": 7056
+    },
+    "audio/vo/players/waf/player_reply_talk_private_hot_01.mp3": {
+      "bytes": 6912
+    },
+    "audio/vo/players/waf/player_reply_team_meeting_calm_01.mp3": {
+      "bytes": 6048
+    },
+    "audio/vo/players/waf/player_reply_team_meeting_hot_01.mp3": {
+      "bytes": 6912
+    },
+    "audio/vo/players/waf/player_reply_warn_calm_01.mp3": {
+      "bytes": 6048
+    },
+    "audio/vo/players/waf/player_reply_warn_hot_01.mp3": {
+      "bytes": 4752
+    },
+    "audio/vo/press/opening_day_01.mp3": {
+      "bytes": 13824
+    },
+    "audio/vo/press/opening_day_02.mp3": {
+      "bytes": 9072
+    },
+    "audio/vo/press/opening_day_03.mp3": {
+      "bytes": 15408
+    },
+    "audio/vo/press/opening_day_04.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/press/player_criticism_01.mp3": {
+      "bytes": 19008
+    },
+    "audio/vo/press/player_criticism_02.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/press/player_criticism_03.mp3": {
+      "bytes": 8208
+    },
+    "audio/vo/press/player_criticism_04.mp3": {
+      "bytes": 15984
+    },
+    "audio/vo/press/player_praise_01.mp3": {
+      "bytes": 15120
+    },
+    "audio/vo/press/player_praise_02.mp3": {
+      "bytes": 18000
+    },
+    "audio/vo/press/player_praise_03.mp3": {
+      "bytes": 8928
+    },
+    "audio/vo/press/player_praise_04.mp3": {
+      "bytes": 15984
+    },
+    "audio/vo/press/post_big_loss_01.mp3": {
+      "bytes": 10224
+    },
+    "audio/vo/press/post_big_loss_02.mp3": {
+      "bytes": 15120
+    },
+    "audio/vo/press/post_big_loss_03.mp3": {
+      "bytes": 9648
+    },
+    "audio/vo/press/post_big_loss_04.mp3": {
+      "bytes": 15696
+    },
+    "audio/vo/press/post_big_win_01.mp3": {
+      "bytes": 16992
+    },
+    "audio/vo/press/post_big_win_02.mp3": {
+      "bytes": 10224
+    },
+    "audio/vo/press/post_big_win_03.mp3": {
+      "bytes": 14112
+    },
+    "audio/vo/press/post_big_win_04.mp3": {
+      "bytes": 12816
+    },
+    "audio/vo/press/post_draw_01.mp3": {
+      "bytes": 14832
+    },
+    "audio/vo/press/post_draw_02.mp3": {
+      "bytes": 21744
+    },
+    "audio/vo/press/post_draw_03.mp3": {
+      "bytes": 15552
+    },
+    "audio/vo/press/post_draw_04.mp3": {
+      "bytes": 13392
+    },
+    "audio/vo/press/post_loss_01.mp3": {
+      "bytes": 9216
+    },
+    "audio/vo/press/post_loss_02.mp3": {
+      "bytes": 17568
+    },
+    "audio/vo/press/post_loss_03.mp3": {
+      "bytes": 21744
+    },
+    "audio/vo/press/post_loss_04.mp3": {
+      "bytes": 11520
+    },
+    "audio/vo/press/post_upset_win_01.mp3": {
+      "bytes": 15408
+    },
+    "audio/vo/press/post_upset_win_02.mp3": {
+      "bytes": 17136
+    },
+    "audio/vo/press/post_upset_win_03.mp3": {
+      "bytes": 8784
+    },
+    "audio/vo/press/post_upset_win_04.mp3": {
+      "bytes": 12528
+    },
+    "audio/vo/press/post_win_01.mp3": {
+      "bytes": 13536
+    },
+    "audio/vo/press/post_win_02.mp3": {
+      "bytes": 21456
+    },
+    "audio/vo/press/post_win_03.mp3": {
+      "bytes": 17856
+    },
+    "audio/vo/press/post_win_04.mp3": {
+      "bytes": 22752
+    },
+    "audio/vo/press/pre_derby_01.mp3": {
+      "bytes": 12384
+    },
+    "audio/vo/press/pre_derby_02.mp3": {
+      "bytes": 19728
+    },
+    "audio/vo/press/pre_derby_03.mp3": {
+      "bytes": 16416
+    },
+    "audio/vo/press/pre_derby_04.mp3": {
+      "bytes": 20160
+    },
+    "audio/vo/press/streak_loss_01.mp3": {
+      "bytes": 16848
+    },
+    "audio/vo/press/streak_loss_02.mp3": {
+      "bytes": 12096
+    },
+    "audio/vo/press/streak_loss_03.mp3": {
+      "bytes": 7632
+    },
+    "audio/vo/press/streak_loss_04.mp3": {
+      "bytes": 7920
+    },
+    "audio/vo/press/streak_win_01.mp3": {
+      "bytes": 14256
+    },
+    "audio/vo/press/streak_win_02.mp3": {
+      "bytes": 18432
+    },
+    "audio/vo/press/streak_win_03.mp3": {
+      "bytes": 18144
+    },
+    "audio/vo/press/streak_win_04.mp3": {
+      "bytes": 19008
+    },
+    "audio/vo/press/transfer_rumour_01.mp3": {
+      "bytes": 20304
+    },
+    "audio/vo/press/transfer_rumour_02.mp3": {
+      "bytes": 12960
+    },
+    "audio/vo/press/transfer_rumour_03.mp3": {
+      "bytes": 12384
+    },
+    "audio/vo/press/transfer_rumour_04.mp3": {
+      "bytes": 12672
     },
     "bake/stadium_ao.bin": {
       "bytes": 172752
