@@ -62,7 +62,7 @@ def main(prefixes):
             # one to full scale would make its hiss a roar.
             r0 = math.sqrt(sum(x * x for x in s) / max(1, len(s))) / 32768
             g = min(g, 10 ** (-30 / 20) / max(r0, 1e-6))
-        if voice:
+        if voice and not rel.startswith("vo/commentary/"):  # commentary keeps its shouts louder than its calm lines
             # Every line at the same speaking loudness (-19 dBFS RMS), never past the -1 dB peak.
             r0 = math.sqrt(sum(x * x for x in s) / max(1, len(s))) / 32768
             g = min(g, 10 ** (-19 / 20) / max(r0, 1e-6))
