@@ -6,3 +6,4 @@ export * from './ducking';
 export * from './ambience';
 export * from './matchAudio';
 export * from './voiceQueue';
+export * from './voPaths';

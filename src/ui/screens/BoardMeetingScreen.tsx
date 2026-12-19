@@ -2,6 +2,7 @@
 // Chairman portrait / fallback avatar, expectations, budgets, 3 board notes.
 // "Accept the job" button advances to Hub.
 import React from 'react';
+import { voiceQueue } from '@/audio/voiceQueue';
 import { useStore } from '../../state/store';
 import { Crest } from '../components/Crest';
 import { Sheet } from '../components/Sheet';
@@ -12,6 +13,11 @@ import { Briefcase, DollarSign, Target, CheckCircle2 } from 'lucide-react';
 export const BoardMeetingScreen: React.FC = () => {
   const gameState = useStore((state) => state.gameState);
   const advanceGame = useStore((state) => state.advanceGame);
+  // The owner opens the meeting in her own voice (SPEC §17.4).
+  React.useEffect(() => {
+    voiceQueue.speakClubSet('welcome', 'Margaret Holloway');
+    return () => voiceQueue.cancel();
+  }, []);
 
   if (!gameState) return null;
 

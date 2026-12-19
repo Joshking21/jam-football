@@ -1,6 +1,7 @@
 // Implements SPEC §11.20, §12.15–12.16 Season End 5-Step Broadcast Sequence
 // Design Reference: docs/design/season-end/ (approved 23 Nov)
 import React, { useState, useEffect, useRef } from 'react';
+import { voiceQueue } from '@/audio/voiceQueue';
 import { useStore } from '@/state/store';
 import { Crest } from '../components/Crest';
 import { computeSeasonEnd } from '@/core/game/advance';
@@ -18,6 +19,12 @@ function avgRatingText(
 export const SeasonEndScreen: React.FC = () => {
   const gameState = useStore((state) => state.gameState);
   const setScreen = useStore((state) => state.setScreen);
+  // The owner's verdict on the season, in her voice.
+  useEffect(() => {
+    const c = useStore.getState().gameState;
+    const conf = c ? (c.clubs[c.userClubId]?.boardConfidence ?? 50) : 50;
+    voiceQueue.speakClubSet(conf >= 65 ? 'verdict_great' : conf >= 40 ? 'verdict_ok' : 'verdict_poor', 'Margaret Holloway');
+  }, []);
 
   type StepKey = 'table' | 'awards' | 'numbers' | 'verdict' | 'share';
   const [step, setStep] = useState<StepKey>('table');

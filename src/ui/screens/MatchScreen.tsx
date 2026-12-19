@@ -52,6 +52,7 @@ import { createDefaultSetPieceTactics } from '../../core/match/setPieces';
 import { adviseInMatch, AdviceAction } from '../../core/people/assistant';
 import { createRng } from '../../core/rng';
 import { audioEngine, matchAudio, voiceQueue } from '../../audio';
+import assistantLines from '../../content/assistant.json';
 import { wonLeague } from '../../club3d/trophyCabinet';
 import { clubColors } from '../../club3d/roomModel';
 import type { ClientToWorkerMessage, WorkerToClientMessage } from '../../workers/match.worker';
@@ -180,6 +181,28 @@ export const MatchScreen: React.FC = () => {
   // Out of town scores & Assistant advices
   const [outOfTownScores, setOutOfTownScores] = useState<OutOfTownScore[]>([]);
   const [adviceList, setAdviceList] = useState<AssistantAdviceItem[]>([]);
+
+  // Theo's voice: "Gaffer!" when a new piece of advice pops up (not more than every 40 s), and a word to open
+  // the half-time and full-time talks (SPEC §17.4). Captions only if a file is missing.
+  const adviceCountRef = useRef(0);
+  const lastStingerRef = useRef(-1e9);
+  useEffect(() => {
+    const grew = adviceList.length > adviceCountRef.current;
+    adviceCountRef.current = adviceList.length;
+    if (!grew || performance.now() - lastStingerRef.current < 40000) return;
+    lastStingerRef.current = performance.now();
+    voiceQueue.speakAssistantStinger(1 + Math.floor(Math.random() * 6));
+  }, [adviceList.length]);
+  const theoOpener = (list: { id: string; text: string }[] | undefined) => {
+    const l = list?.[Math.floor(Math.random() * list.length)];
+    if (l) voiceQueue.speakLine({ group: 'assistant', lineId: l.id, text: l.text, speaker: 'Theo Vance', importance: 3 });
+  };
+  useEffect(() => {
+    if (isHalfTime) theoOpener(assistantLines.halfTimeOpeners);
+  }, [isHalfTime]);
+  useEffect(() => {
+    if (isFullTime) theoOpener(assistantLines.postMatchOpeners);
+  }, [isFullTime]);
 
   // Set-piece & tactical assistant tracking refs (§13.20.9, §15.4)
   const oppCornerHeadersRef = useRef<number[]>([]);

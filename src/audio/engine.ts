@@ -29,6 +29,7 @@ import {
 } from './synth';
 import { DuckingManager } from './ducking';
 import { RoomAmbienceManager } from './ambience';
+import { audioManifestKey, musicPath } from './voPaths';
 
 export class AudioEngine {
   private crowdMood = 0.55;
@@ -206,7 +207,7 @@ export class AudioEngine {
     }
 
     // Sound paths are relative to assets/audio/ (the manifest lists them with that folder).
-    const url = assetUrl(path.startsWith('audio/') ? path : `audio/${path}`) ?? assetUrl(path);
+    const url = assetUrl(audioManifestKey(path)) ?? assetUrl(path);
     if (!url) return null;
 
     try {
@@ -472,7 +473,7 @@ export class AudioEngine {
     this.proceduralMusic?.stop();
 
     // Check asset
-    const assetPath = `music/${track}.mp3`;
+    const assetPath = musicPath(track);
     const buffer = await this.loadBuffer(assetPath);
 
     if (buffer) {

@@ -36,6 +36,7 @@ import { MouthAnimator } from './mouth';
 import { hipOffset, sitAmount, SIT_CLIP_SECONDS, SIT_REACH } from './sit';
 import { pressDayKey, pressMood, pressQuestions, type AskedQuestion, type PressMood } from './pressQuestions';
 import type { RoomId, TimeOfDayBeat } from './types';
+import { voiceQueue } from '../audio/voiceQueue';
 import { pressCameraCount } from './pressModel';
 
 /** press.glb (tools/blender/build_press.py), world coordinates. */
@@ -685,6 +686,9 @@ export class PressPeople {
     s.awaiting = null;
     this.onAsk?.(null);
     this.onCaption?.(`You: “${a.text}”`);
+    // His answer in his own voice (captions-only if the file is missing).
+    voiceQueue.cancel();
+    if (q.question) voiceQueue.speakPressAnswer(q.question.id, a.id, a.text);
     const e = a.effects;
     const warmth = (e.fans ?? 0) + (e.squadMorale ?? 0);
     const spicy = /combative|defiant|dismissive|furious|aggressive|blunt|critical|ruthless|cheeky|challenging|frustrated|stubborn|bold|psychological/i.test(a.tone);
@@ -827,6 +831,7 @@ export class PressPeople {
     s.i += 1;
     s.asked += 1;
     this.onCaption?.(`${q.journalist.name}, ${q.journalist.outlet}: “${q.text}”`);
+    if (q.question) voiceQueue.speakPressQuestion(q.question.id, q.question.voText, q.text);
     // The first question is asked standing; the rest from the seat.
     if (s.asked === 1 && r.pose === 'seated') {
       r.then = 'speak';

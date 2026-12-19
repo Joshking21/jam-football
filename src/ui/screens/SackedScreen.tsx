@@ -1,6 +1,7 @@
 // Implements SPEC §11.21 Sacked screen (on-air broadcast world)
 // Dramatic card: "You have been relieved of your duties", reason, record, grade F, score, New Game / Title.
 import React from 'react';
+import { voiceQueue } from '@/audio/voiceQueue';
 import { useStore } from '../../state/store';
 import { Panel } from '../components/Panel';
 import { Button } from '../components/Button';
@@ -11,6 +12,9 @@ export const SackedScreen: React.FC = () => {
   const gameState = useStore((state) => state.gameState);
   const setScreen = useStore((state) => state.setScreen);
   const continueAutosave = useStore((state) => state.continueAutosave);
+  React.useEffect(() => {
+    voiceQueue.speakClubSet('sacking', 'Margaret Holloway');
+  }, []);
 
   if (!gameState) return null;
 

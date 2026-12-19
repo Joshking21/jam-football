@@ -456,6 +456,8 @@ export const useStore = create<AppState>((set, get) => {
     showToast: (message: string, type = 'info', durationMs = 4000) => {
       const id = `${Date.now()}-${Math.random()}`;
       set({ toast: { id, message, type } });
+      // A short sound with each note: a tick for news, a confirm for good news, a buzz for a warning.
+      void audioEngine.playSfx(type === 'warning' || type === 'error' ? 'ui_error' : type === 'success' ? 'ui_confirm' : 'ui_tick', { volume: 0.45 });
       setTimeout(() => {
         const currentToast = get().toast;
         if (currentToast && currentToast.id === id) {

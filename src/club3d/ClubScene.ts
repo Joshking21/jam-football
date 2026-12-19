@@ -26,7 +26,7 @@ import { clubColors } from './roomModel';
 import { TimeOfDayController } from './timeOfDay';
 import { TalkSceneManager } from './talkScenes';
 import { SurfaceManager } from './surfaces/SurfaceManager';
-import { audioEngine } from '../audio';
+import { audioEngine, voiceQueue } from '../audio';
 import { MatchdayHum } from './matchdayHum';
 import {
   tableCameraPose,
@@ -2188,6 +2188,8 @@ export class ClubScene {
    * He is now in this room (walked in, or put there): its collisions, camera, sound and live surfaces. `arrive`
    * when it is where he was going: a screen waiting for this room opens.
    */
+  private theoGreeted: TimeOfDayBeat | null = null;
+
   private enterRoom(roomId: RoomId, arrive = false) {
     const roomGroup = this.roomGroup(roomId);
     // Indoors there is no sky haze (exterior and training set their own outdoor sky/fog).
@@ -2198,6 +2200,17 @@ export class ClubScene {
     if (def && (changed || arrive)) {
       this.lookAroundController.setRoom(def);
       audioEngine.setRoom(roomId);
+    }
+    // Theo at his desk greets the boss the first time he walks into the office each day (SPEC §17.4).
+    const beat = this.timeOfDayController.getBeat();
+    if (changed && roomId === 'office' && !this.title && beat !== 'matchday' && this.theoGreeted !== beat) {
+      this.theoGreeted = beat;
+      const morning = beat.endsWith('morning');
+      const pick = morning ? ['greet_1', 'greet_2', 'greet_4'][Math.floor(Math.random() * 3)]! : 'greet_3';
+      const text = { greet_1: 'Morning, gaffer.', greet_2: "Morning, boss. Coffee's on.", greet_3: 'All right, gaffer. Busy week.', greet_4: "Morning. I've got a few things for you." }[pick]!;
+      window.setTimeout(() => {
+        if (this.currentRoomId === 'office') voiceQueue.speakLine({ group: 'assistant', lineId: pick, text, speaker: 'Theo Vance' });
+      }, 1100);
     }
     if (!this.title) {
       this.ensureCollision(roomId, roomGroup, false);

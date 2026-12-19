@@ -2,6 +2,7 @@
 // him, the chairman's words, his replies, then the chairman's answer before he gets up. Same paper as the FA case file
 // (FACaseModal) so the boardroom's documents read as one set; club colour on the edge instead of the League's red.
 import React, { useState } from 'react';
+import { voiceQueue } from '@/audio/voiceQueue';
 import type { GameState } from '../../core/types';
 import { summonsBrief, summonsReplies } from '../../core/game/boardSummons';
 
@@ -16,6 +17,12 @@ export const BoardSummonsModal: React.FC<Props> = ({ gameState, onReply, onClose
   const [replies] = useState(() => summonsReplies(gameState));
   const [answer, setAnswer] = useState<string | null>(null);
   const club = gameState.clubs[gameState.userClubId];
+  // The chairman's opening word, by how the board feels.
+  React.useEffect(() => {
+    const c = gameState.clubs[gameState.userClubId]?.boardConfidence ?? 50;
+    voiceQueue.speakClubSet(c >= 60 ? 'review_happy' : c >= 35 ? 'review_neutral' : 'review_worried', 'Margaret Holloway');
+    return () => voiceQueue.cancel();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const conf = Math.round(club?.boardConfidence ?? 0);
 
   return (

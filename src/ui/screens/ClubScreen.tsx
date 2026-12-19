@@ -1,5 +1,6 @@
 // Implements SPEC §11.13 Club and §12.17 matching docs/design/club/
 import React, { useState, useMemo } from 'react';
+import { voiceQueue } from '@/audio/voiceQueue';
 import { useStore } from '../../state/store';
 import { formatMoney } from '../../core/math';
 import { BALANCE } from '../../config/balance';
@@ -117,6 +118,7 @@ export const ClubScreen: React.FC = () => {
   const handleBudgetClick = () => {
     const res = requestBoardWageIncrease();
     showToast(res.message, res.success ? 'success' : 'warning');
+    voiceQueue.speakClubSet(res.success ? 'budget_granted' : 'budget_refused', 'Margaret Holloway');
   };
 
   const handleStadiumClick = () => {

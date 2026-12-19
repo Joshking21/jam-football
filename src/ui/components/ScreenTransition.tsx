@@ -4,6 +4,7 @@
 // Office → office: across the desk
 // Reduce motion: 150ms crossfade
 import React, { useEffect, useRef, useState } from 'react';
+import { audioEngine } from '@/audio/engine';
 import { useSettings } from '../../state/store';
 
 export type ScreenWorld = 'on-air' | 'office';
@@ -95,6 +96,7 @@ export const ScreenTransition: React.FC<ScreenTransitionProps> = ({ currentScree
     if (prevWorld === 'on-air' && nextWorld === 'on-air') {
       // 1. Stinger wipe
       setTransitionType('stinger');
+      void audioEngine.playSfx('ui_whoosh', { volume: 0.4 });
       setTransitioning(true);
       setPhase('enter');
 
@@ -114,6 +116,7 @@ export const ScreenTransition: React.FC<ScreenTransitionProps> = ({ currentScree
     } else if (prevWorld !== nextWorld) {
       // 2. Camera cut
       setTransitionType('camera-cut');
+      void audioEngine.playSfx('ui_cut', { volume: 0.4 });
       setCutSlateText(nextWorld === 'office' ? 'THE OFFICE' : 'ON AIR');
       setTransitioning(true);
       setPhase('enter'); // dip to black (90ms)
@@ -133,6 +136,7 @@ export const ScreenTransition: React.FC<ScreenTransitionProps> = ({ currentScree
     } else {
       // 3. Office -> office: across the desk
       setTransitionType('desk-slide');
+      void audioEngine.playSfx('ui_paper', { volume: 0.4 });
       setTransitioning(true);
       setPhase('enter');
 

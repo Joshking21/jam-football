@@ -1,7 +1,7 @@
 // Implements SPEC §12.9, §16.4 Player Conversations Modal
 // Atmospheric office encounter: player sits across the manager's desk, speaks his opening,
 // manager chooses from 3 reply options, and outcomes (morale, contract extension, promise, transfer list) are resolved.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useStore } from '../../state/store';
 import { Portrait } from '../components/Portrait';
 import {
@@ -14,6 +14,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { ConversationResolution } from '../../core/player/conversations';
+import { voiceQueue } from '../../audio/voiceQueue';
 
 export interface ConversationModalProps {
   onClose?: () => void;
@@ -28,6 +29,16 @@ export const ConversationModal: React.FC<ConversationModalProps> = ({ onClose })
   const [resolution, setResolution] = useState<ConversationResolution | null>(null);
   const [selectedReplyId, setSelectedReplyId] = useState<string | null>(null);
 
+  // SPEC §17.4: the player speaks his opening when he sits down (captions-only if the file is missing).
+  const openingId = isConversationModalOpen ? gameState?.activeConversation?.opening.id : undefined;
+  useEffect(() => {
+    const conv = useStore.getState().gameState?.activeConversation;
+    if (!openingId || !conv) return;
+    const who = useStore.getState().gameState?.players[conv.playerId];
+    voiceQueue.speakLine({ group: 'players', lineId: openingId, text: conv.opening.text, voText: conv.opening.voText, nationality: who?.nationality });
+    return () => voiceQueue.cancel();
+  }, [openingId]);
+
   if (!isConversationModalOpen || !gameState || !gameState.activeConversation) {
     return null;
   }
@@ -40,9 +51,24 @@ export const ConversationModal: React.FC<ConversationModalProps> = ({ onClose })
 
   const handleSelectReply = (replyId: string) => {
     setSelectedReplyId(replyId);
+    const reply = activeConv.opening.replies.find((r) => r.id === replyId);
     const res = answerConversation(replyId);
     if (res) {
       setResolution(res);
+    }
+    if (reply) {
+      // The coach's reply (with the player's name chained by nameSlot), then the player's reaction.
+      voiceQueue.cancel();
+      voiceQueue.speakLine({
+        group: 'coach',
+        lineId: reply.id,
+        text: reply.text.replace('{player}', player.knownAs ?? player.lastName),
+        voText: reply.voText,
+        speaker: 'Manager',
+        playerId: player.id,
+        nameSlot: (reply.nameSlot as 'start' | 'end' | 'none' | undefined) ?? 'none',
+      });
+      if (reply.playerReaction) voiceQueue.speakPlayerReaction(reply.id, reply.playerReaction, undefined, player.nationality);
     }
   };
 
