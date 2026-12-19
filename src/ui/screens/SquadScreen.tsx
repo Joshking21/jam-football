@@ -181,6 +181,19 @@ export const SquadScreen: React.FC = () => {
     setSelectedPlayerId(orderedIds[(i + dir + orderedIds.length) % orderedIds.length]!);
   };
 
+  // ← / → step through the list, like Prev / Next (not while typing in a field).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      e.preventDefault();
+      step(e.key === 'ArrowRight' ? 1 : -1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   const handleHeaderSort = (col: string) => {
     if (sortCol === col) {
       setSortAsc(!sortAsc);

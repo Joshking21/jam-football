@@ -306,6 +306,18 @@ export class MatchEngine implements MatchSim {
     return list;
   }
 
+  /** 'opp_<slot>' targets (from the Tactics board) become the player in that slot of the other side; ids stay. */
+  private resolveOppTargets<T extends { target: string }>(orders: readonly T[], oppTeam: { lineup: readonly (string | null)[] }): T[] {
+    return orders
+      .map((o) => {
+        const m = /^opp_(\d+)$/.exec(o.target);
+        if (!m) return o;
+        const id = oppTeam.lineup[Number(m[1])];
+        return id ? { ...o, target: id } : null;
+      })
+      .filter((o): o is T => !!o);
+  }
+
   private invalidateTeamInvolvements(side?: Side): void {
     if (side) {
       this.teamInvolvementsCache[side] = null;
@@ -513,6 +525,10 @@ export class MatchEngine implements MatchSim {
       playerFocusBoost: {},
       teamFocusBoost: null,
     };
+
+    // Opposition orders are given on the board against a slot ('opp_<slot>'): pin each to the man in that slot.
+    this.homeTeam.opposition = this.resolveOppTargets(this.homeTeam.opposition, this.awayTeam);
+    this.awayTeam.opposition = this.resolveOppTargets(this.awayTeam.opposition, this.homeTeam);
 
     this.updateDrainRates();
 
@@ -1002,7 +1018,7 @@ export class MatchEngine implements MatchSim {
         importance: 0,
       });
     } else if (cmd.kind === 'opposition') {
-      team.opposition = [...cmd.orders];
+      team.opposition = this.resolveOppTargets(cmd.orders, cmd.side === 'home' ? this.awayTeam : this.homeTeam);
       this.emitEvent('TACTIC_CHANGE', 0, {
         side: cmd.side,
         importance: 0,

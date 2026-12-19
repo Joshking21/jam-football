@@ -1514,17 +1514,20 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
               {boardTab === 'opp' && (
                 <>
                   {/* Active Opposition Orders lines */}
-                  {(tactics.opposition ?? []).map((order, oIdx) => {
+                  {(tactics.opposition ?? []).map((order, oIdx, all) => {
+                    // The target is the opposition slot ('opp_<slot index>', as the order panel saves it).
                     const oppXI = oppFormationDef.slots;
-                    const targetSlotIdx =
-                      oppXI.findIndex((s) => tactics.lineup[s.slot] === order.target) || 0;
-                    const targetSlot = oppXI[targetSlotIdx] ?? oppXI[0]!;
+                    const slotIdx = Number(/^opp_(\d+)$/.exec(order.target)?.[1] ?? -1);
+                    const targetSlot = oppXI[slotIdx];
+                    if (!targetSlot) return null;
+                    // More than one order on the same man: the tags stack under each other.
+                    const stack = all.slice(0, oIdx).filter((o) => o.target === order.target).length;
                     const tx = P.x + (1 - targetSlot.anchor.x / 105) * P.w;
-                    const ty = P.y + (1 - targetSlot.anchor.y / 68) * P.h;
+                    const ty = P.y + (1 - targetSlot.anchor.y / 68) * P.h + stack * 22;
 
                     return (
                       <g key={oIdx}>
-                        <line
+                        {stack === 0 && <line
                           x1={tx - 40}
                           y1={ty}
                           x2={tx}
@@ -1532,7 +1535,7 @@ export const TacticsScreen: React.FC<{ table?: TacticsTableMode }> = ({ table })
                           stroke="#C42B2B"
                           strokeWidth="3"
                           strokeDasharray="6 4"
-                        />
+                        />}
                         <rect
                           x={tx + 24}
                           y={ty - 14}

@@ -3766,6 +3766,7 @@ export class ClubScene {
     }
     if (this.squadPeople) {
       const shown = new Set<RoomId>([this.currentRoomId, ...this.shownRooms]);
+      this.squadPeople.hidden = this.isFocused && this.isAngled3DFocus() === 'squad3d';
       this.squadPeople.update(
         dt,
         shown,

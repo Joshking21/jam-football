@@ -152,6 +152,8 @@ export class SquadPeople {
   private result: 'W' | 'D' | 'L' | null = null;
   private beat: TimeOfDayBeat = 'monday_morning';
   private coachIn = false;
+  /** The Squad screen is open: the room's players step out of shot so nobody shows twice next to the showcase. */
+  public hidden = false;
   private coachStill = 0;
   private lastCoach = new THREE.Vector3();
   private talkTimer = 3;
@@ -547,6 +549,7 @@ export class SquadPeople {
     // One place at a time (brief §4.4): Wednesday afternoon they're out on the training pitch, so the room is empty.
     const on =
       shown.has('dressing') &&
+      !this.hidden &&
       beat !== 'wednesday_afternoon' &&
       (beat !== 'matchday') !== this.matchdayXI &&
       !(this.matchdayXI && this.talkDone && !this.coachIn) &&
@@ -692,9 +695,9 @@ export class SquadPeople {
           m.motion.seated = false;
           m.motion.enterLoco(0.3);
           m.pose = 'stand';
-          if (m.role === 'wanderer') {
-            const e = ERRANDS[m.errand % ERRANDS.length]!;
-            this.walkTo(m, new THREE.Vector3(e.at[0], 0, e.at[1]), 'errand');
+          const free = m.role === 'wanderer' ? this.errandAwayFrom(m, coach) : null;
+          if (free) {
+            this.walkTo(m, new THREE.Vector3(free.at[0], 0, free.at[1]), 'errand');
           } else {
             // On his feet for a bit: shake the legs out, hands on hips, a look round.
             m.timer = 7 + Math.random() * 6;
@@ -755,9 +758,11 @@ export class SquadPeople {
         m.motion.fidgets = [];
         if (m.role === 'wanderer' && Math.random() < 0.45) {
           m.errand = (m.errand + 1 + Math.floor(Math.random() * 2)) % ERRANDS.length;
-          const e = ERRANDS[m.errand]!;
-          this.walkTo(m, new THREE.Vector3(e.at[0], 0, e.at[1]), 'errand');
-          return;
+          const e = this.errandAwayFrom(m, coach);
+          if (e) {
+            this.walkTo(m, new THREE.Vector3(e.at[0], 0, e.at[1]), 'errand');
+            return;
+          }
         }
         const mark = this.mark(m);
         if (g.position.distanceTo(mark) > 0.05) this.walkTo(m, mark, 'sit');
@@ -765,6 +770,19 @@ export class SquadPeople {
         return;
       }
     }
+  }
+
+  /** His next errand, but never one that takes him up to the boss (the errands are by the squad board, where the
+   *  coach stands to open the Squad screen: he'd look like he was following him). Null = none free, sit back down. */
+  private errandAwayFrom(m: Man, coach: THREE.Vector3 | null) {
+    for (let k = 0; k < ERRANDS.length; k++) {
+      const e = ERRANDS[(m.errand + k) % ERRANDS.length]!;
+      if (!coach || !this.coachIn || Math.hypot(coach.x - e.at[0], coach.z - e.at[1]) > 3) {
+        m.errand = (m.errand + k) % ERRANDS.length;
+        return e;
+      }
+    }
+    return null;
   }
 
   private standFidgets(): string[] {
